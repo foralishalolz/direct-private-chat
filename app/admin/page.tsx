@@ -136,14 +136,15 @@ function Login({ onDone, account, notice }: {
               <span className="admin-avatar">{initials(account.username)}</span>
               <div><strong>@{account.username}</strong><small>Signed in on this browser</small></div>
             </div>
-            <button type="button" className="admin-submit" onClick={() => void viaAccount()} disabled={accountBusy}>
+            {notice && !accountError && <p className="admin-error" role="status">{notice}</p>}
+            <button type="button" className={notice ? "admin-submit ghost" : "admin-submit"}
+              onClick={() => void viaAccount()} disabled={accountBusy}>
               {accountBusy ? "Checking access…" : `Continue as @${account.username}`}
             </button>
             {accountError && <p className="admin-error" role="alert">{accountError}</p>}
           </div>
         )}
 
-        {notice && !accountError && <p className="admin-hint" role="status">{notice}</p>}
         {account && <div className="admin-or"><span>or use the console password</span></div>}
 
         <form onSubmit={submit}>

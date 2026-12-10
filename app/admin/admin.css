@@ -275,3 +275,7 @@
 @media (max-width: 760px) {
   .admin-who div { display: none; }
 }
+
+.admin-submit.ghost { background: rgba(255,255,255,.05); border: 1px solid var(--ad-line); color: var(--ad-text); box-shadow: none; }
+.admin-submit.ghost:not(:disabled):hover { background: rgba(255,255,255,.08); filter: none; }
+.admin-account .admin-error { margin: 0; }

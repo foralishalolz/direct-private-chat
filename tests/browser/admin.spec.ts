@@ -121,6 +121,31 @@ test("an allowlisted account opens the console without the password", async ({ p
   await expect(page.locator(".admin-table").getByText("@soeren")).toBeVisible();
 });
 
+test("a signed-in account without console access is told why", async ({ page }, testInfo) => {
+  await page.addInitScript(({ id }) => {
+    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const payload = btoa(JSON.stringify({ sub: id, exp: Math.floor(Date.now() / 1000) + 3600, role: "authenticated", aud: "authenticated" }));
+    localStorage.setItem("sb-llweydgvtpwgnslvgnqm-auth-token", JSON.stringify({ access_token: header + "." + payload + ".test", refresh_token: "test", expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, token_type: "bearer", user: { id, aud: "authenticated", role: "authenticated", email: "alex@chat.local", app_metadata: {}, user_metadata: {} } }));
+  }, { id: "11111111-1111-4111-8111-111111111111" });
+  await page.route("**/rest/v1/profiles**", async route => {
+    const accept = route.request().headers()["accept"] ?? "";
+    const row = { username: "alex" };
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(accept.includes("pgrst.object") ? row : [row]) });
+  });
+  await page.route("**/functions/v1/admin-api", async route => {
+    const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+    if (body.action === "login") return route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "This account does not have console access." }) });
+    return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "expired" }) });
+  });
+
+  await page.goto("/admin/");
+  await expect(page.getByRole("heading", { name: "Administrator sign-in" })).toBeVisible();
+  await expect(page.getByText("This account does not have console access.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue as @alex" })).toBeVisible();
+  await expect(page.getByLabel("Console password")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("admin-account-denied.png") });
+});
+
 test("a banned account sees the appeal screen instead of the app", async ({ page }, testInfo) => {
   const profile = { id: "11111111-1111-4111-8111-111111111111", username: "alex", display_name: "Alex", avatar_url: null, mood: null, is_pro: false };
   await page.addInitScript(({ id }) => {
