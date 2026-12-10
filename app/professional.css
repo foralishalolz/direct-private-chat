@@ -1,0 +1,214 @@
+/* Final product layer: calmer surfaces, consistent rhythm and cheaper paint.
+   Loaded last so it refines every earlier skin without removing its structure. */
+:root {
+  --pro-radius: 14px;
+  --pro-radius-lg: 20px;
+  --pro-radius-pill: 999px;
+  --pro-line: rgba(255, 255, 255, .075);
+  --pro-line-strong: rgba(255, 255, 255, .14);
+  --pro-surface: rgba(20, 22, 30, .72);
+  --pro-surface-2: rgba(28, 30, 40, .68);
+  --pro-shadow: 0 10px 30px rgba(4, 6, 14, .32), 0 1px 0 rgba(255, 255, 255, .05) inset;
+  --pro-shadow-lift: 0 18px 46px rgba(4, 6, 14, .42), 0 1px 0 rgba(255, 255, 255, .07) inset;
+  --pro-ease: cubic-bezier(.22, .8, .28, 1);
+}
+
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, Inter, Arial, sans-serif;
+  letter-spacing: -.011em;
+  text-rendering: optimizeSpeed;
+}
+body { font-size: 14px; line-height: 1.45; }
+h1 { font-size: 22px; font-weight: 640; letter-spacing: -.032em; }
+h2 { font-size: 16px; font-weight: 620; letter-spacing: -.02em; }
+h3 { font-weight: 600; letter-spacing: -.012em; }
+small { letter-spacing: 0; }
+strong { font-weight: 620; }
+.message-meta, .date-divider, .message-meta small, .call-status, .call-timer {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+}
+
+/* Buttons and fields share one rhythm. */
+button, input, textarea, select { font-family: inherit; }
+.icon-button { border-radius: 12px; transition: background .18s var(--pro-ease), color .18s var(--pro-ease), transform .18s var(--pro-ease); }
+.icon-button:active { transform: scale(.94); }
+.icon-button:hover { background: rgba(255, 255, 255, .06); }
+.icon-button.selected, .icon-button.active { background: rgba(255, 255, 255, .09); color: #fff; }
+.primary {
+  border-radius: 12px;
+  background: linear-gradient(160deg, #ff8db2, #ef5f8f);
+  color: #2a1018;
+  box-shadow: 0 8px 22px rgba(239, 95, 143, .22);
+  transition: filter .18s var(--pro-ease), transform .18s var(--pro-ease), box-shadow .18s var(--pro-ease);
+}
+.primary:hover { filter: brightness(1.03); box-shadow: 0 10px 26px rgba(239, 95, 143, .28); }
+.primary:active { transform: scale(.985); }
+input, textarea, select { border-radius: 11px; transition: border-color .18s var(--pro-ease), background .18s var(--pro-ease); }
+input::placeholder, textarea::placeholder { color: #7b7f8f; opacity: 1; }
+:focus-visible { outline: 2px solid rgba(255, 141, 178, .85); outline-offset: 2px; }
+
+/* App shell: quieter chrome, tighter rails. */
+.app-shell { background: var(--bg); }
+.rail { border-right-color: var(--pro-line); background: #101218; }
+.rail .icon-button { border-radius: 13px; color: #9aa0b2; }
+.rail .icon-button:hover { color: #fff; }
+.inbox { border-right-color: var(--pro-line); background: #13151c; }
+.inbox-header { height: 84px; padding: 22px 20px 8px; }
+.inbox-header h1 { font-size: 23px; }
+.inbox-search { padding: 6px 20px 14px; }
+.inbox-search .input-icon { border-radius: 11px; background: rgba(255, 255, 255, .045); border: 1px solid var(--pro-line); }
+.inbox-filters { padding: 0 20px 16px; gap: 6px; }
+.inbox-filters button { border-radius: var(--pro-radius-pill); padding: 7px 13px; }
+.inbox-filters .active { background: rgba(250, 101, 149, .14); color: #ff9dbd; }
+.conversation-list { padding: 0 8px; }
+.conversation { padding: 12px; border-radius: 13px; min-height: 74px; margin-bottom: 1px; }
+.conversation:hover { background: rgba(255, 255, 255, .04); }
+.conversation.selected { background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04); }
+.conversation strong { font-size: 13.5px; font-weight: 600; }
+.conversation .preview { font-size: 12px; color: #8d92a3; }
+.conversation small { color: #7c8192; }
+.inbox-footer { border-top-color: var(--pro-line); padding: 14px 20px; }
+
+/* Chat canvas */
+.chat-thread { background-color: #0f1117; }
+.thread-header {
+  height: 72px;
+  min-height: 72px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--pro-line);
+  background: rgba(15, 17, 23, .82);
+  backdrop-filter: saturate(140%) blur(16px);
+}
+.thread-person strong { font-size: 14.5px; font-weight: 610; letter-spacing: -.015em; }
+.thread-person small { color: #8b90a1; font-size: 11px; }
+.thread-actions { gap: 4px; }
+.message-list { padding: 12px 30px 18px; max-width: 940px; }
+.date-divider { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #737888; padding: 22px 0 16px; }
+.message-row { padding-bottom: 6px; }
+.message-stack { max-width: min(72%, 460px); }
+.bubble {
+  border-radius: 17px 17px 17px 6px;
+  padding: 10px 14px;
+  contain: content;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 6px 18px rgba(4, 6, 14, .16);
+}
+.own .bubble { border-radius: 17px 17px 6px 17px; }
+.message-text { font-size: 14px; line-height: 1.5; }
+.message-meta { min-height: 17px; padding-top: 3px; color: #7b8090; font-size: 9.5px; }
+.author-name { color: #b394a6; }
+.message-reactions button { border-radius: 10px; }
+.reply-preview { border-radius: 8px; }
+.chat-shortcuts { padding: 6px 14px; }
+.chat-shortcuts button { border-radius: 12px; min-height: 38px; }
+.composer-wrap { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+.composer, .composer-shell { border-radius: 18px; }
+.composer textarea { font-size: 14px; }
+.older-button { background: rgba(255, 255, 255, .05); color: #9aa0b2; }
+
+/* Sheets and menus read as surfaces, not neon. */
+.modal, .dropdown, .emoji-sheet, .composer-sheet { border-radius: var(--pro-radius-lg); }
+.modal-header { border-bottom: 1px solid var(--pro-line); }
+.menu-item { border-radius: 10px; }
+.sheet-handle span { background: rgba(255, 255, 255, .22); }
+
+/* Emoji and glyph glass: smaller highlights, no continuous glow. */
+.emoji-cell, .emoji-tabs button, .emoji-picker button, .shortcut-glyph, .affection-tray button > span {
+  filter: saturate(1.02);
+}
+.affection-glyph, .empty-glyph { text-shadow: 0 6px 18px rgba(244, 125, 168, .18); }
+.brand-mark { box-shadow: 0 8px 24px rgba(250, 101, 149, .18), inset 0 1px 0 rgba(255, 255, 255, .35); }
+
+/* Call screen: iPhone proportions, restrained glass. */
+.call-screen.audio { background: radial-gradient(120% 80% at 50% 0%, #262a36, #0b0d13 62%); }
+.call-top { padding-top: calc(38px + env(safe-area-inset-top)); }
+.call-ios-status { font-variant-numeric: tabular-nums; }
+.call-portrait .avatar-wrap, .call-portrait .avatar { box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
+.call-name, .call-partner { letter-spacing: -.025em; }
+.call-screen .call-action {
+  transition: transform .18s var(--pro-ease), background-color .18s var(--pro-ease), box-shadow .18s var(--pro-ease);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+.call-screen .call-action:active { transform: scale(.94); }
+.call-screen .call-action.end { box-shadow: 0 10px 28px rgba(244, 63, 80, .34); }
+.call-screen .call-actions:not(.incoming) { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .1); backdrop-filter: blur(18px) saturate(150%); }
+.call-home-indicator { background: rgba(255, 255, 255, .5); }
+
+/* Account suspension screen */
+.ban-gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 28px 20px;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(900px 520px at 50% -10%, rgba(255, 132, 151, .12), transparent 62%), #0c0e14;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+}
+.ban-gate-glow { position: absolute; inset: auto -20% -40% -20%; height: 60%; background: radial-gradient(closest-side, rgba(127, 162, 255, .1), transparent); pointer-events: none; }
+.ban-card {
+  position: relative; z-index: 1; width: min(520px, 100%);
+  padding: 26px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .1);
+  background: linear-gradient(172deg, rgba(29, 33, 45, .92), rgba(15, 18, 26, .96));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.ban-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.ban-head .brand { font-size: 21px; letter-spacing: -.9px; }
+.ban-head .brand-mark { width: 34px; height: 34px; border-radius: 11px; }
+.ban-head .brand-mark svg { width: 18px; }
+.ban-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; letter-spacing: .02em; text-transform: uppercase; color: #ffb0bd; background: rgba(255, 132, 151, .13); border: 1px solid rgba(255, 132, 151, .25); padding: 5px 10px; border-radius: 999px; }
+.ban-card h1 { font-size: 24px; letter-spacing: -.03em; margin-bottom: 8px; }
+.ban-lead { color: #9ba1b2; font-size: 13px; line-height: 1.55; margin-bottom: 18px; }
+.ban-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 20px; padding: 13px; border: 1px solid rgba(255, 255, 255, .07); border-radius: 14px; background: rgba(255, 255, 255, .03); }
+.ban-facts div { display: grid; gap: 4px; }
+.ban-facts dt { font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: #83889a; }
+.ban-facts dd { margin: 0; font-size: 12px; color: #e8eaf2; line-height: 1.4; overflow-wrap: anywhere; }
+.ban-form { display: grid; gap: 11px; }
+.ban-form h2 { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.ban-form > p { color: #8f95a6; font-size: 12px; margin-bottom: 2px; }
+.ban-form label { display: grid; gap: 6px; }
+.ban-form label span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #8f95a6; }
+.ban-form textarea, .ban-form input { width: 100%; border-radius: 11px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04); color: #eef0f7; padding: 11px 12px; font: inherit; font-size: 13px; }
+.ban-form textarea { min-height: 118px; resize: none; }
+.ban-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.ban-actions .primary { min-height: 42px; border-radius: 11px; }
+.ban-quiet { display: inline-flex; align-items: center; gap: 6px; color: #9aa0b2; font-size: 12px; padding: 9px 10px; }
+.ban-sent { display: flex; gap: 11px; padding: 15px; border-radius: 13px; background: rgba(100, 217, 172, .1); border: 1px solid rgba(100, 217, 172, .24); color: #c9f4e4; margin-bottom: 6px; }
+.ban-sent strong { display: block; font-size: 13.5px; color: #e6fff6; margin-bottom: 3px; }
+.ban-sent p { font-size: 12px; line-height: 1.5; color: #a9d9c9; }
+.ban-sent svg { color: #7fe3c0; flex-shrink: 0; }
+.ban-back { display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; color: #9aa0b2; font-size: 12px; padding: 6px 0; }
+.ban-note { margin-top: 16px; padding-top: 13px; border-top: 1px solid rgba(255, 255, 255, .07); color: #7d8294; font-size: 11px; line-height: 1.5; }
+@media (max-width: 480px) {
+  .ban-card { padding: 20px; border-radius: 18px; }
+  .ban-facts { grid-template-columns: 1fr; gap: 8px; }
+  .ban-head .brand-badge { display: none; }
+}
+
+/* Cheaper paint on phones and when the device asks for less. */
+@media (max-width: 760px) {
+  .thread-header { backdrop-filter: saturate(140%) blur(12px); }
+  .chat-shortcuts, .composer { backdrop-filter: blur(12px); }
+  .thread-person small { font-size: 10.5px; }
+  .message-list { padding: 8px 14px 14px; }
+  .bubble { box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset; }
+  .call-screen .call-actions:not(.incoming) { backdrop-filter: blur(14px); }
+}
+html[data-data-saver="true"] .thread-header,
+html[data-data-saver="true"] .chat-shortcuts,
+html[data-data-saver="true"] .composer,
+html[data-data-saver="true"] .composer-shell,
+html[data-data-saver="true"] .call-screen .call-actions:not(.incoming),
+html[data-reduced-transparency="true"] .thread-header {
+  backdrop-filter: none;
+  background: #14161d;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .thread-header, .chat-shortcuts, .composer, .composer-shell, .call-screen .call-actions:not(.incoming) {
+    backdrop-filter: none;
+    background: #14161d;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble, .conversation, .icon-button, .chat-shortcuts button, .call-screen .call-action { transition: none; }
+}

@@ -4,7 +4,9 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowRight, AtSign, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { db, endpoint } from "@/lib/supabase";
 import { errorText, usernameEmail } from "@/lib/types";
+import { checkBan, recordLoginAttempt, type BanState } from "@/lib/accessLog";
 import { Brand, ErrorNote, IconButton, Spinner } from "./UI";
+import BanGate from "./BanGate";
 
 type Mode = "login" | "register";
 
@@ -15,6 +17,7 @@ export default function AuthScreen({ initialError = "" }: { initialError?: strin
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError);
+  const [ban, setBan] = useState<BanState | null>(null);
   const submitting = useRef(false);
   const loginTab = useRef<HTMLButtonElement>(null);
   const registerTab = useRef<HTMLButtonElement>(null);
@@ -41,17 +44,35 @@ export default function AuthScreen({ initialError = "" }: { initialError?: strin
     setError("");
     try {
       const email = usernameEmail(username);
+      // A suspended account is stopped before the password is even checked.
+      const known = await checkBan(username);
+      if (known?.banned) { setBan(known); return; }
       if (mode === "register") {
         await endpoint("register", { username: email.split("@")[0], password }, false);
       }
       const result = await db().auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
+      void recordLoginAttempt({ username: email.split("@")[0], email, outcome: "success" });
     } catch (cause) {
-      setError(errorText(cause));
+      const message = errorText(cause);
+      setError(message);
+      try {
+        const email = usernameEmail(username);
+        void recordLoginAttempt({ username: email.split("@")[0], email, outcome: "failed", reason: message });
+      } catch { /* invalid username is already reported above */ }
+      if (/suspend|banned/i.test(message)) {
+        const blocked = await checkBan(username);
+        if (blocked?.banned) setBan(blocked);
+      }
     } finally {
       submitting.current = false;
       setBusy(false);
     }
+  }
+
+  if (ban) {
+    return <BanGate ban={ban} username={username.replace(/^@/, "").trim().toLowerCase()} email={usernameEmail(username)}
+      onBack={() => { setBan(null); setError(""); }} />;
   }
 
   return (
