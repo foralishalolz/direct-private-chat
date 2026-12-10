@@ -45,7 +45,7 @@ export default function QuestionDeck({ onSend }: { onSend: (line: string) => Pro
     <div className="deck-card" key={deck + index}>
       <span className="deck-card-label">{decks[deck].icon} {decks[deck].name} · {index + 1}/{cards.length}</span>
       <p>{cards[index]}</p>
-      <small>{deck === "dare" || deck === "spicy" ? "For consenting adults. Skip anything you like." : "Pick one to send."}</small>
+      
     </div>
     <div className="deck-actions"><button onClick={() => shuffle()}><Shuffle size={16}/> Shuffle</button><button className="deck-send" disabled={busy} onClick={() => void share()}>Send to chat <ArrowUpRight size={16}/></button></div>
     <small role="status" className="deck-status">{status}</small><ErrorNote text={error}/>

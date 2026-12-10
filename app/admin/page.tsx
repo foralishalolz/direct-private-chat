@@ -2,24 +2,25 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity, Bell, BellRing, Check, CircleSlash, Clock, Eye, EyeOff, Fingerprint, Gauge, Globe2, KeyRound,
-  LogOut, MapPin, MessageSquare, Phone, RefreshCw, Search, ShieldAlert, ShieldCheck, Smartphone, Users,
-  UserX, X,
+  Activity, Bell, BellRing, Check, ChevronRight, CircleSlash, Clock, Eye, EyeOff, Fingerprint, Gauge, Globe2,
+  KeyRound, LogOut, MapPin, MessageSquare, Phone, Power, RefreshCw, Search, ShieldAlert, ShieldCheck,
+  Smartphone, Timer, Trash2, Users, UserX, X,
 } from "lucide-react";
 import {
   AdminAuthError, adminApi, adminLogin, adminLoginWithAccount, adminLogout, adminStatus, clearAdminToken,
   currentAccount, savedAdminToken,
   type AdminAccount, type AdminAlertRow, type AdminAppealRow, type AdminAuditRow, type AdminBanRow, type AdminCallRow,
-  type AdminConsoleUser, type AdminLoginRow, type AdminMe, type AdminMessageRow, type AdminOverview,
-  type AdminSessionRow, type AdminUserRow, type Page,
+  type AdminConsoleUser, type AdminDeletedRow, type AdminLoginRow, type AdminMe, type AdminMessageRow,
+  type AdminOverview, type AdminSessionRow, type AdminUsage, type AdminUserDetail, type AdminUserRow, type Page,
 } from "@/lib/admin";
 
-type Tab = "overview" | "messages" | "calls" | "logins" | "sessions" | "users" | "bans" | "appeals" | "alerts" | "audit";
+type Tab = "overview" | "messages" | "deleted" | "calls" | "logins" | "sessions" | "users" | "bans" | "appeals" | "alerts" | "audit";
 type Toast = { id: number; text: string; tone: "ok" | "bad" };
 
 const NAV: { id: Tab; label: string; icon: typeof Activity }[] = [
   { id: "overview", label: "Overview", icon: Gauge },
   { id: "messages", label: "Messages", icon: MessageSquare },
+  { id: "deleted", label: "Deleted", icon: Trash2 },
   { id: "calls", label: "Calls", icon: Phone },
   { id: "logins", label: "Login history", icon: Fingerprint },
   { id: "sessions", label: "Sessions", icon: Smartphone },
@@ -30,17 +31,18 @@ const NAV: { id: Tab; label: string; icon: typeof Activity }[] = [
   { id: "audit", label: "Admin log", icon: KeyRound },
 ];
 
-const TITLES: Record<Tab, { title: string; hint: string }> = {
-  overview: { title: "Operations overview", hint: "Live health, traffic and security signals." },
-  messages: { title: "Message log", hint: "Every message stored across all conversations." },
-  calls: { title: "Call log", hint: "Audio calls with status and duration." },
-  logins: { title: "Login history", hint: "Every attempt, including failures, with device and location." },
-  sessions: { title: "Active sessions", hint: "Signed-in devices, last seen and network." },
-  users: { title: "Accounts", hint: "Search people, review activity and suspend access." },
-  bans: { title: "Suspensions", hint: "Every ban, its reason and its appeal count." },
-  appeals: { title: "Ban appeals", hint: "Read what suspended people wrote and decide." },
-  alerts: { title: "Security alerts", hint: "Suspended logins, appeals and account events." },
-  audit: { title: "Admin activity", hint: "A record of every console action." },
+const TITLES: Record<Tab, string> = {
+  overview: "Operations overview",
+  messages: "Message log",
+  deleted: "Deleted messages",
+  calls: "Call log",
+  logins: "Login history",
+  sessions: "Active sessions",
+  users: "Accounts",
+  bans: "Suspensions",
+  appeals: "Ban appeals",
+  alerts: "Security alerts",
+  audit: "Admin activity",
 };
 
 function when(value?: string | null) {
@@ -71,6 +73,21 @@ function duration(seconds: number) {
   const s = Math.floor(seconds % 60);
   return m ? `${m}m ${s}s` : `${s}s`;
 }
+function long(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "—";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.round((seconds % 3600) / 60);
+  if (h && m) return `${h}h ${m}m`;
+  if (h) return `${h}h`;
+  return `${Math.max(1, m)}m`;
+}
+const FEATURE_LABELS: Record<string, string> = {
+  app: "App open", chat: "Chat", inbox: "Inbox", calls: "Calls", journal: "Journal", stories: "Stories",
+  games: "Games", polls: "Polls", capsules: "Time capsules", listening: "Listening together", drawing: "Drawing",
+  reels: "Reels", saved: "Saved", discover: "Discover", profile: "Profile", notifications: "Notifications",
+  arcade: "Arcade", arcade3d: "Arcade 3D", settings: "Settings",
+};
+function featureName(key: string) { return FEATURE_LABELS[key] ?? key.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()); }
 function number(value: number | undefined) {
   return typeof value === "number" ? value.toLocaleString() : "—";
 }
@@ -128,13 +145,12 @@ function Login({ onDone, account, notice }: {
           <div><strong>BitchAt</strong><small>Operations console</small></div>
         </div>
         <h1>Administrator sign-in</h1>
-        <p>Restricted area. Access is logged with device and network details.</p>
 
         {account && (
           <div className="admin-account">
             <div className="admin-account-who">
               <span className="admin-avatar">{initials(account.username)}</span>
-              <div><strong>@{account.username}</strong><small>Signed in on this browser</small></div>
+              <div><strong>@{account.username}</strong></div>
             </div>
             {notice && !accountError && <p className="admin-error" role="status">{notice}</p>}
             <button type="button" className={notice ? "admin-submit ghost" : "admin-submit"}
@@ -145,7 +161,7 @@ function Login({ onDone, account, notice }: {
           </div>
         )}
 
-        {account && <div className="admin-or"><span>or use the console password</span></div>}
+        {account && <div className="admin-or"><span /></div>}
 
         <form onSubmit={submit}>
           <div className="admin-field">
@@ -153,8 +169,7 @@ function Login({ onDone, account, notice }: {
             <div className="with-icon">
               <KeyRound size={16} aria-hidden="true" />
               <input id="admin-password" name="password" type={show ? "text" : "password"} autoComplete="current-password"
-                required autoFocus={!account} value={password} onChange={event => setPassword(event.target.value)}
-                placeholder="••••••••••••" />
+                required autoFocus={!account} value={password} onChange={event => setPassword(event.target.value)} />
               <button type="button" className="admin-reveal" onClick={() => setShow(value => !value)}
                 aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
                 title={show ? "Hide password" : "Show password"}>
@@ -167,8 +182,6 @@ function Login({ onDone, account, notice }: {
             {busy ? "Checking…" : "Open console"}
           </button>
         </form>
-        <p className="admin-hint"><strong>Session:</strong> 12 hours, then re-authenticate. Eight wrong passwords
-          from one network block sign-in for 15 minutes. This page is not indexed.</p>
       </section>
     </main>
   );
@@ -222,6 +235,11 @@ export default function AdminPage() {
   const [tab, setTab] = useState<Tab>("overview");
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [messages, setMessages] = useState<Page<AdminMessageRow> | null>(null);
+  const [deleted, setDeleted] = useState<Page<AdminDeletedRow> | null>(null);
+  const [usage, setUsage] = useState<AdminUsage | null>(null);
+  const [detail, setDetail] = useState<AdminUserDetail | null>(null);
+  const [detailName, setDetailName] = useState("");
+  const [detailBusy, setDetailBusy] = useState(false);
   const [calls, setCalls] = useState<Page<AdminCallRow> | null>(null);
   const [logins, setLogins] = useState<Page<AdminLoginRow> | null>(null);
   const [sessions, setSessions] = useState<Page<AdminSessionRow> | null>(null);
@@ -302,8 +320,9 @@ export default function AdminPage() {
   const loadOverview = useCallback(async (quiet = false) => {
     if (!quiet) setBusy(true);
     try {
-      const data = await adminApi.overview();
+      const [data, pulse] = await Promise.all([adminApi.overview(), adminApi.usage().catch(() => null)]);
       setOverview(data);
+      if (pulse) setUsage(pulse);
       setError("");
       if (seenUnread.current !== null && data.unreadAlerts > seenUnread.current) {
         const latest = data.alerts[0];
@@ -320,6 +339,7 @@ export default function AdminPage() {
     if (!quiet) { setBusy(true); setError(""); }
     try {
       if (tab === "messages") setMessages(await adminApi.messages({ query: deferredSearch, before: null, limit: 40 }));
+      if (tab === "deleted") setDeleted(await adminApi.deleted({ query: deferredSearch, before: null, limit: 40 }));
       if (tab === "calls") setCalls(await adminApi.calls({ query: deferredSearch, status: filter, before: null, limit: 40 }));
       if (tab === "logins") setLogins(await adminApi.logins({ query: deferredSearch, outcome: filter, before: null, limit: 50 }));
       if (tab === "sessions") setSessions(await adminApi.sessions({ query: deferredSearch, active: activeOnly, before: null, limit: 50 }));
@@ -362,6 +382,10 @@ export default function AdminPage() {
       if (tab === "messages" && messages?.next) {
         const next = await adminApi.messages({ query: deferredSearch, before: messages.next, limit: 40 });
         setMessages({ ...next, rows: [...messages.rows, ...next.rows] });
+      }
+      if (tab === "deleted" && deleted?.next) {
+        const next = await adminApi.deleted({ query: deferredSearch, before: deleted.next, limit: 40 });
+        setDeleted({ ...next, rows: [...deleted.rows, ...next.rows] });
       }
       if (tab === "calls" && calls?.next) {
         const next = await adminApi.calls({ query: deferredSearch, status: filter, before: calls.next, limit: 40 });
@@ -436,6 +460,42 @@ export default function AdminPage() {
     } catch { notify("Notification permission is unavailable.", "bad"); }
   }
 
+  useEffect(() => {
+    if (!detail && !detailBusy) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") { setDetail(null); setDetailName(""); } };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [detail, detailBusy]);
+
+  async function openAccount(userId: string, username: string) {
+    setDetailName(username);
+    setDetailBusy(true);
+    setDetail(null);
+    try {
+      setDetail(await adminApi.userDetail(userId));
+    } catch (cause) { fail(cause); setDetailName(""); } finally { setDetailBusy(false); }
+  }
+
+  function rowFor(userId: string, username: string, banned = false): AdminUserRow {
+    const known = users?.rows.find(row => row.id === userId);
+    if (known) return known;
+    return {
+      id: userId, username, display_name: username, created_at: "", is_pro: false, banned,
+      ban_reason: null, banned_at: null, last_login: null, messages: 0, calls: 0,
+    };
+  }
+
+  async function doForceLogout(userId: string) {
+    if (detailBusy) return;
+    setDetailBusy(true);
+    try {
+      const result = await adminApi.forceLogout({ userId });
+      notify(result.sessions > 0 ? `${result.sessions} session${result.sessions === 1 ? "" : "s"} ended` : "No live sessions");
+      if (detail) setDetail(await adminApi.userDetail(userId));
+      void loadTab(true);
+    } catch (cause) { fail(cause); } finally { setDetailBusy(false); }
+  }
+
   const totalBadge = useMemo(() => pendingAppeals + unreadAlerts, [pendingAppeals, unreadAlerts]);
   const title = TITLES[tab];
 
@@ -468,22 +528,21 @@ export default function AdminPage() {
           <div className="admin-side-foot">
             <button onClick={() => { void loadTab(); }}><RefreshCw size={14} /> Refresh</button>
             <button onClick={() => void signOut()}><LogOut size={14} /> Sign out</button>
-            <small>{totalBadge > 0 ? `${totalBadge} item${totalBadge === 1 ? "" : "s"} need attention` : "Everything is quiet"}</small>
+            {totalBadge > 0 && <small>{totalBadge} alert{totalBadge === 1 ? "" : "s"}</small>}
           </div>
         </aside>
 
         <div className="admin-main">
           <header className="admin-top">
             <div className="title">
-              <h1>{title.title}</h1>
-              <small>{title.hint}</small>
+              <h1>{title}</h1>
             </div>
             <div className="tools">
               {["messages", "logins", "sessions", "users", "calls"].includes(tab) && (
                 <div className="search">
                   <Search size={14} aria-hidden="true" />
                   <input value={search} onChange={event => setSearch(event.target.value)}
-                    placeholder={tab === "messages" ? "Search text or person" : tab === "logins" ? "User, IP or country" : tab === "users" ? "Find an account" : "Search"} aria-label="Search" />
+                    aria-label="Search" />
                 </div>
               )}
               <span className="admin-connection"><i />{busy ? "Syncing" : "Live"}</span>
@@ -566,11 +625,50 @@ export default function AdminPage() {
                           </tbody>
                         </table>
                       </div>
-                    ) : <div className="admin-empty">Sign-in activity will appear here.</div>}
-                    <div className="admin-note">Top locations: {overview?.countries.length ? overview.countries.map(c => `${c.country} (${c.count})`).join(" · ") : "no data yet"}</div>
+                    ) : <div className="admin-empty">No sign-ins yet.</div>}
                   </div>
                 </div>
               </>
+            )}
+
+            {tab === "overview" && (
+              <div className="admin-grid">
+                <div className="admin-panel">
+                  <div className="admin-panel-head"><h2>Time in app · 7 days</h2><span className="meta">{long(usage?.seconds ?? 0)}</span></div>
+                  <div className="admin-panel-body">
+                    {usage?.features?.length ? (
+                      <div className="admin-usage">
+                        {usage.features.map(item => (
+                          <div key={item.feature} className="admin-usage-row">
+                            <span>{featureName(item.feature)}</span>
+                            <i><b style={{ width: `${Math.max(3, Math.round((item.seconds / (usage.features[0]?.seconds || 1)) * 100))}%` }} /></i>
+                            <strong>{long(item.seconds)}</strong>
+                            <small>{item.people}</small>
+                          </div>
+                        ))}
+                      </div>
+                    ) : <div className="admin-empty">Collecting the first timings.</div>}
+                  </div>
+                </div>
+                <div className="admin-panel">
+                  <div className="admin-panel-head"><h2>Most active</h2><span className="meta">7 days</span></div>
+                  <div className="admin-panel-body">
+                    {usage?.top?.length ? (
+                      <div className="admin-people">
+                        {usage.top.map((person, index) => (
+                          <button key={`${person.username ?? "unknown"}-${index}`} className="admin-person"
+                            onClick={() => person.user_id && void openAccount(person.user_id, person.username ?? "unknown")}>
+                            <i>{initials(person.username)}</i>
+                            <span>@{person.username ?? "unknown"}</span>
+                            <strong>{long(person.seconds)}</strong>
+                            <ChevronRight size={13} aria-hidden="true" />
+                          </button>
+                        ))}
+                      </div>
+                    ) : <div className="admin-empty">No activity yet.</div>}
+                  </div>
+                </div>
+              </div>
             )}
 
             {tab === "messages" && (
@@ -602,6 +700,40 @@ export default function AdminPage() {
                   {busy && !messages && <div className="admin-empty">Loading messages…</div>}
                 </div>
                 {messages?.next && <div className="admin-loadmore"><button className="admin-btn" disabled={saving} onClick={() => void loadMore()}>Load older messages</button></div>}
+              </div>
+            )}
+
+            {tab === "deleted" && (
+              <div className="admin-panel">
+                <div className="admin-toolbar">
+                  <span className="admin-badge info">{number(deleted?.total)} deleted</span>
+                  <span className="spacer" />
+                  <span className="meta">{busy ? "Syncing" : "Newest first"}</span>
+                </div>
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead><tr><th>Deleted</th><th>Sender</th><th>Conversation</th><th>Message</th><th className="hide-sm">Type</th></tr></thead>
+                    <tbody>
+                      {deleted?.rows.map(row => (
+                        <tr key={row.message_id}>
+                          <td className="num muted nowrap">{when(row.deleted_at)}</td>
+                          <td className="nowrap">
+                            <button className="admin-link" onClick={() => void openAccount(row.user_id, row.username)}>
+                              <span className="admin-user"><i>{initials(row.username)}</i>@{row.username}</span>
+                            </button>
+                          </td>
+                          <td className="muted">
+                            {row.conversation_kind === "group" ? row.conversation_title || "Group" : row.members || "Direct chat"}
+                          </td>
+                          <td className={`message-cell ${row.content ? "" : "empty"}`}>{row.content || (row.media_kind ? `(${row.media_kind} attachment)` : "(empty)")}</td>
+                          <td className="hide-sm"><span className="admin-badge">{row.kind}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!busy && !deleted?.rows.length && <div className="admin-empty">No deleted messages.</div>}
+                </div>
+                {deleted?.next && <div className="admin-loadmore"><button className="admin-btn" disabled={saving} onClick={() => void loadMore()}>Load older</button></div>}
               </div>
             )}
 
@@ -691,10 +823,11 @@ export default function AdminPage() {
                     <tbody>
                       {sessions?.rows.map(row => (
                         <tr key={row.session_id}>
-                          <td>@{row.username ?? "unknown"}</td>
+                          <td><button className="admin-link" onClick={() => void openAccount(row.user_id, row.username ?? "unknown")}>@{row.username ?? "unknown"}</button></td>
                           <td><span className={`admin-badge ${row.revoked ? "failed" : row.active ? "success" : "warn"}`}>{row.revoked ? "revoked" : row.active ? "active" : "idle"}</span></td>
                           <td className="num muted nowrap">{when(row.started_at)}</td>
                           <td className="num muted nowrap">{ago(row.last_seen)}</td>
+                          <td className="num nowrap">{long(row.seconds)}</td>
                           <td className="num nowrap">{row.ip || "—"}</td>
                           <td className="muted">{where(row)}</td>
                           <td className="muted hide-sm">{row.device || "—"}<div style={{ fontSize: 10.5, opacity: .75 }}>{[row.os, row.browser].filter(Boolean).join(" · ")}</div></td>
@@ -713,14 +846,14 @@ export default function AdminPage() {
                 <div className="admin-toolbar">
                   <span className="admin-badge info">{number(users?.total)} accounts</span>
                   <span className="spacer" />
-                  <span className="meta">Banning blocks sign-in, chat writes and live sessions.</span>
+                  <span className="meta">{busy ? "Syncing" : "Live"}</span>
                 </div>
                 <div className="admin-table-wrap">
                   <table className="admin-table">
                     <thead><tr><th>Account</th><th>Joined</th><th>Messages</th><th className="hide-sm">Calls</th><th>Last sign-in</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody>
                       {users?.rows.map(row => (
-                        <tr key={row.id}>
+                        <tr key={row.id} className="clickable" onClick={() => void openAccount(row.id, row.username)}>
                           <td><span className="admin-user"><i>{initials(row.username)}</i>@{row.username}<span className="muted" style={{ fontSize: 10.5 }}>{row.display_name && row.display_name !== row.username ? row.display_name : ""}</span></span></td>
                           <td className="num muted nowrap">{when(row.created_at)}</td>
                           <td className="num">{number(row.messages)}</td>
@@ -728,7 +861,8 @@ export default function AdminPage() {
                           <td className="muted nowrap">{ago(row.last_login)}</td>
                           <td>{row.banned ? <span className="admin-badge failed" title={row.ban_reason ?? ""}>suspended</span> : <span className="admin-badge success">active</span>}</td>
                           <td>
-                            <div className="actions">
+                            <div className="actions" onClick={event => event.stopPropagation()}>
+                              <button className="admin-btn ghost" onClick={() => void openAccount(row.id, row.username)}><Timer size={13} /> Activity</button>
                               {row.banned
                                 ? <button className="admin-btn good" onClick={() => { setUnbanTarget(row); setUnbanNote(""); }}><ShieldCheck size={13} /> Restore</button>
                                 : <button className="admin-btn danger" onClick={() => { setBanTarget(row); setBanReason(""); setBanDays("0"); }}><UserX size={13} /> Suspend</button>}
@@ -746,7 +880,7 @@ export default function AdminPage() {
 
             {tab === "bans" && (
               <div className="admin-panel">
-                <div className="admin-toolbar"><span className="admin-badge info">{bans?.length ?? 0} records</span><span className="spacer" /><span className="meta">Restoring clears the active ban and approves pending appeals.</span></div>
+                <div className="admin-toolbar"><span className="admin-badge info">{bans?.length ?? 0} records</span><span className="spacer" /><span className="meta">{busy ? "Syncing" : "Live"}</span></div>
                 <div className="admin-table-wrap">
                   <table className="admin-table">
                     <thead><tr><th>Account</th><th>Reason</th><th>Banned</th><th className="hide-sm">Expires</th><th>Status</th><th>Appeals</th><th>Actions</th></tr></thead>
@@ -889,17 +1023,159 @@ export default function AdminPage() {
         </div>
       </div>
 
+      {(detail || detailBusy) && (
+        <div className="admin-drawer-backdrop" onClick={event => { if (event.target === event.currentTarget) { setDetail(null); setDetailName(""); } }}>
+          <aside className="admin-drawer" role="dialog" aria-modal="true" aria-label={`Activity for @${detailName || "account"}`}>
+            <header className="admin-drawer-head">
+              <div className="who">
+                <span className="admin-avatar">{initials(detail?.profile.username ?? detailName)}</span>
+                <div>
+                  <strong>@{detail?.profile.username ?? detailName}</strong>
+                  <small>{detail?.profile.display_name || ""}</small>
+                </div>
+              </div>
+              <button className="admin-iconbtn" aria-label="Close" onClick={() => { setDetail(null); setDetailName(""); }}><X size={16} /></button>
+            </header>
+
+            {detailBusy && !detail ? (
+              <div className="admin-drawer-body"><div className="admin-skeleton" /><div className="admin-skeleton" style={{ height: 120 }} /></div>
+            ) : detail ? (
+              <div className="admin-drawer-body">
+                <div className="drawer-chips">
+                  <span className={`admin-badge ${detail.stats.live ? "success" : "warn"}`}>{detail.stats.live ? "online now" : "offline"}</span>
+                  {detail.profile.banned && <span className="admin-badge failed">suspended</span>}
+                  {detail.profile.is_pro && <span className="admin-badge info">pro</span>}
+                  <span className="admin-badge">joined {when(detail.profile.created_at)}</span>
+                </div>
+
+                <div className="drawer-stats">
+                  <div><span>App opens</span><strong>{number(detail.stats.app_opens)}</strong></div>
+                  <div><span>Time in app</span><strong>{long(detail.stats.active_seconds)}</strong></div>
+                  <div><span>Last active</span><strong>{ago(detail.stats.last_active)}</strong></div>
+                  <div><span>First opened</span><strong>{when(detail.stats.first_seen)}</strong></div>
+                  <div><span>Messages</span><strong>{number(detail.stats.messages)}</strong></div>
+                  <div><span>Deleted</span><strong>{number(detail.stats.deleted)}</strong></div>
+                  <div><span>Calls</span><strong>{number(detail.stats.calls)}</strong></div>
+                  <div><span>Call time</span><strong>{long(detail.stats.call_seconds)}</strong></div>
+                </div>
+
+                <section className="drawer-section">
+                  <h3>Feature use</h3>
+                  {detail.features?.length ? (
+                    <div className="admin-usage">
+                      {detail.features.map(item => (
+                        <div key={item.feature} className="admin-usage-row">
+                          <span>{featureName(item.feature)}</span>
+                          <i><b style={{ width: `${Math.max(3, Math.round((item.seconds / (detail.features[0]?.seconds || 1)) * 100))}%` }} /></i>
+                          <strong>{long(item.seconds)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="drawer-empty">No timings yet.</p>}
+                </section>
+
+                <section className="drawer-section">
+                  <h3>Sessions</h3>
+                  {detail.sessions.length ? (
+                    <ul className="drawer-list">
+                      {detail.sessions.map(session => (
+                        <li key={session.session_id}>
+                          <div className="line">
+                            <strong>{when(session.started_at)}</strong>
+                            <span className={`admin-badge ${session.revoked ? "failed" : session.active ? "success" : "warn"}`}>
+                              {session.revoked ? "ended by admin" : session.active ? "active" : "closed"}
+                            </span>
+                            <em>{long(session.seconds)}</em>
+                          </div>
+                          <div className="sub">
+                            <span>{session.device || "Device"}{session.os ? ` · ${session.os}` : ""}{session.browser ? ` · ${session.browser}` : ""}</span>
+                            <span>{session.ip || "no ip"} · {where(session)}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="drawer-empty">No sessions recorded.</p>}
+                </section>
+
+                <section className="drawer-section">
+                  <h3>Calls</h3>
+                  {detail.calls.length ? (
+                    <ul className="drawer-list">
+                      {detail.calls.map(call => (
+                        <li key={call.id}>
+                          <div className="line">
+                            <strong>{call.kind === "video" ? "Video" : "Audio"}</strong>
+                            <span className={`admin-badge ${call.status === "ended" ? "success" : call.status === "failed" || call.status === "declined" ? "failed" : "info"}`}>{call.status}</span>
+                            <em>{long(call.seconds)}</em>
+                          </div>
+                          <div className="sub"><span>@{call.caller ?? "unknown"} → @{call.callee ?? "unknown"}</span><span>{when(call.started_at)}</span></div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="drawer-empty">No calls.</p>}
+                </section>
+
+                <section className="drawer-section">
+                  <h3>Deleted messages</h3>
+                  {detail.deleted.length ? (
+                    <ul className="drawer-list">
+                      {detail.deleted.map(message => (
+                        <li key={message.message_id}>
+                          <div className="line"><strong>{message.content || `(${message.kind})`}</strong><em>{when(message.deleted_at)}</em></div>
+                          <div className="sub"><span>sent {when(message.created_at)}</span></div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="drawer-empty">None deleted.</p>}
+                </section>
+
+                <section className="drawer-section">
+                  <h3>Sign-ins</h3>
+                  {detail.logins.length ? (
+                    <ul className="drawer-list">
+                      {detail.logins.map((login, index) => (
+                        <li key={index}>
+                          <div className="line">
+                            <strong className={`admin-badge ${login.outcome === "success" ? "success" : "failed"}`}>{login.outcome}</strong>
+                            <em>{when(login.created_at)}</em>
+                          </div>
+                          <div className="sub"><span>{login.ip || "no ip"} · {where(login)}</span><span>{[login.device, login.os, login.browser].filter(Boolean).join(" · ")}</span></div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="drawer-empty">No sign-ins recorded.</p>}
+                </section>
+              </div>
+            ) : null}
+
+            {detail && (
+              <footer className="admin-drawer-foot">
+                <button className="admin-btn danger" disabled={detailBusy} onClick={() => void doForceLogout(detail.profile.id)}>
+                  <Power size={13} /> {detailBusy ? "Ending…" : "End sessions"}
+                </button>
+                {detail.profile.banned
+                  ? <button className="admin-btn good" onClick={() => { setUnbanTarget(rowFor(detail.profile.id, detail.profile.username, true)); setUnbanNote(""); }}>
+                      <ShieldCheck size={13} /> Restore
+                    </button>
+                  : <button className="admin-btn" onClick={() => { setBanTarget(rowFor(detail.profile.id, detail.profile.username)); setBanReason(""); setBanDays("0"); }}>
+                      <UserX size={13} /> Suspend
+                    </button>}
+              </footer>
+            )}
+          </aside>
+        </div>
+      )}
+
       {banTarget && (
         <div className="admin-modal-backdrop" onClick={event => { if (event.target === event.currentTarget) setBanTarget(null); }}>
           <div className="admin-modal" role="dialog" aria-modal="true" aria-label={`Suspend @${banTarget.username}`}>
             <header>
-              <div><h2>Suspend @{banTarget.username}</h2><small>They will be signed out and blocked from signing in.</small></div>
+              <div><h2>Suspend @{banTarget.username}</h2></div>
               <button className="admin-iconbtn" aria-label="Close" onClick={() => setBanTarget(null)}><X size={15} /></button>
             </header>
             <div className="row">
-              <span>Reason (shown to the account only as a category)</span>
-              <input maxLength={500} value={banReason} onChange={event => setBanReason(event.target.value)} placeholder="Spam, harassment, policy violation…" autoFocus />
-              {banReason.trim().length < 3 && <small className="field-note">Add a short reason to enable suspension.</small>}
+              <span>Reason</span>
+              <input aria-label="Reason" maxLength={500} value={banReason} onChange={event => setBanReason(event.target.value)} autoFocus />
             </div>
             <div className="row">
               <span>Duration</span>
@@ -911,7 +1187,6 @@ export default function AdminPage() {
                 <option value="90">90 days</option>
               </select>
             </div>
-            <p className="warning">The person can appeal from the sign-in screen. You will see the appeal in this console.</p>
             <div className="footer">
               <button className="admin-btn ghost" onClick={() => setBanTarget(null)}>Cancel</button>
               <button className="admin-btn danger" disabled={saving || banReason.trim().length < 3} onClick={() => void doBan()}>
@@ -926,12 +1201,12 @@ export default function AdminPage() {
         <div className="admin-modal-backdrop" onClick={event => { if (event.target === event.currentTarget) setUnbanTarget(null); }}>
           <div className="admin-modal" role="dialog" aria-modal="true" aria-label={`Restore @${unbanTarget.username}`}>
             <header>
-              <div><h2>Restore @{unbanTarget.username}</h2><small>The account can sign in again immediately.</small></div>
+              <div><h2>Restore @{unbanTarget.username}</h2></div>
               <button className="admin-iconbtn" aria-label="Close" onClick={() => setUnbanTarget(null)}><X size={15} /></button>
             </header>
             <div className="row">
-              <span>Note (optional)</span>
-              <input maxLength={500} value={unbanNote} onChange={event => setUnbanNote(event.target.value)} placeholder="Appeal accepted, mistake, time served…" autoFocus />
+              <span>Note</span>
+              <input maxLength={500} value={unbanNote} onChange={event => setUnbanNote(event.target.value)} autoFocus />
             </div>
             <div className="footer">
               <button className="admin-btn ghost" onClick={() => setUnbanTarget(null)}>Cancel</button>
@@ -949,7 +1224,7 @@ export default function AdminPage() {
               <button className="admin-iconbtn" aria-label="Close" onClick={() => setAppealTarget(null)}><X size={15} /></button>
             </header>
             <blockquote style={{ margin: 0, padding: "11px 13px", borderLeft: "2px solid rgba(127,162,255,.5)", background: "rgba(255,255,255,.03)", borderRadius: "0 9px 9px 0", whiteSpace: "pre-wrap" }}>{appealTarget.message}</blockquote>
-            <div className="row"><span>Decision note</span><input maxLength={500} value={appealNote} onChange={event => setAppealNote(event.target.value)} placeholder="Optional note kept in the admin log" /></div>
+            <div className="row"><span>Decision note</span><input maxLength={500} value={appealNote} onChange={event => setAppealNote(event.target.value)} /></div>
             <div className="footer">
               <button className="admin-btn ghost" onClick={() => setAppealTarget(null)}>Cancel</button>
               <button className="admin-btn danger" disabled={saving} onClick={() => void doAppeal(false)}>Reject</button>

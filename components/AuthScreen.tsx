@@ -88,11 +88,11 @@ export default function AuthScreen({ initialError = "" }: { initialError?: strin
           <div id="auth-fields" className="auth-fields" role="tabpanel" aria-labelledby={mode === "login" ? "login-tab" : "register-tab"}>
             <label className="input-icon">
               <AtSign size={19} aria-hidden="true" />
-              <input name="username" aria-label="Username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Username" required minLength={3} maxLength={25} pattern="@?[A-Za-z0-9_]{3,24}" disabled={busy} value={username} onChange={event => setUsername(event.target.value)} />
+              <input name="username" aria-label="Username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required minLength={3} maxLength={25} pattern="@?[A-Za-z0-9_]{3,24}" disabled={busy} value={username} onChange={event => setUsername(event.target.value)} />
             </label>
             <label className="input-icon">
               <LockKeyhole size={19} aria-hidden="true" />
-              <input name="password" aria-label="Password" autoComplete={mode === "login" ? "current-password" : "new-password"} type={show ? "text" : "password"} placeholder="Password" required minLength={mode === "register" ? 10 : 1} maxLength={128} disabled={busy} value={password} onChange={event => setPassword(event.target.value)} />
+              <input name="password" aria-label="Password" autoComplete={mode === "login" ? "current-password" : "new-password"} type={show ? "text" : "password"} required minLength={mode === "register" ? 10 : 1} maxLength={128} disabled={busy} value={password} onChange={event => setPassword(event.target.value)} />
               <IconButton label={show ? "Hide password" : "Show password"} onClick={() => setShow(value => !value)}>{show ? <EyeOff size={19} /> : <Eye size={19} />}</IconButton>
             </label>
             <ErrorNote text={error} />

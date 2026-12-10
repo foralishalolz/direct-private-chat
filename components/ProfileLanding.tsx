@@ -27,9 +27,7 @@ export default function ProfileLanding() {
       <div className="link-card">
         <span className="brand"><span className="brand-mark">💌</span><span>BitchAt<span className="brand-dot">.</span></span></span>
         <h1>{handle ? "@" + handle : "A profile on BitchAt"}</h1>
-        <p>Open BitchAt to see this profile and say hi. Your handle comes with you, so you land on the right person after signing in.</p>
         <Link className="primary" href={handle ? "/?u=" + encodeURIComponent(handle) : "/"}>Open profile</Link>
-        <small>Nothing is shared until you press send.</small>
       </div>
     </main>
   );

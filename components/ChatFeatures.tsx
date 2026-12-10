@@ -114,7 +114,7 @@ export function PetNameEditor({ c, onSaved }: { c: Conversation; onSaved: () => 
   return <div className="pet-name">
     <div className="row"><span className="pet-icon" aria-hidden="true">🎀</span><strong>Nickname for {label(c.partner)}</strong></div>
     <form className="row spaced" onSubmit={event => { event.preventDefault(); void save(name); }}>
-      <input className="grow" aria-label={"Nickname for " + label(c.partner)} placeholder="baby, kitten, dada…" maxLength={24} value={name} onChange={event => setName(event.target.value)} disabled={busy}/>
+      <input className="grow" aria-label={"Nickname for " + label(c.partner)} maxLength={24} value={name} onChange={event => setName(event.target.value)} disabled={busy}/>
       <button className="primary pet-save" aria-label="Save nickname" disabled={busy || name.trim() === current}>{busy ? <Spinner/> : <Check size={19}/>}</button>
     </form>
     <div className="pet-ideas">
@@ -153,7 +153,7 @@ export function MessageHistory({ c }: { c: Conversation }) {
     } catch (e) { if (n === generation.current) setError(errorText(e)); }
     finally { if (n === generation.current) setBusy(false); }
   }
-  return <><p className="history-intro">Review edits and deleted messages from this chat.</p><div className="segmented history-filter" role="group" aria-label="History filter">{["all", "edited", "deleted"].map(kind => <button key={kind} aria-pressed={kind === filter} onClick={() => setFilter(kind)}>{kind[0].toUpperCase() + kind.slice(1)}</button>)}</div>
+  return <><div className="segmented history-filter" role="group" aria-label="History filter">{["all", "edited", "deleted"].map(kind => <button key={kind} aria-pressed={kind === filter} onClick={() => setFilter(kind)}>{kind[0].toUpperCase() + kind.slice(1)}</button>)}</div>
     <div className="history-list">{rows.map(item => <article className="history-card" key={item.id + item.kind}>
       <header>{item.kind === "edited" ? <Pencil size={15}/> : <Trash2 size={15}/>}<strong>@{item.username}</strong><time>{day(item.event_at)} · {time(item.event_at)}</time></header>
       <p className={item.kind === "edited" ? "previous-text" : ""}>{item.before_content || (item.media_url ? "" : "Media")}</p>

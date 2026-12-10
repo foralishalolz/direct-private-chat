@@ -905,3 +905,360 @@ svg.lucide { filter: none !important; }
   .rail { height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
   .rail .icon-button, .rail-profile { height: 58px; min-height: 58px; padding: 6px 0 4px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Aura glass — the final material pass.
+   Deep aurora ground, frosted panels, gradient accent bubbles and a spring
+   curve on every transition. One system, no extra skins.
+--------------------------------------------------------------------------- */
+
+:root {
+  --ui-bg: #06070c;
+  --ui-bg-elev: rgba(16, 18, 30, .72);
+  --ui-cell: rgba(255, 255, 255, .07);
+  --ui-cell-2: rgba(255, 255, 255, .12);
+  --ui-cell-3: rgba(255, 255, 255, .18);
+  --ui-sep: rgba(255, 255, 255, .11);
+  --ui-text: #f7f7fb;
+  --ui-text-2: rgba(255, 255, 255, .62);
+  --ui-text-3: rgba(255, 255, 255, .38);
+  --ui-accent: #a855f7;
+  --ui-accent-2: #3b82f6;
+  --ui-accent-soft: rgba(168, 85, 247, .2);
+  --ui-radius: 14px;
+  --ui-radius-lg: 22px;
+  --ui-ease: cubic-bezier(.22, 1, .36, 1);
+  --ui-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --glass-fill: linear-gradient(160deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .045));
+  --glass-edge: rgba(255, 255, 255, .12);
+  --glass-lift: 0 24px 60px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .16);
+  --accent-grad: linear-gradient(135deg, #a855f7, #3b82f6);
+  --bubble-me: linear-gradient(135deg, rgba(168, 85, 247, .95), rgba(59, 130, 246, .95));
+  --bubble-in: rgba(255, 255, 255, .11);
+  --bg: var(--ui-bg);
+  --panel: var(--ui-bg-elev);
+  --raised: var(--ui-cell);
+  --line: var(--ui-sep);
+  --text: var(--ui-text);
+  --muted: var(--ui-text-2);
+  --pink: var(--ui-accent);
+  --pink-dim: var(--ui-accent-soft);
+  --glass: rgba(14, 16, 26, .66);
+}
+
+html {
+  background-color: #06070c;
+  background-image:
+    radial-gradient(62% 48% at 80% -8%, rgba(124, 58, 237, .62), transparent 70%),
+    radial-gradient(50% 44% at 2% 0%, rgba(37, 99, 235, .5), transparent 72%),
+    radial-gradient(64% 48% at 54% 106%, rgba(219, 39, 119, .4), transparent 70%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+body, .app-shell, .auth-screen, .loading-screen, .admin-app { background-color: transparent; }
+body { background-image: none; }
+
+/* Panels */
+.inbox, .chat-thread, .auth-card, .modal, .rail, .dropdown, .composer-shell {
+  --panel-radius: 26px;
+}
+.inbox, .chat-thread {
+  background-color: rgba(9, 11, 19, .42);
+  background-image:
+    radial-gradient(120% 70% at 18% -12%, rgba(255, 255, 255, .1), transparent 62%),
+    radial-gradient(90% 60% at 88% 112%, rgba(124, 58, 237, .18), transparent 70%),
+    linear-gradient(160deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .03));
+  border: 1px solid var(--glass-edge);
+  border-radius: 26px;
+  box-shadow: var(--glass-lift);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  overflow: hidden;
+}
+.app-shell { padding: 12px; gap: 12px; background: transparent; }
+
+.rail {
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  border-radius: 26px;
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+.rail .icon-button { border-radius: 16px; transition: background .2s var(--ui-ease), transform .2s var(--ui-spring), color .2s var(--ui-ease); }
+.rail .icon-button:hover { background: rgba(255, 255, 255, .09); }
+.rail .icon-button.active {
+  background-color: transparent !important;
+  background-image: var(--accent-grad) !important;
+  color: #fff !important;
+  box-shadow: 0 10px 26px rgba(124, 58, 237, .45);
+}
+.rail .icon-button.active .rail-label { color: #fff !important; }
+.rail .icon-button.active .rail-label { color: #fff; }
+.rail-profile { border-radius: 16px; }
+
+/* Inbox */
+.inbox-header h1 { letter-spacing: -.04em; }
+.inbox-count { background: var(--accent-grad); color: #fff; box-shadow: 0 6px 16px rgba(124, 58, 237, .4); }
+.inbox-header-actions .new-chat-button {
+  background: var(--accent-grad);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(124, 58, 237, .42);
+}
+.inbox-search .input-icon {
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 16px;
+  height: 40px;
+  min-height: 40px;
+  transition: border-color .2s var(--ui-ease), background .2s var(--ui-ease);
+}
+.inbox-search .input-icon:focus-within { background: rgba(255, 255, 255, .1); border-color: rgba(168, 85, 247, .55); }
+.inbox-search input { height: 40px; }
+.inbox-filters { gap: 8px; padding: 4px 16px 12px; }
+.inbox-filters button {
+  border-radius: 999px;
+  padding: 0 14px;
+  height: 32px;
+  min-height: 32px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid transparent;
+  color: var(--ui-text-2);
+  font-weight: 600;
+  transition: background .2s var(--ui-ease), color .2s var(--ui-ease), transform .2s var(--ui-spring);
+}
+.inbox-filters button.active {
+  background: rgba(255, 255, 255, .14);
+  border-color: rgba(255, 255, 255, .16);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+}
+.inbox-group-actions button { border-radius: 14px; background: rgba(255, 255, 255, .06); }
+.inbox-list-label span { letter-spacing: .08em; }
+
+.conversation {
+  border-radius: 20px;
+  border: 1px solid transparent;
+  padding: 12px 12px;
+  transition: background .18s var(--ui-ease), border-color .18s var(--ui-ease), transform .18s var(--ui-spring);
+}
+.conversation:hover { background: rgba(255, 255, 255, .05); }
+.conversation.selected { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .1); }
+.conversation .avatar { box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+.inbox-footer { background: rgba(255, 255, 255, .04); border-top: 1px solid var(--ui-sep); border-radius: 0 0 26px 26px; }
+
+/* Thread */
+.thread-scroll, .message-list { background: transparent !important; }
+.inbox { background-color: rgba(255, 255, 255, .045) !important; }
+.chat-thread { background-color: rgba(255, 255, 255, .035) !important; }
+.thread-header {
+  background: rgba(12, 14, 24, .55);
+  border-bottom: 1px solid var(--ui-sep);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+.thread-person strong { letter-spacing: -.02em; }
+.dropdown {
+  background: rgba(20, 22, 34, .92);
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  box-shadow: var(--glass-lift);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  overflow: hidden;
+}
+.menu-item { border-radius: 14px; transition: background .16s var(--ui-ease); }
+.menu-item:hover { background: rgba(255, 255, 255, .07); }
+
+.bubble {
+  background-color: rgba(255, 255, 255, .06);
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .07));
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 22px;
+  border-bottom-left-radius: 8px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.own .bubble, .own .bubble:not(.affection-bubble) {
+  background-image: var(--bubble-me) !important;
+  background-color: transparent;
+  border: 0;
+  color: #fff;
+  border-radius: 22px;
+  border-bottom-right-radius: 8px;
+  box-shadow: 0 12px 28px rgba(76, 29, 149, .38);
+}
+.own .bubble .message-text a { color: #e9ddff; }
+.message-meta time, .message-meta .read { color: rgba(255, 255, 255, .55); }
+.own .message-meta time, .own .message-meta .read, .own .message-meta .read svg { color: rgba(255, 255, 255, .78) !important; }
+.message-reactions button { background: rgba(20, 22, 34, .82); border: 1px solid rgba(255, 255, 255, .12); border-radius: 999px; }
+.message-reactions button.mine { background: rgba(168, 85, 247, .3); border-color: rgba(168, 85, 247, .5); }
+
+/* Composer */
+.composer-shell { background: linear-gradient(180deg, rgba(6, 7, 12, 0), rgba(6, 7, 12, .55)); }
+.composer {
+  background: rgba(255, 255, 255, .07) !important;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 26px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  transition: border-color .2s var(--ui-ease), background .2s var(--ui-ease);
+}
+.composer:focus-within { border-color: rgba(168, 85, 247, .55); background: rgba(255, 255, 255, .1); }
+.composer textarea { color: #fff; }
+.composer .send-button, .composer .heart-send {
+  background: var(--accent-grad);
+  color: #fff;
+  border-radius: 50%;
+  box-shadow: 0 8px 20px rgba(124, 58, 237, .45);
+}
+.composer-sheet {
+  background: rgba(18, 20, 32, .95);
+  border: 1px solid var(--glass-edge);
+  border-radius: 24px;
+  box-shadow: var(--glass-lift);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+}
+.chat-shortcuts button {
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 999px;
+  transition: background .18s var(--ui-ease), transform .18s var(--ui-spring);
+}
+.chat-shortcuts button:hover { background: rgba(255, 255, 255, .12); }
+
+/* Sheets, modals, toasts */
+.modal-backdrop {
+  background: rgba(4, 5, 10, .6);
+  backdrop-filter: blur(10px) saturate(120%);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+}
+.modal {
+  background: linear-gradient(165deg, rgba(32, 34, 52, .96), rgba(14, 16, 26, .97));
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 28px;
+  box-shadow: var(--glass-lift);
+}
+.modal-header h2 { letter-spacing: -.02em; }
+.sheet-handle span { background: rgba(255, 255, 255, .3); }
+.panel-pad { padding: 18px 20px 24px; }
+.input-icon, .modal input, .modal textarea, .modal select {
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 16px;
+}
+.modal input:focus, .modal textarea:focus, .modal select:focus {
+  border-color: rgba(168, 85, 247, .6);
+  background: rgba(255, 255, 255, .1);
+}
+.primary {
+  background: var(--accent-grad);
+  border-radius: 16px;
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(124, 58, 237, .38);
+  transition: transform .18s var(--ui-spring), filter .18s var(--ui-ease), box-shadow .18s var(--ui-ease);
+}
+.primary:hover { background: var(--accent-grad); filter: brightness(1.08); box-shadow: 0 14px 32px rgba(124, 58, 237, .46); }
+.primary:active:not(:disabled) { transform: scale(.97); filter: brightness(.96); }
+.primary:disabled { background: rgba(255, 255, 255, .1); color: var(--ui-text-3); box-shadow: none; }
+.sheet-handle, .modal-header { color: var(--ui-text-2); }
+
+/* Stories rail and empty states */
+.story-ring { box-shadow: 0 0 0 2px rgba(168, 85, 247, .55), 0 8px 22px rgba(0, 0, 0, .35); }
+.empty-inbox-icon {
+  background: var(--accent-grad);
+  color: #fff;
+  box-shadow: 0 14px 32px rgba(124, 58, 237, .4);
+}
+.date-divider span { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .1); color: var(--ui-text-2); border-radius: 999px; }
+.jump-bottom { background: rgba(20, 22, 34, .9); border: 1px solid var(--glass-edge); box-shadow: var(--glass-lift); }
+
+/* Auth */
+.auth-screen { background: transparent; }
+.auth-card {
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  border-radius: 30px;
+  box-shadow: var(--glass-lift);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+}
+.auth-glow { background: radial-gradient(circle at 50% 40%, rgba(168, 85, 247, .5), transparent 62%); filter: blur(60px); }
+.auth-glass-orb { background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, .45), transparent 65%); filter: blur(50px); }
+.auth-tabs { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; padding: 4px; }
+.auth-tabs button { border-radius: 12px; transition: background .2s var(--ui-ease), color .2s var(--ui-ease); }
+.auth-tabs button[aria-selected="true"] { background: rgba(255, 255, 255, .14); color: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
+
+/* Focus rings that match the material */
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid rgba(168, 85, 247, .8);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* Keep the shell pinned to the visible viewport so the keyboard never pushes
+   the page and never dismisses itself while a field is focused. */
+@media (max-width: 760px) {
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  .app-shell {
+    position: fixed;
+    inset: 0;
+    top: 0;
+    height: var(--app-height, 100dvh);
+    padding: 0;
+    gap: 0;
+  }
+  .inbox, .chat-thread {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .inbox { background-image: none; }
+  .chat-thread {
+    background-image:
+      radial-gradient(130% 60% at 16% -10%, rgba(168, 85, 247, .22), transparent 62%),
+      radial-gradient(90% 50% at 90% 106%, rgba(219, 39, 119, .16), transparent 70%);
+  }
+  .inbox { background: transparent; }
+  .modal-backdrop { top: 0 !important; height: var(--app-height, 100dvh) !important; }
+  .call-screen { top: 0 !important; height: var(--app-height, 100dvh) !important; }
+  .thread-header { border-radius: 0; }
+  .composer-shell { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .conversation-list { padding-bottom: calc(74px + env(safe-area-inset-bottom)) !important; }
+}
+
+/* Brand and header controls pick up the same accent gradient. */
+.brand-mark {
+  background: linear-gradient(145deg, #a855f7, #3b82f6) !important;
+  color: #fff !important;
+  box-shadow: 0 10px 26px rgba(124, 58, 237, .45), inset 0 1px 0 rgba(255, 255, 255, .3) !important;
+  border: 0 !important;
+}
+.brand-mark i { background: rgba(255, 255, 255, .9) !important; }
+.brand-dot { color: #b483ff !important; }
+.rail-brand .brand > span:last-child { color: #fff; }
+
+.thread-actions .icon-button,
+.inbox-header-actions .icon-button {
+  background: rgba(255, 255, 255, .08) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  border-radius: 50% !important;
+}
+.thread-actions .icon-button:hover,
+.inbox-header-actions .icon-button:hover { background: rgba(255, 255, 255, .16) !important; }
+.inbox-header-actions .new-chat-button {
+  background-image: var(--accent-grad) !important;
+  box-shadow: 0 10px 24px rgba(124, 58, 237, .42) !important;
+}
+
+/* The composer owns the focus ring, not the bare textarea inside it. */
+.composer textarea:focus-visible, .composer textarea:focus { outline: none !important; box-shadow: none !important; }
+.composer:focus-within { box-shadow: 0 0 0 1px rgba(168, 85, 247, .5), 0 10px 26px rgba(76, 29, 149, .22); }

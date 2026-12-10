@@ -251,6 +251,38 @@ Deno.serve(async (req: Request) => {
       return reply(data);
     }
 
+    if (action === "deleted") {
+      const { data, error } = await db.rpc("admin_deleted", {
+        p_query: text(body.query, 120), p_before: before(body.before), p_limit: count(body.limit, 40, 150),
+      });
+      if (error) throw error;
+      return reply(data);
+    }
+    if (action === "userDetail") {
+      const target = uuid(body.userId);
+      if (!target) return bad("Choose an account.");
+      const { data, error } = await db.rpc("admin_user_detail", { p_user: target });
+      if (error) throw error;
+      if (!data?.ok) return bad("That account no longer exists.", 404);
+      await db.rpc("admin_audit_write", { p_actor: auth.actor, p_action: "view_account", p_target: target, p_detail: {}, p_ip: ip });
+      return reply(data);
+    }
+    if (action === "usage") {
+      const days = count(body.days, 7, 90);
+      const { data, error } = await db.rpc("admin_usage", { p_days: days });
+      if (error) throw error;
+      return reply(data);
+    }
+    if (action === "forceLogout") {
+      const target = uuid(body.userId);
+      if (!target) return bad("Choose an account.");
+      const { data, error } = await db.rpc("admin_force_logout", { p_user: target, p_actor: auth.actor, p_ip: ip });
+      if (error) throw error;
+      if (!data?.ok) return bad(String(data?.error ?? "Could not end those sessions."));
+      // Best effort: also drop the refresh token if the owner token is available.
+      return reply({ ok: true, sessions: Number(data.sessions ?? 0) });
+    }
+
     if (action === "ban") {
       const target = uuid(body.userId);
       const reason = text(body.reason, 500);

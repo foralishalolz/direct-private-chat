@@ -65,12 +65,12 @@ export default function DiscoverModal({ userId, onOpen, onClose, initialMode = "
     </div>
 
     {mode === "join" ? <form className="join-form" onSubmit={e => { e.preventDefault(); void open(); }}>
-      <input autoCapitalize="none" autoComplete="off" spellCheck={false} aria-label="Invite code" placeholder="Invite code" value={code} maxLength={32} onChange={e => { setCode(e.target.value.trim()); setError(""); }} />
+      <input autoCapitalize="none" autoComplete="off" spellCheck={false} aria-label="Invite code" value={code} maxLength={32} onChange={e => { setCode(e.target.value.trim()); setError(""); }} />
       <button className="primary full spaced" disabled={busy || !/^[a-f0-9]{32}$/i.test(code)}>{busy ? <Spinner /> : <>Join group<ArrowRight size={18} /></>}</button>
     </form> : <>
-      <label className="input-icon"><Search size={18} /><input autoCapitalize="none" autoComplete="off" aria-label="Search people" placeholder="Search people" maxLength={100} value={query} onChange={e => { setQuery(e.target.value); setError(""); }} /></label>
+      <label className="input-icon"><Search size={18} /><input autoCapitalize="none" autoComplete="off" aria-label="Search people" maxLength={100} value={query} onChange={e => { setQuery(e.target.value); setError(""); }} /></label>
       {mode === "group" && <>
-        <input className="spaced" placeholder="Group name" aria-label="Group name" maxLength={60} value={name} onChange={e => setName(e.target.value)} />
+        <input className="spaced" aria-label="Group name" maxLength={60} value={name} onChange={e => setName(e.target.value)} />
         <div className="chips">{selected.map(p => <button key={p.id} onClick={() => setSelected(previous => previous.filter(x => x.id !== p.id))}>@{p.username} ×</button>)}</div>
       </>}
 

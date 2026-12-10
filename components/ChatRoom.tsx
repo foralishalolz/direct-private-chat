@@ -8,6 +8,7 @@ import { useEdgeSwipe } from "@/hooks/useEdgeSwipe";
 import { usePullRefresh } from "@/hooks/usePullRefresh";
 import { usePressFeedback, useTabBar } from "@/hooks/useTabBar";
 import { haptic } from "@/lib/haptics";
+import { beginFeature } from "@/lib/usage";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useAppBadge } from "@/hooks/useAppBadge";
 import { useInbox } from "@/hooks/useInbox";
@@ -67,6 +68,8 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
     const tab = kind === "listen" ? "listen" : kind === "arcade" ? "arcade" : kind === "arcade3d" ? "arcade3d" : kind === "pet" ? "pet" : kind === "makeout" ? "makeout" : kind === "draw" ? "draw" : kind === "game" || kind === "wyr" ? "games" : kind === "kiss" ? "kiss" : "feels";
     setActivityIntent(current => ({ conversationId, tab, sequence: (current?.sequence ?? 0) + 1 }));
   });
+  // Anonymous timing for the console: which surface was open, for how long.
+  useEffect(() => beginFeature("app"), []);
   usePressFeedback();
   const tabs = useTabBar();
   // Returning from a lower chat must never leave the dock tucked away or the list in a stuck frame.
@@ -155,6 +158,16 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
       setCallOpen(true);
     }
   }, [call.phase, call.call?.conversation_id, active]);
+  useEffect(() => {
+    if (modal === "journal") return beginFeature("journal");
+    if (modal === "profile") return beginFeature("profile");
+    if (modal === "saved") return beginFeature("saved");
+    if (modal === "notifications") return beginFeature("notifications");
+    if (modal === "new") return beginFeature("discover");
+    if (callOpen) return beginFeature("calls");
+    if (selected) return beginFeature(activityIntent ? "games" : "chat");
+    return beginFeature("inbox");
+  }, [modal, selected, callOpen, activityIntent]);
   function startCall() {
     if (call.phase !== "idle") { setCallOpen(true); return; }
     if (!active || active.kind !== "direct") return;
@@ -197,7 +210,7 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
           <div className="home-title"><h1>Messages{unread > 0 && <span className="inbox-count">{unread}</span>}</h1></div>
           <div className="inbox-header-actions"><IconButton label="Notifications" onClick={() => setModal("notifications")}><Bell size={21}/></IconButton><IconButton label="New message" className="new-chat-button" onClick={() => openDiscover()}><SquarePen size={22} /></IconButton></div>
         </header>
-        <div className="inbox-search"><label className="input-icon"><Search size={18} aria-hidden="true" /><input aria-label="Search chats" placeholder="Search" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
+        <div className="inbox-search"><label className="input-icon"><Search size={18} aria-hidden="true" /><input aria-label="Search chats" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
 
         {!needle && filter === "all" && <Stories profile={profile}/>}
         <div className="inbox-filters" aria-label="Filter chats">{[["all", "All"], ["unread", "Unread"], ["groups", "Groups"], ["archived", "Archived"]].map(([id, text]) => <button key={id} aria-pressed={filter === id} className={filter === id ? "active" : ""} onClick={() => { setFilter(id); setRevealed(null); }}>{id === "archived" && <Archive size={15} aria-hidden="true"/>}{text}</button>)}</div>

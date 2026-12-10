@@ -81,7 +81,7 @@ export default function MemoriesModal({ c, p, onClose }: { c: Conversation; p: P
                 : <span className="memories-emoji" aria-hidden="true">{item.content.slice(0, 2) || "💌"}</span>}
               <time dateTime={item.created_at}>{day(item.created_at)}</time>
             </div>
-          ))}</div> : <p className="empty-label">Photos and miss-yous will collect here.</p>}
+          ))}</div> : <p className="empty-label">Nothing saved yet.</p>}
         </section>
         {(live.loading || live.error) && <div className="center pad">{live.loading ? <Spinner /> : <ErrorNote text={live.error} />}</div>}
       </div>

@@ -58,7 +58,7 @@ test("admin console requires the password and manages bans and appeals", async (
   await page.getByRole("button", { name: "Suspend" }).first().click();
   await expect(page.getByRole("dialog", { name: "Suspend @alex" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("admin-ban.png") });
-  await page.getByPlaceholder("Spam, harassment, policy violation…").fill("Harassment");
+  await page.getByLabel("Reason").fill("Harassment");
   await page.getByRole("button", { name: "Suspend account" }).click();
   await expect(page.getByText("@alex suspended")).toBeVisible();
   expect(calls.some(call => call.action === "ban" && call.body.reason === "Harassment")).toBe(true);
@@ -168,7 +168,7 @@ test("a banned account sees the appeal screen instead of the app", async ({ page
   await expect(page.getByRole("heading", { name: "This account is paused" })).toBeVisible();
   await expect(page.getByText("Harassment")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("ban-gate.png") });
-  await page.getByPlaceholder("I think this was a mistake because…").fill("I am sorry, it will not happen again.");
+  await page.getByLabel("Your appeal").fill("I am sorry, it will not happen again.");
   await page.getByRole("button", { name: "Send appeal" }).click();
   await expect(page.getByText("Appeal received")).toBeVisible();
   expect(appealSent).toBe(true);

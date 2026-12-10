@@ -31,7 +31,7 @@ export default function CallHistory({ c, onCall }: { c: Conversation; onCall: (k
       <button onClick={() => onCall("audio")}><Phone size={17}/>Call</button>
     </div>
     <ErrorNote text={error}/>
-    {rows.length === 0 && <p className="muted call-history-empty">No calls yet. Your first one is a tap away.</p>}
+    {rows.length === 0 && <p className="muted call-history-empty">No calls yet.</p>}
     {rows.map(row => {
       const missed = row.status === "missed" || row.status === "declined";
       return <div key={row.id} className={"call-row " + (missed ? "missed" : "")}>

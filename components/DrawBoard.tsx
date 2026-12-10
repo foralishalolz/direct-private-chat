@@ -256,7 +256,7 @@ export default function DrawBoard({ c, p, onClose }: { c: Conversation; p: Profi
       <div className={"board-canvas" + (erase ? " erasing" : "")}>
         {loading && <div className="board-loading"><Spinner/></div>}
         <canvas ref={canvas} aria-label="Shared drawing canvas" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} style={{ touchAction: "none" }}/>
-        {!loading && !strokes.length && <p className="board-hint"><span>✦</span>Make something together<small>Your strokes appear on both screens</small></p>}
+        {!loading && !strokes.length && <p className="board-hint" aria-hidden="true"><span>✦</span></p>}
       </div>
       <div className="board-tools">
         <div className="board-brushes" role="group" aria-label="Drawing tool">

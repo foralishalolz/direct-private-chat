@@ -10,6 +10,7 @@ import {announceRead} from "@/lib/inbox";
 import {useMessages} from "@/hooks/useMessages";
 import {useCallTimeline} from "@/hooks/useCallTimeline";
 import {usePresence,activeLabel} from "@/hooks/usePresence";
+import {beginFeature} from "@/lib/usage";
 import type {CallSession} from "@/hooks/useCall";
 import type {IncomingIntent} from "@/hooks/useIncomingCall";
 import {usePins} from "@/hooks/usePins";
@@ -68,6 +69,11 @@ export default function ChatThread({conversation:c,profile:p,onBack,onRefresh,ac
  },[]);
  const [reply,setReply]=useState<Message|null>(null),[menu,setMenu]=useState(false),[panel,setPanel]=useState<ActivityTab|null>(null),[capture,setCapture]=useState<"voice"|"camera"|"sticker"|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[now,setNow]=useState(Date.now()),[jump,setJump]=useState(false),[exporting,setExporting]=useState(false),[miss,setMiss]=useState(false);
  useEffect(()=>{if(activityIntent)setPanel(activityIntent.tab);},[activityIntent]);
+ useEffect(()=>{
+  if(!panel)return;
+  const map:Record<string,string>={games:"games",polls:"polls",capsules:"capsules",listen:"listening",draw:"drawing",arcade:"arcade",arcade3d:"arcade3d",memories:"saved"};
+  return beginFeature(map[panel]??"chat");
+ },[panel]);
  const scroll=useRef<HTMLDivElement>(null),file=useRef<HTMLInputElement>(null),near=useRef(true),initial=useRef(true),previous=useRef(""),anchor=useRef<{id:string;top:number}|null>(null),alive=useRef(true),readAt=useRef(""),exportAbort=useRef<AbortController|null>(null),affectionLock=useRef(false);
  const ids=useMemo(()=>state.messages.filter(m=>!m.status).map(m=>m.id),[state.messages]);
  const reactions=useReactions(c.id,p.id,ids);

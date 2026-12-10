@@ -232,7 +232,7 @@ export default function Couple3DArcade({ c, p }: { c: Conversation; p: Profile }
   if (!active || !match) {
     return <section className="couple3d" aria-label="3D couple games">
       {match?.finished && <div className="couple3d-result"><span aria-hidden="true">{match.mode === "garden" ? "🌷" : "✨"}</span><strong>{resultText(match, p.id, partnerName)}</strong><button className="primary" disabled={busy} onClick={() => start(match.mode)}>Play again</button></div>}
-      <div className="couple3d-intro"><small>3D TOGETHER</small><h3>Little worlds for just us two</h3><p>Move in real time, collect promise hearts and let your partner see where you are. Choose a world to pull them into the same round.</p></div>
+      <div className="couple3d-intro"><h3>Little worlds for just us two</h3></div>
       {picker}
       {credits}
       <ErrorNote text={error || live.error} />
@@ -248,7 +248,7 @@ export default function Couple3DArcade({ c, p }: { c: Conversation; p: Profile }
   const instruction = match.mode === "garden"
     ? "Stand beside the same bloom together to open it."
     : match.mode === "rally"
-      ? "Only the next glowing constellation star is live. First to four wins."
+      ? ""
       : "Glide under a floating heart to collect it. Most hearts wins.";
 
   return <section className="couple3d" aria-label="3D couple games">

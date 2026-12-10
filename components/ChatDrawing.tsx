@@ -91,7 +91,7 @@ export default function ChatDrawing({ onClose, onSend }: { onClose: () => void; 
       <button aria-label="Eraser" aria-pressed={tool === "eraser"} onClick={()=>setTool("eraser")}><Eraser size={20}/></button>
     </div>
     <label className="chat-draw-size"><span>Size</span><input type="range" aria-label="Brush size" min="2" max="24" value={width} onChange={event=>setWidth(Number(event.target.value))}/></label>
-    {!count && <div className="chat-draw-hint">Draw something ✨<small>Only your drawing is sent, not the chat behind it.</small></div>}
+    
     <div className="chat-draw-bottom">
       <button className="draw-circle" aria-label="Close drawing" disabled={busy} onClick={close}><X size={22}/></button>
       <button className="draw-circle" aria-label="Undo drawing" disabled={!count || busy} onClick={()=>{marks.current.pop();setCount(marks.current.length);paint();}}><Undo2 size={22}/></button>

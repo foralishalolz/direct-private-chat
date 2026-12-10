@@ -70,7 +70,7 @@ export default function BanGate({
             <CheckCircle2 size={22} aria-hidden="true" />
             <div>
               <strong>Appeal received</strong>
-              <p>An administrator will review it. You can sign in again once the suspension is lifted.</p>
+              
             </div>
           </div>
         ) : (
@@ -80,7 +80,7 @@ export default function BanGate({
               <span>Your appeal</span>
               <textarea required minLength={8} maxLength={2000} rows={5} value={message} disabled={busy}
                 onChange={event => setMessage(event.target.value)}
-                placeholder="I think this was a mistake because…" />
+               />
             </label>
             <label>
               <span>Contact (optional)</span>

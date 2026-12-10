@@ -36,7 +36,7 @@ export default function SavedModal({ userId, onClose, onOpenChat }: { userId: st
 
   return <Modal title="Saved" wide onClose={onClose}>
     <div className="panel-pad">
-      {rows && rows.length > 0 && <label className="input-icon"><input aria-label="Search saved messages" placeholder="Search" value={query} maxLength={80} onChange={event => setQuery(event.target.value)}/></label>}
+      {rows && rows.length > 0 && <label className="input-icon"><input aria-label="Search saved messages" value={query} maxLength={80} onChange={event => setQuery(event.target.value)}/></label>}
       <ErrorNote text={error}/>
       {!rows && <div className="center pad"><Spinner/></div>}
       {rows && !shown.length && <p className="muted saved-empty">Nothing saved yet. Hold any message and choose <b>Save</b> — pins, links and photos you never want to lose end up here.</p>}
@@ -52,7 +52,7 @@ export default function SavedModal({ userId, onClose, onOpenChat }: { userId: st
           {row.conversation_id && onOpenChat && <button className="saved-open" onClick={() => { onOpenChat(row.conversation_id); onClose(); }}><MessageSquare size={14}/>Open chat</button>}
         </footer>
       </article>)}</div>
-      <p className="saved-note"><PinIcon size={12}/>Saved items live on this device only — clear site data and they go too.</p>
+      
     </div>
   </Modal>;
 }

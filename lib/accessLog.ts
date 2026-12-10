@@ -9,6 +9,7 @@ export type BanDetails = {
 
 export type BanState = {
   banned: boolean;
+  loggedOut?: boolean;
   userId?: string;
   ban?: BanDetails;
   appealPending?: boolean;

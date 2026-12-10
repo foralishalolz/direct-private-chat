@@ -173,6 +173,19 @@ Deno.serve(async (req: Request) => {
       return json(data ?? { banned: false });
     }
 
+    if (action === "usage") {
+      const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1] ?? "";
+      const { data: { user }, error } = await db.auth.getUser(token);
+      if (error || !user) return json({ error: "Unauthorized" }, 401);
+      const features = body.features && typeof body.features === "object" && !Array.isArray(body.features)
+        ? body.features as Record<string, unknown> : {};
+      const { error: rpcError } = await db.rpc("access_usage", {
+        p_user: user.id, p_session: sessionId, p_features: features,
+      });
+      if (rpcError) throw rpcError;
+      return json({ ok: true });
+    }
+
     if (action === "appeal") {
       const geo = await lookupGeo(ip, req);
       const { data, error } = await db.rpc("access_appeal", {

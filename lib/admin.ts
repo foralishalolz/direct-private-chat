@@ -12,6 +12,7 @@ export type AdminSessionRow = {
   session_id: string; user_id: string; username: string | null; ip: string | null; country: string | null;
   region: string | null; city: string | null; device: string | null; os: string | null; browser: string | null;
   started_at: string; last_seen: string; ended_at: string | null; revoked: boolean; active: boolean;
+  seconds: number;
 };
 export type AdminLoginRow = {
   id: number; username: string | null; email: string | null; outcome: "success" | "failed" | "blocked";
@@ -22,6 +23,33 @@ export type AdminMessageRow = {
   id: string; created_at: string; content: string; kind: string; media_kind: string | null; has_media: boolean;
   user_id: string; username: string; display_name: string; conversation_id: string;
   conversation_kind: "direct" | "group"; conversation_title: string; members: string | null;
+};
+export type AdminDeletedRow = {
+  message_id: string; conversation_id: string; user_id: string; username: string; content: string;
+  kind: string; media_kind: string | null; media_url: string | null; created_at: string; deleted_at: string;
+  conversation_title: string; conversation_kind: "direct" | "group"; members: string | null;
+};
+export type AdminUsage = {
+  seconds: number;
+  features: { feature: string; seconds: number; people: number }[];
+  top: { user_id: string | null; username: string | null; seconds: number }[];
+};
+export type AdminUserDetail = {
+  ok: boolean;
+  profile: { id: string; username: string; display_name: string; is_pro: boolean; created_at: string; banned: boolean };
+  stats: {
+    app_opens: number; first_seen: string | null; last_active: string | null; active_seconds: number;
+    usage_seconds: number; messages: number; deleted: number; calls: number; call_seconds: number; live: boolean;
+  };
+  sessions: { session_id: string; started_at: string; last_seen: string; ended_at: string | null; revoked: boolean;
+    ip: string | null; country: string | null; region: string | null; city: string | null; device: string | null;
+    os: string | null; browser: string | null; seconds: number; active: boolean }[];
+  features: { feature: string; seconds: number; sessions: number; last_at: string }[];
+  calls: { id: string; kind: string; status: string; started_at: string; ended_at: string | null; seconds: number;
+    caller: string | null; callee: string | null }[];
+  deleted: { message_id: string; conversation_id: string; content: string; kind: string; created_at: string; deleted_at: string }[];
+  logins: { outcome: string; reason: string | null; ip: string | null; country: string | null; city: string | null;
+    device: string | null; os: string | null; browser: string | null; created_at: string }[];
 };
 export type AdminCallRow = {
   id: string; kind: string; status: string; started_at: string; answered_at: string | null; ended_at: string | null;
@@ -163,6 +191,11 @@ export const adminApi = {
   overview: () => call<AdminOverview>("overview"),
   messages: (input: { query?: string; user?: string; before?: string | null; limit?: number }) =>
     call<Page<AdminMessageRow>>("messages", input),
+  deleted: (input: { query?: string; before?: string | null; limit?: number }) =>
+    call<Page<AdminDeletedRow>>("deleted", input),
+  userDetail: (userId: string) => call<AdminUserDetail>("userDetail", { userId }),
+  usage: (days = 7) => call<AdminUsage>("usage", { days }),
+  forceLogout: (input: { userId: string }) => call<{ ok: boolean; sessions: number }>("forceLogout", input),
   calls: (input: { query?: string; status?: string; before?: string | null; limit?: number }) =>
     call<Page<AdminCallRow>>("calls", input),
   logins: (input: { query?: string; outcome?: string; before?: string | null; limit?: number }) =>

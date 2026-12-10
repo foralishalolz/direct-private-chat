@@ -302,7 +302,7 @@ test('chat sketch overlays the conversation and sends only transparent ink, with
  await page.goto('/');await page.getByRole('button',{name:/Alex.*Hello/}).click();
  await page.getByRole('button',{name:'Draw on chat'}).click();const dialog=page.getByRole('dialog',{name:'Draw on chat'});await expect(dialog).toBeVisible();
  await expect(page.locator('.message-text').filter({hasText:'Hello'})).toBeVisible();
- await expect(dialog.getByText('Only your drawing is sent, not the chat behind it.')).toBeVisible();
+ await expect(dialog.getByLabel('Draw over conversation')).toBeVisible();
  const canvas=dialog.getByLabel('Draw over conversation');const rect=await canvas.boundingBox();if(!rect)throw new Error('Canvas has no bounds');
  const x=rect.x+rect.width*.45,y=rect.y+rect.height*.6;
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+40,y+25,{steps:5});await page.mouse.up();
@@ -348,4 +348,17 @@ test('affection tray is reachable from attachments and sends a quick affection',
  await expect(page.getByRole('group',{name:'Affection'})).toBeVisible();
  await page.getByRole('button',{name:'Send hug',exact:true}).click();
  await expect.poll(()=>sent?.content).toContain('A hug for you');
+});
+
+test("a shrinking viewport keeps the composer focused so the keyboard cannot close",async({page})=>{
+ await signedIn(page);await page.goto('/');await page.getByRole('button',{name:/Alex.*Hello/}).click();
+ const box=page.getByRole('textbox',{name:'Message',exact:true});
+ await box.click();await box.pressSequentially('still typing');
+ await expect(box).toBeFocused();
+ await page.evaluate(()=>{document.documentElement.style.setProperty('--app-height','420px');document.documentElement.dataset.keyboardOpen='true';window.dispatchEvent(new Event('resize'));});
+ await expect(box).toBeFocused();
+ if(await page.evaluate(()=>innerWidth<=760))await expect(page.locator('.app-shell')).toHaveCSS('position','fixed');
+ await box.pressSequentially(' here');
+ await expect(box).toHaveValue('still typing here');
+ expect(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label'))).toBe('Message');
 });
