@@ -1,6 +1,18 @@
-# BitchAt 2.30
+# BitchAt 2.31
 
 Next.js, TypeScript, Tailwind, Supabase and locally bundled Three.js. This branch connects to the existing BitchAt Supabase project using its public browser key. Private storage and database access are enforced by row-level security. No administrator key is included.
+
+## Version 2.31 — named administrators
+
+The console now signs administrators in as themselves instead of relying only on
+a shared password. `private.admin_users` lists the BitchAt accounts allowed in;
+`@soeren` is seeded as `owner`, and the **Admin log** tab shows every
+administrator, their role and when they last opened the console. A signed-in
+allowlisted account goes straight into `/admin/`; the local access token is
+verified by `admin-api`, exchanged for the usual 12-hour console token, and never
+stored. The `ADMIN_PASSWORD` break-glass path remains for recovery, and every
+session and audit row now records the real actor instead of an anonymous
+`admin`. See `docs/admin-console.md` for granting and revoking access.
 
 ## Version 2.30 — operations console
 

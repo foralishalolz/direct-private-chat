@@ -1,6 +1,13 @@
 import { SUPABASE_KEY, SUPABASE_URL } from "./config";
+import { db } from "./supabase";
 
 export type Page<T> = { rows: T[]; next: string | null; total: number };
+export type AdminRole = "owner" | "admin" | "viewer";
+export type AdminMe = { actor: string; role: AdminRole; expiresAt?: string };
+export type AdminAccount = { id: string; username: string };
+export type AdminConsoleUser = {
+  user_id: string; username: string | null; role: AdminRole; created_at: string; last_seen: string | null;
+};
 export type AdminSessionRow = {
   session_id: string; user_id: string; username: string | null; ip: string | null; country: string | null;
   region: string | null; city: string | null; device: string | null; os: string | null; browser: string | null;
@@ -101,15 +108,43 @@ async function call<T>(action: string, body: Record<string, unknown> = {}, token
   return data as T;
 }
 
-export async function adminLogin(password: string) {
-  const device = typeof navigator === "undefined" ? "Dashboard" : `${/iPhone|iPad/i.test(navigator.userAgent) ? "iPhone / iPad" : /Android/i.test(navigator.userAgent) ? "Android" : "Desktop browser"}`;
-  const result = await call<{ token: string; expiresAt: string; hours: number }>("login", { password, device }, "");
-  saveAdminToken(result.token);
-  return result;
+function deviceName() {
+  if (typeof navigator === "undefined") return "Dashboard";
+  return /iPhone|iPad/i.test(navigator.userAgent) ? "iPhone / iPad" : /Android/i.test(navigator.userAgent) ? "Android" : "Desktop browser";
 }
 
-export async function adminStatus() {
-  return call<{ ok: boolean; expiresInHours: number }>("status");
+/** The signed-in BitchAt account for this browser, if any. */
+export async function currentAccount(): Promise<AdminAccount | null> {
+  try {
+    const { data } = await db().auth.getSession();
+    const user = data.session?.user;
+    if (!user) return null;
+    const { data: profile } = await db().from("profiles").select("username").eq("id", user.id).maybeSingle();
+    const username = typeof profile?.username === "string" ? profile.username : "";
+    return username ? { id: user.id, username } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Trade a signed-in account for a console token; only allowlisted accounts succeed. */
+export async function adminLoginWithAccount(): Promise<AdminMe> {
+  const { data } = await db().auth.getSession();
+  const accessToken = data.session?.access_token ?? "";
+  if (!accessToken) throw new Error("Sign in to BitchAt first, then open the console again.");
+  const result = await call<AdminMe & { token: string; hours: number }>("login", { accessToken, device: deviceName() }, "");
+  saveAdminToken(result.token);
+  return { actor: result.actor, role: result.role, expiresAt: result.expiresAt };
+}
+
+export async function adminLogin(password: string): Promise<AdminMe> {
+  const result = await call<AdminMe & { token: string; hours: number }>("login", { password, device: deviceName() }, "");
+  saveAdminToken(result.token);
+  return { actor: result.actor, role: result.role, expiresAt: result.expiresAt };
+}
+
+export async function adminStatus(): Promise<AdminMe & { ok: boolean; expiresInHours: number }> {
+  return call<AdminMe & { ok: boolean; expiresInHours: number }>("status");
 }
 
 export async function adminLogout() {
@@ -141,6 +176,7 @@ export const adminApi = {
   alerts: () => call<{ rows: AdminAlertRow[]; unread: number }>("alerts"),
   alertsRead: () => call<{ ok: boolean; marked: number }>("alertsRead"),
   audit: () => call<{ rows: AdminAuditRow[] }>("audit"),
+  consoleUsers: () => call<{ rows: AdminConsoleUser[] }>("admins"),
   ban: (input: { userId: string; reason: string; days: number | null }) =>
     call<{ ok: boolean; authBan: boolean; warning: string }>("ban", input),
   unban: (input: { userId: string; note: string }) => call<{ ok: boolean; authUnban: boolean; warning: string }>("unban", input),

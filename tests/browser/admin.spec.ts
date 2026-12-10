@@ -72,6 +72,55 @@ test("admin console requires the password and manages bans and appeals", async (
   expect(calls.some(call => call.action === "appeal" && call.body.approve === true)).toBe(true);
 });
 
+test("an allowlisted account opens the console without the password", async ({ page }, testInfo) => {
+  const calls: { action: string; body: Record<string, unknown> }[] = [];
+  await page.addInitScript(({ id }) => {
+    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const payload = btoa(JSON.stringify({ sub: id, exp: Math.floor(Date.now() / 1000) + 3600, role: "authenticated", aud: "authenticated" }));
+    localStorage.setItem("sb-llweydgvtpwgnslvgnqm-auth-token", JSON.stringify({ access_token: header + "." + payload + ".test", refresh_token: "test", expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, token_type: "bearer", user: { id, aud: "authenticated", role: "authenticated", email: "soeren@chat.local", app_metadata: {}, user_metadata: {} } }));
+  }, { id: "33333333-3333-4333-8333-333333333333" });
+
+  await page.route("**/rest/v1/profiles**", async route => {
+    const accept = route.request().headers()["accept"] ?? "";
+    const row = { username: "soeren" };
+    const body = accept.includes("pgrst.object") ? row : [row];
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+  await page.route("**/functions/v1/admin-api", async route => {
+    const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+    calls.push({ action: String(body.action), body });
+    const send = (data: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
+    if (body.action === "login") {
+      if (typeof body.accessToken !== "string" || !body.accessToken) return send({ error: "Sign in to BitchAt first." }, 401);
+      if (body.password) return send({ error: "Password must not be sent for account sign-in." }, 400);
+      return send({ token, actor: "soeren", role: "owner", expiresAt: new Date(Date.now() + 43200000).toISOString(), hours: 12 });
+    }
+    if (route.request().headers()["x-admin-token"] !== token) return send({ error: "expired" }, 401);
+    if (body.action === "overview") return send(overview);
+    if (body.action === "audit") return send({ rows: [{ id: 1, actor: "soeren", action: "admin_login", target: "console", detail: {}, ip: "203.0.113.9", created_at: new Date().toISOString() }] });
+    if (body.action === "admins") return send({ rows: [{ user_id: "33333333-3333-4333-8333-333333333333", username: "soeren", role: "owner", created_at: new Date().toISOString(), last_seen: new Date().toISOString() }] });
+    if (body.action === "alerts") return send({ rows: [], unread: 0 });
+    return send({ rows: [], next: null, total: 0, pending: 0 });
+  });
+
+  await page.goto("/admin/");
+  await expect(page.getByRole("heading", { name: "Operations overview" })).toBeVisible();
+  await expect(page.locator(".admin-who .admin-avatar")).toHaveText("SO");
+  if (testInfo.project.name === "desktop") {
+    await expect(page.locator(".admin-who strong")).toHaveText("@soeren");
+    await expect(page.locator(".admin-who small")).toHaveText("owner");
+  }
+  const login = calls.find(call => call.action === "login");
+  expect(login?.body.accessToken).toBeTruthy();
+  expect(login?.body.password).toBeUndefined();
+  await page.screenshot({ path: testInfo.outputPath("admin-account-login.png") });
+
+  await page.getByRole("button", { name: "Admin log" }).click();
+  await expect(page.getByRole("heading", { name: "Console access" })).toBeVisible();
+  await expect(page.locator(".admin-table .admin-badge").first()).toHaveText("owner");
+  await expect(page.locator(".admin-table").getByText("@soeren")).toBeVisible();
+});
+
 test("a banned account sees the appeal screen instead of the app", async ({ page }, testInfo) => {
   const profile = { id: "11111111-1111-4111-8111-111111111111", username: "alex", display_name: "Alex", avatar_url: null, mood: null, is_pro: false };
   await page.addInitScript(({ id }) => {

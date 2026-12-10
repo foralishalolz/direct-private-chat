@@ -1,6 +1,7 @@
-// Password-protected administrator API. The password is compared against the
-// ADMIN_PASSWORD Supabase secret; a random server-side session token gates every
-// read and action. No password or service key ever reaches the browser.
+// Administrator API. Two ways in: a BitchAt account listed in private.admin_users,
+// or the break-glass ADMIN_PASSWORD secret. Both mint a random server-side session
+// token that gates every read and action. No password, user token or service key
+// is ever stored in the browser beyond that opaque console token.
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 
 const cors = {
@@ -92,7 +93,10 @@ async function authorised(req: Request) {
   const db = adminClient();
   const { data, error } = await db.rpc("admin_session_check", { p_token_hash: await tokenHash(token), p_ip: clientIp(req) });
   if (error || !data?.valid) return null;
-  return { hash: await tokenHash(token), session: data.session as string };
+  return {
+    hash: await tokenHash(token), session: data.session as string,
+    actor: text(data.actor, 60) || "admin", role: text(data.role, 12) || "admin",
+  };
 }
 
 function before(value: unknown) {
@@ -115,6 +119,29 @@ Deno.serve(async (req: Request) => {
     const ip = clientIp(req);
 
     if (action === "login") {
+      // Account path: a signed-in BitchAt user who is on the admin allowlist.
+      // The browser sends its short-lived access token; it is verified here.
+      const access = text(body.accessToken, 4000);
+      if (access) {
+        const { data: account, error: accountError } = await db.auth.getUser(access);
+        if (accountError || !account?.user) return bad("Sign in to BitchAt first.", 401);
+        const identity = await db.rpc("admin_identity", { p_user: account.user.id });
+        if (identity.error) return bad("Sign-in is temporarily unavailable.", 503);
+        if (!identity.data?.admin) return bad("This account does not have console access.", 403);
+        const token = randomToken();
+        const created = await db.rpc("admin_session_create", {
+          p_token_hash: await tokenHash(token), p_actor: text(identity.data.username, 60) || "admin",
+          p_role: text(identity.data.role, 12) || "admin",
+          p_ip: ip, p_country: text(body.country, 60) || null, p_device: text(body.device, 120) || null,
+          p_ua: req.headers.get("user-agent") ?? null, p_hours: SESSION_HOURS,
+        });
+        if (created.error || !created.data?.id) return bad("Could not open a session.", 503);
+        return reply({
+          token, actor: text(identity.data.username, 60) || "admin", role: text(identity.data.role, 12) || "admin",
+          expiresAt: created.data?.expires_at, hours: SESSION_HOURS,
+        });
+      }
+
       const configured = Deno.env.get("ADMIN_PASSWORD") ?? "";
       if (configured.length < 10) return bad("The admin console is not configured.", 503);
       const guard = await db.rpc("admin_login_guard", { p_bucket: "admin:" + (ip || "unknown"), p_success: false });
@@ -126,22 +153,30 @@ Deno.serve(async (req: Request) => {
       await db.rpc("admin_login_guard", { p_bucket: "admin:" + (ip || "unknown"), p_success: true });
       const token = randomToken();
       const created = await db.rpc("admin_session_create", {
-        p_token_hash: await tokenHash(token), p_ip: ip, p_country: text(body.country, 60) || null,
+        p_token_hash: await tokenHash(token), p_actor: "password", p_role: "owner",
+        p_ip: ip, p_country: text(body.country, 60) || null,
         p_device: text(body.device, 120) || null, p_ua: req.headers.get("user-agent") ?? null, p_hours: SESSION_HOURS,
       });
       if (created.error || !created.data?.id) return bad("Could not open a session.", 503);
-      return reply({ token, expiresAt: created.data?.expires_at, hours: SESSION_HOURS });
+      return reply({ token, actor: "password", role: "owner", expiresAt: created.data?.expires_at, hours: SESSION_HOURS });
     }
 
     const auth = await authorised(req);
     if (!auth) return unauthorized();
 
-    if (action === "status") return reply({ ok: true, expiresInHours: SESSION_HOURS });
+    if (action === "status") {
+      return reply({ ok: true, expiresInHours: SESSION_HOURS, actor: auth.actor, role: auth.role });
+    }
     if (action === "logout") {
       await db.rpc("admin_session_revoke", { p_token_hash: auth.hash });
       return reply({ ok: true });
     }
 
+    if (action === "admins") {
+      const { data, error } = await db.rpc("admin_console_users");
+      if (error) throw error;
+      return reply({ rows: Array.isArray(data) ? data : [] });
+    }
     if (action === "overview") {
       const { data, error } = await db.rpc("admin_overview");
       if (error) throw error;
@@ -207,7 +242,7 @@ Deno.serve(async (req: Request) => {
     if (action === "alertsRead") {
       const { data, error } = await db.rpc("admin_mark_alerts_read");
       if (error) throw error;
-      await db.rpc("admin_audit_write", { p_actor: "admin", p_action: "alerts_read", p_target: "console", p_detail: { count: data }, p_ip: ip });
+      await db.rpc("admin_audit_write", { p_actor: auth.actor, p_action: "alerts_read", p_target: "console", p_detail: { count: data }, p_ip: ip });
       return reply({ ok: true, marked: data });
     }
     if (action === "audit") {
@@ -222,14 +257,14 @@ Deno.serve(async (req: Request) => {
       const days = Number.isFinite(Number(body.days)) ? Math.max(0, Math.min(Math.trunc(Number(body.days)), 3650)) : null;
       if (!target) return bad("Choose an account to suspend.");
       if (reason.length < 3) return bad("Add a short reason for the ban.");
-      const { data, error } = await db.rpc("admin_ban", { p_user: target, p_reason: reason, p_days: days, p_actor: "admin", p_ip: ip });
+      const { data, error } = await db.rpc("admin_ban", { p_user: target, p_reason: reason, p_days: days, p_actor: auth.actor, p_ip: ip });
       if (error) throw error;
       if (!data?.ok) return bad(String(data?.error ?? "Could not suspend that account."));
       // GoTrue-level ban makes the suspension authoritative for new tokens too.
       const duration = days && days > 0 ? `${days * 24}h` : "876000h";
       const banned = await db.auth.admin.updateUserById(target, { ban_duration: duration });
       await db.rpc("admin_audit_write", {
-        p_actor: "admin", p_action: "auth_ban", p_target: target,
+        p_actor: auth.actor, p_action: "auth_ban", p_target: target,
         p_detail: { duration, ok: !banned.error }, p_ip: ip,
       });
       return reply({ ok: true, ban: data.ban, authBan: !banned.error, warning: banned.error ? "The account is blocked in the app, but the sign-in service did not confirm the ban." : "" });
@@ -239,11 +274,11 @@ Deno.serve(async (req: Request) => {
       const target = uuid(body.userId);
       const note = text(body.note, 500);
       if (!target) return bad("Choose an account to restore.");
-      const { data, error } = await db.rpc("admin_unban", { p_user: target, p_note: note, p_actor: "admin", p_ip: ip });
+      const { data, error } = await db.rpc("admin_unban", { p_user: target, p_note: note, p_actor: auth.actor, p_ip: ip });
       if (error) throw error;
       if (!data?.ok) return bad(String(data?.error ?? "Could not restore that account."));
       const restored = await db.auth.admin.updateUserById(target, { ban_duration: "none" });
-      await db.rpc("admin_audit_write", { p_actor: "admin", p_action: "auth_unban", p_target: target, p_detail: { ok: !restored.error }, p_ip: ip });
+      await db.rpc("admin_audit_write", { p_actor: auth.actor, p_action: "auth_unban", p_target: target, p_detail: { ok: !restored.error }, p_ip: ip });
       return reply({ ok: true, authUnban: !restored.error, warning: restored.error ? "Unbanned in the app, but the sign-in service needs a retry." : "" });
     }
 
@@ -253,7 +288,7 @@ Deno.serve(async (req: Request) => {
       const note = text(body.note, 500);
       if (!appeal) return bad("Choose an appeal.");
       const target = await db.rpc("admin_appeal_target", { p_appeal: appeal });
-      const { data, error } = await db.rpc("admin_resolve_appeal", { p_appeal: appeal, p_approve: approve, p_note: note, p_actor: "admin", p_ip: ip });
+      const { data, error } = await db.rpc("admin_resolve_appeal", { p_appeal: appeal, p_approve: approve, p_note: note, p_actor: auth.actor, p_ip: ip });
       if (error) throw error;
       if (!data?.ok) return bad(String(data?.error ?? "Could not update that appeal."));
       if (approve && typeof target.data === "string") {

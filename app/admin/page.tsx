@@ -7,9 +7,11 @@ import {
   UserX, X,
 } from "lucide-react";
 import {
-  AdminAuthError, adminApi, adminLogin, adminLogout, adminStatus, clearAdminToken, savedAdminToken,
-  type AdminAlertRow, type AdminAppealRow, type AdminAuditRow, type AdminBanRow, type AdminCallRow,
-  type AdminLoginRow, type AdminMessageRow, type AdminOverview, type AdminSessionRow, type AdminUserRow, type Page,
+  AdminAuthError, adminApi, adminLogin, adminLoginWithAccount, adminLogout, adminStatus, clearAdminToken,
+  currentAccount, savedAdminToken,
+  type AdminAccount, type AdminAlertRow, type AdminAppealRow, type AdminAuditRow, type AdminBanRow, type AdminCallRow,
+  type AdminConsoleUser, type AdminLoginRow, type AdminMe, type AdminMessageRow, type AdminOverview,
+  type AdminSessionRow, type AdminUserRow, type Page,
 } from "@/lib/admin";
 
 type Tab = "overview" | "messages" | "calls" | "logins" | "sessions" | "users" | "bans" | "appeals" | "alerts" | "audit";
@@ -79,25 +81,45 @@ function tone(outcome: string) {
   return outcome === "success" ? "success" : outcome === "blocked" ? "blocked" : "failed";
 }
 
-function Login({ onDone }: { onDone: () => void }) {
+function Login({ onDone, account, notice }: {
+  onDone: (me: AdminMe) => void;
+  account: AdminAccount | null;
+  notice: string;
+}) {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [accountBusy, setAccountBusy] = useState(false);
   const [error, setError] = useState("");
+  const [accountError, setAccountError] = useState("");
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
     setError("");
     try {
-      await adminLogin(password);
-      onDone();
+      onDone(await adminLogin(password));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sign-in failed.");
     } finally {
       setBusy(false);
     }
   }
+
+  async function viaAccount() {
+    if (accountBusy) return;
+    setAccountBusy(true);
+    setAccountError("");
+    try {
+      onDone(await adminLoginWithAccount());
+    } catch (cause) {
+      setAccountError(cause instanceof Error ? cause.message : "Sign-in failed.");
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
   return (
     <main className="admin-login">
       <section className="admin-login-card">
@@ -107,13 +129,30 @@ function Login({ onDone }: { onDone: () => void }) {
         </div>
         <h1>Administrator sign-in</h1>
         <p>Restricted area. Access is logged with device and network details.</p>
+
+        {account && (
+          <div className="admin-account">
+            <div className="admin-account-who">
+              <span className="admin-avatar">{initials(account.username)}</span>
+              <div><strong>@{account.username}</strong><small>Signed in on this browser</small></div>
+            </div>
+            <button type="button" className="admin-submit" onClick={() => void viaAccount()} disabled={accountBusy}>
+              {accountBusy ? "Checking access…" : `Continue as @${account.username}`}
+            </button>
+            {accountError && <p className="admin-error" role="alert">{accountError}</p>}
+          </div>
+        )}
+
+        {notice && !accountError && <p className="admin-hint" role="status">{notice}</p>}
+        {account && <div className="admin-or"><span>or use the console password</span></div>}
+
         <form onSubmit={submit}>
           <div className="admin-field">
-            <label htmlFor="admin-password">Admin password</label>
+            <label htmlFor="admin-password">{account ? "Console password" : "Admin password"}</label>
             <div className="with-icon">
               <KeyRound size={16} aria-hidden="true" />
               <input id="admin-password" name="password" type={show ? "text" : "password"} autoComplete="current-password"
-                required autoFocus value={password} onChange={event => setPassword(event.target.value)}
+                required autoFocus={!account} value={password} onChange={event => setPassword(event.target.value)}
                 placeholder="••••••••••••" />
               <button type="button" className="admin-reveal" onClick={() => setShow(value => !value)}
                 aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
@@ -176,6 +215,9 @@ async function desktopNotify(title: string, body: string) {
 export default function AdminPage() {
   const [ready, setReady] = useState(false);
   const [authed, setAuthed] = useState(false);
+  const [me, setMe] = useState<AdminMe | null>(null);
+  const [account, setAccount] = useState<AdminAccount | null>(null);
+  const [loginNotice, setLoginNotice] = useState("");
   const [tab, setTab] = useState<Tab>("overview");
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [messages, setMessages] = useState<Page<AdminMessageRow> | null>(null);
@@ -187,6 +229,7 @@ export default function AdminPage() {
   const [appeals, setAppeals] = useState<{ rows: AdminAppealRow[]; pending: number } | null>(null);
   const [alerts, setAlerts] = useState<{ rows: AdminAlertRow[]; unread: number } | null>(null);
   const [audit, setAudit] = useState<AdminAuditRow[] | null>(null);
+  const [consoleUsers, setConsoleUsers] = useState<AdminConsoleUser[] | null>(null);
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [filter, setFilter] = useState("");
@@ -214,6 +257,7 @@ export default function AdminPage() {
   const signOut = useCallback(async () => {
     await adminLogout().catch(() => {});
     setAuthed(false);
+    setMe(null);
     setOverview(null);
     setReady(true);
   }, []);
@@ -226,15 +270,28 @@ export default function AdminPage() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      if (!savedAdminToken()) { if (alive) setReady(true); return; }
-      try {
-        await adminStatus();
-        if (alive) setAuthed(true);
-      } catch {
-        clearAdminToken();
-      } finally {
-        if (alive) setReady(true);
+      if (savedAdminToken()) {
+        try {
+          const status = await adminStatus();
+          if (alive) { setMe({ actor: status.actor, role: status.role }); setAuthed(true); }
+        } catch {
+          clearAdminToken();
+        }
       }
+      // A signed-in BitchAt account on the allowlist opens the console directly;
+      // everyone else sees why and can still use the console password.
+      const signedIn = await currentAccount();
+      if (!alive) return;
+      setAccount(signedIn);
+      if (signedIn && !savedAdminToken()) {
+        try {
+          const identity = await adminLoginWithAccount();
+          if (alive) { setMe(identity); setAuthed(true); }
+        } catch (cause) {
+          if (alive) setLoginNotice(cause instanceof Error ? cause.message : "");
+        }
+      }
+      if (alive) setReady(true);
     })();
     return () => { alive = false; };
   }, []);
@@ -269,7 +326,11 @@ export default function AdminPage() {
       if (tab === "bans") setBans((await adminApi.bans()).rows);
       if (tab === "appeals") setAppeals(await adminApi.appeals({ status: filter }));
       if (tab === "alerts") setAlerts(await adminApi.alerts());
-      if (tab === "audit") setAudit((await adminApi.audit()).rows);
+      if (tab === "audit") {
+        const [log, consoles] = await Promise.all([adminApi.audit(), adminApi.consoleUsers()]);
+        setAudit(log.rows);
+        setConsoleUsers(consoles.rows);
+      }
       setError("");
     } catch (cause) { fail(cause); } finally { setBusy(false); }
   }, [authed, tab, deferredSearch, filter, activeOnly, loadOverview, fail]);
@@ -381,7 +442,8 @@ export default function AdminPage() {
     return <main className="admin-app admin-login"><div className="admin-skeleton" style={{ width: 220 }} /></main>;
   }
   if (!authed) {
-    return <div className="admin-app"><Login onDone={() => { setAuthed(true); setReady(true); }} /></div>;
+    return <div className="admin-app"><Login account={account} notice={loginNotice}
+      onDone={identity => { setMe(identity); setAuthed(true); setReady(true); setLoginNotice(""); }} /></div>;
   }
 
   return (
@@ -425,7 +487,11 @@ export default function AdminPage() {
               )}
               <span className="admin-connection"><i />{busy ? "Syncing" : "Live"}</span>
               <button className="admin-iconbtn" aria-label="Refresh" onClick={() => void loadTab()}><RefreshCw size={15} /></button>
-              <span className="admin-avatar" title="Administrator">AD</span>
+              <div className="admin-who" title={me ? `${me.role} · signed in as ${me.actor}` : "Administrator"}>
+                <div><strong>{me ? (me.actor === "password" ? "Password session" : `@${me.actor}`) : "Administrator"}</strong>
+                  <small>{me?.role ?? "admin"}</small></div>
+                <span className="admin-avatar">{me ? initials(me.actor) : "AD"}</span>
+              </div>
             </div>
           </header>
 
@@ -771,6 +837,28 @@ export default function AdminPage() {
                     ))}
                   </div>
                 ) : !busy ? <div className="admin-empty">No security alerts. Suspended sign-in attempts and appeals appear here.</div> : <div className="admin-empty">Loading…</div>}
+              </div>
+            )}
+
+            {tab === "audit" && (
+              <div className="admin-panel">
+                <div className="admin-panel-head"><h2>Console access</h2><span className="meta">{consoleUsers?.length ?? 0} administrator{consoleUsers?.length === 1 ? "" : "s"}</span></div>
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead><tr><th>Person</th><th>Role</th><th>Granted</th><th>Last console visit</th></tr></thead>
+                    <tbody>
+                      {consoleUsers?.map(user => (
+                        <tr key={user.user_id}>
+                          <td><strong>@{user.username ?? "unknown"}</strong></td>
+                          <td><span className={`admin-badge ${user.role === "owner" ? "danger" : "info"}`}>{user.role}</span></td>
+                          <td className="num muted nowrap">{when(user.created_at)}</td>
+                          <td className="num muted nowrap">{user.last_seen ? ago(user.last_seen) : "never"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!busy && !consoleUsers?.length && <div className="admin-empty">No accounts have console access yet.</div>}
+                </div>
               </div>
             )}
 
