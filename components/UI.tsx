@@ -29,7 +29,9 @@ export function Modal({children,onClose,title,wide=false,full=false}:{children:R
  close.current=onClose;
  useLayoutEffect(()=>{
   if(!cover.current)return;const root=cover.current,previous=document.activeElement as HTMLElement|null;modalRoots.add(root);
-  const first=[...(ref.current?.querySelectorAll<HTMLElement>("input,textarea,button,select,[tabindex='0']")??[])].find(node=>node.offsetParent!==null&&node.className!=="sheet-handle");(first??ref.current)?.focus({preventScroll:true});syncModals();
+  const nodes=[...(ref.current?.querySelectorAll<HTMLElement>("button:not(:disabled),input:not(:disabled),textarea,select,a[href],[tabindex='0']")??[])].filter(node=>node.offsetParent!==null&&node.className!=="sheet-handle");
+  const target=nodes.find(node=>!["INPUT","TEXTAREA","SELECT"].includes(node.tagName))??ref.current;
+  target?.focus({preventScroll:true});syncModals();
   const listener=(event:KeyboardEvent)=>{
    if([...modalRoots].at(-1)!==root)return;
    if(event.key==="Escape"){event.preventDefault();close.current();}
