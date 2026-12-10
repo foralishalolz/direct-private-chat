@@ -158,8 +158,9 @@ as an inferred network location rather than a device GPS fix.
 
 `tests/browser/admin.spec.ts` covers: wrong password error, successful password
 sign-in, an allowlisted account opening the console without a password (asserting
-that the request carries the account token and no password), the console-access
-list, overview stats, message search results, suspending an account with a reason
+that the request carries the account token and no password), a signed-in account
+that is not allowlisted being told why and still offered the password form, the
+console-access list, overview stats, message search results, suspending an account with a reason
 (the API call is asserted), approving a ban appeal, and the banned-account path
 from `BanGate` through sending an appeal. The rest of the suite runs with the
 `access-log` route mocked to `{ banned: false }`.
