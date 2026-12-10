@@ -564,7 +564,7 @@ export default function AdminPage() {
                   <Stat label="Accounts" value={number(overview?.users)} hint={`${number(overview?.banned)} suspended`} icon={Users} />
                   <Stat label="Messages" value={number(overview?.messages)} hint={`${number(overview?.messagesToday)} today`} icon={MessageSquare} />
                   <Stat label="Calls" value={number(overview?.calls)} hint={`${number(overview?.activeCalls)} live now`} icon={Phone} />
-                  <Stat label="Active sessions" value={number(overview?.activeSessions)} hint={`${number(overview?.consoles)} admin consoles`} icon={Smartphone} tone="good" />
+                  <Stat label="Active sessions" value={number(overview?.activeSessions)} hint={`${number(overview?.consoles)} admin console${Number(overview?.consoles ?? 0) === 1 ? "" : "s"}`} icon={Smartphone} tone="good" />
                   <Stat label="Sign-ins today" value={number(overview?.loginsToday)} hint={`${number(overview?.failedLogins24h)} failed in 24h`} icon={Fingerprint} />
                   <Stat label="Failed logins" value={number(overview?.failedLogins24h)} hint="Last 24 hours" icon={CircleSlash} tone={overview && overview.failedLogins24h > 0 ? "alert" : undefined} />
                   <Stat label="Open appeals" value={number(overview?.pendingAppeals)} hint="Waiting for a decision" icon={ShieldAlert} tone={pendingAppeals > 0 ? "alert" : undefined} />
