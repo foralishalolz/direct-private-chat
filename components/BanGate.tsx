@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, CheckCircle2, LogOut, MessageSquareWarning, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, Clock3, LogOut, MessageSquareWarning, ShieldAlert } from "lucide-react";
 import { sendBanAppeal, type BanState } from "@/lib/accessLog";
 import { Brand } from "./UI";
 
@@ -52,46 +52,47 @@ export default function BanGate({
 
   return (
     <main className="ban-gate">
-      <div className="ban-gate-glow" aria-hidden="true" />
+      <div className="ban-aurora" aria-hidden="true" />
       <section className="ban-card" aria-label="Account suspended">
         <header className="ban-head">
           <Brand small />
-          <span className="ban-badge"><ShieldAlert size={14} aria-hidden="true" /> Account suspended</span>
+          <span className="ban-badge"><ShieldAlert size={13} aria-hidden="true" />Suspended</span>
         </header>
+        <span className="ban-mark" aria-hidden="true"><ShieldAlert size={30} /></span>
         <h1>This account is paused</h1>
         <dl className="ban-facts">
           <div><dt>Reason</dt><dd>{details?.reason || "Not specified"}</dd></div>
-          <div><dt>Suspended on</dt><dd>{dateText(details?.created_at) || "Recently"}</dd></div>
-          <div><dt>Length</dt><dd>{permanent ? "Indefinite" : `Until ${dateText(details?.expires_at)}`}</dd></div>
+          <div><dt>Since</dt><dd><Clock3 size={13} aria-hidden="true" />{dateText(details?.created_at) || "Recently"}</dd></div>
+          <div><dt>Until</dt><dd>{permanent ? "Indefinite" : dateText(details?.expires_at)}</dd></div>
         </dl>
 
         {sent ? (
           <div className="ban-sent" role="status">
-            <CheckCircle2 size={22} aria-hidden="true" />
+            <span className="ban-sent-mark"><CheckCircle2 size={24} aria-hidden="true" /></span>
             <div>
               <strong>Appeal received</strong>
-              
+              <small>An administrator will review it.</small>
             </div>
           </div>
         ) : (
           <form className="ban-form" onSubmit={submit}>
-            <h2><MessageSquareWarning size={17} aria-hidden="true" /> Write an appeal</h2>
+            <h2><MessageSquareWarning size={17} aria-hidden="true" />Appeal</h2>
             <label>
               <span>Your appeal</span>
-              <textarea required minLength={8} maxLength={2000} rows={5} value={message} disabled={busy}
+              <textarea required minLength={8} maxLength={2000} rows={4} aria-label="Your appeal" value={message} disabled={busy}
                 onChange={event => setMessage(event.target.value)}
                />
             </label>
             <label>
-              <span>Contact (optional)</span>
-              <input maxLength={160} value={contact} disabled={busy}
+              <span>Contact</span>
+              <input maxLength={160} aria-label="Contact" value={contact} disabled={busy}
                 onChange={event => setContact(event.target.value)}
                 />
             </label>
             {error && <p className="error" role="alert">{error}</p>}
             <div className="ban-actions">
               <button className="primary" disabled={busy || message.trim().length < 8}>
-                {busy ? "Sending…" : "Send appeal"}
+                {busy ? "Sending…" : <>Send appeal<Check size={17} aria-hidden="true" /></>}
               </button>
               {onSignOut && <button type="button" className="ban-quiet" onClick={onSignOut}><LogOut size={16} /> Sign out</button>}
             </div>

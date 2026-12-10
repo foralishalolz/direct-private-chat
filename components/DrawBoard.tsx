@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Eraser, Pen, Redo2, Sparkles, Trash2, Undo2 } from "lucide-react";
+import { Check, Eraser, Pen, Redo2, Sparkles, Trash2, Undo2 } from "lucide-react";
 import { db, rpc } from "@/lib/supabase";
 import { haptic } from "@/lib/haptics";
 import { mergeBoard, type Point, type Stroke, type BoardEdit } from "@/lib/board";
@@ -19,7 +19,7 @@ const MAX_POINTS = 900;
  * screen. Either side can undo, erase one stroke by tapping it, or clear it —
  * changes are merged by stroke so concurrent edits to different strokes survive.
  */
-export default function DrawBoard({ c, p, onClose }: { c: Conversation; p: Profile; onClose: () => void }) {
+export default function DrawBoard({ c, p, onClose, variant = "modal" }: { c: Conversation; p: Profile; onClose: () => void; variant?: "modal" | "overlay" }) {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [redo, setRedo] = useState<Stroke[]>([]);
   const [color, setColor] = useState(COLORS[0]);
@@ -235,6 +235,12 @@ export default function DrawBoard({ c, p, onClose }: { c: Conversation; p: Profi
     schedule();
   }
 
+  function exitOverlay() {
+    if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
+    void flush();
+    onClose();
+  }
+
   const partner = c.partner;
   async function closeBoard() {
     if (savingRef.current) return;
@@ -246,6 +252,50 @@ export default function DrawBoard({ c, p, onClose }: { c: Conversation; p: Profi
     if (pending.current.size) await flush();
     if (!pending.current.size) onClose();
   }
+
+  useEffect(() => {
+    if (variant !== "overlay") return;
+    const previous = document.activeElement as HTMLElement | null;
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); exitOverlay(); } };
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("keydown", key); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
+    // The overlay closes in place; this only follows the mounted layer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const status = loading ? "Loading" : saving ? "Saving" : error ? "Not saved" : "Shared live";
+
+  if (variant === "overlay") return (
+    <div className="ink-layer" role="dialog" aria-label="Draw together">
+      <div className={"ink-stage" + (erase ? " erasing" : "")}>
+        <canvas ref={canvas} aria-label="Draw over the chat" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} style={{ touchAction: "none" }} />
+        {loading && <div className="ink-loading"><Spinner /></div>}
+      </div>
+      <div className="ink-dock">
+        <div className="ink-dock-row">
+          <span className={"ink-live" + (error ? " bad" : "")} role="status"><i />{status}</span>
+          <div className="ink-tools" role="group" aria-label="Drawing tool">
+            <button aria-label="Pen" aria-pressed={!erase && brush === "pen"} className={!erase && brush === "pen" ? "on" : ""} onClick={() => { setBrush("pen"); setErase(false); }}><Pen size={19} /></button>
+            <button aria-label="Glow pen" aria-pressed={!erase && brush === "glow"} className={!erase && brush === "glow" ? "on" : ""} onClick={() => { setBrush("glow"); setErase(false); }}><Sparkles size={19} /></button>
+            <button aria-label="Erase a stroke" aria-pressed={erase} className={erase ? "on" : ""} onClick={() => setErase(!erase)}><Eraser size={19} /></button>
+          </div>
+          <div className="ink-swatches" role="group" aria-label="Ink colour">
+            {COLORS.map(value => <button key={value} aria-label={"Colour " + value} aria-pressed={!erase && color === value} className={!erase && color === value ? "on" : ""} style={{ "--swatch": value } as React.CSSProperties} onClick={() => { setColor(value); setErase(false); }} />)}
+          </div>
+          <div className="ink-widths" role="group" aria-label="Brush size">
+            {WIDTHS.map(value => <button key={value} aria-label={value + " pixel brush"} aria-pressed={width === value} className={width === value ? "on" : ""} onClick={() => setWidth(value)}><i style={{ width: value + 3, height: value + 3 }} /></button>)}
+          </div>
+          <div className="ink-actions">
+            <button aria-label="Undo" disabled={!strokes.length} onClick={undo}><Undo2 size={19} /></button>
+            <button aria-label="Redo" disabled={!redo.length} onClick={redoLast}><Redo2 size={19} /></button>
+            <button aria-label="Clear the board" disabled={!strokes.length} onClick={clear}><Trash2 size={19} /></button>
+            <button aria-label="Close drawing" className="ink-done" onClick={exitOverlay}><Check size={20} /></button>
+          </div>
+        </div>
+        {error && <div className="ink-error"><span>{error}</span><button onClick={() => void flush()}>Retry</button></div>}
+      </div>
+    </div>
+  );
 
   return <Modal title="Draw together" onClose={() => void closeBoard()} full>
     <div className="board-wrap">

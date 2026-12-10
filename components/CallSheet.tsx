@@ -183,6 +183,7 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
       </span>}
     </header>
 
+    <div className="call-ambient" aria-hidden="true"/>
     <div className="call-stage">
       <span className={"call-rings " + (phase === "ringing" || phase === "calling" ? "ringing" : "")} style={{ "--voice-level": level } as React.CSSProperties}/>
       <div className={"call-portrait " + (connected ? "speaking" : "")}>
@@ -209,7 +210,7 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
       <button className="call-action end" aria-label="End call" onClick={dismissAfterHangup}><PhoneOff size={26}/><small>End</small></button>
     </div>}
 
-    {(outputError || !supportsOutput) && connected && <p className="call-output-note" role="status">{outputError || "Use your device controls to change audio output."}</p>}
+    {outputError && connected && <p className="call-output-note" role="status">{outputError}</p>}
     {musicLoaded && <div className="call-music-drawer" hidden={!musicOpen}>
       <header><h2>Listen together</h2><button aria-label="Close music" onClick={() => setMusicOpen(false)}><X size={20}/></button></header>
       <label className="listen-slider">Voice volume<input type="range" min="0" max="1" step="0.05" value={voiceVolume} aria-label="Voice volume" onChange={event => setVoiceVolume(Number(event.target.value))}/></label>

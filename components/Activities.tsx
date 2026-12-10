@@ -3,7 +3,8 @@
 import {useEffect,useRef,useState} from "react";
 import dynamic from "next/dynamic";
 import type {AffectionId} from "@/lib/affection";
-import {ArrowUp,BarChart3,Check,ChevronDown,Flame,Heart,ImagePlus,LockKeyhole,Plus,Search,ShieldCheck,Trash2,UnlockKeyhole} from "lucide-react";
+import {Activity,ArrowUp,BarChart3,Camera,Check,ChevronDown,Dices,Flame,Gamepad2,Grid3x3,Heart,HeartHandshake,ImagePlus,LockKeyhole,MessageCircleQuestion,Music2,Orbit,PawPrint,PenLine,Plus,Scale,Search,ShieldCheck,Shuffle,Sparkles,Sprout,Target,Trash2,UnlockKeyhole,VenetianMask,Wand2,Zap} from "lucide-react";
+import type {LucideIcon} from "lucide-react";
 import {db,rpc} from "@/lib/supabase";
 import {useLive} from "@/hooks/useLive";
 import {haptic} from "@/lib/haptics";
@@ -17,7 +18,6 @@ const CoupleMoment=dynamic(()=>import("./CoupleMoment"),{loading:()=> <div class
 const MakeoutSheet=dynamic(()=>import("./MakeoutSheet"),{loading:()=> <div className="center pad"><Spinner/></div>});
 const MemoriesModal=dynamic(()=>import("./MemoriesModal"),{loading:()=> <div className="center pad"><Spinner/></div>});
 export type ActivityTab="capsules"|"games"|"polls"|"stats"|"search"|"archive"|"chat"|"moment"|"makeout"|"memories"|"draw"|"feels"|"kiss"|"comfort"|"pet"|"arcade"|"arcade3d"|"listen";
-const DrawBoard=dynamic(()=>import("./DrawBoard"),{loading:()=> <div className="center pad"><Spinner/></div>});
 const FeelsSheet=dynamic(()=>import("./FeelsSheet"));
 const ListenTogether=dynamic(()=>import("./ListenTogether"));
 const LiveArcade=dynamic(()=>import("./LiveArcade"));
@@ -26,11 +26,10 @@ export default function Activities({tab,conversation:c,profile:p,onClose,onRefre
  const titles:Record<ActivityTab,string>={capsules:"Capsules",games:"Play",polls:"Polls",stats:"Together",search:"Search messages",archive:"Message history",chat:"Chat",moment:"Us",makeout:"Makeout",memories:"Memories",draw:"Draw together",feels:"How are you?",kiss:"Kisses",comfort:"Comfort",pet:"Our pet",arcade:"Live games",arcade3d:"3D together",listen:"Listen together"};
  const couple=c.kind==="direct"&&c.couple_a&&c.couple_b;
  if(["moment","makeout","memories","pet","feels","kiss","comfort","stats"].includes(tab)&&!couple)return <Modal title="Couple mode" onClose={onClose}><div className="panel-pad"><p>Both people need to enable couple mode in chat details.</p></div></Modal>;
- if(tab==="draw")return <DrawBoard c={c} p={p} onClose={onClose}/>;
  if((tab==="feels"||tab==="kiss"||tab==="comfort")&&onSend)return <FeelsSheet c={c} tab={tab} onClose={onClose} onSend={onSend}/>;
  if(tab==="makeout")return <MakeoutSheet c={c} p={p} onClose={onClose}/>;
  if(tab==="memories")return <MemoriesModal c={c} p={p} onClose={onClose}/>;
- return <Modal title={titles[tab]} onClose={onClose} wide><div className={"panel-pad"+(tab==="moment"?" moment-panel":"")}>{tab==="listen"?<ListenTogether c={c} onUploadAudio={onUploadAudio}/>:tab==="arcade"?<LiveArcade c={c} p={p}/>:tab==="arcade3d"?<Couple3DArcade c={c} p={p}/>:tab==="pet"?<SharedPet c={c}/>:tab==="moment"?<CoupleMoment c={c} p={p} onAffection={onAffection} onTab={tab=>{onClose();onTab?.(tab);}}/>:tab==="capsules"?<Capsules c={c} p={p}/>:tab==="games"?<><div className="play-hero"><span aria-hidden="true">🎮</span><div><h3>Play together</h3></div></div>{c.kind==="direct"&&<button className="world-entry" onClick={()=>onTab?.("arcade")}><span>🕹️</span><span><strong>Live games</strong><small>Four in a row · Garden · Tap race</small></span><span>›</span></button>}{c.kind==="direct"&&<button className="world-entry" onClick={()=>onTab?.("arcade3d")}><span>🌌</span><span><strong>3D together</strong><small>Promise Orbits · Moonlit Garden · Starlight Rally</small></span><span>›</span></button>}{c.kind==="direct"&&<button className="world-entry" onClick={()=>onTab?.("listen")}><span>🎵</span><span><strong>Listen together</strong><small>Audio from your chat</small></span><span>›</span></button>}<QuickPlay c={c}/>{couple&&<><button className="world-entry" onClick={()=>onTab?.("pet")}><span>🐾</span><span><strong>Our pet</strong></span><span>›</span></button><FutureNames c={c}/></>}</>:tab==="polls"?<Polls c={c} p={p}/>:tab==="stats"?<Stats c={c} p={p}/>:tab==="archive"?<MessageHistory c={c}/>:tab==="search"?<MessageSearch c={c} archive={false}/>:<ChatDetails c={c} p={p} onRefresh={onRefresh} onExit={onExit} onCall={onCall}/>}</div></Modal>;
+ return <Modal title={titles[tab]} onClose={onClose} wide><div className={"panel-pad"+(tab==="moment"?" moment-panel":"")}>{tab==="listen"?<ListenTogether c={c} onUploadAudio={onUploadAudio}/>:tab==="arcade"?<LiveArcade c={c} p={p}/>:tab==="arcade3d"?<Couple3DArcade c={c} p={p}/>:tab==="pet"?<SharedPet c={c}/>:tab==="moment"?<CoupleMoment c={c} p={p} onAffection={onAffection} onTab={tab=>{onClose();onTab?.(tab);}}/>:tab==="capsules"?<Capsules c={c} p={p}/>:tab==="games"?<><div className="play-hero"><span className="hero-icon" aria-hidden="true"><Gamepad2 size={24}/></span><div><h3>Play together</h3></div></div><Games c={c} p={p} onShared={()=>onShared?.("game")}/>{c.kind==="direct"&&<button className="world-entry" onClick={()=>onTab?.("arcade")}><span className="entry-icon" aria-hidden="true"><Gamepad2 size={20}/></span><span><strong>Live games</strong><small>Four in a row · Garden · Tap race</small></span><span>›</span></button>}{c.kind==="direct"&&<button className="world-entry" onClick={()=>onTab?.("arcade3d")}><span className="entry-icon" aria-hidden="true"><Orbit size={20}/></span><span><strong>3D together</strong><small>Promise Orbits · Moonlit Garden · Starlight Rally</small></span><span>›</span></button>}{c.kind==="direct"&&<button className="world-entry" onClick={()=>onTab?.("listen")}><span className="entry-icon" aria-hidden="true"><Music2 size={20}/></span><span><strong>Listen together</strong><small>Audio from your chat</small></span><span>›</span></button>}<QuickPlay c={c}/>{couple&&<><button className="world-entry" onClick={()=>onTab?.("pet")}><span className="entry-icon" aria-hidden="true"><PawPrint size={20}/></span><span><strong>Our pet</strong></span><span>›</span></button><FutureNames c={c}/></>}</>:tab==="polls"?<Polls c={c} p={p}/>:tab==="stats"?<Stats c={c} p={p}/>:tab==="archive"?<MessageHistory c={c}/>:tab==="search"?<MessageSearch c={c} archive={false}/>:<ChatDetails c={c} p={p} onRefresh={onRefresh} onExit={onExit} onCall={onCall}/>}</div></Modal>;
 }
 function Capsules({c,p}:{c:Conversation;p:Profile}){
  const [limit,setLimit]=useState(30),[body,setBody]=useState(""),[date,setDate]=useState(""),[photo,setPhoto]=useState<File|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[opened,setOpened]=useState<{content:string;media_url:string|null}|null>(null),[now,setNow]=useState(Date.now());const input=useRef<HTMLInputElement>(null),id=useRef(crypto.randomUUID());
@@ -41,14 +40,23 @@ function Capsules({c,p}:{c:Conversation;p:Profile}){
  return <><textarea aria-label="Capsule message" maxLength={4000} rows={3} value={body} onChange={e=>setBody(e.target.value)}/><div className="row spaced"><input className="grow" type="datetime-local" aria-label="Unlock date and time" value={date} onChange={e=>setDate(e.target.value)}/><IconButton label="Add photo" className={photo?"selected":""} onClick={()=>input.current?.click()}><ImagePlus size={20}/></IconButton><button className="primary" disabled={busy||(!body.trim()&&!photo)||!date} aria-label="Seal capsule" onClick={()=>void send()}>{busy?<Spinner/>:<LockKeyhole size={20}/>}</button></div>{photo&&<button className="file-chip" onClick={()=>setPhoto(null)}>{photo.name} ×</button>}<input type="file" ref={input} hidden accept="image/jpeg,image/png,image/webp" onChange={e=>{setPhoto(e.target.files?.[0]??null);e.target.value="";}}/><ErrorNote text={error||live.error}/><div className="activity-list">{live.loading&&<Spinner/>}{live.data.map(item=><button className="capsule-card" disabled={busy||new Date(item.unlock_at).getTime()>now} key={item.id} onClick={async()=>{setBusy(true);try{const rows=await rpc<{content:string;media_url:string|null}[]>("open_capsule",{p_id:item.id});setOpened(rows[0]??null);}catch(e){setError(errorText(e));}finally{setBusy(false);}}}>{new Date(item.unlock_at).getTime()>now?<LockKeyhole size={24}/>:<UnlockKeyhole size={24}/>}<span>{day(item.unlock_at)}<small>{time(item.unlock_at)}</small></span></button>)}</div>{live.data.length>=limit&&<IconButton label="Older capsules" onClick={()=>setLimit(x=>x+30)}><ChevronDown/></IconButton>}{opened&&<Modal title="Capsule" onClose={()=>setOpened(null)}><div className="panel-pad capsule-open">{opened.media_url&&<PrivateMedia bucket="capsule-media" path={opened.media_url}/>}<p className="message-text">{opened.content}</p></div></Modal>}</>;
 }
 const GAME_OPTIONS = [
- {type:"question", text:"Question", icon:"💭"}, {type:"truth", text:"Deep talk", icon:"🔮"},
- {type:"dare", text:"Dare", icon:"🎲"}, {type:"kiss_dare", text:"Kiss dare", icon:"💋"},
- {type:"finish", text:"Finish it", icon:"📝"}, {type:"would_you", text:"Would you rather", icon:"🤔"},
- {type:"either", text:"This or that", icon:"✨"}, {type:"tic_tac_toe", text:"Tic-tac-toe", icon:"⭕"},
- {type:"memory", text:"Our memories", icon:"📸", prompt:true}, {type:"future", text:"Future plans", icon:"🌱", prompt:true},
- {type:"guess", text:"Guess me", icon:"🎯", prompt:true}, {type:"emoji", text:"Emoji stories", icon:"🪄", prompt:true},
- {type:"spicy", text:"After dark · 18+", icon:"🌶️", prompt:true},
+ {type:"question", text:"Question", icon:"question"}, {type:"truth", text:"Deep talk", icon:"truth"},
+ {type:"dare", text:"Dare", icon:"dare"}, {type:"kiss_dare", text:"Kiss dare", icon:"kiss"},
+ {type:"finish", text:"Finish it", icon:"finish"}, {type:"would_you", text:"Would you rather", icon:"would"},
+ {type:"either", text:"This or that", icon:"either"}, {type:"tic_tac_toe", text:"Tic-tac-toe", icon:"grid"},
+ {type:"memory", text:"Our memories", icon:"memory", prompt:true}, {type:"future", text:"Future plans", icon:"future", prompt:true},
+ {type:"guess", text:"Guess me", icon:"guess", prompt:true}, {type:"emoji", text:"Emoji stories", icon:"emoji", prompt:true},
+ {type:"spicy", text:"After dark · 18+", icon:"spicy", prompt:true},
+ {type:"challenge", text:"Challenges", icon:"challenge", prompt:true},
+ {type:"hype", text:"Hype me up", icon:"hype", prompt:true},
+ {type:"twotruths", text:"Two truths", icon:"twotruths", prompt:true},
+ {type:"pulse", text:"Check in", icon:"pulse", prompt:true},
 ] as const;
+const GAME_ICONS: Record<string, LucideIcon> = {
+ question: MessageCircleQuestion, truth: Sparkles, dare: Dices, kiss: Heart, finish: PenLine,
+ would: Scale, either: Shuffle, grid: Grid3x3, memory: Camera, future: Sprout, guess: Target,
+ emoji: Wand2, spicy: Flame, challenge: Zap, hype: HeartHandshake, twotruths: VenetianMask, pulse: Activity,
+};
 function Games({c,p,onShared}:{c:Conversation;p:Profile;onShared?:()=>void}){
  const [error,setError]=useState(""),[busy,setBusy]=useState(false),[answer,setAnswer]=useState(""),[custom,setCustom]=useState("");
  const live=useLive<{game:Game|null;answers:{user_id:string;answer:string}[]}>("games:"+c.id,["games"],async()=>{const r=await db().from("games").select("*").eq("conversation_id",c.id).order("created_at",{ascending:false}).limit(1).maybeSingle();if(r.error)throw r.error;return{game:r.data as Game|null,answers:r.data?await rpc("game_answers",{p_id:r.data.id}):[]};},{game:null,answers:[]});
@@ -68,7 +76,7 @@ function Games({c,p,onShared}:{c:Conversation;p:Profile;onShared?:()=>void}){
   </section>}
   <div className="play-section-title"><div><small>PLAY TOGETHER</small><h3>Choose your game</h3></div><button className="surprise-game" disabled={busy||live.loading||active} onClick={()=>{const safe=GAME_OPTIONS.filter(x=>!["spicy","dare","kiss_dare","finish"].includes(x.type));startGame(safe[Math.floor(Math.random()*safe.length)]);}}>✦ Surprise me</button></div>
   
-  <div className="game-picker">{GAME_OPTIONS.map(option=><button key={option.type} disabled={busy||live.loading||active} onClick={()=>startGame(option)}><span aria-hidden="true">{option.icon}</span><strong>{option.text}</strong></button>)}</div>
+  <div className="game-picker">{GAME_OPTIONS.map(option=>{const Icon=GAME_ICONS[option.icon]??Sparkles;return <button key={option.type} disabled={busy||live.loading||active} onClick={()=>startGame(option)}><span className="game-glyph" aria-hidden="true"><Icon size={21}/></span><strong>{option.text}</strong></button>;})}</div>
   
   {p.is_pro&&!active&&<input className="spaced" aria-label="Custom question" maxLength={250} value={custom} onChange={e=>setCustom(e.target.value)}/>}
  </>;
