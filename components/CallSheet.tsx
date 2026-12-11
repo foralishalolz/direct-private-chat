@@ -27,6 +27,7 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
   const [dismissing, setDismissing] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false), [musicLoaded, setMusicLoaded] = useState(false);
+  const [slide, setSlide] = useState(0);
   const [voiceVolume, setVoiceVolume] = useState(1), [outputError, setOutputError] = useState(""), [level, setLevel] = useState(0);
   const supportsOutput = typeof navigator !== "undefined" && typeof (navigator.mediaDevices as MediaDevices & { selectAudioOutput?: unknown })?.selectAudioOutput === "function" && typeof (HTMLMediaElement.prototype as HTMLMediaElement & { setSinkId?: unknown }).setSinkId === "function";
   const release = useRef<() => void>(() => {});
@@ -149,6 +150,30 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
     : "Call";
   void kind;
 
+  // Slide to answer: the knob is a real button, so a tap answers too.
+  const SLIDE_MAX = 176;
+  const slideStart = useRef<number | null>(null);
+  function startSlide(event: React.PointerEvent<HTMLButtonElement>) {
+    slideStart.current = event.clientX - slide;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function moveSlide(event: React.PointerEvent<HTMLButtonElement>) {
+    if (slideStart.current === null) return;
+    setSlide(Math.max(0, Math.min(SLIDE_MAX, event.clientX - slideStart.current)));
+  }
+  function endSlide() {
+    if (slideStart.current === null) return;
+    const travelled = slide;
+    slideStart.current = null;
+    if (travelled > SLIDE_MAX - 40) { acceptCall(); return; }
+    setSlide(0);
+  }
+  function acceptCall() {
+    setSlide(0);
+    primeCallAudio(remoteAudio.current);
+    void session.accept();
+  }
+
   return <>
     {!expanded && <button className="call-mini" onClick={() => setExpanded(true)} aria-label="Return to call">
       <span className="call-mini-dot"/><Avatar profile={c.partner} group={c.kind === "group"} size={28}/>
@@ -186,8 +211,15 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
     </div>
 
     {phase === "ringing" ? <div className="call-actions incoming">
+      <div className="answer-slide">
+        <span className="answer-hint" aria-hidden="true">Slide to answer</span>
+        <button className="answer-knob" aria-label="Accept call" style={{ transform: `translate3d(${slide}px, 0, 0)` }}
+          onPointerDown={startSlide} onPointerMove={moveSlide} onPointerUp={endSlide} onPointerCancel={() => { slideStart.current = null; setSlide(0); }}
+          onClick={() => { if (slideStart.current === null) acceptCall(); }}>
+          <Phone size={24} />
+        </button>
+      </div>
       <button className="call-action decline" aria-label="Decline call" onClick={() => void session.decline()}><PhoneOff size={26}/><small>Decline</small></button>
-      <button className="call-action accept" aria-label="Accept call" onClick={() => { primeCallAudio(remoteAudio.current); void session.accept(); }}><Phone size={26}/><small>Accept</small></button>
     </div> : <div className="call-actions">
       <button className={"call-action " + (muted ? "on" : "")} aria-pressed={muted} aria-label={muted ? "Unmute" : "Mute"} onClick={session.toggleMute}>{muted ? <MicOff size={24}/> : <Mic size={24}/>}<small>{muted ? "Unmute" : "Mute"}</small></button>
       <button className="call-action" aria-label="Audio output" disabled={!supportsOutput || !connected} onClick={() => void chooseOutput()}><Volume2 size={24}/><small>Output</small></button>
@@ -202,6 +234,5 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
       <label className="listen-slider">Voice volume<input type="range" min="0" max="1" step="0.05" value={voiceVolume} aria-label="Voice volume" onChange={event => setVoiceVolume(Number(event.target.value))}/></label>
       <ListenTogether c={c} onUploadAudio={onUploadAudio} voiceLevel={level}/>
     </div>}
-    <div className="call-home-indicator" aria-hidden="true"/>
   </div></>;
 }

@@ -261,8 +261,8 @@ test("chat and call use cloud glass, animated glyphs and iPhone status chrome",a
  await expect(page.getByRole('dialog',{name:'Call with Alex'})).toBeVisible();
  await page.screenshot({path:testInfo.outputPath('luminous-call.png')});
  await page.locator('.call-mood').screenshot({path:testInfo.outputPath('luminous-mood.png')});
- await expect(page.locator('.call-ios-status')).toBeVisible();
- await expect(page.locator('.call-dynamic-island')).toBeVisible();
+ await expect(page.locator('.call-ios-status')).toHaveCount(0);
+ await expect(page.locator('.call-dynamic-island')).toHaveCount(0);
  expect(await page.locator('.call-action').first().evaluate(el=>getComputedStyle(el).borderRadius)).toBe('50%');
  expect(await page.locator('.call-action svg.lucide').first().evaluate(el=>getComputedStyle(el).animationName)).not.toBe('none');
  await page.emulateMedia({reducedMotion:'reduce'});

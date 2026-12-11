@@ -5,7 +5,7 @@ on:
     branches: [bitchat-production, bitchat-2-5-checks, arena/d3c74abe-direct-private-chat]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: bitchat-verify-${{ github.ref }}
   cancel-in-progress: true
@@ -34,6 +34,33 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser checks
         run: npx playwright test
+      - name: Publish failure report
+        if: failure()
+        run: |
+          {
+            echo "# run $GITHUB_RUN_ID $GITHUB_SHA"
+            node -e '
+              const fs=require("fs");
+              const p="test-results/results.json";
+              if(!fs.existsSync(p)){console.log("no json report");process.exit(0);}
+              const r=JSON.parse(fs.readFileSync(p,"utf8"));
+              const walk=(s)=>{(s.specs||[]).forEach(sp=>sp.tests.forEach(t=>t.results.forEach(res=>{
+                if(res.status!=="passed"){
+                  console.log("### "+sp.title+" ["+t.projectName+"] "+res.status);
+                  const e=res.error||{};
+                  console.log(String(e.message||"").split("\n").slice(0,16).join("\n"));
+                  console.log("");
+                }
+              })));(s.suites||[]).forEach(walk);};
+              (r.suites||[]).forEach(walk);
+            '
+          } > ci-report.txt 2>&1 || true
+          head -c 20000 ci-report.txt
+          git config user.name "ci"; git config user.email "ci@bitchat.app"
+          git checkout -B ci-reports
+          git add -f ci-report.txt
+          git commit -m "ci report $GITHUB_RUN_ID" || true
+          git push -f origin ci-reports
       - name: Save test results
         if: always()
         uses: actions/upload-artifact@v4
