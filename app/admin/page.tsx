@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
-  Activity, Bell, BellRing, Check, ChevronRight, CircleSlash, Clock, Eye, EyeOff, Fingerprint, Gauge, Globe2,
+  Activity, ArrowLeft, Bell, BellRing, Check, ChevronRight, CircleSlash, Clock, Eye, EyeOff, Fingerprint, Gauge, Globe2,
   KeyRound, LogOut, MapPin, MessageSquare, Phone, Power, RefreshCw, Search, ShieldAlert, ShieldCheck,
   Smartphone, Timer, Trash2, Users, UserX, X,
 } from "lucide-react";
@@ -528,6 +529,7 @@ export default function AdminPage() {
           <div className="admin-side-foot">
             <button onClick={() => { void loadTab(); }}><RefreshCw size={14} /> Refresh</button>
             <button onClick={() => void signOut()}><LogOut size={14} /> Sign out</button>
+            <Link className="admin-return" href="/"><ArrowLeft size={14} /> Return to App</Link>
             {totalBadge > 0 && <small>{totalBadge} alert{totalBadge === 1 ? "" : "s"}</small>}
           </div>
         </aside>

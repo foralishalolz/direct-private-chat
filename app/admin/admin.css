@@ -452,3 +452,19 @@
   .admin-usage-row { grid-template-columns: 104px minmax(0, 1fr) 52px; }
   .admin-usage-row small { display: none; }
 }
+
+/* Staff return path back into the consumer app. */
+.admin-side-foot .admin-return {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: #e7e7ef;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.admin-side-foot .admin-return:hover { background: rgba(255, 255, 255, .06); }
