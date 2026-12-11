@@ -25,7 +25,11 @@ import { useActivityPing, type ActivityKind } from "@/hooks/useActivityPing";
 import type { ActivityTab } from "./Activities";
 import { errorText, label, title, type Conversation, type Profile } from "@/lib/types";
 import { Avatar, Brand, ErrorNote, IconButton, Spinner } from "./UI";
+import ThemeToggle from "./ThemeToggle";
 import SwipeChat from "./SwipeChat";
+import TabBar, { type Surface } from "./TabBar";
+const MomentsView = dynamic(() => import("./MomentsView"));
+const PhoneView = dynamic(() => import("./PhoneView"));
 
 const ChatThread = dynamic(() => import("./ChatThread"), {
   loading: () => <section className="chat-thread thread-loading"><Spinner /></section>,
@@ -57,6 +61,8 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
   const [retry, setRetry] = useState(0);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [surface, setSurface] = useState<Surface>("messages");
+  const [pendingCall, setPendingCall] = useState<string | null>(null);
   const [modal, setModal] = useState<"new" | "profile" | "journal" | "notifications" | "saved" | null>(null);
   const [online, setOnline] = useState(true);
   const [linkError, setLinkError] = useState("");
@@ -86,7 +92,17 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
     // thread open its own panel.
     if (wanted === "us") setSelected(current => current ?? items.find(row => row.kind === "direct" && row.couple_a && row.couple_b)?.id ?? null);
   }, [items]);
-  const open = (id: string | null) => { haptic("light"); setSelected(id); };
+  const open = (id: string | null) => { haptic("light"); setSurface("messages"); setSelected(id); };
+  // Tab bar: Messages is the root, Profile is the profile sheet, the rest are surfaces.
+  function goSurface(next: Surface) {
+    haptic("light");
+    if (next === "profile") { setModal("profile"); return; }
+    setSurface(next);
+    setSelected(null);
+    setActivityIntent(null);
+  }
+  /** Place a real call for a chat that is not on screen yet. */
+  function startCallWith(id: string) { setSurface("messages"); setSelected(id); setPendingCall(id); }
 
   useEffect(() => {
     if (!linkName) return;
@@ -144,6 +160,11 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
   }, [selected, inInbox, profile.id, retry]);
 
   const active = inInbox ?? (opened?.id === selected ? opened : null);
+  useEffect(() => {
+    if (!pendingCall || !active || active.id !== pendingCall || active.kind !== "direct") return;
+    setPendingCall(null);
+    startCall();
+  }, [pendingCall, active?.id]);
   // Keep the call outside the selected thread so minimizing survives navigation.
   const [callConversation, setCallConversation] = useState<Conversation | null>(null);
   const [callOpen, setCallOpen] = useState(false);
@@ -195,7 +216,7 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
   useAppBadge(unread);
 
   return (
-    <main className={"app-shell " + (selected ? "has-thread " : "") + (tabs.hidden ? "tabs-hidden" : "")}>
+    <main className={"app-shell surface-" + surface + (selected && surface === "messages" ? " has-thread" : "") + (tabs.hidden ? " tabs-hidden" : "") + (modal ? " sheet-open" : "")}>
       <audio ref={callAudio} autoPlay playsInline aria-hidden="true"/>
       <nav className="rail" aria-label="Main navigation">
         <a href="/" aria-label="BitchAt" className="rail-brand"><Brand small /></a>
@@ -208,7 +229,7 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
         <header className="inbox-header">
           <div className="mobile-brand"><Brand small /></div>
           <div className="home-title"><h1>Messages{unread > 0 && <span className="inbox-count">{unread}</span>}</h1></div>
-          <div className="inbox-header-actions"><IconButton label="Notifications" onClick={() => setModal("notifications")}><Bell size={21}/></IconButton><IconButton label="New message" className="new-chat-button" onClick={() => openDiscover()}><SquarePen size={22} /></IconButton></div>
+          <div className="inbox-header-actions"><ThemeToggle compact/><IconButton label="Notifications" onClick={() => setModal("notifications")}><Bell size={21}/></IconButton><IconButton label="New message" className="new-chat-button" onClick={() => openDiscover()}><SquarePen size={22} /></IconButton></div>
         </header>
         <div className="inbox-search"><label className="input-icon"><Search size={18} aria-hidden="true" /><input aria-label="Search chats" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
 
@@ -254,6 +275,9 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
       {modal === "journal" && <Journal userId={profile.id} onClose={() => setModal(null)} />}
       {modal === "notifications" && <NotificationSettings userId={profile.id} onClose={() => setModal(null)} />}
       {modal === "saved" && <SavedModal userId={profile.id} onClose={() => setModal(null)} onOpenChat={id => open(id)} />}
+      {surface === "moments" && <MomentsView profile={profile} />}
+      {surface === "phone" && <PhoneView profile={profile} items={items} onCall={startCallWith} onOpen={id => open(id)} />}
+      <TabBar surface={modal === "profile" ? "profile" : surface} unread={unread} onChange={goSurface} />
     </main>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { BatteryFull, Maximize2, Mic, MicOff, Minimize2, Music2, Phone, PhoneOff, Signal, Volume2, Wifi, WifiOff, X } from "lucide-react";
+import { Maximize2, Mic, MicOff, Minimize2, Music2, Phone, PhoneOff, Signal, Volume2, WifiOff, X } from "lucide-react";
 import { attachCallAudio, clearCallAudio, primeCallAudio } from "@/lib/callAudio";
 import { buzz, formatDuration, keepAwake } from "@/lib/rtc";
 import type { CallSession } from "@/hooks/useCall";
@@ -25,7 +25,6 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
   const screen = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(true);
   const [dismissing, setDismissing] = useState(false);
-  const [statusTime, setStatusTime] = useState("");
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false), [musicLoaded, setMusicLoaded] = useState(false);
   const [voiceVolume, setVoiceVolume] = useState(1), [outputError, setOutputError] = useState(""), [level, setLevel] = useState(0);
@@ -39,13 +38,6 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
     let active = true;
     void keepAwake().then(fn => { if (active) release.current = fn; else fn(); });
     return () => { active = false; release.current(); };
-  }, []);
-
-  useEffect(() => {
-    const tick = () => setStatusTime(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
-    tick();
-    const timer = window.setInterval(tick, 30000);
-    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -165,12 +157,6 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
     </button>}
 
   <div ref={screen} style={{ display: expanded ? undefined : "none" }} className={"call-screen audio " + (connected ? "live " : "") + (dismissing ? " is-dismissing" : "")} role="dialog" aria-modal="true" aria-label={"Call with " + partnerName}>
-
-    <div className="call-ios-status" aria-hidden="true">
-      <time>{statusTime || "9:41"}</time>
-      <span className="call-dynamic-island"><i/><i/></span>
-      <span className="call-status-glyphs"><Signal size={14}/><Wifi size={15}/><BatteryFull size={19}/></span>
-    </div>
 
     <header className="call-top">
       <button className="call-minimize" aria-label="Collapse call" onClick={() => setExpanded(false)}><Minimize2 size={18}/></button>
