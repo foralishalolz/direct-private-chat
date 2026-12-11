@@ -121,11 +121,12 @@ body {
 
 /* ------------------------------------------------------------- app shell --- */
 .app-shell {
-  position: relative !important;
+  position: fixed !important;
+  inset: 0 !important;
   display: block !important;
   width: 100% !important;
   max-width: 460px !important;
-  height: 100dvh !important;
+  height: var(--app-height, 100dvh) !important;
   margin: 0 auto !important;
   overflow: hidden !important;
   background: var(--lg-bg) !important;
@@ -138,9 +139,9 @@ body {
 
 @media (min-width: 520px) {
   .app-shell {
-    height: min(940px, 100dvh) !important;
+    height: min(940px, var(--app-height, 100dvh)) !important;
     margin-block: auto !important;
-    border-radius: 0 !important;
+    border-radius: 46px !important;
     box-shadow: var(--lg-shadow-2), 0 0 0 1px var(--lg-hair);
   }
   body { align-items: center; }
@@ -1357,7 +1358,7 @@ textarea::placeholder { color: var(--lg-ink-3) !important; }
 /* Small screens: the shell is the screen. */
 @media (max-width: 519px) {
   body { align-items: stretch; }
-  .app-shell { max-width: 100% !important; height: 100dvh !important; }
+  .app-shell { max-width: 100% !important; border-radius: 0 !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1616,3 +1617,16 @@ textarea::placeholder { color: var(--lg-ink-3) !important; }
 @media (prefers-reduced-motion: reduce) {
   .answer-hint, .call-screen .call-actions.incoming .call-action.decline { animation: none; }
 }
+
+/* Data saver drops every blurred layer, including the header glass. */
+html[data-data-saver="true"] .thread-header,
+html[data-data-saver="true"] .tabbar,
+html[data-data-saver="true"] .inbox-header {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: var(--lg-bg) !important;
+}
+
+/* The action rows opt out of pointer events; the slide must opt back in. */
+.call-screen .call-actions { pointer-events: auto; }
+.answer-slide, .answer-knob { pointer-events: auto; }

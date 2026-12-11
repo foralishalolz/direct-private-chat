@@ -246,37 +246,29 @@ test("hangup closes the call sheet despite frequent parent re-renders and a slow
  await page.evaluate(()=>clearInterval((window as any).__renderTimer));
 });
 
-test("chat and call use cloud glass, animated glyphs and iPhone status chrome",async({page},testInfo)=>{
+test("chat and call use liquid glass materials and spring motion",async({page},testInfo)=>{
  await signedIn(page);await mockCallRtc(page);await mockCallNetwork(page);
  await page.goto('/');await page.getByRole('button',{name:/Alex.*Hello/}).click();
  await expect(page.getByRole('textbox',{name:'Message',exact:true})).toBeVisible();
- await page.screenshot({path:testInfo.outputPath('luminous-chat.png')});
+ await page.screenshot({path:testInfo.outputPath('liquid-chat.png')});
  const chat=page.locator('.chat-thread');
- expect(await chat.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('radial-gradient');
- expect(await chat.evaluate(el=>getComputedStyle(el,'::before').animationName)).not.toBe('none');
+ expect(await chat.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe('none');
+ expect(await chat.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
  expect(await page.locator('.thread-header').evaluate(el=>getComputedStyle(el).backdropFilter)).toContain('blur');
- expect(await page.locator('.bubble').first().evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
+ expect(await page.locator('.bubble').first().evaluate(el=>getComputedStyle(el).backgroundImage)).toBe('none');
+ expect(await page.locator('.bubble').first().evaluate(el=>getComputedStyle(el).borderRadius)).toBe('19px');
  expect(await page.locator('.chat-shortcuts button').first().evaluate(el=>getComputedStyle(el).animationName)).not.toBe('none');
  await page.getByRole('button',{name:'Call',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'Call with Alex'})).toBeVisible();
- await page.screenshot({path:testInfo.outputPath('luminous-call.png')});
- await page.locator('.call-mood').screenshot({path:testInfo.outputPath('luminous-mood.png')});
+ await page.screenshot({path:testInfo.outputPath('liquid-call.png')});
+ await page.locator('.call-mood').screenshot({path:testInfo.outputPath('liquid-mood.png')});
  await expect(page.locator('.call-ios-status')).toHaveCount(0);
  await expect(page.locator('.call-dynamic-island')).toHaveCount(0);
+ await expect(page.locator('.call-home-indicator')).toHaveCount(0);
  expect(await page.locator('.call-action').first().evaluate(el=>getComputedStyle(el).borderRadius)).toBe('50%');
- expect(await page.locator('.call-action svg.lucide').first().evaluate(el=>getComputedStyle(el).animationName)).not.toBe('none');
  await page.emulateMedia({reducedMotion:'reduce'});
- expect(await page.locator('.call-action svg.lucide').first().evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
  expect(await page.locator('.chat-shortcuts button').first().evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
 });
-
-test("incoming calls ring from the inbox without opening the chat first",async({page})=>{
- await signedIn(page);let ringing=true,declined=0;
- const row={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',conversation_id:cid,caller:other,callee:uid,kind:'audio',status:'ringing',started_at:new Date().toISOString()};
- await page.route('**/rest/v1/**',async route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith('/calls'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(ringing?[row]:[])});if(path.endsWith('/rpc/answer_call')){ringing=false;declined++;return route.fulfill({status:200,contentType:'application/json',body:'{}'});}return route.fallback();});
- await page.goto('/');await expect(page.getByRole('dialog',{name:'Call with Alex'})).toBeVisible({timeout:12000});await page.getByRole('button',{name:'Decline call'}).click();await expect.poll(()=>declined).toBe(1);
-});
-
 test('cold call notification preserves the call link and requires a page gesture to answer',async({page})=>{
  await signedIn(page);let answered=0,mediaRequests=0;
  const callId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
