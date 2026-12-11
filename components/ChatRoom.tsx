@@ -62,6 +62,7 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [surface, setSurface] = useState<Surface>("messages");
+  const [pinned, setPinned] = useState<string[]>([]);
   const [pendingCall, setPendingCall] = useState<string | null>(null);
   const [modal, setModal] = useState<"new" | "profile" | "journal" | "notifications" | "saved" | null>(null);
   const [online, setOnline] = useState(true);
@@ -93,6 +94,21 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
     if (wanted === "us") setSelected(current => current ?? items.find(row => row.kind === "direct" && row.couple_a && row.couple_b)?.id ?? null);
   }, [items]);
   const open = (id: string | null) => { haptic("light"); setSurface("messages"); setSelected(id); };
+  // Pinned chats live on the device: six at most, newest pin first.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("bitchat-pinned:" + profile.id);
+      setPinned(raw ? (JSON.parse(raw) as string[]).filter(id => typeof id === "string") : []);
+    } catch { setPinned([]); }
+  }, [profile.id]);
+  function togglePin(id: string, value: boolean) {
+    haptic("light");
+    setPinned(current => {
+      const next = value ? Array.from(new Set([id, ...current])).slice(0, 6) : current.filter(item => item !== id);
+      try { localStorage.setItem("bitchat-pinned:" + profile.id, JSON.stringify(next)); } catch { /* storage is optional */ }
+      return next;
+    });
+  }
   // Tab bar: Messages is the root, Profile is the profile sheet, the rest are surfaces.
   function goSurface(next: Surface) {
     haptic("light");
@@ -207,6 +223,11 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
     }
   }
   const needle = search.trim().toLowerCase().replace(/^@/, "");
+  const pinnedChats = pinned
+    .map(id => items.find(conversation => conversation.id === id))
+    .filter((conversation): conversation is Conversation => Boolean(conversation))
+    .slice(0, 6);
+
   const visible = items.filter(conversation =>
     (title(conversation) + " " + conversation.members?.map(member => member.username).join(" ")).toLowerCase().includes(needle)
     && (filter === "archived" ? conversation.archived : !conversation.archived && (filter === "all" || filter === "unread" && conversation.unread || filter === "groups" && conversation.kind === "group"))
@@ -233,6 +254,20 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
         </header>
         <div className="inbox-search"><label className="input-icon"><Search size={18} aria-hidden="true" /><input aria-label="Search chats" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
 
+        {!needle && filter === "all" && pinnedChats.length > 0 && (
+          <div className="pinned-grid" aria-label="Pinned chats">
+            {pinnedChats.map(conversation => (
+              <button key={conversation.id} className="pinned-tile" onClick={() => open(conversation.id)} aria-label={"Open pinned chat with " + title(conversation)}>
+                <span className={"pinned-ring" + (conversation.couple_a && conversation.couple_b ? " couple" : "")}>
+                  <Avatar profile={conversation.partner} group={conversation.kind === "group"} size={70} />
+                  {conversation.unread && <i className="pinned-badge" aria-hidden="true" />}
+                  {conversation.couple_a && conversation.couple_b && <i className="pinned-heart" aria-hidden="true">♥</i>}
+                </span>
+                <span className="pinned-name">{title(conversation).split(" ")[0]}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {!needle && filter === "all" && <Stories profile={profile}/>}
         <div className="inbox-filters" aria-label="Filter chats">{[["all", "All"], ["unread", "Unread"], ["groups", "Groups"], ["archived", "Archived"]].map(([id, text]) => <button key={id} aria-pressed={filter === id} className={filter === id ? "active" : ""} onClick={() => { setFilter(id); setRevealed(null); }}>{id === "archived" && <Archive size={15} aria-hidden="true"/>}{text}</button>)}</div>
         {filter !== "archived" && <div className="inbox-group-actions"><button onClick={() => openDiscover("group")}><Users size={16}/>New group</button><button onClick={() => openDiscover("join")}><Link2 size={16}/>Join group</button><button className="saved-shortcut" onClick={() => setModal("saved")}><Bookmark size={16}/>Saved</button></div>}
@@ -243,7 +278,7 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
         <div className="inbox-list-label"><span>{filter === "archived" ? "Archived" : "Messages"}</span><small>{filter === "archived" ? (archivedCount ? archivedCount + (more ? "+" : "") + (archivedCount === 1 && !more ? " chat" : " chats") : "") : unread ? unread + " unread" : ""}</small></div>
         <div className="conversation-list" onScroll={tabs.onScroll}>
           {loading && <div className="inbox-skeleton" aria-label="Loading chats" role="status">{[0, 1, 2, 3].map(index => <div key={index}><span /><i /></div>)}</div>}
-          {visible.map(conversation => <SwipeChat key={conversation.id} conversation={conversation} selected={conversation.id === selected} open={revealed === conversation.id} busy={archiving !== null} onReveal={setRevealed} onOpen={open} onArchive={(id, archived) => void archive(id, archived)} onDelete={id => setChatAction({ id, action: "clear" })} />)}
+          {visible.map(conversation => <SwipeChat key={conversation.id} conversation={conversation} selected={conversation.id === selected} open={revealed === conversation.id} busy={archiving !== null} pinned={pinned.includes(conversation.id)} onReveal={setRevealed} onOpen={open} onArchive={(id, archived) => void archive(id, archived)} onDelete={id => setChatAction({ id, action: "clear" })} onPin={togglePin} />)}
           {!loading && !visible.length && (filter === "archived" ? <div className="empty-inbox"><span className="empty-inbox-icon"><Archive size={29} /></span><span>{needle ? "No chats found" : more ? "No archived chats on this page" : "No archived chats"}</span></div> : <button className="empty-inbox" aria-label="Start a conversation" onClick={() => openDiscover()}><span className="empty-inbox-icon"><SquarePen size={29} /></span><span>{needle || filter !== "all" ? "No chats found" : "New message"}</span></button>)}
           {more && <IconButton label="More chats" onClick={() => void loadMore()}><ChevronDown size={20} /></IconButton>}
           <ErrorNote text={error} />

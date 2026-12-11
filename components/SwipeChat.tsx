@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, type PointerEvent } from "react";
-import { Archive, ArchiveRestore, MoreHorizontal, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, MoreHorizontal, Pin, PinOff, Trash2 } from "lucide-react";
 import { time, title, type Conversation } from "@/lib/types";
 import { Avatar, Spinner } from "./UI";
 
 const REVEAL = 144;
+const PIN_REVEAL = 84;
 
-export default function SwipeChat({ conversation, selected, open, busy, onReveal, onOpen, onArchive, onDelete }: {
+export default function SwipeChat({ conversation, selected, open, busy, pinned, onReveal, onOpen, onArchive, onDelete, onPin }: {
   conversation: Conversation;
   selected: boolean;
   open: boolean;
@@ -16,10 +17,13 @@ export default function SwipeChat({ conversation, selected, open, busy, onReveal
   onOpen: (id: string) => void;
   onArchive: (id: string, archived: boolean) => void;
   onDelete: (id: string) => void;
+  pinned: boolean;
+  onPin: (id: string, pinned: boolean) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLButtonElement>(null);
   const archiveAction = useRef<HTMLButtonElement>(null);
+  const pinAction = useRef<HTMLButtonElement>(null);
   const gesture = useRef<{ id: number; x: number; y: number; base: number; offset: number; direction: "pending" | "horizontal" | "vertical" } | null>(null);
   const suppressClick = useRef(false);
   const frame = useRef(0);
@@ -63,7 +67,7 @@ export default function SwipeChat({ conversation, selected, open, busy, onReveal
     const dx = event.clientX - current.x, dy = event.clientY - current.y;
     if (current.direction === "pending") {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
-      if (Math.abs(dy) >= Math.abs(dx) * .8 || !open && dx > 0) {
+      if (Math.abs(dy) >= Math.abs(dx) * .8) {
         current.direction = "vertical";
         suppressClick.current = true;
         return;
@@ -73,7 +77,7 @@ export default function SwipeChat({ conversation, selected, open, busy, onReveal
       event.currentTarget.setPointerCapture(event.pointerId);
       root.current?.classList.add("swiping");
     }
-    current.offset = Math.max(-REVEAL, Math.min(0, current.base + dx));
+    current.offset = Math.max(-REVEAL, Math.min(PIN_REVEAL, current.base + dx));
     if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; if (gesture.current) paint(gesture.current.offset); });
   }
 
@@ -84,6 +88,14 @@ export default function SwipeChat({ conversation, selected, open, busy, onReveal
     gesture.current = null;
     root.current?.classList.remove("swiping");
     const reveal = cancelled ? open : current.direction === "horizontal" ? current.offset < -REVEAL / 3 : open;
+    const pinOpen = !cancelled && current.direction === "horizontal" && current.offset > PIN_REVEAL / 2;
+    if (pinOpen) {
+      paint(PIN_REVEAL);
+      onPin(conversation.id, !pinned);
+      window.setTimeout(() => paint(0), 260);
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+      return;
+    }
     paint(reveal ? -REVEAL : 0);
     if (current.direction === "horizontal") onReveal(reveal ? conversation.id : null);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
@@ -94,6 +106,11 @@ export default function SwipeChat({ conversation, selected, open, busy, onReveal
   }} onBlur={event => {
     if (open && event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) onReveal(null);
   }}>
+    <div className="conversation-pin-panel" aria-hidden="true">
+      <span className={"conversation-pin" + (pinned ? " on" : "")}>
+        {pinned ? <PinOff size={20} /> : <Pin size={20} />}<span>{pinned ? "Unpin" : "Pin"}</span>
+      </span>
+    </div>
     <div id={actionsId} className="conversation-actions" aria-hidden={!open}>
       <button ref={archiveAction} type="button" className="chat-archive-action" tabIndex={open ? 0 : -1} disabled={busy} aria-label={(conversation.archived ? "Unarchive" : "Archive") + " chat with " + title(conversation)} onClick={() => onArchive(conversation.id, !conversation.archived)}>
         {busy ? <Spinner /> : conversation.archived ? <ArchiveRestore size={20} /> : <Archive size={20} />}<span>{conversation.archived ? "Unarchive" : "Archive"}</span>

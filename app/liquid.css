@@ -352,7 +352,7 @@ body {
   padding: 9px 10px !important;
   margin-bottom: 1px !important;
   border-radius: 16px !important;
-  background: transparent !important;
+  background: var(--lg-bg) !important;
   transition: background .16s ease, transform .16s ease !important;
 }
 .conversation:hover { background: var(--lg-cell) !important; }
@@ -1630,3 +1630,92 @@ html[data-data-saver="true"] .inbox-header {
 /* The action rows opt out of pointer events; the slide must opt back in. */
 .call-screen .call-actions { pointer-events: auto; }
 .answer-slide, .answer-knob { pointer-events: auto; }
+
+/* ------------------------------------------------------------ pinned grid --- */
+.pinned-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+  padding: 2px 14px 14px;
+}
+.pinned-tile {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--lg-ink);
+  font: inherit;
+}
+.pinned-tile:active .pinned-ring { transform: scale(.95); }
+.pinned-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  padding: 3px;
+  background: conic-gradient(from 200deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75);
+  transition: transform .2s cubic-bezier(.32, .72, 0, 1);
+}
+.pinned-ring.couple { background: conic-gradient(from 200deg, #ff8fab, #ff2d55, #f7b2c4, #ff8fab); }
+.pinned-ring .avatar {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--lg-bg);
+}
+.pinned-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--lg-red);
+  box-shadow: 0 0 0 2.5px var(--lg-bg);
+}
+.pinned-heart {
+  position: absolute;
+  left: -2px;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ff2d55;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  box-shadow: 0 0 0 2.5px var(--lg-bg);
+}
+.pinned-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lg-ink-2);
+}
+
+/* Swipe right to pin. */
+.conversation-pin-panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 84px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: #ff9f0a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+}
+.conversation-pin-panel .conversation-pin {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  color: #fff;
+}
+.conversation-pin-panel .conversation-pin.on { color: #fff; }
