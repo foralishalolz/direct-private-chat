@@ -1,0 +1,152 @@
+# run 48739133457 2c4d6820305e31de0ad0f18f3cf2694633831e76
+### chat and call use cloud glass, animated glyphs and iPhone status chrome [desktop] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoContain[2m([22m[32mexpected[39m[2m) // indexOf[22m
+
+Expected substring: [32m"radial-gradient"[39m
+Received string:    [31m"none"[39m
+
+### chat and call use cloud glass, animated glyphs and iPhone status chrome [desktop] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoContain[2m([22m[32mexpected[39m[2m) // indexOf[22m
+
+Expected substring: [32m"radial-gradient"[39m
+Received string:    [31m"none"[39m
+
+### cold call notification preserves the call link and requires a page gesture to answer [desktop] timedOut
+[31mTest timeout of 30000ms exceeded.[39m
+
+### cold call notification preserves the call link and requires a page gesture to answer [desktop] timedOut
+[31mTest timeout of 30000ms exceeded.[39m
+
+### chat and call use cloud glass, animated glyphs and iPhone status chrome [mobile] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoContain[2m([22m[32mexpected[39m[2m) // indexOf[22m
+
+Expected substring: [32m"radial-gradient"[39m
+Received string:    [31m"none"[39m
+
+### chat and call use cloud glass, animated glyphs and iPhone status chrome [mobile] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoContain[2m([22m[32mexpected[39m[2m) // indexOf[22m
+
+Expected substring: [32m"radial-gradient"[39m
+Received string:    [31m"none"[39m
+
+### cold call notification preserves the call link and requires a page gesture to answer [mobile] timedOut
+[31mTest timeout of 30000ms exceeded.[39m
+
+### cold call notification preserves the call link and requires a page gesture to answer [mobile] timedOut
+[31mTest timeout of 30000ms exceeded.[39m
+
+### a shrinking viewport keeps the composer focused so the keyboard cannot close [mobile] failed
+Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveCSS[2m([22m[32mexpected[39m[2m)[22m failed
+
+Locator:  locator('.app-shell')
+Expected: [32m"fixed"[39m
+Received: [31m"relative"[39m
+Timeout:  5000ms
+
+Call log:
+[2m  - Expect "toHaveCSS" locator('.app-shell') with timeout 5000ms[22m
+[2m  - waiting for locator('.app-shell')[22m
+[2m    14 × locator resolved to <main class="app-shell surface-messages has-thread">…</main>[22m
+[2m       - unexpected value "relative"[22m
+
+
+### a shrinking viewport keeps the composer focused so the keyboard cannot close [mobile] failed
+Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveCSS[2m([22m[32mexpected[39m[2m)[22m failed
+
+Locator:  locator('.app-shell')
+Expected: [32m"fixed"[39m
+Received: [31m"relative"[39m
+Timeout:  5000ms
+
+Call log:
+[2m  - Expect "toHaveCSS" locator('.app-shell') with timeout 5000ms[22m
+[2m  - waiting for locator('.app-shell')[22m
+[2m    14 × locator resolved to <main class="app-shell surface-messages has-thread">…</main>[22m
+[2m       - unexpected value "relative"[22m
+
+
+### two app users negotiate real WebRTC over subscribed signaling, reconnect and release media [desktop] timedOut
+[31mTest timeout of 30000ms exceeded.[39m
+
+### two app users negotiate real WebRTC over subscribed signaling, reconnect and release media [desktop] timedOut
+[31mTest timeout of 30000ms exceeded.[39m
+
+### two app users negotiate real WebRTC over subscribed signaling, reconnect and release media [mobile] timedOut
+[31mTest timeout of 30000ms exceeded.[39m
+
+### two app users negotiate real WebRTC over subscribed signaling, reconnect and release media [mobile] timedOut
+[31mTest timeout of 30000ms exceeded.[39m
+
+### data saver persists per account and removes backdrop work from the chat header [desktop] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+Expected: [32m"none"[39m
+Received: [31m"blur(32px) saturate(2)"[39m
+
+### data saver persists per account and removes backdrop work from the chat header [desktop] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+Expected: [32m"none"[39m
+Received: [31m"blur(32px) saturate(2)"[39m
+
+### a shrinking iPhone visual viewport keeps the composer and its draft visible [desktop] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+Expected: [32m420[39m
+Received: [31m664[39m
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+
+### a shrinking iPhone visual viewport keeps the composer and its draft visible [desktop] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+Expected: [32m420[39m
+Received: [31m664[39m
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+
+### data saver persists per account and removes backdrop work from the chat header [mobile] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+Expected: [32m"none"[39m
+Received: [31m"blur(32px) saturate(2)"[39m
+
+### data saver persists per account and removes backdrop work from the chat header [mobile] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+Expected: [32m"none"[39m
+Received: [31m"blur(32px) saturate(2)"[39m
+
+### a shrinking iPhone visual viewport keeps the composer and its draft visible [mobile] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+Expected: [32m420[39m
+Received: [31m664[39m
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+
+### a shrinking iPhone visual viewport keeps the composer and its draft visible [mobile] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+Expected: [32m420[39m
+Received: [31m664[39m
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+
+### two local WebRTC peers negotiate audio and restart ICE [desktop] failed
+Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+[32m- Expected  - 2[39m
+[31m+ Received  + 2[39m
+
+[2m  Object {[22m
+[32m-   "a": "connected",[39m
+[32m-   "b": "connected",[39m
+[31m+   "a": "connecting",[39m
+[31m+   "b": "connecting",[39m
+[2m  }[22m
+
