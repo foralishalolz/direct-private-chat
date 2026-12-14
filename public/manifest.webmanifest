@@ -21,6 +21,7 @@
   ],
   "id": "/",
   "shortcuts": [
+    {"name":"Together","url":"/together/","description":"Open your private space"},
     {
       "name": "Messages",
       "url": "/",

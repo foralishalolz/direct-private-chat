@@ -1,0 +1,968 @@
+.du {
+  --ink: #100f1b;
+  --panel: #1c1b2b;
+  --tone: #ff96b5;
+  --hot: #ff7fa5;
+  --mist: #422440;
+  --line: #ffffff1b;
+  --muted: #bbb7cc;
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff9fb;
+  color-scheme: dark;
+  font:
+    400 16px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "Inter",
+    "Segoe UI",
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+.du.lagoon,
+.du .lagoon {
+  --tone: #88eeeb;
+  --hot: #58d2d2;
+  --mist: #133e48;
+  --ink: #07191f;
+  --panel: #132932;
+}
+.du.honey,
+.du .honey {
+  --tone: #ffcc85;
+  --hot: #ffb766;
+  --mist: #4a2a25;
+  --ink: #211712;
+  --panel: #31251f;
+}
+.du * {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.du :is(button, input, textarea, a) {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+.du button,
+.du a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  font-weight: 600;
+  transition:
+    transform 0.14s,
+    background 0.2s;
+}
+.du button:active:not(:disabled),
+.du a:active {
+  transform: scale(0.96);
+}
+.du button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.du :focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 3px;
+}
+.du input,
+.du textarea {
+  width: 100%;
+  min-width: 0;
+  outline: 0;
+  border: none;
+  resize: none;
+  padding: 0;
+  background: none;
+  line-height: 1.45;
+  font-size: 16px;
+  accent-color: var(--hot);
+  caret-color: var(--tone);
+}
+.du input::placeholder,
+.du textarea::placeholder {
+  color: #a6a1ba;
+}
+.du svg {
+  flex: none;
+}
+.du h1,
+.du h2,
+.du h3,
+.du p {
+  margin: 0;
+  color: inherit;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.du h1 {
+  font-size: clamp(32px, 3vw, 42px);
+  font-weight: 730;
+  letter-spacing: -0.05em;
+}
+.du h2 {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.034em;
+}
+.du h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.du p {
+  font-size: 16px;
+  color: var(--muted);
+  line-height: 1.48;
+  margin: 8px 0 20px;
+}
+.du small,
+.du time {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.du .du-main,
+.du .du-secondary,
+.du .du-input,
+.du .du-code,
+.du-lock input {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 13px;
+  padding: 0 17px;
+  background: #ffffff0a;
+  border: 1px solid var(--line);
+}
+.du .du-input:focus-within {
+  border-color: var(--tone);
+}
+.du-input svg {
+  color: var(--muted);
+  width: 20px;
+}
+.du .du-main {
+  background: linear-gradient(110deg, var(--tone), var(--hot));
+  color: #25111a;
+  border: 0;
+  box-shadow:
+    0 8px 32px color-mix(in srgb, var(--hot) 13%, transparent),
+    inset 0 1px #ffffff45;
+  font-size: 17px;
+  font-weight: 700;
+  margin-top: 22px;
+}
+.du .du-link {
+  color: var(--tone);
+  width: 100%;
+  min-height: 42px;
+  font-size: 15px;
+}
+.du .du-error {
+  color: #ff8f99;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.du-center {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  height: 100%;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 20%, var(--mist), transparent 70%);
+}
+.du-lock {
+  width: min(100%, 360px);
+}
+.du-lock > svg {
+  color: var(--tone);
+  margin: 0 auto 18px;
+}
+.du-lock input {
+  text-align: center;
+  letter-spacing: 5px;
+}
+.du-lock .du-link {
+  margin-top: 14px;
+}
+.du-welcome {
+  display: grid;
+  grid-template-columns: 54% 46%;
+  height: 100%;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 90% 0%, #251a32, transparent 52%), #11101b;
+}
+.du-welcome aside {
+  position: relative;
+  overflow: hidden;
+  min-height: 550px;
+}
+.du-logo {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+.du-logo > span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: white;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #ffa7bb, #ef5589 78%);
+  box-shadow:
+    inset 0 1px 2px #ffd4ea90,
+    0 6px 22px #f7608d32;
+}
+.du-welcome .du-logo {
+  position: absolute;
+  top: max(34px, env(safe-area-inset-top));
+  left: 6.5%;
+  z-index: 1;
+  color: white;
+  text-shadow: 0 1px 10px #140f33;
+}
+.du-scene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 81vw);
+  height: auto;
+  aspect-ratio: 1.5;
+  transform: translate(-50%, -50%);
+  min-height: 100%;
+  pointer-events: none;
+}
+.du-welcome aside {
+  container-type: size;
+}
+.du-welcome .du-scene {
+  width: max(100cqw, 150cqh);
+}
+.du-scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+.du-float {
+  width: 4.4%;
+  top: 50%;
+  left: 47.8%;
+  position: absolute;
+  filter: drop-shadow(0 2px 6px #ff5f7b91);
+  animation: duBeat 2.8s ease-in-out infinite;
+}
+@keyframes duBeat {
+  50% {
+    transform: translateY(-16%) scale(1.12);
+  }
+}
+.du-form {
+  align-self: center;
+  margin: 0 auto;
+  width: min(76%, 390px);
+  padding: 50px 0;
+}
+.du-form p {
+  margin: 12px 0 32px;
+  font-size: 17px;
+}
+.du-form .du-input {
+  min-height: 58px;
+}
+.du-switch {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  margin-top: 26px;
+  font-size: 15px;
+}
+.du-switch button {
+  color: var(--tone);
+  min-height: 40px;
+}
+.du-divide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  margin: 24px 0;
+  font-size: 14px;
+}
+.du-divide:before,
+.du-divide:after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.du .du-code {
+  font: 600 21px monospace;
+  letter-spacing: 2px;
+  user-select: text;
+}
+.du-app {
+  height: 100%;
+  display: flex;
+  margin: auto;
+  max-width: 1180px;
+  background: var(--ink);
+  border-inline: 1px solid var(--line);
+}
+.du-side {
+  flex: 0 0 25%;
+  display: flex;
+  flex-direction: column;
+  padding: 38px 22px;
+  border-right: 1px solid var(--line);
+  gap: 40px;
+}
+.du-side .du-logo {
+  padding-left: 10px;
+}
+.du-side nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.du-side nav button,
+.du-side a {
+  justify-content: flex-start;
+  padding: 15px 20px;
+  border-radius: 17px;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 17px;
+}
+.du-side a {
+  margin-top: auto;
+  font-size: 15px;
+}
+.du-side nav button[aria-current],
+.du button[aria-pressed="true"] {
+  background: var(--mist);
+  color: var(--tone);
+}
+.du-panel,
+.du-chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.du-panel {
+  background: radial-gradient(
+    ellipse farthest-side at top center,
+    color-mix(in srgb, var(--mist) 68%, transparent),
+    transparent
+  );
+}
+.du-panel > header,
+.du-tools,
+.du-row,
+.du-score span,
+.du-composer,
+.du-rack,
+.du-reply,
+.du-pick,
+.du-cards footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.du-panel > header {
+  padding: max(16px, env(safe-area-inset-top)) 5% 16px;
+  background: #ffffff04;
+  border-bottom: 1px solid var(--line);
+}
+.du-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.du-title b,
+.du-cards b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 18px;
+}
+.du-avatar,
+.du .du-circle,
+.du .du-chip,
+.du-rack {
+  background: #ffffff0d;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.du-avatar,
+.du .du-circle {
+  width: 42px;
+  height: 42px;
+}
+.du-avatar {
+  background: linear-gradient(125deg, var(--tone), #ab94fa);
+  color: #251133;
+  font-size: 21px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.du .du-chip {
+  min-height: 40px;
+  font-size: 14px;
+  gap: 7px;
+  padding: 0 15px;
+}
+.du .du-balance,
+.du-stars,
+.du-play strong {
+  color: #ffcf7b;
+}
+.du-tools {
+  justify-content: center;
+  padding: 13px 8px;
+}
+.du .du-pulse,
+.du .du-pick b,
+.du-trio svg,
+.du-pick > svg,
+.du-empty svg {
+  color: var(--tone);
+}
+.du-log,
+.du-scroll {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 5%;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff27 transparent;
+}
+.du-scroll {
+  padding-block: 29px 50px;
+}
+.du-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 10px;
+}
+.du-empty p {
+  margin: 0;
+}
+.du-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.du-msg.mine {
+  align-items: flex-end;
+}
+.du-msg small {
+  margin: 12px auto 18px;
+}
+.du-msg time {
+  margin: 4px 6px;
+  font-size: 12px;
+}
+.du .du-bubble,
+.du-draft {
+  display: block;
+  white-space: pre-wrap;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: #302d41;
+  max-width: 83%;
+  padding: 11px 16px;
+  border-radius: 22px 22px 22px 6px;
+  font-size: 16px;
+  font-weight: 450;
+  letter-spacing: 0;
+  user-select: text;
+}
+.du .mine .du-bubble {
+  background: var(--tone);
+  color: #1b101b;
+  border-radius: 22px 22px 6px 22px;
+}
+.du-bubble blockquote {
+  padding: 5px 10px;
+  margin: 0 0 6px;
+  border-left: 3px solid currentColor;
+  background: #0001;
+  font-size: 14px;
+}
+.du-rx {
+  font-size: 16px;
+  border-radius: 24px;
+  background: var(--panel);
+  margin: -6px 7px 0;
+  padding: 2px 8px;
+}
+.du-rack {
+  background: var(--panel);
+  padding: 4px;
+  gap: 0;
+}
+.du-rack button {
+  font-size: 20px;
+  width: min(11vw, 44px);
+  height: 40px;
+}
+.du-reply,
+.du-draft {
+  margin: 0 5%;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.du-draft {
+  opacity: 0.85;
+  max-height: 88px;
+  overflow: auto;
+}
+.du-draft svg {
+  display: inline;
+}
+.du-composer {
+  margin: 10px 4% max(20px, env(safe-area-inset-bottom));
+  padding: 6px 7px 6px 18px;
+  border-radius: 27px;
+  border: 1px solid var(--line);
+  background: #ffffff0a;
+}
+.du-composer textarea {
+  field-sizing: content;
+  max-height: 116px;
+}
+.du-composer button {
+  background: var(--tone);
+  color: var(--ink);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.du-row {
+  justify-content: space-between;
+}
+.du-block,
+.du .du-block,
+.du .du-trio button,
+.du-grid button {
+  background: #ffffff08;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  margin: 16px 0;
+  padding: 18px;
+  width: 100%;
+}
+.du-block textarea {
+  margin-bottom: 18px;
+}
+.du-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 14px;
+}
+.du-cards article {
+  color: #211829;
+  padding: 18px 18px 6px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.du-cards footer b {
+  font-size: 14px;
+  margin-right: auto;
+}
+.du-cards footer button {
+  min-width: 34px;
+  height: 42px;
+}
+.du .du-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.du .du-dot[aria-pressed="true"] {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.du .c0,
+.du .du-dot.c0 {
+  background: #ffb2c5;
+}
+.du .c1,
+.du .du-dot.c1 {
+  background: #d4bafe;
+}
+.du .c2,
+.du .du-dot.c2 {
+  background: #f9d79a;
+}
+.du .c3,
+.du .du-dot.c3 {
+  background: #abebd8;
+}
+.du-trio {
+  display: flex;
+  gap: 9px;
+}
+.du .du-trio button {
+  flex-direction: column;
+  padding: 14px 6px;
+  text-transform: capitalize;
+  color: var(--tone);
+  background: var(--mist);
+  font-size: 15px;
+}
+.du .du-trio button[aria-pressed="true"] {
+  border-color: var(--tone);
+}
+.du .du-pet {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  width: 100%;
+  aspect-ratio: 1.65;
+  margin: 18px 0;
+}
+.du-pet .du-scene {
+  width: 100%;
+}
+.du-pet.trick canvas {
+  animation: duHop 0.7s;
+}
+@keyframes duHop {
+  40% {
+    transform: scale(1.12);
+    transform-origin: 50% 78%;
+  }
+}
+.du-pet span {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  border-radius: 24px;
+  padding: 6px 12px;
+  font-size: 14px;
+  background: #181123ab;
+}
+.du progress {
+  accent-color: var(--tone);
+  flex: 1;
+  min-width: 40px;
+  max-width: 55%;
+  height: 9px;
+}
+.du .du-pick {
+  text-align: left;
+  justify-content: flex-start;
+  gap: 16px;
+}
+.du-pick p {
+  font-size: 14px;
+  margin: 6px 0 0;
+}
+.du-pick b {
+  margin-left: auto;
+}
+.du-score span {
+  font-size: 14px;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.du-score svg,
+.du-grid svg {
+  color: #c0acff;
+}
+.du-score span + span svg,
+.du-grid .lucide-sun {
+  color: #ffcc72;
+}
+.du-play {
+  text-align: center;
+}
+.du-grid,
+.du-stars {
+  max-width: 330px;
+  margin: 18px auto 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.du-stars {
+  grid-template-columns: repeat(5, 1fr);
+  justify-items: center;
+}
+.du-grid button {
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border-radius: 15px;
+}
+.du-grid button:disabled {
+  opacity: 1;
+}
+.du-grid svg {
+  width: 48%;
+  height: 48%;
+}
+.du-overlay {
+  position: absolute;
+  inset: 0;
+  background: #05040e94;
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+}
+.du-sheet {
+  width: min(100%, 450px);
+  max-height: 94%;
+  overflow: auto;
+  background: var(--panel);
+  padding: 25px 24px max(24px, env(safe-area-inset-bottom));
+  border: 1px solid var(--line);
+  border-radius: 28px;
+}
+.du-sheet p {
+  font-size: 14px;
+  margin-top: 15px;
+}
+.du-sheet .du-row button {
+  font-size: 14px;
+  min-height: 40px;
+  border-radius: 13px;
+  padding: 4px;
+}
+.du-sheet .du-row button[aria-pressed="true"] {
+  color: var(--tone);
+}
+.du-sheet input[type="range"] {
+  margin: 24px 0;
+  height: 20px;
+}
+.du-toast {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #302c42;
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 10px 30px #0005;
+  padding: 12px 18px;
+  width: max-content;
+  max-width: 90%;
+  pointer-events: none;
+  z-index: 10;
+}
+@media (max-width: 760px) {
+  .du-welcome {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    background: #11101b;
+  }
+  .du-welcome aside {
+    height: clamp(245px, 41dvh, 410px);
+    min-height: 245px;
+    flex: none;
+  }
+  .du-welcome aside:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 82%, #11101b);
+  }
+  .du-welcome .du-logo {
+    font-size: 22px;
+    top: max(20px, env(safe-area-inset-top));
+  }
+  .du-welcome .du-logo span {
+    width: 34px;
+    height: 34px;
+  }
+  .du-form {
+    width: min(87%, 410px);
+    padding: 25px 0 max(25px, env(safe-area-inset-bottom));
+  }
+  .du-form p {
+    margin: 8px 0 22px;
+    font-size: 16px;
+  }
+  .du-form .du-input {
+    min-height: 53px;
+  }
+  .du-switch {
+    margin-top: 15px;
+  }
+  .du-app {
+    flex-direction: column-reverse;
+    border: none;
+  }
+  .du-side {
+    flex: none;
+    padding: 6px 13px max(8px, env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: #ffffff04;
+  }
+  .du-side > a,
+  .du-side .du-logo {
+    display: none;
+  }
+  .du-side nav {
+    flex-direction: row;
+    gap: 2px;
+  }
+  .du-side nav button {
+    flex: 1;
+    min-height: 51px;
+    padding: 5px;
+    gap: 3px;
+    justify-content: center;
+    flex-direction: column;
+    font-size: 12px;
+  }
+  .du-side nav svg {
+    width: 22px;
+    height: 22px;
+  }
+  .du-side nav button[aria-current] svg {
+    fill: var(--mist);
+  }
+  .du-panel > header {
+    padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+    gap: 7px;
+  }
+  .du-tools {
+    gap: 7px;
+  }
+  .du .du-chip {
+    padding: 0 12px;
+  }
+  .du .du-balance {
+    padding: 0 9px;
+  }
+  .du-composer {
+    margin-bottom: 10px;
+  }
+  .du-overlay {
+    align-items: flex-end;
+  }
+  .du-sheet {
+    border-radius: 26px 26px 0 0;
+  }
+  .du-scroll {
+    padding: 22px 16px 36px;
+  }
+  .du .du-block {
+    padding: 14px;
+  }
+  .du-chat:has(textarea:focus) .du-tools {
+    display: none;
+  }
+  .du-app:has(.du-composer textarea:focus) .du-side {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (max-width: 760px) {
+  .du-welcome aside {
+    display: none;
+  }
+  .du-form {
+    padding: 22px 0;
+  }
+  .du-form p {
+    margin: 5px 0;
+  }
+  .du-form h1 {
+    font-size: 24px;
+  }
+  .du-switch {
+    margin-top: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .du * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.du.du-hidden {
+  filter: blur(32px);
+  visibility: hidden;
+}
+.du .du-input input,
+.du .du-composer textarea {
+  outline: none;
+}
+.du .du-composer:focus-within {
+  border-color: var(--tone);
+}
+.du .du-colors {
+  display: flex;
+}
+.du .du-msg .du-bubble {
+  min-height: 42px;
+}
+@media (min-width: 761px) {
+  .du-welcome aside {
+    min-height: min(540px, 100dvh);
+  }
+}
+@media (max-width: 380px) {
+  .du .du-chip {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .du-tools {
+    gap: 5px;
+  }
+  .du-panel > header {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+}

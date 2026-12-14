@@ -195,7 +195,7 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
         <header className="inbox-header">
           <div className="mobile-brand"><Brand small /></div>
           <div className="home-title"><h1>Messages{unread > 0 && <span className="inbox-count">{unread}</span>}</h1></div>
-          <div className="inbox-header-actions"><IconButton label="Notifications" onClick={() => setModal("notifications")}><Bell size={21}/></IconButton><IconButton label="New message" className="new-chat-button" onClick={() => openDiscover()}><SquarePen size={22} /></IconButton></div>
+          <div className="inbox-header-actions"><IconButton label="Together" onClick={() => window.location.assign("/together/")}><Heart size={20} color="#fc769f" fill="#fc769f"/></IconButton><IconButton label="Notifications" onClick={() => setModal("notifications")}><Bell size={21}/></IconButton><IconButton label="New message" className="new-chat-button" onClick={() => openDiscover()}><SquarePen size={22} /></IconButton></div>
         </header>
         <div className="inbox-search"><label className="input-icon"><Search size={18} aria-hidden="true" /><input aria-label="Search chats" placeholder="Search" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
 
