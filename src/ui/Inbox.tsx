@@ -17,6 +17,7 @@ import { type Folder, type Person, preview, stamp, firstName } from '@/lib/model
 import { useApp } from './store';
 import { Avatar, Circle, Confirm, Dots, Empty, PersonRow, Row, Search, Sheet, usePeople } from './UI';
 import { Icon } from './icons';
+import { FollowButton } from './Follows';
 import { ProfileLink } from './Discover';
 
 const filters: Folder[] = ['Messages', 'Unknown Senders', 'Spam', 'Archived'];
@@ -198,6 +199,7 @@ function Conversation({
         <span className="convo-text">
           <span className="convo-top">
             <strong>{p.name}</strong>
+            {!p.members && p.username && <small className="convo-handle">@{p.username}</small>}
             {p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000 && (
               <i className="online-dot" aria-label="Online" />
             )}
@@ -225,7 +227,7 @@ function Conversation({
 }
 export default function Inbox() {
   const [notifications, setNotifications] = useState(false);
-  const { hasAlerts } = useApp();
+  const { hasAlerts, showDiscovery, followRequests } = useApp();
   const { desk, rooms, people, open, pref, erase, find, buzz, user, setRegister } = useApp();
   const [share, link] = useState(false);
   const [filter, setFilter] = useState<Folder>('Messages'),
@@ -253,11 +255,10 @@ export default function Inbox() {
   const last = (id: string) => rooms[id].letters.at(-1)?.at || rooms[id].bond.togetherSince || 0;
   const rows = ids.filter((id) => !pins.includes(id)).sort((a, b) => last(b) - last(a));
   const results = query
-    ? matches.filter((p) => !ids.includes(p.id) && (!p.members || filter === 'Messages'))
+    ? matches.filter((p) =>
+        p.members ? !ids.includes(p.id) && filter === 'Messages' : filter === 'Messages' || !ids.includes(p.id),
+      )
     : [];
-  const pending = Object.entries(rooms).filter(([id, r]) =>
-    r.letters.some((m) => m.kind === 'request' && m.by === id && !m.declined),
-  ).length;
   const current = desk.prefs[selected] || {};
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -269,9 +270,7 @@ export default function Inbox() {
   }, []);
   function pin(id: string) {
     pref(id, {
-      pin: desk.prefs[id]?.pin
-        ? undefined
-        : Math.min(0, ...Object.values(desk.prefs).map((v) => v.pin || 0)) - 1,
+      pin: desk.prefs[id]?.pin ? undefined : Math.min(0, ...Object.values(desk.prefs).map((v) => v.pin || 0)) - 1,
     });
     select('');
     setReveal('');
@@ -305,11 +304,7 @@ export default function Inbox() {
         <div className="inbox-heading">
           <div className="toolbar">
             <div ref={menu} className="filter-wrapper">
-              <Circle
-                label="Filter messages"
-                aria-expanded={showFilters}
-                onClick={() => toggleFilters(!showFilters)}
-              >
+              <Circle label="Filter messages" aria-expanded={showFilters} onClick={() => toggleFilters(!showFilters)}>
                 <Icon name="filter" size={24} />
               </Circle>
               {showFilters && (
@@ -348,11 +343,7 @@ export default function Inbox() {
               bitchat
             </span>
             <span className="flex1" />
-            <Circle
-              label="Notifications"
-              className="top-notifications"
-              onClick={() => setNotifications(true)}
-            >
+            <Circle label="Notifications" className="top-notifications" onClick={() => setNotifications(true)}>
               <AlertIcon size={22} />
               {hasAlerts && <i />}
             </Circle>
@@ -366,7 +357,7 @@ export default function Inbox() {
           </div>
           <div className="message-headline">
             <h1>{filter}</h1>
-            {filter === 'Messages' && (
+            {showDiscovery && filter === 'Messages' && !query && (
               <button
                 className="find-cta"
                 aria-label="Find People"
@@ -374,11 +365,11 @@ export default function Inbox() {
               >
                 <Icon name="addPerson" size={19} />
                 <span>Find People</span>
-                {pending > 0 && <i>{pending}</i>}
+                {followRequests > 0 && <i>{followRequests}</i>}
               </button>
             )}
           </div>
-          <Search value={q} onChange={setQ} mic placeholder="Search" />
+          <Search value={q} onChange={setQ} mic placeholder="Search chats or @username" />
         </div>
         {query && <Results query={query} close={() => setQ('')} />}
         {desk.history && filter === 'Messages' && !query && <Groups />}
@@ -390,6 +381,12 @@ export default function Inbox() {
           </div>
         )}
         <div className={'conversations ' + (pins.length ? 'with-pins' : '')}>
+          {!!pins.length && !!rows.length && (
+            <h2 className="conversation-title">
+              <Icon name="Messages" size={18} />
+              Conversations
+            </h2>
+          )}
           {rows.map((id) => (
             <Conversation
               key={id}
@@ -409,13 +406,22 @@ export default function Inbox() {
                 <PersonRow
                   key={p.id}
                   p={p}
-                  select={() => open(p.id)}
-                  end={<Icon name="Messages" size={20} className="blue" />}
+                  select={() =>
+                    p.members ? open(p.id) : find({ title: 'Find People', mode: 'both', query: q, profileId: p.id })
+                  }
+                  trailing={
+                    <>
+                      {!p.members && <FollowButton person={p} />}
+                      <button className="soft-icon" aria-label={'Message ' + p.name} onClick={() => open(p.id)}>
+                        <Icon name="Messages" size={19} />
+                      </button>
+                    </>
+                  }
                 />
               ))}
             </div>
           )}
-          {!ids.length && !results.length && !query && !desk.history && filter === 'Messages' ? (
+          {showDiscovery && !ids.length && !results.length && !query && !desk.history && filter === 'Messages' ? (
             <div className="welcome-inbox">
               <div className="message-emblem">
                 <span>

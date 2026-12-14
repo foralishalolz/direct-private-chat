@@ -162,7 +162,7 @@ function frame(c: CanvasRenderingContext2D, w: number, h: number, name: string, 
       c.font = '16px sans-serif';
       const label = text.slice(0, 20),
         l = c.measureText(label).width + 25;
-      c.fillStyle = '#007aff';
+      c.fillStyle = '#8d36d5';
       c.beginPath();
       c.roundRect(-l / 2, -18, l, 36, 18);
       c.fill();

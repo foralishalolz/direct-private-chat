@@ -14,7 +14,7 @@
 }
 .phone-label button {
   font-size: 15px;
-  color: var(--blue);
+  color: var(--action);
   min-height: 33px;
 }
 .favorite-rail {
@@ -81,7 +81,7 @@
   height: 44px;
   width: 30px;
   margin-right: -4px;
-  color: var(--blue);
+  color: var(--action);
 }
 .call-detail {
   display: grid;
@@ -143,7 +143,7 @@
   animation: appear 0.3s ease-out;
 }
 .mail-body .waveform {
-  color: var(--blue);
+  color: var(--action);
 }
 .mail-body p {
   margin: 14px 0;
@@ -156,8 +156,8 @@
   transition: color 0.13s;
 }
 .mail-body .spoken {
-  color: var(--blue);
-  background: #007aff16;
+  color: var(--action);
+  background: #8d36d516;
   border-radius: 4px;
 }
 .mail-body > div:last-child {
@@ -168,7 +168,7 @@
 .mail-body > div:last-child button {
   font-size: 14px;
   gap: 7px;
-  color: var(--blue);
+  color: var(--action);
   height: 32px;
 }
 .mail-body > div:last-child button:last-child {

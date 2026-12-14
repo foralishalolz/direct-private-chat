@@ -195,7 +195,7 @@ export default function Phone() {
     <div className="scroll full padded-page phone-page">
       <div className="title-line">
         <h1>Phone</h1>
-        <Circle label="Find People" onClick={() => find({ title: 'Find People', mode: 'both' })}>
+        <Circle label="Search people" onClick={() => find({ title: 'Find People', mode: 'both' })}>
           <Icon name="search" size={23} />
         </Circle>
         <Circle label="New call" onClick={() => find({ title: 'New Call', mode: 'call' })}>

@@ -87,7 +87,9 @@ try {
   other = await page(b, 390, 840);
   const click = (p, name) => p.getByRole('button', { name, exact: true }).last().click();
   await shot(web, 'glassHome');
-  assert.equal(a.boot.desk.dark, false);
+  assert.equal(a.boot.desk.dark, true);
+  assert.equal(await web.locator('.find-cta,.welcome-inbox').count(), 0);
+  assert.equal(await other.locator('.find-cta,.welcome-inbox').count(), 0);
   await click(other, 'New Message');
   await other.getByRole('dialog', { name: 'New Message' }).waitFor();
   await click(other, 'Close');
@@ -104,7 +106,7 @@ try {
       .locator('.mine.msg-bubble')
       .first()
       .evaluate((e) => getComputedStyle(e).backgroundColor),
-    'rgb(0, 122, 255)',
+    'rgb(132, 42, 205)',
   );
   assert(
     await other
@@ -162,6 +164,12 @@ try {
   await other.locator('.crystal.scene-16').waitFor();
   await shot(other, 'iosChat');
   await click(other, 'Back');
+  await click(other, 'Profile');
+  await other.getByRole('switch', { name: 'Dark Mode', exact: true }).click();
+  await other.locator('.stage:not(.dark)').waitFor();
+  await shot(other, 'iosLightProfile');
+  await other.reload();
+  await other.locator('.stage:not(.dark)').waitFor();
   await click(other, 'Profile');
   await other.getByRole('switch', { name: 'Dark Mode', exact: true }).click();
   await other.locator('.stage.dark').waitFor();

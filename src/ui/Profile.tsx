@@ -418,7 +418,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.35.0</p>
+      <p className="helper edition">bitchat 2.36.0</p>
     </Sheet>
   );
 }
@@ -478,8 +478,8 @@ export default function Profile() {
             Edit Profile
           </button>
           <button className="secondary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
-            <Icon name="addPerson" size={19} />
-            Find People
+            <Icon name="search" size={19} />
+            People
           </button>
         </div>
         <div className="grouped appearance-row">

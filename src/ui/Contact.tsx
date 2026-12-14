@@ -1,4 +1,5 @@
 import { hasPhoto } from '@/lib/model';
+import { FollowButton } from './Follows';
 import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useState } from 'react';
@@ -10,15 +11,7 @@ import { Icon } from './icons';
 import { MatchRows, SafetyRows } from './Safety';
 import { effectiveLook } from './Wallpaper';
 
-export function Contact({
-  close,
-  theme,
-  space,
-}: {
-  close: () => void;
-  theme: () => void;
-  space: () => void;
-}) {
+export function Contact({ close, theme, space }: { close: () => void; theme: () => void; space: () => void }) {
   const {
     people,
     chatId: id,
@@ -60,16 +53,17 @@ export function Contact({
       <div className="contact-info">
         <div className="contact-hero">
           <button
-            onClick={() =>
-              post ? showStory(post.id) : !p.members && hasPhoto(p.pic) && showPhoto({ url: p.pic })
-            }
+            onClick={() => (post ? showStory(post.id) : !p.members && hasPhoto(p.pic) && showPhoto({ url: p.pic }))}
           >
             <Avatar person={p} size={96} ring={post ? 'story' : ''} />
           </button>
           <h2>{p.name}</h2>
           <p>{p.members ? p.members.length + 1 + ' members' : '@' + p.username}</p>
         </div>
-        <FriendButton person={p} />
+        <div className="connection-buttons">
+          <FollowButton person={p} wide />
+          <FriendButton person={p} />
+        </div>
         <div className="contact-actions">
           <button className="glass" onClick={close}>
             <Icon name="Messages" size={24} />
@@ -132,13 +126,7 @@ export function Contact({
           </Row>
           <Row
             icon={<AlertIcon muted />}
-            end={
-              <Switch
-                label="Hide Alerts"
-                on={!!current.muted}
-                toggle={() => pref(id, { muted: !current.muted })}
-              />
-            }
+            end={<Switch label="Hide Alerts" on={!!current.muted} toggle={() => pref(id, { muted: !current.muted })} />}
           >
             Hide Alerts
           </Row>
@@ -156,13 +144,7 @@ export function Contact({
           </Row>
           <Row
             icon={<CircleDashed />}
-            end={
-              <Switch
-                label="Vanish Mode"
-                on={r.vanish}
-                toggle={() => act(id, { op: 'vanish', on: !r.vanish })}
-              />
-            }
+            end={<Switch label="Vanish Mode" on={r.vanish} toggle={() => act(id, { op: 'vanish', on: !r.vanish })} />}
           >
             Vanish Mode
           </Row>

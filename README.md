@@ -1,16 +1,19 @@
-# bitchat 2.35.0 · BkCho
+# bitchat 2.36.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Older group conversations stay read-only.
 
 ## What’s new
 
+- Tap Follow beside a search result to request a one-way follow. Tap Requested to cancel. Open Notifications or Profile → People → Requests to accept or decline. Use Profile → People → Follows to remove a follower or unfollow someone.
+- Following adds that person’s public stories to your Moments feed. Following someone never makes them follow you back or gives access to friends-only content, private chats or Love Space. Blocking clears follows and requests in both directions.
+
 - Tap the compose icon to open New Message. Pinned chats show profile pictures, unread previews and story rings when available.
 - On screens at least 900 pixels wide, the inbox and current thread share the screen. Pinned chats remain at the top. People without a profile photo have initials.
-- Tap the blue up arrow to send now, choose a local date and time, or add an effect. Desktop Enter sends immediately and Shift+Enter adds a line. View-once and vanishing photos are immediate only.
+- Tap the purple send button to send now, choose a local date and time, or add an effect. Desktop Enter sends immediately and Shift+Enter adds a line. View-once and vanishing photos are immediate only.
 - Open Chat options → Chat theme & wallpaper for a preview. Matched partners can choose Apply for both. A personal override stays local to the account for that conversation.
 - In-app banners use the sender’s profile, a preview setting and an optional original chime. Browser audio may require a tap first.
 
-- The iOS Classic theme uses blue and gray message bubbles, a centered contact photo and a glass toolbar. New accounts start in light mode. Profile → Dark Mode changes the appearance without replacing custom chat wallpapers. Drag a message left or hold it to check the time. Search opens the original message. Double-tap or swipe to reply. Use the three dots for selection, saved messages, scheduling, private chat, notes and Love Space.
+- The iOS Classic theme uses violet and charcoal message bubbles, a centered contact photo and a glass toolbar. The default appearance is purple and black. Both modes keep purple accents. Profile → Dark Mode changes the appearance without replacing custom chat wallpapers. Drag a message left or hold it to check the time. Search opens the original message. Double-tap or swipe to reply. Use the three dots for selection, saved messages, scheduling, private chat, notes and Love Space.
 - Existing two-way conversations and mutually accepted requests establish friendships. Suggestions require a shared friend. Private accounts require a friendship before new messages. Visibility starts at friends for new Moments. Public accounts can include mutual friends and make individual stories public.
 - Private chat requires both people online with the same unique passphrase. Exchange a long random phrase outside the app. Web Crypto derives a key using PBKDF2-SHA256 with 600,000 iterations and the ordered account IDs. AES-GCM protects individual live messages with independent 96-bit nonces. Leaving or hiding the app clears the local view. The service can see routing metadata. This feature has no offline history, forward secrecy or screenshot prevention.
 - Quick notes and shared checklists sync on save. Scheduled messages and surprise capsules stay with the sender until delivery. A server job checks due items each minute.
@@ -27,7 +30,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 Use Node 22.13+ or 24.x, run `npm ci`, and set the server environment from .env.example. Run `npm run db:install` then `npm run dev`. Microphone and camera access require HTTPS or localhost.
 
-Choose Sign In or Create Account from Home. Messages → Find People opens the member directory. Profile → Settings and activity includes password rotation, notification preferences, blocking, read receipts, typing visibility and deletion. New credentials use scrypt. Changing an imported account’s password switches this app to scrypt and invalidates its other app sessions. It does not rewrite the original Supabase Auth records. Deletion removes the app account and its imported records. Original source records stay in the previous schemas. A migration ledger prevents reimport on restart.
+Choose Sign In or Create Account from Home. Search Messages by name or @username, or open Profile → People. The Find People shortcut is available only during the first sign-up session for up to one day, before a conversation, call or accepted follow. Existing accounts skip the shortcut. Profile → Settings and activity includes password rotation, notification preferences, blocking, read receipts, typing visibility and deletion. New credentials use scrypt. Changing an imported account’s password switches this app to scrypt and invalidates its other app sessions. It does not rewrite the original Supabase Auth records. Deletion removes the app account and its imported records. Original source records stay in the previous schemas. A migration ledger prevents reimport on restart.
 
 ## Deployment
 
@@ -39,7 +42,7 @@ Choose Sign In or Create Account from Home. Messages → Find People opens the m
 
 ## Partners and moderation
 
-- Send a Love Space Request from the profile or contact sheet. Only its recipient can accept. Requests appear both in the chat and under Find People. Unmatching destroys the shared space without deleting ordinary chats. Blocking ends a match, stops further direct contact and hides the associated conversation until unblocked.
+- Send a Love Space Request from the profile or contact sheet. Only its recipient can accept. Requests appear both in the chat and under Profile → People → Requests. Unmatching destroys the shared space without deleting ordinary chats. Blocking ends a match, stops further direct contact and hides the associated conversation until unblocked.
 - The pet, wardrobe, four rotating tasks, memories, shared goals, quizzes, and board games are scoped to the matched pair. Partners share progress, get bounded daily care bonuses and never lose pet growth due to inactivity. Daily boundaries use UTC. Each person’s quiz vote and daily answer stays hidden from the other until their own response. The arcade games are individual rounds with shared love XP.
 - The separate staff console supports bans, timed suspension, scoped restrictions, access restoration, report decisions, appeals, session revocation and content removal. The console shows current Moments and call metadata, not call recordings or signaling data. Authorized text review requires a reason, is logged, and excludes vanished, view-once, unsent and cleared messages. The most recent operational records are shown; this is not an export of all historical records. The unconfigured isolated preview never uses real staff data.
 

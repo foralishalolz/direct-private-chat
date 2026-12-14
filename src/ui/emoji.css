@@ -5,7 +5,7 @@
   backdrop-filter: blur(34px) saturate(1.9);
   animation: up 0.33s var(--spring);
   border-radius: 24px 24px 0 0;
-  box-shadow: 0 -4px 16px #0d1f4a08;
+  box-shadow: 0 -4px 16px #30114608;
 }
 .emoji-row {
   display: flex;
@@ -89,7 +89,7 @@
 .composer .compose-input:focus-within {
   box-shadow:
     inset 0 0 0 1.15px color-mix(in srgb, var(--sent) 53%, var(--muted)),
-    0 3px 11px #057aff12;
+    0 3px 11px #9e17ed12;
 }
 .msg-bubble.big-emoji .typed-text {
   animation: emoji-hop 0.69s cubic-bezier(0.23, 0.83, 0.36, 1.12);
@@ -189,7 +189,7 @@
 }
 .tone-picks button[aria-pressed='true'] {
   background: var(--halo);
-  box-shadow: inset 0 0 0 1px var(--blue);
+  box-shadow: inset 0 0 0 1px var(--action);
 }
 .emoji-keys button {
   content-visibility: auto;

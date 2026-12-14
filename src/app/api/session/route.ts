@@ -1,7 +1,7 @@
 import { verifyPublicImage } from '@/server/images';
 import { db } from '@/db';
 import { accounts, sessions } from '@/db/schema';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   account,
@@ -22,7 +22,7 @@ import {
 import { handle, profile, valid } from '@/server/validation';
 import { guest, seedDesk } from '@/lib/seed';
 import { verifyPassword } from '@/server/legacy';
-import { emptyLive, type Desk } from '@/lib/model';
+import { dayMs, emptyLive, type Desk } from '@/lib/model';
 import { bootstrap } from '@/server/live';
 import { removeAccount } from '@/server/lifecycle';
 
@@ -41,10 +41,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     if (!body || typeof body.op !== 'string') throw new HttpError('Invalid request.');
     if (body.op === 'check')
-      return Response.json(
-        { owner: (await renew()) || null },
-        { headers: { 'Cache-Control': 'private, no-store' } },
-      );
+      return Response.json({ owner: (await renew()) || null }, { headers: { 'Cache-Control': 'private, no-store' } });
     const a = await account(true);
     if (body.op === 'start') return a ? await boot(a) : home();
     if (body.op === 'login') {
@@ -62,6 +59,13 @@ export async function POST(req: Request) {
         throw new HttpError('Check your username and password.', 401);
       }
       await signOut();
+      if (target.desk.welcomeUntil && !lock(target)) {
+        await db
+          .update(accounts)
+          .set({ desk: sql`${accounts.desk} - 'welcomeUntil'` })
+          .where(eq(accounts.id, target.id));
+        delete target.desk.welcomeUntil;
+      }
       await signIn(target.id);
       await log(lock(target) ? 'Sign-in blocked' : 'Signed in', username, target.id);
       return await boot(target);
@@ -76,7 +80,13 @@ export async function POST(req: Request) {
       const password = await encode(valid(z.string().min(10).max(128), body.password));
       const [created] = await db
         .insert(accounts)
-        .values({ ...data, id, password, desk: seedDesk(), created: Date.now() })
+        .values({
+          ...data,
+          id,
+          password,
+          desk: { ...seedDesk(), welcomeUntil: Date.now() + dayMs },
+          created: Date.now(),
+        })
         .returning();
       await signOut();
       await signIn(id);
@@ -127,15 +137,14 @@ export async function POST(req: Request) {
       if (
         !z.record(z.string(), z.array(z.string())).optional().safeParse(d.hidden).success ||
         !z
-          .record(
-            z.string(),
-            z.array(z.object({ id: z.string(), by: z.string(), text: z.string(), at: z.number() })),
-          )
+          .record(z.string(), z.array(z.object({ id: z.string(), by: z.string(), text: z.string(), at: z.number() })))
           .optional()
           .safeParse(d.bookmarks).success
       )
         throw new HttpError('Invalid preferences.');
       d.history = a.desk.history;
+      // A client can finish onboarding, but cannot restart or extend it.
+      d.welcomeUntil = d.welcomeUntil ? a.desk.welcomeUntil : undefined;
       await db.update(accounts).set({ desk: d }).where(eq(accounts.id, a.id));
       return Response.json({ ok: true });
     }

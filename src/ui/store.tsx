@@ -35,6 +35,8 @@ export type Finder = {
   voice?: (id: string) => void;
   allowGroups?: boolean;
   query?: string;
+  profileId?: string;
+  section?: 'People' | 'Follows' | 'Requests';
   mode?: 'message' | 'call' | 'both' | 'select';
 };
 export type CallState = { id: string; sid: string; incoming: boolean; mini?: boolean; additional?: string };
@@ -66,9 +68,7 @@ export function useController(instant: number, initial?: Boot) {
   const offline = useRef(false),
     paused = useRef(false),
     retry = useRef(1000);
-  const [state, setState] = useState<Boot>(
-    () => initial || { user: guest(), desk: seedDesk(), live: emptyLive() },
-  );
+  const [state, setState] = useState<Boot>(() => initial || { user: guest(), desk: seedDesk(), live: emptyLive() });
   const latest = useRef(state),
     ready = useRef(!!initial),
     busy = useRef(0),
@@ -127,9 +127,7 @@ export function useController(instant: number, initial?: Boot) {
     () => Object.fromEntries([...extra, ...live.people, user].map((p) => [p.id, p])),
     [extra, live.people, user],
   );
-  const directory = Object.values(people).filter(
-    (p) => p.id !== user.id && !blockedIds.includes(p.id) && real(p.id),
-  );
+  const directory = Object.values(people).filter((p) => p.id !== user.id && !blockedIds.includes(p.id) && real(p.id));
   const rooms = { ...live.rooms };
   for (const [key, ids] of Object.entries(desk.hidden || {}))
     if (rooms[key]) {
@@ -148,9 +146,26 @@ export function useController(instant: number, initial?: Boot) {
     .filter((p) => !blockedIds.includes(p.by) && (p.highlighted || p.at > now - dayMs))
     .sort((a, b) => b.at - a.at);
   const notices = alerts(desk, rooms, user.id, false, new Set(directory.map((v) => v.id)));
-  const hasAlerts = notices.some(
-    (n) => n.at > (desk.alertReadAt || 0) && (n.category !== 'Messages' || unread(n.peer) > 0),
+  const follows = (live.follows || []).filter((f) => !blockedIds.includes(f.person.id));
+  const followRequests = follows.filter((f) => !f.outgoing && !f.accepted).length;
+  const showDiscovery =
+    !!desk.welcomeUntil &&
+    now < desk.welcomeUntil &&
+    !desk.history &&
+    !Object.keys(live.rooms).length &&
+    !follows.some((f) => f.accepted) &&
+    !desk.calls.length;
+  const finishWelcome = useEffectEvent(() =>
+    update((d) => {
+      delete d.welcomeUntil;
+    }),
   );
+  useEffect(() => {
+    if (desk.welcomeUntil && !showDiscovery && !state.lock && user.registered) finishWelcome();
+  }, [desk.welcomeUntil, showDiscovery, state.lock, user.registered]);
+  const hasAlerts =
+    followRequests > 0 ||
+    notices.some((n) => n.at > (desk.alertReadAt || 0) && (n.category !== 'Messages' || unread(n.peer) > 0));
   function set(next: Boot) {
     latest.current = next;
     setState(next);
@@ -243,29 +258,15 @@ export function useController(instant: number, initial?: Boot) {
     for (const s of signals) {
       if (s.type !== 'ring' || seenSignals.current.has(s.id)) continue;
       seenSignals.current.add(s.id);
-      if (
-        inCall.current ||
-        Date.now() - s.at > 36000 ||
-        signals.some((e) => e.call === s.call && e.type === 'end')
-      )
+      if (inCall.current || Date.now() - s.at > 36000 || signals.some((e) => e.call === s.call && e.type === 'end'))
         continue;
       changeCall({ id: s.from, sid: s.call, incoming: true });
     }
   }
-  function notify(
-    id: string,
-    name: string,
-    last: Letter,
-    category: 'Messages' | 'Together' | 'Games' = 'Messages',
-  ) {
+  function notify(id: string, name: string, last: Letter, category: 'Messages' | 'Together' | 'Games' = 'Messages') {
     if (latest.current.desk.notices?.[category] === false) return;
     const config = latest.current.desk.prefs[id];
-    if (
-      active.current === id ||
-      config?.muted ||
-      (config?.folder && config.folder !== 'Messages') ||
-      inCall.current
-    )
+    if (active.current === id || config?.muted || (config?.folder && config.folder !== 'Messages') || inCall.current)
       return;
     buzz(22);
     if (latest.current.desk.banners !== false)
@@ -442,19 +443,9 @@ export function useController(instant: number, initial?: Boot) {
         }),
       );
       if (
-        [
-          'choice',
-          'quiz',
-          'pairs',
-          'answer',
-          'adopt',
-          'couple',
-          'care',
-          'gift',
-          'hunt',
-          'affinity',
-          'closer',
-        ].includes(action.op)
+        ['choice', 'quiz', 'pairs', 'answer', 'adopt', 'couple', 'care', 'gift', 'hunt', 'affinity', 'closer'].includes(
+          action.op,
+        )
       )
         pendingSync.current = true;
       void push({ op: 'room', peer: id, action });
@@ -543,9 +534,7 @@ export function useController(instant: number, initial?: Boot) {
       if (change === 'delete') d.moments = d.moments.filter((m) => m.id !== id);
       if (change === 'highlight') p.highlighted = !p.highlighted;
       if (change === 'like')
-        p.hearts = p.hearts.includes(user.id)
-          ? p.hearts.filter((x) => x !== user.id)
-          : [...p.hearts, user.id];
+        p.hearts = p.hearts.includes(user.id) ? p.hearts.filter((x) => x !== user.id) : [...p.hearts, user.id];
       if (change === 'comment') p.comments.push({ id: uid(), by: user.id, text });
     };
     if (real(id)) {
@@ -583,8 +572,7 @@ export function useController(instant: number, initial?: Boot) {
     setExtra((old) => [...new Map([...old, ...list].map((p) => [p.id, p])).values()]);
   }
   async function auth(body: { op: string; [key: string]: unknown }) {
-    if (offline.current && !paused.current)
-      throw Error('Open bitchat in a separate tab and allow site data.');
+    if (offline.current && !paused.current) throw Error('Open bitchat in a separate tab and allow site data.');
     await flush();
     await queue.current;
     switching.current = true;
@@ -608,6 +596,7 @@ export function useController(instant: number, initial?: Boot) {
     if (result.desk || result.lock) {
       clearInkState();
       setBanner(null);
+      find(null);
       focusOn('');
       inviteToDraw(null);
       setBrushTarget('');
@@ -683,8 +672,7 @@ export function useController(instant: number, initial?: Boot) {
     if (switching.current) return;
     const id = event.by;
     if (event.type === 'sealed' || event.type === 'notes') {
-      if (!blockedIds.includes(id))
-        window.dispatchEvent(new CustomEvent('bc:' + event.type, { detail: event }));
+      if (!blockedIds.includes(id)) window.dispatchEvent(new CustomEvent('bc:' + event.type, { detail: event }));
       return;
     }
     if (event.type === 'ink') {
@@ -810,9 +798,7 @@ export function useController(instant: number, initial?: Boot) {
   useEffect(() => {
     if (!user.registered || hold) return;
     function ping() {
-      void request('social', { op: 'presence', activity: document.hidden ? 'Away' : activity }).catch(
-        () => {},
-      );
+      void request('social', { op: 'presence', activity: document.hidden ? 'Away' : activity }).catch(() => {});
     }
     function out() {
       navigator.sendBeacon(
@@ -894,10 +880,9 @@ export function useController(instant: number, initial?: Boot) {
       if (!offline.current && !paused.current && ready.current && revision.current !== saved.current)
         navigator.sendBeacon(
           '/api/session',
-          new Blob(
-            [JSON.stringify({ op: 'save', owner: latest.current.user.id, desk: latest.current.desk })],
-            { type: 'application/json' },
-          ),
+          new Blob([JSON.stringify({ op: 'save', owner: latest.current.user.id, desk: latest.current.desk })], {
+            type: 'application/json',
+          }),
         );
     };
     document.addEventListener('visibilitychange', visibility);
@@ -915,6 +900,9 @@ export function useController(instant: number, initial?: Boot) {
     user,
     now,
     hasAlerts,
+    follows,
+    followRequests,
+    showDiscovery,
     notices,
     focusMessage,
     focusOn,

@@ -1,5 +1,5 @@
 .couple-sheet {
-  --blue: #ec3767;
+  --action: #ec3767;
 }
 .couple-sheet .sheet {
   height: calc(94% - var(--top));
@@ -808,7 +808,7 @@
   background: radial-gradient(ellipse at bottom, #126858, #262147 65%);
 }
 .mode-3 {
-  background: radial-gradient(ellipse at bottom, #8041e3, #1b163c 55%, #0e112d);
+  background: radial-gradient(ellipse at bottom, #8041e3, #1b163c 55%, #1f102b);
 }
 .starfield {
   position: absolute;

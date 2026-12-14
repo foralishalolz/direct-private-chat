@@ -1,18 +1,8 @@
 import { hasPhoto } from '@/lib/model';
+import { FollowButton, FollowList } from './Follows';
 import { FriendButton, FriendList } from './Friends';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Check,
-  ChevronRight,
-  Copy,
-  Heart,
-  Link2,
-  SearchIcon,
-  Share,
-  UserRoundPlus,
-  UsersRound,
-  X,
-} from 'lucide-react';
+import { Check, ChevronRight, Copy, Heart, Link2, SearchIcon, Share, UserRoundPlus, UsersRound, X } from 'lucide-react';
 import { firstName, match, real, type Person } from '@/lib/model';
 import { request } from './api';
 import { useApp } from './store';
@@ -53,13 +43,7 @@ export function ProfileLink({ close, back }: { close: () => void; back?: () => v
         </div>
         <div className="copy-box">
           <Link2 size={18} />
-          <input
-            value={url}
-            readOnly
-            ref={link}
-            onFocus={(e) => e.target.select()}
-            aria-label="Profile link"
-          />
+          <input value={url} readOnly ref={link} onFocus={(e) => e.target.select()} aria-label="Profile link" />
           <button aria-label="Copy link" onClick={copy}>
             {copied ? <Check /> : <Copy size={17} />}
           </button>
@@ -143,7 +127,10 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
             {favorite ? 'Favorited' : 'Favorite'}
           </button>
         </div>
-        <FriendButton person={p} />
+        <div className="connection-buttons">
+          <FollowButton person={p} wide />
+          <FriendButton person={p} />
+        </div>
         {needsAccount ? (
           <button
             className="primary"
@@ -164,12 +151,14 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
     </Sheet>
   );
 }
-const modes = ['People', 'Requests'] as const;
+const modes = ['People', 'Follows', 'Requests'] as const;
 export default function Discover() {
   const {
     finder,
+    follows,
+    followRequests,
+    showDiscovery,
     find,
-
     user,
     desk,
     people,
@@ -177,7 +166,6 @@ export default function Discover() {
     update,
     setRegister,
     joinFor,
-
     blockedIds,
     startCall,
     open,
@@ -187,8 +175,8 @@ export default function Discover() {
     toast,
   } = useApp();
   const [q, input] = useState(finder?.query || ''),
-    [mode, switchTo] = useState<(typeof modes)[number]>('People');
-  const [selected, pick] = useState(''),
+    [mode, switchTo] = useState<(typeof modes)[number]>(finder?.section || 'People');
+  const [selected, pick] = useState(finder?.profileId || ''),
     [link, share] = useState(false),
     [network, results] = useState<Person[]>([]),
     [status, setStatus] = useState('loading');
@@ -196,6 +184,7 @@ export default function Discover() {
   const [reload, refresh] = useState(0);
   const term = q.trim().toLowerCase().replace(/^@/, '');
   useEffect(() => {
+    if (mode !== 'People' || selected || (!term && !showDiscovery)) return;
     const abort = new AbortController();
     const t = setTimeout(
       () => {
@@ -217,7 +206,7 @@ export default function Discover() {
       abort.abort();
       clearTimeout(t);
     };
-  }, [q, reload]);
+  }, [q, reload, term, showDiscovery, selected, mode]);
   useEffect(() => {
     const tick = setInterval(() => {
       if (!document.hidden) refresh((n) => n + 1);
@@ -232,7 +221,9 @@ export default function Discover() {
     .filter((k) => real(k) && !blockedIds.includes(k))
     .map((id) => network.find((p) => p.id === id) || people[id])
     .filter((v): v is Person => !!v);
-  const matches = network.filter((p) => match(p, term) && (term || !recent.some((k) => k.id === p.id)));
+  const matches = (!term && !showDiscovery ? [] : network).filter(
+    (p) => !blockedIds.includes(p.id) && match(p, term) && (term || !recent.some((k) => k.id === p.id)),
+  );
   const close = () => find(null);
   function choose(p: Person, action: 'contact' | 'call' | 'chat') {
     remember([p]);
@@ -262,6 +253,7 @@ export default function Discover() {
             <small>@{p.username}</small>
           </span>
         </button>
+        <FollowButton person={p} />
         <button
           className="soft-icon"
           title={'Message ' + p.name}
@@ -298,7 +290,7 @@ export default function Discover() {
   if (link) return <ProfileLink close={close} back={() => share(false)} />;
   if (selected && profile) return <ProfileCard person={profile} close={close} back={() => pick('')} />;
   return (
-    <Sheet title="Find People" className="discover-layer" large close={close}>
+    <Sheet title={showDiscovery ? 'Find People' : 'People'} className="discover-layer" large close={close}>
       <div className="discover-top">
         <Search
           placeholder="Search name or @username"
@@ -309,8 +301,20 @@ export default function Discover() {
             setStatus('loading');
           }}
         />
-        <Segments options={modes} value={mode} onChange={switchTo} />
-        {pending.length > 0 && <span className="request-count">{pending.length}</span>}
+        <Segments
+          options={modes}
+          value={mode}
+          onChange={(next) => {
+            if (mode !== next) {
+              switchTo(next);
+              input('');
+              results([]);
+            }
+          }}
+        />
+        {pending.length + followRequests > 0 && (
+          <span className="request-count">{pending.length + followRequests}</span>
+        )}
       </div>
       {mode === 'People' ? (
         <>
@@ -364,7 +368,15 @@ export default function Discover() {
               <div className="person-list">{recent.map((p) => row(p, true))}</div>
             </>
           )}
-          {!matches.length &&
+          {!term && !showDiscovery && !recent.length && (
+            <Empty
+              icon={<SearchIcon size={39} />}
+              text="Search by name or @username"
+              detail="Tap Follow to send a request."
+            />
+          )}
+          {(!!term || showDiscovery) &&
+            !matches.length &&
             (term || !recent.length) &&
             (status === 'loading' ? (
               <div className="searching">
@@ -375,17 +387,24 @@ export default function Discover() {
               <Empty
                 icon={<SearchIcon size={39} />}
                 text={term ? 'No people found' : 'Invite someone to bitchat'}
-                detail={
-                  term
-                    ? 'Try a different name or username.'
-                    : 'Share your profile link to start a conversation.'
-                }
+                detail={term ? 'Try a different name or username.' : 'Share your profile link to start a conversation.'}
               />
             ))}
         </>
+      ) : mode === 'Follows' ? (
+        <>
+          <FollowList pending={false} inspect={(p) => choose(p, 'contact')} />
+          {!follows.some((f) => f.accepted) && (
+            <Empty icon={<UsersRound size={43} />} text="No follows yet" detail="Search for someone and tap Follow." />
+          )}
+        </>
       ) : (
         <div className="pending-list">
-          {!pending.length && <Empty icon={<UsersRound size={43} />} text="No pending requests" />}
+          <FollowList pending inspect={(p) => choose(p, 'contact')} />
+          {!!pending.length && <h4>Love Space requests</h4>}
+          {!pending.length && !follows.some((f) => !f.accepted) && (
+            <Empty icon={<UsersRound size={43} />} text="No pending requests" />
+          )}
           {pending.map(({ p, message: m }) => (
             <div className="pending-card" key={m.id}>
               <button onClick={() => choose(p, 'chat')}>

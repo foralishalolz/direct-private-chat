@@ -35,8 +35,8 @@
   overflow: hidden;
   background: var(--raised);
   box-shadow:
-    0 2px 7px #1c294806,
-    0 0.6px 0 #19283a0a;
+    0 2px 7px #351f4506,
+    0 0.6px 0 #2d1b380a;
   min-width: 0;
   animation: arcade-pop 0.41s var(--spring) both;
 }
@@ -138,7 +138,7 @@
 }
 .match-list small {
   display: block;
-  color: var(--blue-text);
+  color: var(--action-text);
   font-size: 13px;
   font-weight: 490;
   margin-top: 2px;
@@ -175,7 +175,7 @@
   flex: 1;
   gap: 7px;
   background: var(--halo);
-  color: var(--blue-text);
+  color: var(--action-text);
   height: 43px;
   font-size: 14px;
   font-weight: 610;
@@ -206,7 +206,7 @@
   padding: 7px 12px;
   border-radius: 20px;
   background: var(--halo);
-  color: var(--blue-text);
+  color: var(--action-text);
   font-size: 13px;
   font-weight: 625;
 }
@@ -222,7 +222,7 @@
   height: 160px;
   border-radius: 39px;
   margin: 0 auto 10px;
-  box-shadow: 0 16px 28px #07236e24;
+  box-shadow: 0 16px 28px #420e6724;
 }
 .game-gate p,
 .board-rules p {
@@ -291,12 +291,12 @@
 }
 .arena-flip,
 .arena-chess {
-  --one: #23364e;
-  --two: #dce5eb;
+  --one: #3d264b;
+  --two: #e6ddea;
 }
 .arena-chess {
   --one: #e8f1f5;
-  --two: #23364e;
+  --two: #3d264b;
 }
 .arena-top {
   display: flex;
@@ -346,7 +346,7 @@
   height: 10px;
   background: var(--one);
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px #1014311e;
+  box-shadow: inset 0 0 0 1px #22122f1e;
 }
 .arena-player:last-child i,
 .red-disc {
@@ -359,7 +359,7 @@
 .arena-player.turn :is(.avatar, .robot-avatar) {
   box-shadow:
     0 0 0 2px var(--raised),
-    0 0 0 4px var(--blue);
+    0 0 0 4px var(--action);
 }
 .robot-avatar {
   width: 38px;
@@ -369,7 +369,7 @@
   place-items: center;
   font-size: 23px;
   border-radius: 50%;
-  background: linear-gradient(140deg, #dcedff, #d9d2ff);
+  background: linear-gradient(140deg, #f2defd, #d9d2ff);
 }
 .versus {
   color: var(--sub);
@@ -384,7 +384,7 @@
   font-size: 15px;
   text-align: center;
   font-weight: 580;
-  color: var(--blue-text);
+  color: var(--action-text);
   min-height: 26px;
 }
 .arena-state > small {
@@ -425,7 +425,7 @@
   padding: 0 10px;
 }
 .arena-footer .blue {
-  color: var(--blue-text);
+  color: var(--action-text);
 }
 .arena-game > .secondary {
   height: 40px;
@@ -923,7 +923,7 @@
 .roll-btn {
   flex: 1;
   border-radius: 23px;
-  background: var(--blue);
+  background: var(--action-fill);
   padding: 9px 13px;
   gap: 9px;
   color: white;

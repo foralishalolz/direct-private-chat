@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, CircleX, Phone, X } from 'lucide-react';
+import { Check, CircleX, Phone, Send, X } from 'lucide-react';
 import { match, real, type Person } from '@/lib/model';
 import { useApp } from './store';
 import { request } from './api';
@@ -68,9 +68,7 @@ export function Avatar({
           className="initials"
           style={
             {
-              '--h': (person.username || person.name)
-                .split('')
-                .reduce((v, c) => (v * 13 + c.charCodeAt(0)) % 360, 0),
+              '--h': (person.username || person.name).split('').reduce((v, c) => (v * 13 + c.charCodeAt(0)) % 360, 0),
             } as CSSProperties
           }
         >
@@ -110,7 +108,7 @@ export function SendButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label?: string }) {
   return (
     <button aria-label={label} className={'send-btn ' + className} {...props}>
-      <Icon name="arrowUp" size={22} />
+      {className === 'chat-send' ? <Send size={17} fill="currentColor" /> : <Icon name="arrowUp" size={22} />}
     </button>
   );
 }
@@ -152,10 +150,7 @@ export function Segments<T extends string>({
   onChange: (k: T) => void;
 }) {
   return (
-    <div
-      className="segments"
-      style={{ '--n': options.length, '--at': options.indexOf(value) } as CSSProperties}
-    >
+    <div className="segments" style={{ '--n': options.length, '--at': options.indexOf(value) } as CSSProperties}>
       <i />
       {options.map((o) => (
         <button type="button" key={o} aria-pressed={o === value} onClick={() => onChange(o)}>
@@ -263,8 +258,7 @@ export function Sheet({
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={(e) => {
-            if (e.currentTarget.hasPointerCapture(e.pointerId))
-              setDrag(Math.max(0, e.clientY - start.current));
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) setDrag(Math.max(0, e.clientY - start.current));
           }}
           onPointerCancel={() => setDrag(0)}
           onPointerUp={() => {
@@ -441,18 +435,23 @@ export function usePeople(q: string, all = false) {
       clearTimeout(t);
     };
   }, [q, all]);
-  return directory.filter((p) => match(p, q)).sort((a, b) => Number(real(b.id)) - Number(real(a.id)));
+  const term = q.trim().toLowerCase().replace(/^@/, '');
+  const rank = (p: Person) =>
+    p.username.toLowerCase() === term ? 0 : p.name.toLowerCase() === term ? 1 : real(p.id) ? 2 : 3;
+  return directory.filter((p) => match(p, q)).sort((a, b) => rank(a) - rank(b));
 }
 export function PersonRow({
   p,
   select,
   call,
   end,
+  trailing,
 }: {
   p: Person;
   select: () => void;
   call?: () => void;
   end?: ReactNode;
+  trailing?: ReactNode;
 }) {
   return (
     <div className="person-row">
@@ -464,6 +463,7 @@ export function PersonRow({
         </span>
         {end}
       </button>
+      {trailing}
       {call && (
         <>
           <button className="soft-icon" title={'Message ' + p.name} onClick={select}>
@@ -525,7 +525,5 @@ export function PeopleSheet() {
   );
 }
 export function PickerMark({ on }: { on: boolean }) {
-  return (
-    <span className={'picker-mark ' + (on ? 'marked' : '')}>{on && <Check size={15} strokeWidth={3} />}</span>
-  );
+  return <span className={'picker-mark ' + (on ? 'marked' : '')}>{on && <Check size={15} strokeWidth={3} />}</span>;
 }

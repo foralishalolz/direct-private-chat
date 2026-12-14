@@ -35,7 +35,7 @@
   bottom: 26px;
   right: 3px;
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--action-fill, var(--action));
   color: white;
   border: 2px solid var(--bg);
   width: 25px;
@@ -417,12 +417,12 @@
 .profile-grid .profile-add svg {
   position: static;
   filter: none;
-  color: var(--blue);
+  color: var(--action);
 }
 .new-highlight {
   gap: 5px;
   font-size: 14px;
-  color: var(--blue);
+  color: var(--action);
   width: 100%;
   padding: 18px 0;
 }
@@ -460,7 +460,7 @@
   right: 0;
   bottom: 0;
   color: white;
-  background: var(--blue);
+  background: var(--action-fill, var(--action));
   display: grid;
   place-items: center;
   width: 30px;
@@ -488,6 +488,6 @@
 }
 .identity-sheet h1 {
   text-align: center;
-  color: var(--blue);
+  color: var(--action);
   margin-bottom: 15px;
 }

@@ -9,10 +9,7 @@ import { emit } from './events';
 import { valid } from './validation';
 
 export async function removeAccount(a: Account, input: unknown) {
-  const body = valid(
-    z.object({ confirmation: z.literal('DELETE'), password: z.string().max(128).optional() }),
-    input,
-  );
+  const body = valid(z.object({ confirmation: z.literal('DELETE'), password: z.string().max(128).optional() }), input);
   if (a.password) {
     await attempt();
     if (!body.password || !(await verifyPassword(a, body.password, false))) {
@@ -25,6 +22,9 @@ export async function removeAccount(a: Account, input: unknown) {
       .select({ a: conversations.a, b: conversations.b })
       .from(conversations)
       .where(or(eq(conversations.a, a.id), eq(conversations.b, a.id)));
+    const related = await tx.execute(
+      sql`select case when follower=${a.id} then target else follower end as peer from bkcho.follows where ${a.id} in (follower,target)`,
+    );
     const touched = await tx
       .select()
       .from(moments)
@@ -58,7 +58,7 @@ export async function removeAccount(a: Account, input: unknown) {
     await tx.delete(media).where(eq(media.peer, a.id));
     // Foreign keys remove the user's sessions, owned media and moments, rooms, call rows and live signals.
     await tx.delete(accounts).where(eq(accounts.id, a.id));
-    return ids.map((c) => (c.a === a.id ? c.b : c.a));
+    return [...new Set([...ids.map((c) => (c.a === a.id ? c.b : c.a)), ...related.rows.map((r) => r.peer as string)])];
   });
   await signOut();
   await Promise.allSettled([...peers, a.id].map((id) => emit(id, { type: 'gone', by: a.id })));
@@ -82,15 +82,11 @@ export async function blockUser(a: Account, peer: string, block: boolean) {
     await tx.execute(
       sql`delete from bkcho.friends where ${a.id} in(sender,recipient) and ${peer} in(sender,recipient)`,
     );
+    await tx.execute(sql`delete from bkcho.follows where ${a.id} in(follower,target) and ${peer} in(follower,target)`);
     await tx.execute(sql`delete from bkcho.plans where ${a.id} in(owner,peer) and ${peer} in(owner,peer)`);
     await tx
       .delete(signals)
-      .where(
-        or(
-          and(eq(signals.from, a.id), eq(signals.to, peer)),
-          and(eq(signals.from, peer), eq(signals.to, a.id)),
-        ),
-      );
+      .where(or(and(eq(signals.from, a.id), eq(signals.to, peer)), and(eq(signals.from, peer), eq(signals.to, a.id))));
     const [one, two] = [a.id, peer].sort(),
       where = and(eq(conversations.a, one), eq(conversations.b, two));
     const [record] = await tx.select().from(conversations).where(where).for('update');

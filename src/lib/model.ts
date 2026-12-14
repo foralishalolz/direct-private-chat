@@ -211,6 +211,8 @@ export type HistoryItem = {
   seconds: number;
 };
 export type Desk = {
+  welcomeUntil?: number;
+  palette?: 'violet';
   privateAccount?: boolean;
   presence?: boolean;
   banners?: boolean;
@@ -253,9 +255,17 @@ export type Signal = {
   data: string;
   at: number;
 };
-export type Live = { people: Person[]; rooms: Record<string, Room>; moments: Moment[]; signals: Signal[] };
+export type Follow = { person: Person; outgoing: boolean; accepted: boolean };
+export type FollowOp = 'follow' | 'acceptFollow' | 'declineFollow' | 'cancelFollow' | 'unfollow' | 'removeFollower';
+export type Live = {
+  follows: Follow[];
+  people: Person[];
+  rooms: Record<string, Room>;
+  moments: Moment[];
+  signals: Signal[];
+};
 export type Boot = { user: Self; desk: Desk; lock?: Lock; live: Live };
-export const emptyLive = (): Live => ({ people: [], rooms: {}, moments: [], signals: [] });
+export const emptyLive = (): Live => ({ follows: [], people: [], rooms: {}, moments: [], signals: [] });
 export const dayMs = 86400000;
 export const hasPhoto = (src?: string) => !!src && /^\/api\/media\/[a-f0-9-]{36}$/.test(src);
 export const firstName = (p: Person) => p.nick || (p.members ? p.name : p.name.split(' ')[0]);
@@ -270,10 +280,7 @@ export function dayLabel(at: number, now: number) {
   if (d.toDateString() === today.toDateString()) return 'Today';
   today.setDate(today.getDate() - 1);
   if (d.toDateString() === today.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString(
-    'en-US',
-    now - at < 7 * dayMs ? { weekday: 'long' } : { month: 'short', day: 'numeric' },
-  );
+  return d.toLocaleDateString('en-US', now - at < 7 * dayMs ? { weekday: 'long' } : { month: 'short', day: 'numeric' });
 }
 export function stamp(at: number, now: number) {
   const d = dayLabel(at, now);
@@ -283,13 +290,7 @@ export const duration = (sec: number) =>
   `${Math.floor((sec || 0) / 60)}:${`${Math.floor((sec || 0) % 60)}`.padStart(2, '0')}`;
 export function ago(at: number, now: number) {
   let m = Math.floor((now - at) / 60000);
-  return m < 1
-    ? 'Just now'
-    : m < 60
-      ? `${m}m`
-      : m < 1440
-        ? `${Math.floor(m / 60)}h`
-        : `${Math.floor(m / 1440)}d`;
+  return m < 1 ? 'Just now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`;
 }
 export function preview(m?: Letter) {
   if (!m) return '';

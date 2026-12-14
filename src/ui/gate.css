@@ -1,15 +1,15 @@
 .gate {
-  color: #191c25;
-  --blue: #007aff;
+  color: #f6f1f8;
+  --action: #d6a9ff;
   --sub: #7f8493;
-  background: radial-gradient(ellipse at top, #dcecff, transparent 55%), #f5f7fc;
+  background: radial-gradient(ellipse at top, #2b113d, transparent 55%), #060407;
   z-index: 200;
   padding: calc(32px + env(safe-area-inset-top)) 23px calc(22px + env(safe-area-inset-bottom));
   display: flex;
   align-items: safe center;
   justify-content: center;
   user-select: text;
-  color-scheme: light;
+  color-scheme: dark;
 }
 .gate-body {
   max-width: 417px;
@@ -37,7 +37,7 @@
 }
 .gate p {
   font-size: 14.5px;
-  color: #676f83;
+  color: #c2b6ce;
   line-height: 1.48;
   letter-spacing: -0.2px;
 }
@@ -49,11 +49,11 @@
 .gate form,
 .gate-done {
   border-radius: 23px;
-  background: #fffe;
+  background: #18121d;
   padding: 18px;
   text-align: left;
-  box-shadow: 0 3px 15px #09194508;
-  border: 1px solid #dce4f3;
+  box-shadow: 0 3px 15px #2b0d4108;
+  border: 1px solid #33243b;
   margin: 16px 0;
 }
 .gate dl {
@@ -64,7 +64,7 @@
   line-height: 1.35;
 }
 .gate dt {
-  color: #727b8e;
+  color: #b3a2bc;
 }
 .gate dd {
   text-align: right;
@@ -78,7 +78,7 @@
   font-size: 13.5px;
 }
 .gate textarea {
-  background: #f4f6fb;
+  background: #2d2534;
   border-radius: 14px;
   display: block;
   padding: 13px;
@@ -86,7 +86,7 @@
   margin: 12px 0;
 }
 .gate-logout {
-  color: #0072ef;
+  color: #d6a9ff;
   font-size: 15px;
   min-height: 34px;
 }

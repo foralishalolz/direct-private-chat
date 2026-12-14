@@ -20,12 +20,12 @@
     var(--shadow);
 }
 .toolbar .compose {
-  background: linear-gradient(135deg, #1a93ff, #007aff 70%);
+  background: linear-gradient(135deg, #d451dc, #8d36d5 70%);
   color: #fff;
   box-shadow:
-    0 3px 8px #007aff29,
+    0 3px 8px #8d36d529,
     inset 0 1.4px 1px #ffffff6b,
-    inset 0 -1px 2px #084fc71a;
+    inset 0 -1px 2px #7915ba1a;
 }
 .toolbar .compose svg {
   translate: 0 -0.5px;
@@ -52,7 +52,7 @@
   border-radius: 24px;
   overflow: hidden;
   box-shadow:
-    0 9px 38px #10234722,
+    0 9px 38px #30144322,
     var(--shadow);
   background-color: color-mix(in srgb, var(--glass) 68%, var(--bg));
   transform-origin: 20px -10px;
@@ -67,7 +67,7 @@
   border-radius: 18px;
 }
 .filter-menu button svg:nth-child(2) {
-  color: var(--blue);
+  color: var(--action);
   margin-left: auto;
 }
 .filter-menu button:hover {
@@ -122,7 +122,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--action-fill, var(--action));
   flex: none;
 }
 .pin-photo .unread-dot {
@@ -151,7 +151,7 @@
   top: 0.5px;
 }
 .peek {
-  --peek: #eff0f4;
+  --peek: #f2eff4;
   position: absolute;
   bottom: calc(100% - 8px);
   left: 52%;
@@ -165,10 +165,10 @@
   line-height: 17px;
   font-weight: 490;
   color: var(--text);
-  background: linear-gradient(165deg, #f7f8fa, var(--peek) 82%);
+  background: linear-gradient(165deg, #f9f7fa, var(--peek) 82%);
   box-shadow:
-    0 2px 6px #29324d16,
-    0 0.2px 1px #58698722,
+    0 2px 6px #3d2c4a16,
+    0 0.2px 1px #745b8422,
     inset 0 1px 1px #ffffffcf;
   pointer-events: none;
   animation: pop 0.4s var(--spring);

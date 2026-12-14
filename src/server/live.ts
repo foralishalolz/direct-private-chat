@@ -1,23 +1,8 @@
-import { feed } from './social';
+import { feed, followList } from './social';
 import { randomInt } from 'node:crypto';
 import { changeBoard } from '@/lib/board';
 import type { ArenaAction } from '@/lib/match';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gt,
-  ilike,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  ne,
-  or,
-  sql,
-  notInArray,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, lt, ne, or, sql, notInArray } from 'drizzle-orm';
 import { db } from '@/db';
 import { accounts, conversations, media, moments, signals } from '@/db/schema';
 import { real, blankRoom, dayMs, emptyLive, type Boot, type Live, type Person } from '@/lib/model';
@@ -31,7 +16,8 @@ export async function bootstrap(a: Account): Promise<Boot> {
     held = lock(a);
   // No private conversations or saved photos in suspended sessions or their server-rendered HTML.
   if (held) return { lock: held, user: self(a), desk: seedDesk(), live: emptyLive() };
-  const desk = a.desk;
+  // Accounts from the blue release start on black once. Later light mode choices persist.
+  const desk = a.desk.palette === 'violet' ? a.desk : { ...a.desk, dark: true, palette: 'violet' as const };
   desk.moments = [];
   desk.rooms = {};
   return { user: self(a), desk, live: await sync(a) };
@@ -57,6 +43,7 @@ export async function search(a: Account, q: string) {
       and(
         isNotNull(accounts.username),
         unlocked(),
+        eq(accounts.banned, false),
         visible,
         !raw
           ? sql`exists(select from bkcho.edges e join bkcho.edges f on f.person=e.friend join bkcho.accounts mid on mid.id=e.friend where e.person=${a.id} and f.friend=${accounts.id} and not(mid.blocked ? ${a.id} or mid.blocked ? ${accounts.id}::text or ${accounts.blocked} ? mid.id::text) and not exists(select from bkcho.edges d where d.person=${a.id} and d.friend=${accounts.id}))`
@@ -75,7 +62,7 @@ export async function search(a: Account, q: string) {
 }
 export async function sync(a: Account): Promise<Live> {
   const now = Date.now();
-  const [list, incoming, posts] = a.password
+  const [list, incoming, posts, follows] = a.password
     ? await Promise.all([
         db
           .select()
@@ -87,15 +74,15 @@ export async function sync(a: Account): Promise<Live> {
           .where(and(eq(signals.to, a.id), gt(signals.at, now - 50000)))
           .orderBy(asc(signals.at)),
         feed(a),
+        followList(a),
       ])
-    : [[], [], []];
+    : [[], [], [], []];
   const rooms: Live['rooms'] = {};
   for (const c of list) {
     const peer = c.a === a.id ? c.b : c.a,
       room = c.room;
     if (a.blocked.includes(peer)) continue;
-    if (room.bond.affinity && room.bond.affinity.pick[a.id] === undefined)
-      delete room.bond.affinity.pick[peer];
+    if (room.bond.affinity && room.bond.affinity.pick[a.id] === undefined) delete room.bond.affinity.pick[peer];
     if (room.bond.quiz && room.bond.quiz.votes[a.id] === undefined) delete room.bond.quiz.votes[peer];
     if (room.bond.preferenceGame && room.bond.preferenceGame.votes[a.id] === undefined)
       delete room.bond.preferenceGame.votes[peer];
@@ -163,6 +150,7 @@ export async function sync(a: Account): Promise<Live> {
     }
   return {
     rooms,
+    follows,
     people: profiles,
     moments: posts.map((p) => p.post),
     signals: incoming.filter((s) => !a.blocked.includes(s.from) && available.has(s.from)),
@@ -209,11 +197,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
   const [one, two] = [a.id, peer].sort();
   const decision = await db.transaction(async (tx) => {
     const where = and(eq(conversations.a, one), eq(conversations.b, two));
-    if (
-      action.op === 'send' ||
-      action.op === 'stroke' ||
-      (action.op === 'arcade' && action.command === 'invite')
-    )
+    if (action.op === 'send' || action.op === 'stroke' || (action.op === 'arcade' && action.command === 'invite'))
       await tx
         .insert(conversations)
         .values({ a: one, b: two, room: blankRoom(), changed: Date.now() })
@@ -277,8 +261,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       throw new HttpError('Check your active invitation.', 409);
     if ('id' in action && action.op !== 'removeStroke') {
       const letter = current.room.letters.find((m) => m.id === action.id);
-      if (letter && letter.at <= (current.room.cleared?.[a.id] || 0))
-        throw new HttpError('Message unavailable.', 404);
+      if (letter && letter.at <= (current.room.cleared?.[a.id] || 0)) throw new HttpError('Message unavailable.', 404);
     }
     if (action.op === 'arcade') {
       if (!changeBoard(current.room, action, a.id, peer, now, () => randomInt(1, 7)))

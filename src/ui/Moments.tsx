@@ -57,9 +57,7 @@ function StoryRail({ create }: { create: () => void }) {
         .map((o) => (
           <div key={o} className="story-tile">
             <button
-              onClick={() =>
-                showStory((segments(o).find((v) => !desk.seen.includes(v.id)) || segments(o)[0]).id)
-              }
+              onClick={() => showStory((segments(o).find((v) => !desk.seen.includes(v.id)) || segments(o)[0]).id)}
             >
               <Avatar person={people[o]} size={66} ring={seen(o) ? 'seen' : 'story'} />
               <span>{firstName(people[o])}</span>
@@ -342,8 +340,7 @@ function Clip({ p }: { p: Moment }) {
   );
 }
 function Card({ p }: { p: Moment }) {
-  const { people, desk, now, user, open, share, showStory, postChange, showPhoto, showPost, buzz, toast } =
-    useApp();
+  const { people, desk, now, user, open, share, showStory, postChange, showPhoto, showPost, buzz, toast } = useApp();
   const [report, reporting] = useState(false);
   const owner = people[p.by],
     liked = p.hearts.includes(user.id),
@@ -425,8 +422,7 @@ function Card({ p }: { p: Moment }) {
       </div>
       <div className="post-caption">
         <b>
-          {(p.count + p.hearts.length).toLocaleString('en-US')}{' '}
-          {p.count + p.hearts.length === 1 ? 'like' : 'likes'}
+          {(p.count + p.hearts.length).toLocaleString('en-US')} {p.count + p.hearts.length === 1 ? 'like' : 'likes'}
         </b>
         {p.text && (
           <p>
@@ -579,12 +575,7 @@ export function CreateMoment({ close }: { close: () => void }) {
             value={text}
             onChange={(e) => set(e.target.value)}
           />
-          <input
-            placeholder="Add location"
-            maxLength={55}
-            value={place}
-            onChange={(e) => where(e.target.value)}
-          />
+          <input placeholder="Add location" maxLength={55} value={place} onChange={(e) => where(e.target.value)} />
           <div className="grouped">
             <Row
               end={
@@ -601,9 +592,7 @@ export function CreateMoment({ close }: { close: () => void }) {
             >
               Audience
             </Row>
-            <Row end={<Switch label="Share to story" on={story} toggle={() => include(!story)} />}>
-              Share to story
-            </Row>
+            <Row end={<Switch label="Share to story" on={story} toggle={() => include(!story)} />}>Share to story</Row>
           </div>
           <p className="helper">Moments disappear after 24 hours unless you add them to Highlights.</p>
           <button className="primary" disabled={busy} onClick={save}>
@@ -617,17 +606,20 @@ export function CreateMoment({ close }: { close: () => void }) {
   );
 }
 export default function Moments() {
-  const { posts, now, find, people, user } = useApp(),
+  const { posts, now, find, people, user, follows } = useApp(),
     [add, create] = useState(false);
+  const following = new Set(follows.filter((f) => f.outgoing && f.accepted).map((f) => f.person.id));
   const feed = posts.filter(
-    (p) => now - p.at < dayMs && (p.audience !== 'public' || p.by === user.id || people[p.by]?.friend),
+    (p) =>
+      now - p.at < dayMs &&
+      (p.audience !== 'public' || p.by === user.id || people[p.by]?.friend || following.has(p.by)),
   );
   return (
     <div className="moments-page full">
       <div className="scroll full padded-page">
         <div className="title-line">
           <h1>Moments</h1>
-          <Circle label="Find people" onClick={() => find({ title: 'Find People', mode: 'both' })}>
+          <Circle label="Search people" onClick={() => find({ title: 'Find People', mode: 'both' })}>
             <Icon name="search" size={22} />
           </Circle>
           <Circle label="New Moment" onClick={() => create(true)}>

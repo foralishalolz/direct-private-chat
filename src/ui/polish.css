@@ -1,12 +1,12 @@
 .stage {
-  --ice: rgba(231, 242, 255, 0.92);
-  --blue-text: #006ee8;
-  --halo: rgba(0, 113, 255, 0.095);
+  --ice: rgba(246, 232, 255, 0.92);
+  --action-text: #7726b5;
+  --halo: rgba(138, 54, 205, 0.095);
 }
 .stage.dark {
-  --ice: rgba(25, 66, 112, 0.7);
-  --blue-text: #51a9ff;
-  --halo: rgba(44, 144, 255, 0.165);
+  --ice: rgba(79, 33, 103, 0.7);
+  --action-text: #d4a4ff;
+  --halo: rgba(193, 98, 255, 0.18);
 }
 .inbox-scroll {
   background: var(--bg);
@@ -24,7 +24,7 @@
   left: 0;
   right: 0;
   height: calc(100% + 42px);
-  background: linear-gradient(180deg, #e6f4ff, #f6faff 55%, var(--bg));
+  background: linear-gradient(180deg, #f6e8fd, #fbf7fe 55%, var(--bg));
 }
 .inbox-heading:after {
   content: '';
@@ -40,7 +40,7 @@
   mask-image: linear-gradient(black, transparent 88%);
 }
 .dark .inbox-heading:before {
-  background: linear-gradient(#09192b, #040812 45%, #000);
+  background: linear-gradient(#210e2f, #0b0410 45%, #000);
 }
 .dark .inbox-heading:after {
   opacity: 0.11;
@@ -68,8 +68,8 @@
   display: inline-grid;
   place-items: center;
   position: relative;
-  color: var(--blue);
-  filter: drop-shadow(0 1.5px 2px #006fd922);
+  color: var(--action);
+  filter: drop-shadow(0 1.5px 2px #870fca22);
 }
 .chat-logo > svg:last-child {
   color: white;
@@ -100,7 +100,7 @@
   min-height: 34px;
   font-size: 14px;
   line-height: 16px;
-  color: var(--blue-text);
+  color: var(--action-text);
   font-weight: 600;
   background: var(--halo);
   letter-spacing: -0.32px;
@@ -133,7 +133,7 @@
     background-color 0.22s;
 }
 .inbox .search-input:focus-within {
-  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--blue) 50%, transparent);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--action) 50%, transparent);
   background: var(--bg);
 }
 .inbox .pinned-grid {
@@ -141,7 +141,7 @@
   row-gap: 32px;
 }
 .pin-photo .avatar {
-  box-shadow: 0 3px 7px #15234a0d;
+  box-shadow: 0 3px 7px #3319460d;
 }
 .inbox .pin-name {
   font-size: 14px;
@@ -152,8 +152,8 @@
   line-height: 18px;
   font-weight: 510;
   box-shadow:
-    0 1.5px 6px #14285314,
-    0 1px 2px #2f43641a,
+    0 1.5px 6px #39184f14,
+    0 1px 2px #4f33601a,
     inset 0 1.2px 1px #fffb;
   --peek: #ececf1;
   bottom: calc(100% - 7px);
@@ -180,7 +180,7 @@
   color: var(--sub);
 }
 .inbox .convo-preview .wave {
-  color: var(--blue);
+  color: var(--action);
 }
 .inbox .pinned,
 .recent-item,
@@ -197,26 +197,26 @@
 .dock {
   box-shadow:
     0 5px 25px rgba(25, 47, 92, 0.12),
-    0 1px 5px #172b4b10,
+    0 1px 5px #361b4710,
     var(--shadow);
   background: color-mix(in srgb, var(--glass), transparent 16%);
 }
 .dock-puck {
-  background: linear-gradient(145deg, #007aff19, #4189ee19);
+  background: linear-gradient(145deg, #8d36d519, #a94de219);
   box-shadow:
     inset 0 1px 1px #fff8,
-    inset 0 -0.5px 1px #419dff15;
+    inset 0 -0.5px 1px #b64ef215;
   transition: transform 0.42s cubic-bezier(0.28, 0.96, 0.3, 1.08);
 }
 .dark .dock-puck {
   box-shadow: inset 0 1px 1px #ffffff23;
-  background: #168aff25;
+  background: #a626ef25;
 }
 .dock button[aria-current='page'] svg {
   animation: symbol-in 0.49s var(--spring);
 }
 .dock button[aria-current='page'] {
-  color: var(--blue-text);
+  color: var(--action-text);
 }
 .dark .dock {
   --dock-cut: #202022;
@@ -264,7 +264,7 @@
   justify-content: space-between;
 }
 .recent-caption button {
-  color: var(--blue-text);
+  color: var(--action-text);
   text-transform: none;
 }
 .searching,
@@ -283,7 +283,7 @@
   width: 17px;
   border-radius: 50%;
   border: 2px solid var(--border);
-  border-top-color: var(--blue);
+  border-top-color: var(--action);
   animation: spin 0.72s infinite linear;
 }
 .pending-card {
@@ -362,7 +362,7 @@
 }
 .copy-box button,
 .copy-box svg {
-  color: var(--blue-text);
+  color: var(--action-text);
 }
 .copy-box input {
   color: var(--text);
@@ -370,8 +370,8 @@
 }
 .share-id {
   text-align: center;
-  background: linear-gradient(160deg, #c0eeff, #007aff 98%);
-  color: #061f40;
+  background: linear-gradient(160deg, #663188, #9a31ad 98%);
+  color: white;
   display: grid;
   justify-items: center;
   padding: 30px;
@@ -381,7 +381,7 @@
 .share-id .avatar {
   box-shadow:
     0 0 0 3px #fffe,
-    0 5px 24px #005dba58;
+    0 5px 24px #730dad58;
 }
 .share-id h2 {
   font-size: 26px;
@@ -479,7 +479,7 @@
 .draw-invite i {
   display: flex;
   gap: 6px;
-  background: var(--blue);
+  background: var(--action-fill, var(--action));
   color: white;
   padding: 8px 13px;
   border-radius: 42px;
@@ -608,14 +608,14 @@
 }
 .message-emblem span,
 .message-emblem i {
-  color: var(--blue);
+  color: var(--action);
   position: absolute;
   left: 0;
   top: 0;
   display: grid;
   place-items: center;
   rotate: -12deg;
-  filter: drop-shadow(0 5px 13px #0065e820);
+  filter: drop-shadow(0 5px 13px #8d10d820);
 }
 .message-emblem span > svg:last-child {
   position: absolute;
@@ -626,7 +626,7 @@
   left: auto;
   right: 0;
   top: 41px;
-  color: #56b8ff;
+  color: #dc88eb;
   rotate: 13deg;
 }
 .message-emblem i > svg {
@@ -643,11 +643,11 @@
 .welcome-inbox .primary {
   margin: 12px 0 6px;
   width: min(235px, 100%);
-  box-shadow: 0 5px 20px #007aff25;
+  box-shadow: 0 5px 20px #8d36d525;
 }
 .welcome-inbox button.blue {
   font-size: 15px;
-  color: var(--blue-text);
+  color: var(--action-text);
 }
 .match-celebration {
   position: absolute;
@@ -771,7 +771,7 @@
 }
 .match-intro .avatar {
   outline: 2px solid var(--bg);
-  box-shadow: 0 3px 15px #13184b17;
+  box-shadow: 0 3px 15px #31174717;
 }
 .match-intro .avatar + .avatar {
   margin-left: -9px;

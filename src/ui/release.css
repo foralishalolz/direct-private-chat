@@ -15,7 +15,7 @@
   background:
     radial-gradient(ellipse at 88% -15%, #ffd9cfa6, transparent 66%),
     radial-gradient(ellipse at 7% -5%, #ddd4f1c7, transparent 70%),
-    linear-gradient(180deg,#e9dfe9, #f6faff 62%, #fff 98%);
+    linear-gradient(180deg,#e9dfe9, #fbf7fe 62%, #fff 98%);
 }
 .dark .inbox-heading:after {
   opacity: 0.075;
@@ -31,7 +31,7 @@
   height: 28px;
 }
 .chat-logo > svg:first-child {
-  filter: drop-shadow(0 2px 2px #005fee1c);
+  filter: drop-shadow(0 2px 2px #8f11dd1c);
 }
 .chat-logo:after {
   content: '';
@@ -92,11 +92,11 @@
   min-height: 72px;
   height: clamp(74px, 21.5cqw, 97px);
   border-radius: 23px;
-  background: #dcefff;
+  background: #f2defd;
   overflow: hidden;
   box-shadow:
-    0 2px 6px #0a528608,
-    inset 0 0 0 0.8px #789bcc24;
+    0 2px 6px #59137d08,
+    inset 0 0 0 0.8px #ab7ec624;
   margin: 2px var(--gutter) 5px;
   width: calc(100% - 2 * var(--gutter));
   padding: 0 15px 0 19px;
@@ -112,7 +112,7 @@
   z-index: -2;
   background:
     url('/media/play.webp') right 18% center / auto 86% no-repeat,
-    linear-gradient(110deg, #e8f7ff, #b4e2ff 57%, #7eb7ff);
+    linear-gradient(110deg, #f7eafd, #e4b9fa 57%, #cc87f6);
   transition: transform 0.55s var(--spring);
 }
 .arcade-banner:after {
@@ -122,7 +122,7 @@
   z-index: -1;
   border-radius: inherit;
   box-shadow:
-    inset 0 0 0 0.85px #6698db30,
+    inset 0 0 0 0.85px #ad6ed330,
     inset 0 1.4px 2px #ffffffcf;
 }
 .arcade-banner div {
@@ -132,7 +132,7 @@
   gap: 3px;
 }
 .arcade-banner strong {
-  color: #112548;
+  color: #321544;
   font-size: clamp(19px, 5.25cqw, 23px);
   font-weight: 720;
   letter-spacing: -0.78px;
@@ -144,7 +144,7 @@
   overflow: hidden;
   font-size: clamp(13px, 3.5cqw, 15px);
   font-weight: 475;
-  color: #475d80;
+  color: #694b7c;
   letter-spacing: -0.23px;
 }
 .arcade-banner > i {
@@ -152,12 +152,12 @@
   place-items: center;
   height: 35px;
   width: 35px;
-  color: #0872ec;
+  color: #9418dc;
   background: #ffffffbe;
   backdrop-filter: blur(18px) saturate(1.6);
   box-shadow:
     inset 0 1px 1px #fff,
-    0 2px 8px #1879d51b;
+    0 2px 8px #8e25c81b;
   border-radius: 50%;
 }
 .arcade-banner > i svg {
@@ -179,14 +179,14 @@
   display: none;
 }
 .dark .arcade-banner:after {
-  background: linear-gradient(92deg, #061b40fa 4%, #0b3368ee 41%, #0b35763d 69%, #1e3b7382);
+  background: linear-gradient(92deg, #280a3cfa 4%, #431261ee 41%, #4b126f3d 69%, #50246d82);
   box-shadow: inset 0 1px 1px #fff3;
 }
 .dark .arcade-banner strong {
   color: #fff;
 }
 .dark .arcade-banner span {
-  color: #c5dbfc;
+  color: #e6c9f8;
 }
 .couple-space > .arcade-banner {
   width: 100%;
@@ -237,7 +237,7 @@
   background: rgba(255, 255, 255, 0.56);
   box-shadow:
     0 6px 25px rgba(12, 56, 115, 0.13),
-    0 1px 6px #0c32581a,
+    0 1px 6px #3b11531a,
     var(--shadow);
 }
 .dock button:active svg {
@@ -248,28 +248,28 @@
   background: linear-gradient(transparent, var(--bg) 96%);
 }
 .dock-puck {
-  background: linear-gradient(140deg, #057afb17, #2191ff25);
+  background: linear-gradient(140deg, #9c16ea17, #ab31ef25);
   box-shadow:
     inset 0 0.65px 1px #fff9,
-    inset 0 -1px 1px #4099f824;
+    inset 0 -1px 1px #b14deb24;
 }
 .stage .dock button[aria-current='page'] {
-  color: var(--blue);
+  color: var(--action);
 }
 .inbox .convo-inner .avatar {
   box-shadow: inset 0 0.5px 0.4px var(--highlight);
 }
 .inbox .convo-preview svg:first-child {
-  color: var(--blue-text);
+  color: var(--action-text);
 }
 .dark .inbox .convo-preview svg {
-  color: #58adff;
+  color: #ca8eff;
 }
 .swipe-buttons svg {
   color: white;
 }
 .sheet .action-row > svg:first-child {
-  color: var(--blue);
+  color: var(--action);
 }
 .sheet .action-row.danger > svg {
   color: var(--red);
@@ -423,7 +423,7 @@
   width: 61px;
   height: 61px;
   border-radius: 16px;
-  box-shadow: 0 4px 10px #007aff1a;
+  box-shadow: 0 4px 10px #8d36d51a;
 }
 .update-heading strong {
   display: block;

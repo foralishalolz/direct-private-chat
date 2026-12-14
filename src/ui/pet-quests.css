@@ -74,7 +74,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, #001957ab, #3f1e8261);
+  background: linear-gradient(160deg, #320651ab, #3f1e8261);
   pointer-events: none;
   z-index: 1;
   animation: appear 0.8s var(--spring);
@@ -218,7 +218,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(#0b11488a, transparent);
+  background: linear-gradient(#2c0f448a, transparent);
   z-index: -1;
 }
 .chase-score {
@@ -233,7 +233,7 @@
 }
 .chase-score b {
   padding: 7px 13px;
-  background: #1116436b;
+  background: #2c153f6b;
   backdrop-filter: blur(12px);
   border-radius: 16px;
 }
@@ -260,7 +260,7 @@
   translate: -50%;
   pointer-events: none;
   transition: left 0.43s var(--spring);
-  filter: drop-shadow(0 3px 9px #09124463);
+  filter: drop-shadow(0 3px 9px #290d4063);
 }
 .chase-sky > img.chasing {
   height: 24%;

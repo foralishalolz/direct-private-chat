@@ -44,8 +44,7 @@ function Preferences() {
         const cfg = await request<PushState>('push');
         const existing = await navigator.serviceWorker.getRegistration();
         const subscription = await existing?.pushManager?.getSubscription();
-        if (on)
-          set({ ...cfg, enabled: !!subscription && Notification.permission === 'granted' && cfg.enabled });
+        if (on) set({ ...cfg, enabled: !!subscription && Notification.permission === 'granted' && cfg.enabled });
       } catch {
         if (on) hint('Open bitchat in a separate tab to manage device alerts.');
       }
@@ -74,17 +73,13 @@ function Preferences() {
         await sub?.unsubscribe();
       } else {
         const raw = available.key.replace(/-/g, '+').replace(/_/g, '/');
-        const key = Uint8Array.from(atob(raw.padEnd(Math.ceil(raw.length / 4) * 4, '=')), (s) =>
-          s.charCodeAt(0),
-        );
+        const key = Uint8Array.from(atob(raw.padEnd(Math.ceil(raw.length / 4) * 4, '=')), (s) => s.charCodeAt(0));
         const prev = sub?.options.applicationServerKey;
         if (sub && prev && new Uint8Array(prev).some((n, i) => n !== key[i])) {
           await sub.unsubscribe();
           sub = null;
         }
-        sub ??= await bounded(
-          reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }),
-        );
+        sub ??= await bounded(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
         await request('push', { op: 'on', subscription: sub.toJSON() });
       }
       set({ ...available, enabled: enable });
@@ -182,8 +177,7 @@ function Preferences() {
         ))}
       </div>
       <p className="helper">
-        Muted and archived chats stay quiet. These preferences apply to your in-app alerts and push
-        notifications.
+        Muted and archived chats stay quiet. These preferences apply to your in-app alerts and push notifications.
       </p>
     </div>
   );
@@ -197,7 +191,7 @@ export default function Notifications({
   back?: () => void;
   initialSettings?: boolean;
 }) {
-  const { desk, notices, open, update, now, people, showGames } = useApp();
+  const { desk, notices, open, update, now, people, showGames, find, followRequests } = useApp();
   const [prefs, settings] = useState(initialSettings);
   const [lastSeen, mark] = useState(desk.alertReadAt || 0);
   const [clearing, clear] = useState(false);
@@ -236,6 +230,24 @@ export default function Notifications({
         </span>
         <Icon name="right" size={14} />
       </button>
+      {followRequests > 0 && (
+        <button
+          className="grouped setup-push"
+          onClick={() => {
+            close();
+            find({ title: 'Find People', mode: 'both', section: 'Requests' });
+          }}
+        >
+          <span className="pref-square">
+            <Icon name="addPerson" size={21} />
+          </span>
+          <span>
+            <strong>Follow requests</strong>
+            <small>{followRequests} pending</small>
+          </span>
+          <Icon name="right" size={14} />
+        </button>
+      )}
       {!!notices.length && (
         <div className="notify-actions">
           <b>Recent</b>
@@ -255,9 +267,7 @@ export default function Notifications({
             className="danger"
             onClick={() => {
               update((d) => {
-                d.dismissed = [...new Set([...(d.dismissed || []), ...notices.map((v) => v.key)])].slice(
-                  -300,
-                );
+                d.dismissed = [...new Set([...(d.dismissed || []), ...notices.map((v) => v.key)])].slice(-300);
                 d.alertReadAt = Date.now();
               });
               clear(false);
@@ -303,7 +313,7 @@ export default function Notifications({
           );
         })}
       </div>
-      {!notices.length && <Empty text="You’re all caught up" icon={<AlertIcon size={44} />} />}
+      {!notices.length && !followRequests && <Empty text="You’re all caught up" icon={<AlertIcon size={44} />} />}
     </Sheet>
   );
 }

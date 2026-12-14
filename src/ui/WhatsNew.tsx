@@ -18,8 +18,8 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       <div className="update-heading">
         <img src="/app-192.png" alt="" />
         <div>
-          <strong>bitchat 2.35.0</strong>
-          <small>iOS Classic · Send later · Shared themes</small>
+          <strong>bitchat 2.36.0</strong>
+          <small>Purple and black · Follow requests</small>
         </div>
       </div>
       <button

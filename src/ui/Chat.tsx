@@ -563,7 +563,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                   input.current?.blur();
                 }}
               >
-                A
+                Aa
               </button>
               <button
                 className={'emoji-toggle ' + (emojis ? 'selected' : '')}
@@ -583,6 +583,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               </button>
               {draft.trim() || attachment ? (
                 <SendButton
+                  className="chat-send"
                   onPointerDown={() => {
                     held.current = false;
                     if (!edit && draft.trim())
@@ -638,8 +639,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                   setStyle(f);
                   buzz();
                 }}
-                className={'format-' + cssName(f)}
+                className="style-option"
               >
+                <span aria-hidden="true" className={'format-' + cssName(f)}>
+                  Aa
+                </span>
                 {f}
               </button>
             ))}

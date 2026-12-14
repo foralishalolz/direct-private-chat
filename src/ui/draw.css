@@ -89,7 +89,7 @@
   color: white;
   width: 62px;
   font-weight: 610;
-  background: var(--blue);
+  background: var(--action-fill, var(--action));
   border-radius: 23px;
   font-size: 15px;
 }
@@ -129,9 +129,9 @@
   border-radius: 18px;
 }
 .ink-tools button[aria-pressed='true'] {
-  background: var(--blue);
+  background: var(--action-fill, var(--action));
   color: white;
-  box-shadow: 0 3px 7px #007aff26;
+  box-shadow: 0 3px 7px #8d36d526;
 }
 .ink-brushes {
   margin: 6px -6px 10px;
@@ -256,7 +256,7 @@
   white-space: nowrap;
 }
 .join-artist strong {
-  color: var(--blue);
+  color: var(--action);
 }
 .hide-ink {
   right: 13px;

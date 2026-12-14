@@ -33,8 +33,8 @@
   scale: 1.23;
 }
 .tap-bar button[aria-pressed='true'] {
-  background: #007aff26;
-  color: var(--blue);
+  background: #8d36d526;
+  color: var(--action);
 }
 .tap-bar button .haha {
   font-size: 13px;
@@ -100,7 +100,7 @@
   background: var(--cell);
   border-radius: 12px;
   padding: 10px;
-  color: var(--blue);
+  color: var(--action);
 }
 .puff {
   animation: puff 0.31s ease-out both;
@@ -169,7 +169,7 @@
   height: 100%;
 }
 .fx-options .picked {
-  color: var(--blue);
+  color: var(--action);
 }
 .option-dot {
   height: 31px;
@@ -209,7 +209,7 @@
   background: var(--muted);
 }
 .fx-pager span button[aria-pressed='true']:after {
-  background: var(--blue);
+  background: var(--action-fill, var(--action));
 }
 .ink {
   position: absolute;
@@ -396,12 +396,12 @@
   height: 30px;
   width: 30px;
   border-radius: 50%;
-  color: var(--sent, var(--blue));
+  color: var(--sent, var(--action));
   background: white;
 }
 .from .play-icon,
 .transcript .play-icon {
-  background: var(--sent, var(--blue));
+  background: var(--sent, var(--action));
   color: #fff;
 }
 .player small {

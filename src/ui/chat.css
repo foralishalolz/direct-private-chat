@@ -24,7 +24,7 @@
   isolation: isolate;
   flex-direction: column;
   --stamp: var(--sub);
-  --sent: var(--blue);
+  --sent: var(--action);
   --recv: var(--incoming);
   --faded: var(--bg);
   --tint: var(--text);
@@ -291,7 +291,7 @@
   background: linear-gradient(#0001, transparent);
 }
 .scheme-0 {
-  --sent: var(--blue);
+  --sent: var(--action);
   --recv: var(--incoming);
 }
 .scheme-1 {
@@ -605,7 +605,7 @@
 }
 .photo-bubble .quote,
 .big-emoji .quote {
-  background: var(--blue);
+  background: var(--action-fill, var(--action));
   border-radius: 14px;
   color: white;
 }
@@ -764,7 +764,7 @@
   position: relative;
   flex-direction: column;
   font-size: 13px;
-  color: var(--blue);
+  color: var(--action);
   gap: 5px;
   height: 70px;
   border-radius: 18px;
@@ -810,7 +810,7 @@
   position: absolute;
   top: 5px;
   right: 5px;
-  background: var(--blue);
+  background: var(--action-fill, var(--action));
   color: white;
   border: 1.5px solid white;
   border-radius: 50%;

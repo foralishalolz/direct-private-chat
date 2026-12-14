@@ -21,30 +21,21 @@ async function install() {
     throw Error('Set BITCHAT_SCHEMA=bkcho to install only this private namespace.');
   if (!process.env.DATABASE_URL || new URL(process.env.DATABASE_URL).port === '6543')
     throw Error('Use a direct or session-mode PostgreSQL connection.');
-  const script = await readFile(
-    resolve('supabase/migrations/20261213064503_bkcho_232_isolated_schema.sql'),
-    'utf8',
-  );
-  const composer = await readFile(
-    resolve('supabase/migrations/20261214172750_composer_delivery.sql'),
-    'utf8',
-  );
+  const script = await readFile(resolve('supabase/migrations/20261213064503_bkcho_232_isolated_schema.sql'), 'utf8');
+  const follows = await readFile(resolve('supabase/migrations/20261214221500_follow_requests.sql'), 'utf8');
+  const composer = await readFile(resolve('supabase/migrations/20261214172750_composer_delivery.sql'), 'utf8');
   const liveTools = await readFile(resolve('supabase/migrations/20261214165736_live_tools.sql'), 'utf8');
   const restore = await readFile(resolve('supabase/migrations/20261214122616_restore_history.sql'), 'utf8');
-  const hardening = await readFile(
-    resolve('supabase/migrations/20261214113736_secure_bkcho_storage.sql'),
-    'utf8',
-  );
+  const hardening = await readFile(resolve('supabase/migrations/20261214113736_secure_bkcho_storage.sql'), 'utf8');
   await db.transaction(async (tx) => {
-    const current = await tx.execute(
-      sql`select table_name from information_schema.tables where table_schema='bkcho'`,
-    );
+    const current = await tx.execute(sql`select table_name from information_schema.tables where table_schema='bkcho'`);
     const present = new Set(current.rows.map((v) => v.table_name));
     if (tables.every((t) => present.has(t))) {
       await tx.execute(sql.raw(hardening));
       await tx.execute(sql.raw(restore));
       await tx.execute(sql.raw(liveTools));
       await tx.execute(sql.raw(composer));
+      await tx.execute(sql.raw(follows));
       console.log('Checked existing BkCho tables, access controls and indexes.');
       return;
     }
@@ -57,12 +48,11 @@ async function install() {
     await tx.execute(sql.raw(restore));
     await tx.execute(sql.raw(liveTools));
     await tx.execute(sql.raw(composer));
-    const result = await tx.execute(
-      sql`select table_name from information_schema.tables where table_schema='bkcho'`,
-    );
+    await tx.execute(sql.raw(follows));
+    const result = await tx.execute(sql`select table_name from information_schema.tables where table_schema='bkcho'`);
     if (!tables.every((k) => result.rows.some((r) => r.table_name === k)))
       throw Error('Installation incomplete. Rolled back.');
-    console.log('Installed bitchat 2.35 in bkcho.');
+    console.log('Installed bitchat 2.36 in bkcho.');
   });
 }
 install()

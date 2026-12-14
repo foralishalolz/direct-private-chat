@@ -2,6 +2,7 @@ import { pool } from '@/db';
 import { requireAccount, fail, check, HttpError, assertScope } from '@/server/access';
 import { emit, refresh } from '@/server/events';
 import { eligible } from '@/server/live';
+import { changeFollow, followOps } from '@/server/social';
 import { valid } from '@/server/validation';
 import { z } from 'zod';
 export async function GET(req: Request) {
@@ -24,14 +25,14 @@ export async function POST(req: Request) {
       b = await req.json();
     if (b.op === 'presence') {
       const activity = valid(z.enum(['Online', 'Playing', 'On a call', 'Away']), b.activity);
-      await pool.query('update bkcho.accounts set active_ms=$2, activity=$3 where id=$1', [
-        a.id,
-        Date.now(),
-        activity,
-      ]);
+      await pool.query('update bkcho.accounts set active_ms=$2, activity=$3 where id=$1', [a.id, Date.now(), activity]);
     } else {
       const peer = valid(z.uuid(), b.peer);
-      if (b.op === 'sealed') {
+      const follow = followOps.safeParse(b.op);
+      if (follow.success) {
+        await changeFollow(a, peer, follow.data);
+        await Promise.all([refresh(peer, a.id), refresh(a.id, peer)]);
+      } else if (b.op === 'sealed') {
         assertScope(a, 'Messages');
         await eligible(a, peer);
         const packet = valid(z.string().regex(/^[A-Za-z0-9+/=]{40,6100}$/), b.packet);
@@ -42,18 +43,14 @@ export async function POST(req: Request) {
           'select id from bkcho.accounts where id=$1 and username is not null and not banned and not blocked ? $2::text',
           [peer, a.id],
         );
-        if (!row.rowCount || peer === a.id || a.blocked.includes(peer))
-          throw new HttpError('User unavailable');
+        if (!row.rowCount || peer === a.id || a.blocked.includes(peer)) throw new HttpError('User unavailable');
         if (b.op === 'invite')
-          await pool.query(
-            'insert into bkcho.friends(sender,recipient) values($1,$2) on conflict do nothing',
-            [a.id, peer],
-          );
-        else if (b.op === 'accept')
-          await pool.query('update bkcho.friends set accepted=true where sender=$1 and recipient=$2', [
-            peer,
+          await pool.query('insert into bkcho.friends(sender,recipient) values($1,$2) on conflict do nothing', [
             a.id,
+            peer,
           ]);
+        else if (b.op === 'accept')
+          await pool.query('update bkcho.friends set accepted=true where sender=$1 and recipient=$2', [peer, a.id]);
         else
           await pool.query(
             'delete from bkcho.friends where (sender=$1 and recipient=$2) or (sender=$2 and recipient=$1)',

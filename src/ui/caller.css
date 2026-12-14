@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: #171c25;
+  background: #1f1824;
   color: white;
   animation: raise-call 0.51s var(--spring);
   z-index: 182;
@@ -43,7 +43,7 @@
   scale: 1;
 }
 .poster-dim {
-  background: linear-gradient(#141416 5%, #141416ed 27%, #12141ae5 45%, #1415199b 74%, #17181e75);
+  background: linear-gradient(#141416 5%, #141416ed 27%, #171319e5 45%, #1714199b 74%, #1b171e75);
   position: absolute;
   inset: 0;
   z-index: -2;
@@ -54,7 +54,7 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 5% 80%, #255b7e63, transparent 38%),
+    radial-gradient(ellipse at 5% 80%, #5e2b7863, transparent 38%),
     radial-gradient(ellipse at 60% 120%, #bd763945, transparent 38%);
 }
 .with-poster .poster-dim {
@@ -64,7 +64,7 @@
   opacity: 0;
 }
 .talking.with-poster .poster-dim {
-  background: linear-gradient(180deg, #1b1015ba, transparent 40%, #000712a1 78%, #060611ba);
+  background: linear-gradient(180deg, #1b1015ba, transparent 40%, #0b0111a1 78%, #060611ba);
 }
 .caller {
   position: absolute;
@@ -144,7 +144,7 @@
   box-shadow:
     inset 0 1px 1.2px #ffffff40,
     inset 0 -1px 0.9px #ffffff1a,
-    0 2px 9px #02040e0b;
+    0 2px 9px #09030d0b;
   backdrop-filter: blur(32px) saturate(180%);
 }
 .voice-controls i:after,
@@ -217,7 +217,7 @@
 }
 .voice-controls button[aria-pressed='true'] i {
   background-color: white;
-  color: #0e1115;
+  color: #120e15;
   animation: symbol-in 0.35s var(--spring);
 }
 .voice-controls button:nth-child(4) {
@@ -259,7 +259,7 @@
 }
 .respond-row:not(.pick-up) i {
   width: 54px;
-  background: #ebeeff34;
+  background: #f6ecfe34;
 }
 .respond-row .accept {
   background: #2bcc5b;
@@ -327,7 +327,7 @@
 }
 .quick-reply-call button {
   font-weight: 630;
-  color: var(--blue);
+  color: var(--action);
 }
 .mini-call {
   position: absolute;
@@ -345,7 +345,7 @@
   padding: 4px 5px 4px 15px;
   box-shadow:
     inset 0 1px 0.5px #fff7,
-    0 3px 14px #19283725;
+    0 3px 14px #2c1b3525;
   animation: drop-in 0.29s var(--spring);
 }
 .mini-call > button:first-child {
