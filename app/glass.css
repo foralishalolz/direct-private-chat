@@ -163,3 +163,25 @@ body .modal:has(.gx-body) .modal-header{flex:none}
 body :is(.app-shell,.auth-screen,.modal,.loading-screen,.admin-app,.gx-lock) svg.lucide:not(.spin){color:inherit;filter:none;animation:none;stroke:currentColor}
 body .auth-screen .auth-form .auth-submit{justify-content:center}
 body .app-shell .call-screen,body .app-shell .call-mini,body .chat-draw-overlay{color:white}
+.gx-body .arena-board{--one:#127cf5;--two:#fc4671}
+body .modal .quick-grid svg.lucide-circle{color:var(--two)}
+.gx-line{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:13px;border-radius:23px;background:linear-gradient(154deg,#103b78,#211e51)}
+.gx-line button{border-radius:15px;aspect-ratio:1;background:#ffffff20;border:1px solid #ffffff33;font-size:clamp(22px,6vw,38px)}
+.gx-line button.won{background:#ffffff58;border-color:#ffe488}
+.gx-stars{text-align:center;border-radius:24px;background:radial-gradient(circle at 50% 80%,#474796,#14264e);padding:26px 12px}
+.gx-stars>div{max-width:280px;margin:auto;font-size:clamp(22px,7vw,38px);letter-spacing:3px;line-height:1.8;color:white}
+.gx-stars button{margin:15px 4px 0;padding:10px 14px;border-radius:30px;background:white;color:#176be6;font-weight:650}
+.gx-stars button:disabled{filter:brightness(.72)}
+body .app-shell .story-strip small{color:#495466}
+body .app-shell .story-ring.add{background:#ebf3ff}
+body .app-shell .story-ring .avatar,body .app-shell .story-ring i{border-color:white}
+body .app-shell .story-ring i{background:var(--blue);color:white}
+body .app-shell :is(.inbox-filters button,.inbox-group-actions button){border-radius:30px}
+body .app-shell .conversation-copy strong{font-size:16px}
+body .app-shell .conversation .preview{font-size:14px}
+@media(max-width:760px){
+body .app-shell .rail{border-radius:32px;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));padding:4px 5px;min-height:62px;height:62px;box-shadow:0 6px 26px #152b5020,inset 0 2px 1px white;border:1px solid #ced9ee88}
+body .app-shell .inbox{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+body .app-shell .rail .icon-button,body .app-shell .rail-profile{border-radius:28px;background:transparent}
+body .app-shell .rail .icon-button.active{background:#deeeff;color:#007aff}
+}

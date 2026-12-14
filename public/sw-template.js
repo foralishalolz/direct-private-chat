@@ -1,13 +1,18 @@
 
 /* Application shell only. Auth, API responses, signed media and user content are never cached here. */
-self.addEventListener("install",event=>{event.waitUntil(caches.open(VERSION).then(async cache=>{try{await cache.addAll(ASSETS);await self.skipWaiting();}catch(error){await caches.delete(VERSION);throw error;}}));});
+self.addEventListener("install",event=>{event.waitUntil(caches.open(VERSION).then(async cache=>{try{await cache.addAll(typeof SHELL==="undefined"?ASSETS:SHELL);await self.skipWaiting();}catch(error){await caches.delete(VERSION);throw error;}}));});
 self.addEventListener("activate",event=>{event.waitUntil((async()=>{const previous=(await caches.keys()).filter(name=>name.startsWith("bitchat-shell-")&&name!==VERSION);for(const name of previous.slice(0,-1))await caches.delete(name);await self.clients.claim();})());});
 self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
  if(request.method!=="GET"||url.origin!==self.location.origin)return;
  if(request.mode==="navigate"){event.respondWith(fetch(request).catch(async()=>{const cached=await caches.match("/index.html");return cached||new Response("",{status:503});}));return;}
  if(!ASSETS.includes(url.pathname)){if(url.pathname.startsWith("/_next/static/"))event.respondWith(caches.match(url.pathname).then(cached=>cached||fetch(request)));return;}
- event.respondWith(caches.open(VERSION).then(async cache=>(await cache.match(url.pathname))||fetch(request)).catch(()=>fetch(request)));
+ event.respondWith(caches.open(VERSION).then(async cache=>{
+ const hit=await cache.match(url.pathname);if(hit)return hit;
+ const result=await fetch(request);
+ if(result.ok&&url.pathname.startsWith("/_next/static/")&&/javascript|text\/css/.test(result.headers.get("content-type")||""))await cache.put(url.pathname,result.clone()).catch(()=>{});
+ return result;
+ }).catch(()=>fetch(request)));
 });
 
 // Store only the current opt-in and bounded message IDs, never chat contents or auth tokens.
