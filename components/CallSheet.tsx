@@ -9,11 +9,11 @@ import { title, type Conversation } from "@/lib/types";
 import { Avatar, Spinner } from "./UI";
 import ListenTogether from "./ListenTogether";
 
-/**
- * Full-screen audio call, iOS-first: a breathing portrait while it rings, then
- * a timer, a live quality meter and a translucent dock. Audio only by design —
- * the same bandwidth buys a wideband voice stream instead of a soft video.
- */
+function Feed({stream,self=false}:{stream:MediaStream|null,self?:boolean}){
+ const ref=useRef<HTMLVideoElement>(null)
+ useEffect(()=>{const el=ref.current;if(el&&stream){el.srcObject=stream;void el.play().catch(()=>{});return()=>{el.srcObject=null}}},[stream])
+ return stream?<video className={self?'gx-self':'gx-remote'} ref={ref} autoPlay muted playsInline/>:null
+}
 export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAudio }: {
   c: Conversation;
   session: CallSession;
@@ -32,6 +32,8 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
   const supportsOutput = typeof navigator !== "undefined" && typeof (navigator.mediaDevices as MediaDevices & { selectAudioOutput?: unknown })?.selectAudioOutput === "function" && typeof (HTMLMediaElement.prototype as HTMLMediaElement & { setSinkId?: unknown }).setSinkId === "function";
   const release = useRef<() => void>(() => {});
   const partnerName = title(c) || "your person";
+  const [cam,show]=useState(true)
+  const video=kind==='video'
   const connected = phase === "active";
   const clock = formatDuration(elapsed).padStart(5, "0");
 
@@ -152,14 +154,14 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
     ? ended.status === "declined" ? (ended.mine ? "Call declined" : "Declined") : ended.status === "missed" ? "No answer" : ended.status === "failed" ? "Couldn’t connect" : "Call ended"
     : connected ? clock
     : phase === "calling" ? "Ringing…"
-    : phase === "ringing" ? "Voice call"
+    : phase === "ringing" ? video?"Video call":"Voice call"
     : phase === "connecting" ? "Connecting…"
     : "Call";
   void kind;
 
   return <>
     {!expanded && <button className="call-mini" onClick={() => setExpanded(true)} aria-label="Return to call">
-      <span className="call-mini-dot"/><Avatar profile={c.partner} group={c.kind === "group"} size={28}/>
+      {video&&<Feed stream={remote}/>}<span className="call-mini-dot"/><Avatar profile={c.partner} group={c.kind === "group"} size={28}/>
       <strong>{connected ? clock : label}</strong>
       <Maximize2 size={15}/>
     </button>}
@@ -183,13 +185,14 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
       </span>}
     </header>
 
-    <div className="call-stage">
+    <div className={'call-stage'+(video?' gx-video':'')}>
+      {video&&session.local?<div className="gx-lens">{expanded&&<Feed stream={remote}/>}{cam&&<Feed stream={session.local} self/>}<button onClick={()=>{session.local?.getVideoTracks().forEach(t=>t.enabled=!cam);show(!cam)}}>{cam?'Camera off':'Camera on'}</button></div>:<>
       <span className={"call-rings " + (phase === "ringing" || phase === "calling" ? "ringing" : "")} style={{ "--voice-level": level } as React.CSSProperties}/>
       <div className={"call-portrait " + (connected ? "speaking" : "")}>
         <Avatar profile={c.partner} group={c.kind === "group"} size={126}/>
         {c.partner?.mood && <span className="call-mood" aria-hidden="true">{c.partner.mood}</span>}
       </div>
-      <span className="call-eyebrow">{phase === "ringing" ? "INCOMING VOICE CALL" : connected ? "VOICE CALL" : "BitchAt AUDIO"}</span>
+      </>}<span className="call-eyebrow">{video?(phase==="ringing"?"INCOMING VIDEO CALL":"VIDEO CALL"):phase === "ringing" ? "INCOMING VOICE CALL" : connected ? "VOICE CALL" : "BitchAt AUDIO"}</span>
       <h1 className="call-name">{partnerName}</h1>
       <p className={"call-state " + (connected ? "live" : "")}>{label}</p>
       {phase === "connecting" && !session.fetchingRelay && <button className="call-audio-retry" onClick={session.retryConnection}>Retry connection</button>}
@@ -200,7 +203,7 @@ export default function CallSheet({ c, session, remoteAudio, onClose, onUploadAu
 
     {phase === "ringing" ? <div className="call-actions incoming">
       <button className="call-action decline" aria-label="Decline call" onClick={() => void session.decline()}><PhoneOff size={26}/><small>Decline</small></button>
-      <button className="call-action accept" aria-label="Accept call" onClick={() => { primeCallAudio(remoteAudio.current); void session.accept(); }}><Phone size={26}/><small>Accept</small></button>
+      <button className="call-action accept" aria-label={video?"Accept video call":"Accept call"} onClick={() => { primeCallAudio(remoteAudio.current); void session.accept(); }}><Phone size={26}/><small>{video?"Video":"Accept"}</small></button>
     </div> : <div className="call-actions">
       <button className={"call-action " + (muted ? "on" : "")} aria-pressed={muted} aria-label={muted ? "Unmute" : "Mute"} onClick={session.toggleMute}>{muted ? <MicOff size={24}/> : <Mic size={24}/>}<small>{muted ? "Unmute" : "Mute"}</small></button>
       <button className="call-action" aria-label="Audio output" disabled={!supportsOutput || !connected} onClick={() => void chooseOutput()}><Volume2 size={24}/><small>Output</small></button>

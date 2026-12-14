@@ -179,7 +179,7 @@ export function useCall(conversationId: string | null, userId: string): CallSess
     if (peer.signalingStable()) sentCandidates.current.length = 0;
     void peer.restartOffer().then(async description => {
       if (description?.sdp && callRef.current?.id === current.id) {
-        await signal({ type: "offer", sdp: description.sdp, kind: "audio" });
+        await signal({ type: "offer", sdp: description.sdp, kind: callRef.current?.kind??"audio" });
         for (const candidate of sentCandidates.current) { if (callRef.current?.id !== current.id) break; void signal(candidate); }
       }
     }).catch(() => {});
@@ -339,12 +339,12 @@ export function useCall(conversationId: string | null, userId: string): CallSess
     const version = ++attempt.current;
     setError(""); setEnded(null); setCall(null); setKind(nextKind); setOutgoing(true); sync("calling");
     try {
-      const stream = await openMedia();
+      const stream = await openMedia(nextKind);
       if (!alive.current || attempt.current !== version || (phaseRef.current as Phase) !== "calling") { stream.getTracks().forEach(track => track.stop()); return; }
       localRef.current = stream; setLocal(stream);
       await waitForSignaling();
       if (!alive.current || attempt.current !== version) return;
-      const row = await rpc<CallRow>("start_call", { p_conversation: conversationId, p_kind: "audio" });
+      const row = await rpc<CallRow>("start_call", { p_conversation: conversationId, p_kind: nextKind });
       if (!alive.current || attempt.current !== version || (phaseRef.current as Phase) !== "calling") { stream.getTracks().forEach(track => track.stop()); void rpc("end_call", { p_call: row.id }).catch(() => {}); return; }
       callRef.current = row; setCall(row);
       setFetchingRelay(true);
@@ -355,7 +355,7 @@ export function useCall(conversationId: string | null, userId: string): CallSess
       const peer = ensureLink();
       peer.addLocal(stream);
       const description = await peer.offer();
-      if (description.sdp && attempt.current === version && callRef.current?.id === row.id) await signal({ type: "offer", sdp: description.sdp, kind: "audio" });
+      if (description.sdp && attempt.current === version && callRef.current?.id === row.id) await signal({ type: "offer", sdp: description.sdp, kind: nextKind });
     } catch (cause) {
       if (!alive.current || attempt.current !== version) return;
       const failed = callRef.current;
@@ -373,7 +373,7 @@ export function useCall(conversationId: string | null, userId: string): CallSess
     setError(""); setEnded(null); setOutgoing(false); sync("connecting");
     answering.current = true;
     try {
-      const stream = await openMedia();
+      const stream = await openMedia(current.kind);
       if (!alive.current || attempt.current !== version || (phaseRef.current as Phase) !== "connecting") { stream.getTracks().forEach(track => track.stop()); return; }
       localRef.current = stream; setLocal(stream);
       await waitForSignaling();

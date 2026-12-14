@@ -12,6 +12,7 @@ import {useOutbox} from "@/hooks/useOutbox";
 import {errorText,usernameEmail,type Profile} from "@/lib/types";
 import {usernameFromLocation} from "@/lib/deeplink";
 import {heartbeatSession,type BanState} from "@/lib/accessLog";
+import PrivacyLock,{pinKey} from '@/features/together/PrivacyLock'
 import AuthScreen from "@/components/AuthScreen";
 import BanGate from "@/components/BanGate";
 import {Brand,ErrorNote,Spinner} from "@/components/UI";
@@ -20,6 +21,9 @@ const ChatRoom=dynamic(()=>import("@/components/ChatRoom"),{loading:()=> <div cl
 export default function Home(){
  const [session,setSession]=useState<Session|null>(null),[profile,setProfile]=useState<Profile|null>(null),[ready,setReady]=useState(false),[error,setError]=useState(""),[version,setVersion]=useState(0),[ban,setBan]=useState<BanState|null>(null);
  useOutbox(session?.user.id);
+ const [unlocked,unlock]=useState('')
+ useEffect(()=>{function hide(){if(document.hidden)unlock('')}document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide)},[])
+
  useEffect(()=>{const shared=usernameFromLocation();if(shared){try{sessionStorage.setItem("bitchat-open-user",shared);}catch{}}},[]);
  useEffect(()=>{let alive=true,authRevision=0,activeAccount:string|null=null;const client=db();
  const applySession=(next:Session|null)=>{if(!alive)return;const previous=activeAccount;activeAccount=next?.user.id??null;if(previous&&previous!==activeAccount)queueMicrotask(()=>{void disableNotifications(previous).catch(()=>{});});setSession(next);setReady(true);};
@@ -35,10 +39,11 @@ export default function Home(){
  void ping();const timer=window.setInterval(ping,5*60*1000);const focus=()=>{if(document.visibilityState==="visible")void ping();};
  document.addEventListener("visibilitychange",focus);window.addEventListener("online",focus);
  return()=>{alive=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",focus);window.removeEventListener("online",focus);};},[session?.user.id]);
- async function logout(){const id=session?.user.id;setBan(null);setProfile(null);clearMedia();if(id){await disableNotifications(id).catch(()=>{});await clearUser(id);}await db().auth.signOut({scope:"local"});setSession(null);}
+ async function logout(){unlock("");const id=session?.user.id;setBan(null);setProfile(null);clearMedia();if(id){await disableNotifications(id).catch(()=>{});await clearUser(id);}await db().auth.signOut({scope:"local"});setSession(null);}
  if(!ready)return <main className="loading-screen"><Brand/><Spinner/></main>;
  if(!session)return <AuthScreen initialError={error}/>;
  if(!profile)return <main className="loading-screen"><Brand/>{error?<><ErrorNote text={error}/><button className="primary" onClick={()=>setVersion(x=>x+1)}>Retry</button><button onClick={()=>void logout()}>Log out</button></>:<Spinner/>}</main>;
  if(ban)return <BanGate ban={ban} username={profile.username} email={usernameEmail(profile.username)} onSignOut={logout}/>;
+ if(localStorage.getItem(pinKey(profile.id))&&unlocked!==profile.id)return <div className="gx-lock"><PrivacyLock uid={profile.id} finished={()=>unlock(profile.id)} logout={logout}/></div>
  return <><PrivacyProvider key={session.user.id} userId={session.user.id}><ChatRoom key={session.user.id} profile={profile} onProfile={p=>{setProfile(current=>current?.id===p.id?p:current);void cache(p.id,"profile",p);}} onLogout={logout}/></PrivacyProvider><InstallPrompt/></>;
 }

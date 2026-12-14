@@ -1,4 +1,5 @@
 "use client";
+import Insights from "@/features/glass/Insights"
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -501,7 +502,7 @@ export default function AdminPage() {
 
             {tab === "overview" && (
               <>
-                <div className="admin-stats">
+                <Insights/><div className="admin-stats">
                   <Stat label="Accounts" value={number(overview?.users)} hint={`${number(overview?.banned)} suspended`} icon={Users} />
                   <Stat label="Messages" value={number(overview?.messages)} hint={`${number(overview?.messagesToday)} today`} icon={MessageSquare} />
                   <Stat label="Calls" value={number(overview?.calls)} hint={`${number(overview?.activeCalls)} live now`} icon={Phone} />

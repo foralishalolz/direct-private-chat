@@ -3,8 +3,8 @@
   "short_name": "BitchAt",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0d1018",
-  "theme_color": "#0d1018",
+  "background_color": "#f6f9ff",
+  "theme_color": "#f6f9ff",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -21,7 +21,6 @@
   ],
   "id": "/",
   "shortcuts": [
-    {"name":"Together","url":"/together/","description":"Open your private space"},
     {
       "name": "Messages",
       "url": "/",

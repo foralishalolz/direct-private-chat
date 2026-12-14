@@ -8,6 +8,7 @@ import { checkBan, recordLoginAttempt, type BanState } from "@/lib/accessLog";
 import { Brand, ErrorNote, IconButton, Spinner } from "./UI";
 import BanGate from "./BanGate";
 
+import GlassArt from './GlassArt'
 type Mode = "login" | "register";
 
 export default function AuthScreen({ initialError = "" }: { initialError?: string }) {
@@ -77,10 +78,10 @@ export default function AuthScreen({ initialError = "" }: { initialError?: strin
 
   return (
     <main className="auth-screen">
-      <div className="auth-glow" aria-hidden="true" /><div className="auth-glass-orb" aria-hidden="true" />
+      <div className="gx-waves" aria-hidden="true"><i/><i/><i/></div><GlassArt/>
       <section className="auth-card" aria-label="BitchAt account">
-        <Brand />
-        <p className="auth-intro">Your people, all in one place.</p>
+        <h1>BitchAt<span>.</span></h1>
+        <p className="auth-intro">Stay close, wherever you are.</p>
         <form onSubmit={submit} className="auth-form" aria-busy={busy}>
           <div className="auth-tabs" role="tablist" aria-label="Account">
             <button ref={loginTab} id="login-tab" type="button" role="tab" aria-selected={mode === "login"} aria-controls="auth-fields" tabIndex={mode === "login" ? 0 : -1} disabled={busy} onKeyDown={tabKey} onClick={() => choose("login")}>Log in</button>
@@ -102,6 +103,7 @@ export default function AuthScreen({ initialError = "" }: { initialError?: strin
             </button>
           </div>
         </form>
+        {mode==='register'&&<small className="gx-policy">Use 10 or more characters for your password. Staff can review stored chats, sign-ins and feature counts for moderation.</small>}
       </section>
     </main>
   );

@@ -155,10 +155,10 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
       setCallOpen(true);
     }
   }, [call.phase, call.call?.conversation_id, active]);
-  function startCall() {
+  function startCall(next:"audio"|"video"="audio") {
     if (call.phase !== "idle") { setCallOpen(true); return; }
     if (!active || active.kind !== "direct") return;
-    primeCallAudio(callAudio.current); setCallConversation(active); setCallOpen(true); void call.start("audio");
+    primeCallAudio(callAudio.current); setCallConversation(active); setCallOpen(true); void call.start(next);
   }
   async function uploadCallAudio(file: File) {
     if (!callConversation || !file.type.startsWith("audio/")) throw new Error("Choose an audio file.");
@@ -195,7 +195,7 @@ export default function ChatRoom({ profile, onProfile, onLogout }: {
         <header className="inbox-header">
           <div className="mobile-brand"><Brand small /></div>
           <div className="home-title"><h1>Messages{unread > 0 && <span className="inbox-count">{unread}</span>}</h1></div>
-          <div className="inbox-header-actions"><IconButton label="Together" onClick={() => window.location.assign("/together/")}><Heart size={20} color="#fc769f" fill="#fc769f"/></IconButton><IconButton label="Notifications" onClick={() => setModal("notifications")}><Bell size={21}/></IconButton><IconButton label="New message" className="new-chat-button" onClick={() => openDiscover()}><SquarePen size={22} /></IconButton></div>
+          <div className="inbox-header-actions"><IconButton label="Find friends" onClick={()=>openDiscover()}><Users size={21}/></IconButton><IconButton label="Notifications" onClick={() => setModal("notifications")}><Bell size={21}/></IconButton><IconButton label="New message" className="new-chat-button" onClick={() => openDiscover()}><SquarePen size={22} /></IconButton></div>
         </header>
         <div className="inbox-search"><label className="input-icon"><Search size={18} aria-hidden="true" /><input aria-label="Search chats" placeholder="Search" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
 

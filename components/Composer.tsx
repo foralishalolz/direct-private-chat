@@ -29,6 +29,7 @@ function readRecent(): string[] {
 }
 
 type Props = {
+  onDraft?:(s:string)=>void;
   busy: boolean;
   reply: Message | null;
   replyName: string;
@@ -41,8 +42,9 @@ type Props = {
   onAffection: (id: AffectionId) => Promise<void>;
 };
 
-export default memo(function Composer({ busy, reply, replyName, onCancelReply, onSent, onSend, onTyping, onTool, onVoice, onAffection }: Props) {
+export default memo(function Composer({ onDraft,busy, reply, replyName, onCancelReply, onSent, onSend, onTyping, onTool, onVoice, onAffection }: Props) {
   const [text, setText] = useState("");
+  useEffect(()=>{if(!onDraft)return;const timer=setTimeout(()=>onDraft(text.slice(0,4000)),130);return()=>clearTimeout(timer)},[onDraft,text])
   const [sheet, setSheet] = useState<Sheet>(null);
   const [effect, setEffect] = useState<TextEffect>("normal");
   const [recent, setRecent] = useState<string[]>([]);

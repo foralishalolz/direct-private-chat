@@ -11,8 +11,7 @@
 import { BASE_ICE, relay } from "./turn";
 import { relayEndpoint } from "./supabase";
 
-/** Calls are audio-only in 2.13: the video path was removed on purpose. */
-export type CallKind = "audio";
+export type CallKind = "audio" | "video";
 export type CallStatus = "ringing" | "active" | "declined" | "missed" | "ended" | "failed";
 
 export type CallRow = {
@@ -53,12 +52,7 @@ export function mediaSupported() {
   return typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof window !== "undefined" && "RTCPeerConnection" in window;
 }
 
-/**
- * Call audio only. Voice is the point: the same bandwidth that would carry a
- * 360p video frame instead carries a wideband, echo-cancelled audio stream, so
- * the call holds up on a weak signal and never asks for the camera.
- */
-export async function openMedia(): Promise<MediaStream> {
+export async function openMedia(kind: CallKind="audio"): Promise<MediaStream> {
   if (!mediaSupported()) throw new Error("This browser cannot make calls.");
   // Prefer 48 kHz, stereo-capable voice with the OS echo canceller on.
   const preferred: MediaTrackConstraints = {
@@ -70,15 +64,15 @@ export async function openMedia(): Promise<MediaStream> {
     sampleSize: { ideal: 16 },
   };
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: preferred, video: false });
+    return await navigator.mediaDevices.getUserMedia({ audio: preferred, video: kind==="video"?{facingMode:"user",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}:false });
   } catch (cause) {
     const name = (cause as { name?: string })?.name;
-    if (name === "NotAllowedError" || name === "SecurityError") throw new Error("Microphone is blocked. Allow it in your browser to make a call.");
+    if (name === "NotAllowedError" || name === "SecurityError") throw new Error(kind==="video"?"Allow camera and microphone access to make a video call.":"Microphone is blocked. Allow it in your browser to make a call.");
     if (name === "OverconstrainedError") {
       // Some phones reject the sample-rate hints; plain audio still works.
-      try { return await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); } catch { /* fall through */ }
+      try { return await navigator.mediaDevices.getUserMedia({ audio: true, video: kind==="video" }); } catch { /* fall through */ }
     }
-    if (name === "NotFoundError") throw new Error("No microphone was found on this device.");
+    if (name === "NotFoundError") throw new Error("A required camera or microphone is unavailable.");
     if (name === "NotReadableError") throw new Error("Another app is using your microphone.");
     throw new Error("Could not start the call on this device.");
   }
@@ -188,7 +182,7 @@ export class CallLink {
     if (existing?.type === "offer") return existing;
     if (this.offerFlight) return this.offerFlight;
     this.offerFlight = (async () => {
-      const description = await this.pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: false });
+      const description = await this.pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: this.pc.getSenders().some(s=>s.track?.kind==="video") });
       await this.pc.setLocalDescription({ type: description.type, sdp: description.sdp ? preferOpus(description.sdp) : description.sdp });
       return this.pc.localDescription!;
     })();
@@ -206,7 +200,7 @@ export class CallLink {
     if (this.offerFlight) return this.offerFlight;
     if (this.pc.signalingState !== "stable") return this.pc.localDescription?.type === "offer" ? this.pc.localDescription : null;
     this.offerFlight = (async () => {
-      const description = await this.pc.createOffer({ iceRestart: true, offerToReceiveAudio: true, offerToReceiveVideo: false });
+      const description = await this.pc.createOffer({ iceRestart: true, offerToReceiveAudio: true, offerToReceiveVideo: this.pc.getSenders().some(s=>s.track?.kind==="video") });
       await this.pc.setLocalDescription({ type: description.type, sdp: description.sdp ? preferOpus(description.sdp) : description.sdp });
       return this.pc.localDescription!;
     })();
