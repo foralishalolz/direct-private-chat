@@ -13,7 +13,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 ## Running
 
-Use Node 22.13 or newer, run `npm ci`, and set the server environment from .env.example. Run `npm run db:install` then `npm run dev`. Microphone and camera access require HTTPS or localhost.
+Use Node 22.13+ or 24.x, run `npm ci`, and set the server environment from .env.example. Run `npm run db:install` then `npm run dev`. Microphone and camera access require HTTPS or localhost.
 
 The initial account is a private guest workspace with sample contacts, per-contact message queues, simulated calls and sample social activity. **Profile → Create Account or Sign In** makes an account discoverable by name or username. Use **Messages → Find People** to search, open a public profile, or copy your profile link. New registered accounts start with a real inbox. **Profile → Settings → Sample Chats** can re-enable the sample content. **Delete Account** requires a typed confirmation and the password for a registered user. Deletion clears the account, its media, sessions and both sides of its private threads, and removes its comments and likes. Use two independent browser profiles to try live communication. Accounts use salted scrypt hashes and HTTP-only device cookies; there is no external identity or email recovery provider.
 

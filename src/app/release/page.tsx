@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const launch = [
   {
     title: 'Prepare the server',
-    body: 'Install Node 22.13 or newer. Use a private .env file for local settings. Keep credentials out of Git.',
+    body: 'Install Node 22.13+ or 24.x. Use a private .env file for local settings. Keep credentials out of Git.',
     steps: 'npm ci',
   },
   {

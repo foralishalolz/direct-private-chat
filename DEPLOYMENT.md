@@ -1,6 +1,6 @@
 # Deploying bitchat 2.32.1
 
-The release runs at the repository root on Node 22.13 or newer. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
+The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
 ## Database and credentials
 
