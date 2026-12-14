@@ -30,6 +30,10 @@ export function fail(error: unknown) {
   if (error instanceof SyntaxError) return Response.json({ error: 'Invalid request.' }, { status: 400 });
   if ((error as { cause?: { code?: string } })?.cause?.code === '23505')
     return Response.json({ error: 'This username is taken.' }, { status: 409 });
+  // Only record a short SQLSTATE or system code. Driver messages can contain personal data.
+  const fault = error as { code?: string; cause?: { code?: string } };
+  const code = fault?.cause?.code || fault?.code || '';
+  console.error('Request failed', /^[A-Z0-9_]{3,22}$/.test(code) ? code : 'UNKNOWN');
   return Response.json({ error: 'Could not complete that request. Try again.' }, { status: 500 });
 }
 export function check(req: Request, max = 1400000) {

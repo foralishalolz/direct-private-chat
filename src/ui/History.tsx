@@ -146,7 +146,7 @@ function Group({ group, close, around }: { group: Thread; close: () => void; aro
       ref.current.scrollTop = ref.current.scrollHeight;
       first.current = false;
     }
-  }, [letters.length]);
+  }, [letters.length, around]);
   return (
     <Sheet title={group.title} close={close}>
       <p className="helper">Earlier group · Read only</p>

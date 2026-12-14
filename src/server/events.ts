@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import type { Notification, PoolClient } from 'pg';
-import { db } from '@/db';
+import { db, listener } from '@/db';
 import type { StreamEvent } from '@/lib/model';
 
 // One LISTEN connection per app process, never a pooled connection per browser.
@@ -11,7 +11,6 @@ type Hub = {
   clients: Map<string, Set<Client>>;
   pending?: Promise<void>;
   db?: PoolClient;
-  idle?: ReturnType<typeof setTimeout>;
 };
 const root = globalThis as typeof globalThis & { bitchatHub?: Hub };
 const hub: Hub = (root.bitchatHub ??= { clients: new Map() });
@@ -26,7 +25,7 @@ function deliver(m: Notification) {
 }
 async function listen() {
   if (hub.db) return;
-  const client = await db.$client.connect();
+  const client = await listener.connect();
   function reset() {
     if (hub.db !== client) return;
     hub.db = undefined;
@@ -46,7 +45,6 @@ async function listen() {
   }
 }
 export async function subscribe(id: string, client: Client) {
-  if (hub.idle) clearTimeout(hub.idle);
   if (!hub.pending)
     hub.pending = listen().finally(() => {
       hub.pending = undefined;
@@ -58,14 +56,11 @@ export async function subscribe(id: string, client: Client) {
   return () => {
     bucket.delete(client);
     if (bucket.size === 0) hub.clients.delete(id);
-    if (!hub.clients.size) {
-      hub.idle = setTimeout(() => {
-        if (hub.clients.size || !hub.db) return;
-        const c = hub.db;
-        hub.db = undefined;
-        c.removeListener('notification', deliver);
-        c.release(true);
-      }, 25000);
+    if (!hub.clients.size && hub.db) {
+      const c = hub.db;
+      hub.db = undefined;
+      c.removeListener('notification', deliver);
+      c.release(true);
     }
   };
 }
