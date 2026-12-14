@@ -1,0 +1,623 @@
+import { Bin } from '@/ui/icons';
+import { Report } from './Safety';
+import { Flag } from 'lucide-react';
+import { real } from '@/lib/model';
+import { useEffectEvent, useEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  Bookmark,
+  Ellipsis,
+  Heart,
+  Image as ImageIcon,
+  MessageCircle,
+  Plus,
+  Star,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { ago, dayMs, firstName, uid, type Moment } from '@/lib/model';
+import { useApp } from './store';
+import { Icon } from './icons';
+import { Avatar, Circle, Confirm, Empty, Row, SendButton, Sheet, Switch, useEscape } from './UI';
+import { PhotoGrid } from './Photos';
+import './social.css';
+
+function useStories() {
+  const { now, posts, user, people, desk } = useApp();
+  const active = posts.filter((p) => p.story && people[p.by] && now - p.at < dayMs);
+  const owners = Array.from(new Set(active.map((s) => s.by))).sort((a, b) =>
+    a === user.id ? -1 : b === user.id ? 1 : 0,
+  );
+  const segments = (id: string) => active.filter((s) => s.by === id).reverse();
+  return {
+    owners,
+    segments,
+    seen: (id: string) => segments(id).every((s) => desk.seen.includes(s.id)),
+    all: owners.flatMap(segments),
+  };
+}
+function StoryRail({ create }: { create: () => void }) {
+  const { people, user, showStory, desk } = useApp(),
+    { owners, segments, seen } = useStories();
+  const mine = owners.includes(user.id);
+  return (
+    <div className="story-rail rail">
+      <div className="story-tile">
+        <button onClick={() => (mine ? showStory(segments(user.id)[0].id) : create())}>
+          <Avatar person={user} size={66} ring={!mine ? '' : seen(user.id) ? 'seen' : 'story'} />
+          <span>Your story</span>
+        </button>
+        <button aria-label="Add story" className="add-story" onClick={create}>
+          <Plus size={17} strokeWidth={3.2} />
+        </button>
+      </div>
+      {owners
+        .filter((o) => o !== user.id)
+        .map((o) => (
+          <div key={o} className="story-tile">
+            <button
+              onClick={() =>
+                showStory((segments(o).find((v) => !desk.seen.includes(v.id)) || segments(o)[0]).id)
+              }
+            >
+              <Avatar person={people[o]} size={66} ring={seen(o) ? 'seen' : 'story'} />
+              <span>{firstName(people[o])}</span>
+            </button>
+          </div>
+        ))}
+    </div>
+  );
+}
+export function StoryViewer() {
+  const { people, showStory, story, user, desk, update, postChange, send, buzz, toast, now } = useApp(),
+    { all, segments } = useStories();
+  const post = all.find((s) => s.id === story),
+    [paused, pause] = useState(false),
+    [text, input] = useState(''),
+    [beat, set] = useState(false);
+  const started = useRef({ t: 0, x: 0, y: 0 }),
+    reply = useRef<HTMLInputElement>(null),
+    bar = useRef<HTMLElement>(null),
+    video = useRef<HTMLVideoElement>(null);
+  function close() {
+    showStory('');
+  }
+  useEscape(close);
+  function next(direction = 1) {
+    const i = all.findIndex((p) => p.id === story) + direction;
+    input('');
+    if (i < 0) {
+      if (bar.current) {
+        bar.current.getAnimations().forEach((a) => (a.currentTime = 0));
+      }
+      return;
+    }
+    showStory(all[i]?.id || '');
+  }
+  const present = !!post;
+  const track = useEffectEvent(() => {
+    if (!post) {
+      close();
+      return;
+    }
+    if (!desk.seen.includes(story))
+      update((d) => {
+        d.seen.push(story);
+      });
+  });
+  const browse = useEffectEvent((n: number) => next(n));
+  useEffect(() => {
+    track();
+    const arrows = (e: KeyboardEvent) => {
+      if (document.activeElement !== reply.current) {
+        if (e.key === 'ArrowRight') browse(1);
+        else if (e.key === 'ArrowLeft') browse(-1);
+      }
+    };
+    document.addEventListener('keydown', arrows);
+    return () => document.removeEventListener('keydown', arrows);
+  }, [story, present]);
+  useEffect(() => {
+    if (paused) video.current?.pause();
+    else void video.current?.play().catch(() => {});
+  }, [paused, story]);
+  if (!post) return null;
+  const p = people[post.by],
+    group = segments(p.id),
+    index = group.findIndex((s) => s.id === story),
+    me = post.by === user.id,
+    liked = post.hearts.includes(user.id);
+  function up(e: PointerEvent<HTMLDivElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    pause(false);
+    const v = started.current;
+    if (e.clientY - v.y > 65) {
+      close();
+      return;
+    }
+    if (Math.abs(e.clientX - v.x) > 55) {
+      next(e.clientX > v.x ? -1 : 1);
+      return;
+    }
+    if (performance.now() - v.t < 320) next(e.clientX - r.left < r.width * 0.33 ? -1 : 1);
+  }
+  return (
+    <div data-layer className="story-view full" key={story}>
+      <div
+        className="story-frame"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          started.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+          pause(true);
+        }}
+        onPointerUp={up}
+        onPointerCancel={() => pause(false)}
+      >
+        {post.video ? (
+          <video playsInline muted autoPlay loop src={post.video} poster={post.pic} ref={video} />
+        ) : (
+          <img src={post.pic} alt={post.text} />
+        )}
+        {beat && (
+          <span className="heart-burst">
+            <Icon name="heart" size={88} />
+          </span>
+        )}
+        <div className="story-caption">
+          <p>{post.text}</p>
+          {post.place && <span>{post.place}</span>}
+        </div>
+      </div>
+      <div className="story-nav">
+        <div className="progress-segs">
+          {group.map((s, i) => (
+            <span key={s.id}>
+              <i
+                ref={i === index ? bar : null}
+                className={i === index ? 'current' : ''}
+                style={{
+                  width: i < index ? '100%' : '0%',
+                  animationPlayState: paused || text ? 'paused' : 'running',
+                }}
+                onAnimationEnd={() => {
+                  if (i === index) next();
+                }}
+              />
+            </span>
+          ))}
+        </div>
+        <div>
+          <Avatar person={p} size={38} />
+          <b>{me ? 'Your story' : p.username}</b>
+          <small>{ago(post.at, now)}</small>
+          <button aria-label="Close story" onClick={close}>
+            <X size={29} />
+          </button>
+        </div>
+      </div>
+      {me ? (
+        <div className="story-actions">
+          <button onClick={() => postChange(post.id, 'highlight')}>
+            <Star fill={post.highlighted ? 'currentColor' : 'none'} />
+            {post.highlighted ? 'In Highlights' : 'Add to Highlights'}
+          </button>
+        </div>
+      ) : (
+        <form
+          className="story-actions"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!text.trim()) return;
+            send(post.by, { kind: 'post', text: post.text || 'Story', url: post.id }, false);
+            send(post.by, { text: text.trim() });
+            toast('Reply sent');
+            close();
+          }}
+        >
+          <input
+            ref={reply}
+            placeholder="Send message"
+            value={text}
+            onChange={(e) => input(e.target.value)}
+            onFocus={() => pause(true)}
+            onBlur={() => pause(false)}
+            maxLength={1500}
+          />
+          {text.trim() ? (
+            <SendButton label="Send story reply" />
+          ) : (
+            <button
+              type="button"
+              aria-label="Like story"
+              className={liked ? 'liked' : ''}
+              onClick={() => {
+                buzz();
+                postChange(post.id, 'like');
+                if (!liked) {
+                  set(true);
+                  send(post.by, { text: '❤️' }, false);
+                  setTimeout(() => set(false), 850);
+                }
+              }}
+            >
+              <Heart size={28} fill={liked ? 'currentColor' : 'none'} />
+            </button>
+          )}
+        </form>
+      )}
+    </div>
+  );
+}
+function Comments({ p, close }: { p: Moment; close: () => void }) {
+  const { people, postChange, user } = useApp(),
+    [v, set] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <Sheet title="Comments" close={close} className="comment-sheet">
+      <div className="comments">
+        {p.comments.map((c) => (
+          <article key={c.id}>
+            <Avatar person={people[c.by] || user} size={36} />
+            <div>
+              <b>{people[c.by]?.username || 'Friend'}</b>
+              <p>{c.text}</p>
+              <button
+                onClick={() => {
+                  set('@' + (people[c.by]?.username || 'friend') + ' ');
+                  input.current?.focus();
+                }}
+              >
+                Reply
+              </button>
+            </div>
+          </article>
+        ))}
+        {!p.comments.length && <Empty icon={<MessageCircle size={42} />} text="No comments yet" />}
+        <div className="comment-compose">
+          <div className="quick-emoji">
+            {['❤️', '🙌', '🔥', '😂', '😍', '😮', '👏', '🥹'].map((e) => (
+              <button
+                key={e}
+                onClick={() => {
+                  set(v + e);
+                  input.current?.focus();
+                }}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (v.trim()) postChange(p.id, 'comment', v.trim());
+              set('');
+            }}
+          >
+            <Avatar person={user} size={37} />
+            <input
+              placeholder="Add a comment"
+              ref={input}
+              maxLength={500}
+              value={v}
+              onChange={(e) => set(e.target.value)}
+            />
+            <SendButton label="Post comment" disabled={!v.trim()} />
+          </form>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+function Clip({ p }: { p: Moment }) {
+  const el = useRef<HTMLVideoElement>(null),
+    [mute, muted] = useState(true);
+  useEffect(() => {
+    const v = el.current!;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) void v.play().catch(() => {});
+        else v.pause();
+      },
+      { threshold: 0.6 },
+    );
+    observer.observe(v);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <>
+      <video ref={el} src={p.video} poster={p.pic} muted={mute} loop playsInline />
+      <button
+        className="clip-mute"
+        aria-label="Toggle sound"
+        onClick={(e) => {
+          e.stopPropagation();
+          muted(!mute);
+        }}
+      >
+        {mute ? <VolumeX size={17} /> : <Volume2 size={17} />}
+      </button>
+    </>
+  );
+}
+function Card({ p }: { p: Moment }) {
+  const { people, desk, now, user, open, share, showStory, postChange, showPhoto, showPost, buzz, toast } =
+    useApp();
+  const [report, reporting] = useState(false);
+  const owner = people[p.by],
+    liked = p.hearts.includes(user.id),
+    saved = desk.saved.includes(p.id),
+    mine = p.by === user.id,
+    ring = p.story && now - p.at < dayMs;
+  const [comments, discuss] = useState(false),
+    [burst, show] = useState(0),
+    [menu, setMenu] = useState(false),
+    [del, confirm] = useState(false);
+  const last = useRef(0);
+  function like() {
+    buzz();
+    postChange(p.id, 'like');
+  }
+  function tap() {
+    const t = Date.now();
+    if (t - last.current < 310) {
+      if (!liked) like();
+      show(t);
+      last.current = 0;
+    } else last.current = t;
+  }
+  if (!owner) return null;
+  return (
+    <article className="post-card">
+      <div className="post-head">
+        <button
+          aria-label={owner.name}
+          onClick={() => (ring ? showStory(p.id) : showPhoto({ url: owner.pic }))}
+        >
+          <Avatar person={owner} size={35} ring={ring ? (desk.seen.includes(p.id) ? 'seen' : 'story') : ''} />
+        </button>
+        <button className="post-name" onClick={() => (mine ? showPhoto({ url: owner.pic }) : open(p.by))}>
+          <b>{owner.username}</b>
+          <small>{p.place || ago(p.at, now)}</small>
+        </button>
+        <button title="Post options" className="more-post" onClick={() => setMenu(true)}>
+          <Ellipsis size={23} />
+        </button>
+      </div>
+      <div
+        className="post-body"
+        onClick={tap}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setMenu(true);
+        }}
+      >
+        {p.video ? <Clip p={p} /> : <img src={p.pic} alt={p.text || 'Moment'} />}
+        {burst !== 0 && (
+          <span className="heart-burst" key={burst} onAnimationEnd={() => show(0)}>
+            <Icon name="heart" size={106} />
+          </span>
+        )}
+      </div>
+      <div className="post-actions">
+        <button aria-label={liked ? 'Unlike' : 'Like'} className={liked ? 'liked' : ''} onClick={like}>
+          <Heart size={27} fill={liked ? 'currentColor' : 'none'} strokeWidth={2.1} />
+        </button>
+        <button aria-label="Comments" onClick={() => discuss(true)}>
+          <Icon name="comment" size={27} />
+        </button>
+        <button aria-label="Share to Chat" onClick={() => share(p)}>
+          <Icon name="share" size={28} />
+        </button>
+        <button
+          aria-label={saved ? 'Remove bookmark' : 'Bookmark'}
+          onClick={() => {
+            postChange(p.id, 'save');
+            if (!saved) toast('Saved to Profile');
+          }}
+        >
+          <Bookmark size={26} strokeWidth={2.05} fill={saved ? 'currentColor' : 'none'} />
+        </button>
+      </div>
+      <div className="post-caption">
+        <b>
+          {(p.count + p.hearts.length).toLocaleString('en-US')}{' '}
+          {p.count + p.hearts.length === 1 ? 'like' : 'likes'}
+        </b>
+        {p.text && (
+          <p>
+            <b>{owner.username}</b> {p.text}
+          </p>
+        )}
+        <button onClick={() => discuss(true)}>
+          {p.comments.length
+            ? 'View ' + (p.comments.length > 1 ? `all ${p.comments.length} comments` : '1 comment')
+            : 'Add a comment'}
+        </button>
+        <small>{ago(p.at, now)}</small>
+      </div>
+      {comments && <Comments p={p} close={() => discuss(false)} />}
+      {report && <Report id={p.by} kind="Moment" item={p.id} close={() => reporting(false)} />}
+      {menu && (
+        <Sheet title={owner.name} close={() => setMenu(false)}>
+          <div className="grouped">
+            <Row
+              icon={<ImageIcon />}
+              onClick={() => {
+                setMenu(false);
+                showPhoto({ url: p.pic });
+              }}
+            >
+              View Photo
+            </Row>
+            {!mine && (
+              <Row
+                icon={<Icon name="Messages" />}
+                onClick={() => {
+                  setMenu(false);
+                  open(p.by);
+                }}
+              >
+                Message
+              </Row>
+            )}
+            <Row
+              icon={<Icon name="share" />}
+              onClick={() => {
+                setMenu(false);
+                share(p);
+              }}
+            >
+              Share to Chat
+            </Row>
+            {!mine && real(p.by) && (
+              <Row
+                danger
+                icon={<Flag />}
+                onClick={() => {
+                  setMenu(false);
+                  reporting(true);
+                }}
+              >
+                Report Moment
+              </Row>
+            )}
+            {mine && (
+              <>
+                <Row
+                  icon={<Star />}
+                  onClick={() => {
+                    postChange(p.id, 'highlight');
+                    setMenu(false);
+                  }}
+                >
+                  {p.highlighted ? 'Remove from Highlights' : 'Add to Highlights'}
+                </Row>
+                <Row
+                  icon={<Bin />}
+                  danger
+                  onClick={() => {
+                    setMenu(false);
+                    confirm(true);
+                  }}
+                >
+                  Delete Moment
+                </Row>
+              </>
+            )}
+          </div>
+        </Sheet>
+      )}
+      {del && (
+        <Confirm
+          title="Delete Moment?"
+          text="This moment will be permanently removed."
+          action={() => {
+            postChange(p.id, 'delete');
+            showPost('');
+          }}
+          close={() => confirm(false)}
+        />
+      )}
+    </article>
+  );
+}
+export function PostViewer() {
+  const { viewPost, showPost, posts } = useApp();
+  const p = posts.find((v) => v.id === viewPost);
+  return (
+    <Sheet title="Moment" close={() => showPost('')} className="post-viewer">
+      {p ? <Card p={p} /> : <Empty icon={<ImageIcon />} text="Moment expired" />}
+    </Sheet>
+  );
+}
+export function CreateMoment({ close }: { close: () => void }) {
+  const { publish, user, error, toast } = useApp(),
+    [pic, choose] = useState(''),
+    [text, set] = useState(''),
+    [place, where] = useState(''),
+    [story, include] = useState(true),
+    [busy, wait] = useState(false);
+  async function save() {
+    if (!pic || busy) return;
+    wait(true);
+    try {
+      await publish({
+        id: uid(),
+        pic,
+        text: text.trim(),
+        by: user.id,
+        at: Date.now(),
+        place,
+        story,
+        hearts: [],
+        comments: [],
+        count: 0,
+      });
+      close();
+      toast('Moment shared');
+    } catch (e) {
+      error(e);
+      wait(false);
+    }
+  }
+  return (
+    <Sheet title="New Moment" close={close} back={pic ? () => choose('') : undefined}>
+      {pic ? (
+        <div className="form-block">
+          <img src={pic} className="vault-cover" alt="Selected photo" />
+          <textarea
+            placeholder="Write a caption"
+            rows={2}
+            maxLength={1000}
+            value={text}
+            onChange={(e) => set(e.target.value)}
+          />
+          <input
+            placeholder="Add location"
+            maxLength={55}
+            value={place}
+            onChange={(e) => where(e.target.value)}
+          />
+          <div className="grouped">
+            <Row end={<Switch label="Share to story" on={story} toggle={() => include(!story)} />}>
+              Share to story
+            </Row>
+          </div>
+          <p className="helper">Moments disappear after 24 hours unless you add them to Highlights.</p>
+          <button className="primary" disabled={busy} onClick={save}>
+            {busy ? 'Sharing…' : 'Share Moment'}
+          </button>
+        </div>
+      ) : (
+        <PhotoGrid share choose={choose} />
+      )}
+    </Sheet>
+  );
+}
+export default function Moments() {
+  const { posts, now, find } = useApp(),
+    [add, create] = useState(false);
+  const feed = posts.filter((p) => now - p.at < dayMs);
+  return (
+    <div className="moments-page full">
+      <div className="scroll full padded-page">
+        <div className="title-line">
+          <h1>Moments</h1>
+          <Circle label="Find people" onClick={() => find({ title: 'Find People', mode: 'both' })}>
+            <Icon name="search" size={22} />
+          </Circle>
+          <Circle label="New Moment" onClick={() => create(true)}>
+            <Plus size={24} strokeWidth={2.5} />
+          </Circle>
+        </div>
+        <StoryRail create={() => create(true)} />
+        {feed.map((p) => (
+          <Card p={p} key={p.id} />
+        ))}
+        {!feed.length && <Empty icon={<Icon name="Moments" size={48} />} text="No new moments" />}
+      </div>
+      {add && <CreateMoment close={() => create(false)} />}
+    </div>
+  );
+}

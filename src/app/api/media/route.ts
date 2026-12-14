@@ -1,0 +1,97 @@
+import { and, eq, like, lt, sql } from 'drizzle-orm';
+import { db } from '@/db';
+import { media } from '@/db/schema';
+import { check, fail, HttpError, requireAccount, assertScope } from '@/server/access';
+import { eligible } from '@/server/live';
+import { real } from '@/lib/model';
+
+const maxSize = 20 * 1024 * 1024;
+export async function POST(req: Request) {
+  try {
+    check(req, maxSize);
+    const a = await requireAccount();
+    const query = new URL(req.url).searchParams,
+      peer = query.get('peer');
+    const mime = req.headers.get('content-type')?.split(';')[0] || '';
+    if (
+      !/^(image\/(jpeg|png|webp)|audio\/(mpeg|ogg|webm|mp4|wav|x-m4a)|video\/(mp4|webm|quicktime))$/.test(
+        mime,
+      )
+    )
+      throw new HttpError('Unsupported media format.');
+    if (peer && real(peer)) {
+      assertScope(a, 'Messages');
+      await eligible(a, peer);
+    }
+    const bytes = Buffer.from(await req.arrayBuffer());
+    if (!bytes.length || bytes.length > maxSize) throw new HttpError('Choose a file smaller than 20 MB.');
+    if (query.has('share') && (peer || query.has('once') || !mime.startsWith('image/')))
+      throw new HttpError('Invalid public image.');
+    if (query.has('total')) {
+      const total = Number(query.get('total')),
+        offset = Number(query.get('offset')),
+        upload = query.get('upload');
+      const end = offset + bytes.length;
+      if (
+        !Number.isSafeInteger(total) ||
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        end > total ||
+        total > maxSize ||
+        bytes.length > 3 * 1024 * 1024 ||
+        (!upload && offset !== 0)
+      )
+        throw new HttpError('Invalid upload range.');
+      const pending = 'partial:' + total + ':' + mime;
+      const nextMime = end === total ? mime : pending;
+      if (!upload) {
+        await db
+          .delete(media)
+          .where(and(like(media.mime, 'partial:%'), lt(media.created, Date.now() - 3600000)));
+        const [part] = await db
+          .insert(media)
+          .values({
+            owner: a.id,
+            peer: peer && real(peer) ? peer : null,
+            share: query.has('share'),
+            once: query.has('once'),
+            mime: nextMime,
+            bytes,
+            created: Date.now(),
+          })
+          .returning({ id: media.id });
+        return Response.json(part);
+      }
+      if (!real(upload)) throw new HttpError('Invalid upload.');
+      const [part] = await db
+        .update(media)
+        .set({ bytes: sql`${media.bytes} || ${bytes}::bytea`, mime: nextMime })
+        .where(
+          and(
+            eq(media.id, upload),
+            eq(media.owner, a.id),
+            eq(media.mime, pending),
+            sql`octet_length(${media.bytes})=${offset}`,
+          ),
+        )
+        .returning({ id: media.id });
+      if (!part) throw new HttpError('Upload expired or out of order.', 409);
+      return Response.json(part);
+    }
+    const [m] = await db
+      .insert(media)
+      .values({
+        owner: a.id,
+        bytes,
+        mime,
+        peer: peer && real(peer) ? peer : null,
+        share: query.has('share'),
+        once: query.has('once'),
+        created: Date.now(),
+      })
+      .returning({ id: media.id });
+    return Response.json({ url: '/api/media/' + m.id });
+  } catch (e) {
+    return fail(e);
+  }
+}

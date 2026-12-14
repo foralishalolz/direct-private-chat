@@ -1,0 +1,61 @@
+import 'dotenv/config';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { sql } from 'drizzle-orm';
+import { db, pool } from '../src/db';
+
+const tables = [
+  'accounts',
+  'app_sessions',
+  'audit_log',
+  'call_records',
+  'call_signals',
+  'conversations',
+  'media',
+  'moments',
+  'reports',
+  'web_push_devices',
+];
+async function install() {
+  if (process.env.BITCHAT_SCHEMA !== 'bkcho')
+    throw Error('Set BITCHAT_SCHEMA=bkcho to install only this private namespace.');
+  if (!process.env.DATABASE_URL || new URL(process.env.DATABASE_URL).port === '6543')
+    throw Error('Use a direct or session-mode PostgreSQL connection.');
+  const script = await readFile(
+    resolve('supabase/migrations/20261213064503_bkcho_232_isolated_schema.sql'),
+    'utf8',
+  );
+  const hardening = await readFile(
+    resolve('supabase/migrations/20261214113736_secure_bkcho_storage.sql'),
+    'utf8',
+  );
+  await db.transaction(async (tx) => {
+    const current = await tx.execute(
+      sql`select table_name from information_schema.tables where table_schema='bkcho'`,
+    );
+    const present = new Set(current.rows.map((v) => v.table_name));
+    if (tables.every((t) => present.has(t))) {
+      await tx.execute(sql.raw(hardening));
+      console.log('Checked existing BkCho tables, access controls and indexes.');
+      return;
+    }
+    if (present.size) throw Error('An incomplete bkcho schema already exists. Review it manually.');
+    for (const block of script.split('--> statement-breakpoint')) {
+      const statement = block.trim();
+      if (statement) await tx.execute(sql.raw(statement));
+    }
+    await tx.execute(sql.raw(hardening));
+    const result = await tx.execute(
+      sql`select table_name from information_schema.tables where table_schema='bkcho'`,
+    );
+    if (!tables.every((k) => result.rows.some((r) => r.table_name === k)))
+      throw Error('Installation incomplete. Rolled back.');
+    console.log('Installed bitchat 2.32 in bkcho. Existing schemas were not changed.');
+  });
+}
+install()
+  .catch((e) => {
+    console.error('Installation failed:', e instanceof Error ? e.message.split('\n')[0] : 'unknown error');
+    process.exitCode = 1;
+  })
+  .finally(() => pool.end());

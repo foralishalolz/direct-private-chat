@@ -1,0 +1,21 @@
+# Deploying bitchat 2.32.1
+
+The release runs at the repository root on Node 22.13 or newer. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
+
+## Database and credentials
+
+Copy .env.example to .env for local use. Set DATABASE_URL to a TLS protected PostgreSQL connection for the owner of the bkcho tables. Use a direct connection or a session pool on port 5432 because live updates use LISTEN. Set BITCHAT_SCHEMA=bkcho. The installer refuses partial schemas and transaction pooling. The runtime always uses bkcho. No browser database key is needed.
+
+Run npm ci and npm run db:install on a new database. The installer applies the SQL under supabase/migrations, checks the tables and ensures access controls and indexes are in place. Use the SQL installer as the migration source of truth. Do not reset an existing Supabase project. No legacy data is copied or deleted. Existing Supabase Auth identities and public chat history remain separate from these username and password accounts.
+
+Set APP_ORIGIN to the full HTTPS site origin without a trailing slash. ADMIN_ORIGIN can be the same origin for /admin or a dedicated hostname serving this project. Set a strong unique ADMIN_PASSWORD only on the server. Without it the console shows fictional data and authenticated operations are unavailable. Keep staff credentials, database URLs, push signing keys and relay secrets outside source control.
+
+## Optional services
+
+For a new origin generate keys once with node scripts/setup-push.mjs followed by the HTTPS origin as an argument. Set VAPID_SUBJECT, VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY together. Reuse the existing pair on upgrades. Push requires browser permission and platform support. STUN_URL is optional. For restrictive networks, set TURN_URLS and TURN_SECRET for a coturn REST relay. Public Instagram embeds depend on provider availability and privacy settings.
+
+## Verification and rollback
+
+Run npm test, npm run typecheck, npm run lint and npm run build. Start the local production server with npm start. Use a disposable local database for npm run test:api and npm run test:browser. Install Chromium with npx playwright install chromium or set CHROMIUM_PATH. Browser tests include simulated push delivery. Call signaling tests do not measure audio quality. Check microphone and push delivery on physical devices before relying on them.
+
+After deploying, check /api/health, /release, /admin and the main app on the production domain. Confirm the stylesheet is served as CSS and verify session persistence after reloading. For rollback, restore the prior Vercel production deployment and its original framework settings. Preserve both database schemas. The preceding Git commit retains the old application.

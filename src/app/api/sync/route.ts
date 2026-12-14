@@ -1,0 +1,173 @@
+import { verifyPublicImage } from '@/server/images';
+import { createHash } from 'node:crypto';
+import { after } from 'next/server';
+import { notifyDevices } from '@/server/push';
+import { z } from 'zod';
+import { and, eq, lt } from 'drizzle-orm';
+import { db } from '@/db';
+import { conversations, moments, signals, callRecords } from '@/db/schema';
+import {
+  account,
+  check,
+  fail,
+  HttpError,
+  lock,
+  requireAccount,
+  self,
+  assertScope,
+  Reconnect,
+} from '@/server/access';
+import { actionSchema, postSchema, signalSchema, valid } from '@/server/validation';
+import { change, eligible, search, sync } from '@/server/live';
+import { refresh } from '@/server/events';
+import { dayMs } from '@/lib/model';
+
+export async function GET(req: Request) {
+  try {
+    check(req);
+    const a = await account(true);
+    if (!a) throw new Reconnect();
+    const held = lock(a);
+    if (held) return Response.json({ lock: held });
+    const q = new URL(req.url).searchParams.get('q');
+    if (q !== null) return Response.json({ people: await search(a, q.slice(0, 60)) });
+    // Only validate against this session's already-authorized snapshot. No private response is cached.
+    const snapshot = JSON.stringify({ live: await sync(a), owner: a.id, user: self(a) });
+    const etag = '"' + createHash('sha256').update(snapshot).digest('base64url') + '"';
+    const headers = {
+      'Cache-Control': 'private, no-store',
+      'Content-Type': 'application/json',
+      ETag: etag,
+      Vary: 'Cookie',
+    };
+    if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers });
+    return new Response(snapshot, { headers });
+  } catch (e) {
+    return fail(e);
+  }
+}
+export async function POST(req: Request) {
+  try {
+    check(req);
+    const a = await requireAccount(),
+      body = await req.json(),
+      now = Date.now();
+    if (body.op === 'room') {
+      const cmd = valid(actionSchema, body.action);
+      const peer = valid(z.uuid(), body.peer);
+      const match = await change(a, peer, cmd);
+      if (cmd.op === 'arcade' && match) {
+        const invite = cmd.command === 'invite';
+        if (invite || (match.status === 'live' && match.players[match.turn] === peer))
+          after(() =>
+            notifyDevices(peer, {
+              category: 'Games',
+              from: a.id,
+              kind: invite ? 'invite' : 'turn',
+              game: match.game,
+            }),
+          );
+        return Response.json({ ok: true, match });
+      }
+      if (cmd.op === 'closer' && cmd.intent === 'invite')
+        after(() => notifyDevices(peer, { category: 'Together', from: a.id, kind: 'together' }));
+      if (cmd.op === 'send') {
+        const group = ['request', 'pulse', 'invite', 'game', 'affection'].includes(cmd.message.kind || '');
+        after(() =>
+          notifyDevices(peer, {
+            category: group ? 'Together' : 'Messages',
+            from: a.id,
+            kind: group ? 'together' : 'message',
+          }),
+        );
+      }
+    } else if (body.op === 'signal') {
+      const args = valid(signalSchema, body.signal);
+      if (!['end', 'reject'].includes(args.type)) assertScope(a, 'Calls');
+      await eligible(a, args.to);
+      if (args.type === 'ring') {
+        await db
+          .insert(callRecords)
+          .values({ id: args.call, caller: a.id, recipient: args.to, started: now, status: 'Ringing' })
+          .onConflictDoNothing();
+      } else if (args.type === 'accept' || args.type === 'reject') {
+        await db
+          .update(callRecords)
+          .set(
+            args.type === 'accept'
+              ? { status: 'Accepted', answered: now }
+              : { status: 'Declined', ended: now },
+          )
+          .where(
+            and(
+              eq(callRecords.id, args.call),
+              eq(callRecords.caller, args.to),
+              eq(callRecords.recipient, a.id),
+              eq(callRecords.status, 'Ringing'),
+            ),
+          );
+      } else if (args.type === 'end') {
+        const [record] = await db.select().from(callRecords).where(eq(callRecords.id, args.call));
+        if (record && !record.ended && [record.caller, record.recipient].includes(a.id))
+          await db
+            .update(callRecords)
+            .set({ status: record.answered ? 'Ended' : 'Missed', ended: now })
+            .where(eq(callRecords.id, args.call));
+      }
+      await db.delete(signals).where(lt(signals.at, now - 50000));
+      await db.insert(signals).values({ ...args, from: a.id, at: now });
+      await refresh(args.to, a.id);
+      if (args.type === 'ring')
+        after(() => notifyDevices(args.to, { category: 'Calls', kind: 'ring', call: args.call, from: a.id }));
+    } else if (body.op === 'publish') {
+      assertScope(a, 'Moments');
+      const p = valid(postSchema, body.post);
+      await verifyPublicImage(a.id, p.pic);
+      await db.delete(moments).where(and(lt(moments.created, now - dayMs), eq(moments.highlighted, false)));
+      await db.insert(moments).values({
+        id: p.id,
+        owner: a.id,
+        created: now,
+        post: { ...p, at: now, by: a.id, hearts: [], comments: [], count: 0 },
+      });
+    } else if (body.op === 'moment') {
+      if (body.change !== 'delete') assertScope(a, 'Moments');
+      valid(z.enum(['like', 'comment', 'highlight', 'delete']), body.change);
+      const id = valid(z.uuid(), body.id);
+      await db.transaction(async (tx) => {
+        const [row] = await tx.select().from(moments).where(eq(moments.id, id)).for('update');
+        if (!row || (!row.highlighted && now - row.created >= dayMs))
+          throw new HttpError('This moment has expired.', 404);
+        const p = row.post;
+        if (row.owner !== a.id) {
+          if (body.change === 'delete' || body.change === 'highlight')
+            throw new HttpError('Unavailable.', 403);
+          await eligible(a, row.owner, tx);
+          const [one, two] = [a.id, row.owner].sort();
+          const [member] = await tx
+            .select({ a: conversations.a })
+            .from(conversations)
+            .where(and(eq(conversations.a, one), eq(conversations.b, two)));
+          if (!member) throw new HttpError('Unavailable.', 403);
+        }
+        if (body.change === 'delete' && row.owner === a.id) {
+          await tx.delete(moments).where(eq(moments.id, id));
+          return;
+        }
+        if (body.change === 'highlight' && row.owner === a.id) p.highlighted = !p.highlighted;
+        if (body.change === 'like')
+          p.hearts = p.hearts.includes(a.id) ? p.hearts.filter((v) => v !== a.id) : [...p.hearts, a.id];
+        if (body.change === 'comment')
+          p.comments.push({
+            id: crypto.randomUUID(),
+            by: a.id,
+            text: valid(z.string().trim().min(1).max(500), body.text),
+          });
+        await tx.update(moments).set({ post: p, highlighted: !!p.highlighted }).where(eq(moments.id, id));
+      });
+    } else throw new HttpError('Invalid request.');
+    return Response.json({ ok: true });
+  } catch (e) {
+    return fail(e);
+  }
+}

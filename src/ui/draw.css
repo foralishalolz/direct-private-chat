@@ -1,0 +1,328 @@
+.ink-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.ink-layer canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.28s var(--spring);
+}
+.ink-layer.ink-hidden canvas,
+.ink-hidden .pen-location {
+  visibility: hidden;
+}
+.ink-layer.drawing {
+  z-index: 34;
+  pointer-events: auto;
+}
+.ink-layer.drawing canvas {
+  touch-action: none;
+  cursor: crosshair;
+}
+.ink-layer .glass {
+  color: var(--tint);
+  --glass: rgba(250, 250, 253, 0.83);
+  cursor: default;
+}
+.dark .chat:not(.themed) .ink-layer .glass,
+.vanish .ink-layer .glass {
+  --glass: #222229db;
+}
+.ink-bar,
+.ink-tools {
+  border-radius: 28px;
+  padding: 7px 10px;
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  gap: 5px;
+  display: flex;
+  align-items: center;
+  box-shadow:
+    var(--shadow),
+    0 5px 24px #14143419;
+}
+.ink-bar {
+  top: calc(var(--top) + 12px);
+  animation: drop-in 0.35s var(--spring);
+}
+.ink-bar button,
+.ink-brushes button {
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  flex: none;
+}
+.ink-bar span {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+}
+.ink-bar b {
+  font-size: 15.5px;
+  font-weight: 675;
+  letter-spacing: -0.45px;
+}
+.ink-bar small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+.ink-bar small i {
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: orange;
+}
+.ink-bar small i.online {
+  background: var(--green);
+  box-shadow: 0 0 0 2.5px #14e57328;
+}
+.ink-bar .done-ink {
+  color: white;
+  width: 62px;
+  font-weight: 610;
+  background: var(--blue);
+  border-radius: 23px;
+  font-size: 15px;
+}
+.ink-tools {
+  bottom: max(13px, var(--safe));
+  display: block;
+  animation: up 0.33s var(--spring);
+  padding: 10px 14px 15px;
+  touch-action: auto;
+}
+.tool-meta {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.tool-meta strong {
+  min-width: 63px;
+  font-size: 13px;
+}
+.tool-meta input {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+}
+.tool-meta > span {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.5px solid #84849366;
+}
+.tool-meta button {
+  font-size: 12.5px;
+  padding: 5px 8px;
+  font-weight: 540;
+  gap: 4px;
+  background: #81818d1a;
+  border-radius: 18px;
+}
+.ink-tools button[aria-pressed='true'] {
+  background: var(--blue);
+  color: white;
+  box-shadow: 0 3px 7px #007aff26;
+}
+.ink-brushes {
+  margin: 6px -6px 10px;
+  padding: 4px 4px 7px;
+  gap: 6px;
+  mask-image: linear-gradient(to right, #000 93%, transparent);
+}
+.ink-brushes button {
+  background: #8b8c9918;
+}
+.ink-stamps,
+.ink-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+.ink-stamps button,
+.ink-swatches button,
+.ink-swatches label {
+  border-radius: 50%;
+  width: min(7.3cqw, 31px);
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.ink-swatches button {
+  color: white;
+  box-shadow: inset 0 0 0 0.65px #64646d50;
+}
+.ink-swatches button svg {
+  filter: drop-shadow(0 0.5px 1px #000b);
+}
+.ink-swatches label {
+  background: conic-gradient(#f15, #ff0, #20ea32, cyan, blue, magenta, #f15);
+  position: relative;
+}
+.ink-swatches label:before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: var(--bg);
+  border-radius: 50%;
+}
+.ink-swatches input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+  aspect-ratio: 1;
+}
+.ink-stamps button {
+  font-size: 21px;
+}
+.clear-ink {
+  position: absolute;
+  top: calc(var(--top) + 78px);
+  right: 17px;
+  padding: 10px 16px;
+  gap: 20px;
+  display: flex;
+  font-size: 15px;
+  border-radius: 20px;
+}
+.pen-location {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    0 0 0 2px white,
+    0 2px 7px #0004;
+  width: 12px;
+  height: 12px;
+  background: var(--pen);
+  transition:
+    left 0.05s linear,
+    top 0.05s linear,
+    opacity 0.18s;
+}
+.pen-location b {
+  position: absolute;
+  left: 13px;
+  top: 11px;
+  border-radius: 4px 20px 20px 20px;
+  background: #191928c7;
+  color: white;
+  font-weight: 575;
+  font-size: 12px;
+  line-height: 22px;
+  padding-inline: 9px;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pen-location.flip-cursor b {
+  left: auto;
+  right: 13px;
+  border-radius: 20px 4px 20px 20px;
+}
+.join-artist,
+.hide-ink {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  bottom: calc(77px + var(--safe));
+  padding: 5px 12px 5px 6px;
+  min-height: 32px;
+  border-radius: 24px;
+  z-index: 3;
+  font-size: 13px;
+}
+.join-artist {
+  left: 50%;
+  translate: -50%;
+  white-space: nowrap;
+}
+.join-artist strong {
+  color: var(--blue);
+}
+.hide-ink {
+  right: 13px;
+  padding: 0;
+  width: 32px;
+}
+
+.ink-tools .ink-brushes {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  margin-inline: 0;
+  gap: 6px 4px;
+  justify-items: center;
+  padding: 5px 0;
+  mask: none;
+  overflow: visible;
+}
+.ink-brushes button {
+  width: min(9.25cqw, 40px);
+  height: min(9.25cqw, 40px);
+}
+.chat:has(.drawing) > .chat-header {
+  visibility: hidden;
+}
+.chat:has(.drawing) > .composer-wrap {
+  visibility: hidden;
+}
+.chat:has(.drawing) .chat-scroll {
+  mask-image: linear-gradient(transparent 0, #000 18%, #000 80%, transparent);
+}
+.chat:has(.drawing) .ink-layer {
+  z-index: 29;
+}
+.chat:has(.drawing) ~ .back-edge {
+  pointer-events: none;
+}
+.drawing .ink-bar,
+.drawing .ink-tools {
+  touch-action: none;
+}
+.ink-stamps {
+  margin-inline: -2px;
+}
+.ink-tools .ink-stamps button {
+  font-size: clamp(17px, 5.35cqw, 23px);
+}
+@media (max-height: 650px) {
+  .ink-tools .ink-brushes {
+    gap: 3px;
+  }
+  .ink-brushes button {
+    width: 30px;
+    height: 30px;
+  }
+  .ink-brushes svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ink-tools {
+    padding-top: 6px;
+    padding-bottom: 9px;
+  }
+  .ink-tools .ink-brushes {
+    margin-block: 3px;
+  }
+  .ink-bar {
+    top: 7px;
+  }
+}

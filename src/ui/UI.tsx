@@ -1,0 +1,503 @@
+import {
+  useEffectEvent,
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowUp, Check, CircleX, Phone, X } from 'lucide-react';
+import { match, real, type Person } from '@/lib/model';
+import { useApp } from './store';
+import { request } from './api';
+import { Icon } from './icons';
+
+export function Circle({
+  label,
+  className = '',
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button type="button" aria-label={label} title={label} className={'circle glass ' + className} {...props}>
+      {children}
+    </button>
+  );
+}
+export function Avatar({
+  person,
+  size = 48,
+  ring = '',
+  className = '',
+}: {
+  person: Person;
+  size?: number;
+  ring?: '' | 'story' | 'seen';
+  className?: string;
+}) {
+  const { people } = useApp();
+  return (
+    <span className={`avatar ${ring} ${className}`} style={{ '--dim': size + 'px' } as CSSProperties}>
+      {person.members ? (
+        <span className="cluster">
+          {person.members.map((id) => (
+            <img key={id} src={people[id]?.pic} draggable={false} alt="" />
+          ))}
+        </span>
+      ) : (
+        <img src={person.pic} draggable={false} alt="" />
+      )}
+    </span>
+  );
+}
+export function Dots() {
+  return (
+    <span aria-label="Typing" className="typing-dots">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+export function Switch({ label, on, toggle }: { label: string; on: boolean; toggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      className={'switch ' + (on ? 'checked' : '')}
+      onClick={toggle}
+    >
+      <i />
+    </button>
+  );
+}
+export function SendButton({
+  label = 'Send',
+  className = '',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label?: string }) {
+  return (
+    <button aria-label={label} className={'send-btn ' + className} {...props}>
+      <ArrowUp size={21} strokeWidth={3.1} />
+    </button>
+  );
+}
+export function Row({
+  icon,
+  children,
+  onClick,
+  end,
+  danger = false,
+}: {
+  icon?: ReactNode;
+  children: ReactNode;
+  onClick?: () => void;
+  end?: ReactNode;
+  danger?: boolean;
+}) {
+  const inner = (
+    <>
+      {icon}
+      <span className="flex1">{children}</span>
+      {end ?? (onClick ? <Icon className="muted" name="right" size={15} /> : null)}
+    </>
+  );
+  return onClick ? (
+    <button type="button" className={'action-row ' + (danger ? 'danger' : '')} onClick={onClick}>
+      {inner}
+    </button>
+  ) : (
+    <div className="action-row">{inner}</div>
+  );
+}
+export function Segments<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly T[];
+  value: T;
+  onChange: (k: T) => void;
+}) {
+  return (
+    <div
+      className="segments"
+      style={{ '--n': options.length, '--at': options.indexOf(value) } as CSSProperties}
+    >
+      <i />
+      {options.map((o) => (
+        <button type="button" key={o} aria-pressed={o === value} onClick={() => onChange(o)}>
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
+export function useEscape(close: () => void) {
+  const current = useRef(close);
+  useEffect(() => {
+    current.current = close;
+  }, [close]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        current.current();
+      }
+    }
+    const node = document.querySelectorAll('[data-layer]');
+    const last = node[node.length - 1];
+    const handle = (e: KeyboardEvent) => {
+      const nodes = document.querySelectorAll('[data-layer]');
+      if (nodes[nodes.length - 1] === last) key(e);
+    };
+    window.addEventListener('keydown', handle);
+    return () => window.removeEventListener('keydown', handle);
+  }, []);
+}
+export function Sheet({
+  title,
+  close,
+  children,
+  tools,
+  back,
+  className = '',
+  large = false,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+  tools?: ReactNode;
+  back?: () => void;
+  className?: string;
+  large?: boolean;
+}) {
+  const [out, setOut] = useState(false),
+    [drag, setDrag] = useState(0),
+    start = useRef(0),
+    root = useRef<HTMLDivElement>(null);
+  function dismiss() {
+    if (out) return;
+    setOut(true);
+    setTimeout(close, 210);
+  }
+  useEscape(back || dismiss);
+  useEffect(() => {
+    const last = document.activeElement as HTMLElement | null;
+    if (!root.current?.contains(last)) root.current?.focus({ preventScroll: true });
+    return () => {
+      if (last?.isConnected) last.focus({ preventScroll: true });
+    };
+  }, []);
+  return createPortal(
+    <div
+      data-layer
+      className={'sheet-layer ' + (out ? 'sheet-out ' : '') + className}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dismiss();
+      }}
+    >
+      <div
+        className={'sheet ' + (large ? 'large' : '')}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        ref={root}
+        tabIndex={-1}
+        style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}
+        onKeyDown={(e) => {
+          if (e.key !== 'Tab') return;
+          const els = root.current?.querySelectorAll<HTMLElement>(
+            'button:enabled,input:not([hidden]),textarea,select,a[href]',
+          );
+          if (els?.length) {
+            const first = els[0],
+              last = els[els.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              last.focus();
+              e.preventDefault();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              first.focus();
+              e.preventDefault();
+            }
+          }
+        }}
+      >
+        <div
+          className="sheet-head"
+          onPointerDown={(e) => {
+            if ((e.target as Element).closest('button')) return;
+            start.current = e.clientY;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+              setDrag(Math.max(0, e.clientY - start.current));
+          }}
+          onPointerCancel={() => setDrag(0)}
+          onPointerUp={() => {
+            if (drag > 85) dismiss();
+            setDrag(0);
+          }}
+        >
+          <i className="grabber" />
+          {back && (
+            <button type="button" className="sheet-back" aria-label="Back" onClick={back}>
+              <Icon name="back" size={21} />
+            </button>
+          )}
+          <h2>{title}</h2>
+          {tools}
+          <button type="button" className="sheet-x" aria-label="Close" onClick={dismiss}>
+            <X size={18} strokeWidth={2.7} />
+          </button>
+        </div>
+        <div className="sheet-body scroll">{children}</div>
+      </div>
+    </div>,
+    document.querySelector('.app-canvas') || document.body,
+  );
+}
+export function Confirm({
+  title,
+  text,
+  confirm = 'Delete',
+  action,
+  close,
+}: {
+  title: string;
+  text: string;
+  confirm?: string;
+  action: () => void;
+  close: () => void;
+}) {
+  return (
+    <Sheet title={title} close={close}>
+      <div className="confirm">
+        <p>{text}</p>
+        <button
+          className="primary red"
+          onClick={() => {
+            close();
+            action();
+          }}
+        >
+          {confirm}
+        </button>
+        <button className="secondary" onClick={close}>
+          Cancel
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+export function Empty({ icon, text, detail }: { icon: ReactNode; text: string; detail?: string }) {
+  return (
+    <div className="empty-state">
+      {icon}
+      <h3>{text}</h3>
+      {detail && <p>{detail}</p>}
+    </div>
+  );
+}
+
+type VoiceInput = {
+  start: () => void;
+  stop: () => void;
+  lang: string;
+  onresult: (e: { results: { transcript: string }[][] }) => void;
+  onend: () => void;
+  onerror: () => void;
+};
+export function Search({
+  value,
+  onChange,
+  placeholder = 'Search',
+  mic = false,
+  focus = false,
+}: {
+  value: string;
+  onChange: (s: string) => void;
+  placeholder?: string;
+  mic?: boolean;
+  focus?: boolean;
+}) {
+  const { toast } = useApp(),
+    input = useRef<HTMLInputElement>(null),
+    [listening, setListening] = useState(false),
+    rec = useRef<VoiceInput | null>(null);
+  useEffect(() => () => rec.current?.stop(), []);
+  function speak() {
+    if (listening) {
+      rec.current?.stop();
+      return;
+    }
+    const w = window as unknown as Record<string, new () => VoiceInput>;
+    const API = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!API) {
+      toast('Voice search isn’t supported in this browser.');
+      input.current?.focus();
+      return;
+    }
+    const r = new API();
+    rec.current = r;
+    r.lang = navigator.language;
+    r.onresult = (e) => onChange(e.results[0][0].transcript.replace(/\.$/, ''));
+    r.onend = () => setListening(false);
+    r.onerror = () => toast('Couldn’t hear you. Check microphone access.');
+    setListening(true);
+    r.start();
+  }
+  return (
+    <div className={'search-input ' + (listening ? 'listening' : '')} onClick={() => input.current?.focus()}>
+      <Icon name="search" size={21} />
+      <input
+        aria-label={placeholder}
+        autoComplete="off"
+        autoCorrect="off"
+        type="text"
+        enterKeyHint="search"
+        ref={input}
+        autoFocus={focus}
+        placeholder={listening ? 'Listening…' : placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') input.current?.blur();
+          if (e.key === 'Escape') {
+            onChange('');
+            e.preventDefault();
+          }
+        }}
+      />
+      {value ? (
+        <button aria-label="Clear search" onClick={() => onChange('')}>
+          <CircleX size={19} fill="currentColor" stroke="var(--bg)" />
+        </button>
+      ) : (
+        mic && (
+          <button
+            type="button"
+            aria-label={listening ? 'Stop listening' : 'Voice search'}
+            onClick={(e) => {
+              e.stopPropagation();
+              speak();
+            }}
+          >
+            <Icon name="mic" size={20} />
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+export function usePeople(q: string, all = false) {
+  const { directory, remember } = useApp();
+  const found = useEffectEvent(remember);
+  useEffect(() => {
+    if (!q.trim() && !all) return;
+    let on = true;
+    const t = setTimeout(() => {
+      request<{ people: Person[] }>('sync?q=' + encodeURIComponent(q.trim()))
+        .then((r) => {
+          if (on && r.people?.length) found(r.people);
+        })
+        .catch(() => {});
+    }, 240);
+    return () => {
+      on = false;
+      clearTimeout(t);
+    };
+  }, [q, all]);
+  return directory.filter((p) => match(p, q)).sort((a, b) => Number(real(b.id)) - Number(real(a.id)));
+}
+export function PersonRow({
+  p,
+  select,
+  call,
+  end,
+}: {
+  p: Person;
+  select: () => void;
+  call?: () => void;
+  end?: ReactNode;
+}) {
+  return (
+    <div className="person-row">
+      <button className="person-pick" onClick={select}>
+        <Avatar person={p} />
+        <span>
+          <b>{p.name}</b>
+          <small>{p.members ? p.members.length + 1 + ' members' : '@' + p.username}</small>
+        </span>
+        {end}
+      </button>
+      {call && (
+        <>
+          <button className="soft-icon" title={'Message ' + p.name} onClick={select}>
+            <Icon name="Messages" size={19} />
+          </button>
+          <button title={'Call ' + p.name} onClick={call} className="soft-icon">
+            <Icon name="Phone" size={18} />
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+export function PeopleSheet() {
+  const { finder, find, startCall, open, user, setRegister } = useApp();
+  const [q, setQ] = useState('');
+  const list = usePeople(q, true).filter((p) => !p.members || finder?.allowGroups);
+  if (!finder) return null;
+  const select = (id: string) => {
+    find(null);
+    if (real(id) && !user.registered) {
+      setRegister(true);
+      return;
+    }
+    if (finder.select) finder.select(id);
+    else if (finder.mode === 'call') startCall(id);
+    else open(id);
+  };
+  return (
+    <Sheet title={finder.title} large close={() => find(null)} className="people-sheet">
+      <Search placeholder="Search name or username" value={q} onChange={setQ} />
+      <div className="person-list">
+        {list.map((p) => (
+          <PersonRow
+            key={p.id}
+            p={p}
+            select={() => select(p.id)}
+            call={
+              finder.mode === 'both'
+                ? () => {
+                    find(null);
+                    if (finder.voice) finder.voice(p.id);
+                    else startCall(p.id);
+                  }
+                : undefined
+            }
+            end={
+              finder.mode === 'call' ? (
+                <Phone size={18} className="blue" fill="currentColor" />
+              ) : finder.mode === 'select' ? (
+                <Icon name="share" className="blue" size={22} />
+              ) : null
+            }
+          />
+        ))}
+        {!list.length && <Empty text="No people found" icon={<Icon name="search" size={44} />} />}
+      </div>
+    </Sheet>
+  );
+}
+export function PickerMark({ on }: { on: boolean }) {
+  return (
+    <span className={'picker-mark ' + (on ? 'marked' : '')}>{on && <Check size={15} strokeWidth={3} />}</span>
+  );
+}

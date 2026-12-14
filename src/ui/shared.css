@@ -1,0 +1,1096 @@
+.couple-sheet {
+  --tone: #e82e60;
+}
+.dark .couple-sheet {
+  --tone: #ff668e;
+}
+.couple-space {
+  gap: 13px;
+  animation: enter-room 0.32s var(--spring);
+  padding-top: 0;
+}
+.couple-space .couple-label {
+  margin: 6px 3px -2px;
+}
+.couple-label h3 {
+  font-size: 21px;
+  letter-spacing: -0.53px;
+}
+.couple-label .all-games {
+  color: var(--tone);
+  font-size: 14px;
+  gap: 3px;
+  padding: 4px 0;
+}
+.space-heading,
+.space-level,
+.tasks-preview,
+.love-actions,
+.play-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.space-heading {
+  margin: 1px 2px 0;
+}
+.space-heading .us .avatar + .avatar {
+  margin-left: -9px;
+}
+.space-heading .us i {
+  height: 20px;
+  width: 20px;
+  top: auto;
+  bottom: -2px;
+  left: calc(50% - 10px);
+  box-shadow: 0 0 0 1.5px white;
+}
+.space-heading > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.space-heading h2 {
+  font-size: 22px;
+  font-weight: 695;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.space-heading > div > span:not(.avatar) {
+  font-size: 13px;
+  color: var(--sub);
+}
+.space-heading .streak {
+  padding: 6px 10px;
+  background: #ff88321e;
+  color: #f36c19;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 24px;
+}
+.space-level {
+  margin-inline: 4px;
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 500;
+}
+.space-level b {
+  color: var(--tone);
+}
+.space-level .xp-track {
+  height: 6px;
+  flex: 1;
+  margin: 0;
+}
+.habitat {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 23px;
+  background: #69bce0;
+}
+.habitat:before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: url('/media/meadow.jpg') center 55% / cover;
+}
+.habitat-1:before {
+  background-image: url('/media/lakeside.jpg');
+}
+.habitat-2:before {
+  background-image: linear-gradient(140deg, #ed6f3370, #f95b8240), url('/media/meadow.jpg');
+  filter: sepia(0.35) hue-rotate(-26deg) saturate(1.45);
+}
+.pet-preview {
+  height: 163px;
+  flex-shrink: 0;
+  display: flex;
+  color: white;
+  justify-content: flex-start;
+  text-align: left;
+  box-shadow: 0 2px 6px #142f5614;
+}
+.pet-preview:before {
+  background-position: center 68%;
+}
+.pet-preview:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(95deg, #193d34ac 0%, #193b3161 43%, transparent 70%);
+}
+.pet-preview.habitat-1:after {
+  background: linear-gradient(90deg, #161041c0, transparent);
+}
+.habitat-title {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  margin-left: 20px;
+  text-shadow: 0 1px 4px #102b3770;
+  max-width: 52%;
+}
+.habitat-title > small,
+.quiz-question > small {
+  font-size: 10.5px;
+  font-weight: 720;
+  letter-spacing: 1.35px;
+}
+.habitat-title > strong {
+  font-size: 24px;
+  font-weight: 730;
+  line-height: 29px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.65px;
+}
+.habitat-title > span {
+  font-size: 14px;
+  line-height: 19px;
+  opacity: 0.96;
+}
+.habitat-title > i {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 20px;
+  background: #fffffff2;
+  color: #203338;
+  text-shadow: none;
+  font-style: normal;
+  padding: 7px 9px 7px 14px;
+  margin-top: 8px;
+  font-weight: 640;
+}
+.plush {
+  position: relative;
+  width: fit-content;
+  height: 100%;
+  display: block;
+  animation: plush-breathe 3.3s ease-in-out infinite alternate;
+  transform-origin: bottom;
+  isolation: isolate;
+}
+.plush img {
+  width: auto;
+  height: 100%;
+  max-width: none;
+  position: relative;
+  z-index: 1;
+  object-fit: contain;
+}
+.plush:before {
+  content: '';
+  position: absolute;
+  left: 12%;
+  width: 76%;
+  bottom: 0;
+  border-radius: 50%;
+  background: #30201350;
+  height: 10%;
+  filter: blur(5px);
+}
+.pet-preview > .plush {
+  position: absolute;
+  right: 7%;
+  bottom: 9px;
+  height: 89%;
+  filter: drop-shadow(0 4px 6px #22410d40);
+}
+.pet-preview:active > .plush {
+  scale: 1.06;
+}
+.accessory {
+  position: absolute;
+  font-size: 34px;
+  line-height: 1;
+  z-index: 2;
+  top: -2%;
+  left: 50%;
+  translate: -50%;
+  rotate: -8deg;
+  filter: drop-shadow(0 3px 3px #582a354d);
+}
+.pet-preview .accessory {
+  font-size: 23px;
+}
+.plush .item-1 {
+  top: 8%;
+  left: 75%;
+}
+.plush .item-3 {
+  top: 26%;
+  font-size: 25px;
+  left: 23%;
+}
+.plush .item-5 {
+  left: 85%;
+  top: 0;
+}
+.tasks-preview {
+  display: flex;
+  background: var(--raised);
+  padding: 12px 15px;
+  border-radius: 20px;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+}
+.task-count {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#f44273 calc(var(--n) * 90deg), #f4456c24 0);
+  width: 43px;
+  height: 43px;
+  flex: none;
+  color: var(--tone);
+  font-size: 16px;
+  font-weight: 700;
+}
+.task-count b {
+  background: var(--raised);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  line-height: 36px;
+}
+.task-count small {
+  opacity: 0.77;
+  font-size: 12px;
+}
+.tasks-preview > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  font-size: 16.5px;
+}
+.tasks-preview > span:nth-child(2) small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 440;
+  margin-top: 1px;
+}
+.tasks-preview > svg {
+  color: var(--muted);
+}
+.love-actions {
+  gap: 8px;
+  align-items: stretch;
+}
+.love-actions button {
+  flex: 1;
+  display: flex;
+  position: relative;
+  font-size: 12px;
+  font-weight: 585;
+  letter-spacing: -0.1px;
+  gap: 5px;
+  background: var(--raised);
+  padding: 10px 3px;
+  border-radius: 19px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.love-actions button > span {
+  font-size: 25px;
+  line-height: 28px;
+}
+.love-actions button b {
+  position: absolute;
+  font-size: 10px;
+  top: 6px;
+  right: 9px;
+  color: var(--tone);
+  background: #ff558b17;
+  padding: 2px 4px;
+  border-radius: 9px;
+}
+.love-actions button:active > span {
+  animation: emoji-hop 0.5s var(--spring);
+}
+.play-pair {
+  gap: 9px;
+  align-items: stretch;
+}
+.play-pair button {
+  border-radius: 21px;
+  min-height: 138px;
+  background: #5e69df;
+  color: white;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex: 1;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 12px 14px;
+  gap: 1px;
+  box-shadow: 0 2px 4px #61155014;
+}
+.play-pair button:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url('/media/pairs.webp') 94% 40% / auto 90% no-repeat;
+  mask-image: linear-gradient(black 78%, transparent);
+}
+.play-pair button:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(5deg, #1415599e, transparent 62%);
+  z-index: -1;
+}
+.play-pair .quiz-tile {
+  background: #f9778b;
+}
+.play-pair .quiz-tile:before {
+  background-image: url('/media/quiz.webp');
+  background-position: 96% 35%;
+}
+.play-pair .quiz-tile:after {
+  background: linear-gradient(4deg, #961040ab, transparent 67%);
+}
+.play-pair button span {
+  font-size: 11px;
+  font-weight: 570;
+  letter-spacing: 0.1px;
+}
+.play-pair button b {
+  font-size: 17px;
+  font-weight: 680;
+  letter-spacing: -0.42px;
+  line-height: 21px;
+  text-align: left;
+}
+.couple-space .game-grid button {
+  min-height: 62px;
+  background: var(--raised);
+}
+.game-grid b {
+  font-weight: 590;
+}
+.question-card small {
+  text-transform: uppercase;
+}
+.unmatch-link {
+  font-size: 14px;
+  padding: 13px;
+  color: var(--sub);
+}
+.adoption,
+.pet-life,
+.moods,
+.daily-tasks,
+.game-intro,
+.pair-game,
+.quiz-game {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pet-room {
+  height: clamp(210px, 34dvh, 329px);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 24px;
+}
+.adoption .pet-room > .plush {
+  height: 71%;
+  margin-bottom: 7%;
+  animation: pet-enter 0.57s var(--spring);
+}
+.adoption h2 {
+  text-align: center;
+  margin-top: 5px;
+  font-size: 22px;
+}
+.select-pet {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+.select-pet button {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  text-transform: capitalize;
+  font-size: 13.5px;
+  background: var(--raised);
+  border-radius: 20px;
+  padding: 11px;
+}
+.select-pet button img {
+  height: 67px;
+  width: auto;
+}
+.select-pet button[aria-pressed='true'],
+.wardrobe button[aria-pressed='true'],
+.mood-options button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--rose);
+  color: var(--tone);
+}
+.adoption .helper {
+  text-align: center;
+  margin: 0 10px;
+}
+.adoption label {
+  font-size: 14px;
+  font-weight: 560;
+  letter-spacing: -0.15px;
+}
+.adoption input {
+  margin-top: 6px;
+}
+.pet-money,
+.pet-history {
+  position: absolute;
+  top: 14px;
+  border-radius: 22px;
+  color: #071c33;
+  background: #ffffffbd;
+  backdrop-filter: blur(16px);
+  height: 35px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  padding: 0 11px;
+  box-shadow:
+    inset 0 1px 0.5px white,
+    0 2px 8px #15153e13;
+  font-weight: 650;
+}
+.pet-money {
+  left: 13px;
+}
+.pet-money svg,
+.wardrobe-balance svg {
+  color: #f8a800;
+}
+.pet-history {
+  right: 13px;
+  padding: 0 8px;
+}
+.pet-touch {
+  height: 62%;
+  margin-bottom: 6%;
+  isolation: isolate;
+}
+.pet-bubble {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 4;
+  color: #35172c;
+  text-align: center;
+  box-shadow: 0 3px 10px #20592913;
+  background: #fff;
+  border-radius: 18px;
+  padding: 8px 13px;
+  font-size: 13px;
+  animation: pop 0.34s var(--spring);
+  max-width: 56%;
+  width: max-content;
+}
+.pet-bubble:after {
+  position: absolute;
+  content: '';
+  background: white;
+  left: 48%;
+  bottom: -4px;
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+}
+.reward-cloud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.reward-cloud span {
+  position: absolute;
+  top: 43%;
+  left: 25%;
+  font-size: 29px;
+  animation: pet-prize 1.2s ease-out both;
+}
+.reward-cloud span:nth-child(2) {
+  top: 51%;
+  left: 15%;
+  animation-delay: 0.06s;
+}
+.reward-cloud span:nth-child(3) {
+  left: 71%;
+  animation-delay: 0.18s;
+}
+.reward-cloud span:nth-child(4) {
+  left: 61%;
+  animation-delay: 0.37s;
+}
+.reward-cloud span:nth-child(5) {
+  left: 18%;
+  top: 62%;
+  animation-delay: 0.23s;
+}
+.plush.Feed,
+.plush.Play,
+.plush.Cuddle,
+.plush.Rest {
+  animation: pet-hop 0.55s var(--spring) 2;
+}
+.plush.Cuddle {
+  animation: pet-nuzzle 1.1s ease-in-out;
+}
+.plush.Rest {
+  animation: resting 2s ease-in-out;
+}
+.pet-reward {
+  color: white;
+  background: #26381194;
+  backdrop-filter: blur(14px);
+  font-size: 13px;
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  translate: -50%;
+  border-radius: 17px;
+  padding: 7px 12px;
+  white-space: nowrap;
+  animation: pop 0.27s var(--spring);
+  z-index: 6;
+}
+.pet-about,
+.growth,
+.team-care > div,
+.pet-settings,
+.pet-log > div,
+.wardrobe-balance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pet-about {
+  justify-content: space-between;
+  margin-inline: 3px;
+}
+.pet-about button {
+  font-size: 23px;
+  gap: 7px;
+  letter-spacing: -0.61px;
+  font-weight: 695;
+  overflow-wrap: anywhere;
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 26px;
+}
+.pet-about button svg {
+  color: var(--sub);
+}
+.pet-about > span {
+  font-size: 13px;
+  line-height: 17px;
+  text-align: right;
+  color: var(--tone);
+  font-weight: 540;
+  flex: none;
+}
+.growth {
+  margin: -9px 3px 0;
+  font-size: 14px;
+  font-weight: 565;
+  color: var(--sub);
+}
+.growth .xp-track {
+  flex: 1;
+  margin: 0;
+}
+.pet-care {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.pet-care button {
+  flex-direction: column;
+  position: relative;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 565;
+  background: var(--raised);
+  border-radius: 19px;
+  min-height: 83px;
+  overflow: hidden;
+}
+.pet-care button > span {
+  font-size: 30px;
+  line-height: 1;
+}
+.pet-care button i,
+.task-actions i {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border-radius: 20px;
+  background: #27bc74;
+  color: white;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+}
+.pet-care button i.both {
+  background: #f66387;
+}
+.pet-care button b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  top: 0;
+  width: 100%;
+  pointer-events: none;
+  background: #f23f7312;
+  animation: cooldown 3s linear forwards;
+  transform-origin: left;
+}
+.pet-care button:active > span {
+  scale: 0.92;
+}
+.pet-settings button {
+  flex: 1;
+  border-radius: 20px;
+  background: #ff4d7b16;
+  color: var(--tone);
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 595;
+  min-height: 40px;
+}
+.team-care,
+.pet-log,
+.task-card {
+  background: var(--raised);
+  border-radius: 21px;
+  padding: 16px;
+}
+.team-care p,
+.moods p,
+.daily-tasks p,
+.pair-game p,
+.quiz-game p,
+.game-intro p {
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.4;
+  letter-spacing: -0.18px;
+}
+.team-care p {
+  margin-top: 4px;
+}
+.team-care > div {
+  margin-top: 13px;
+  font-size: 14px;
+}
+.team-care > div b {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team-care > div span:not(.avatar) {
+  opacity: 0.22;
+  filter: grayscale(1);
+  font-size: 19px;
+}
+.team-care > div span.cared {
+  filter: none;
+  opacity: 1;
+}
+.pet-log > div {
+  font-size: 14px;
+  line-height: 19px;
+  padding: 9px 0;
+}
+.pet-log > div + div {
+  border-top: 1px solid var(--border);
+}
+.pet-log span {
+  flex: 1;
+}
+.pet-log small {
+  color: var(--sub);
+}
+.wardrobe-balance {
+  justify-content: center;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 17px;
+}
+.wardrobe,
+.mood-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  padding: 2px;
+}
+.wardrobe button,
+.mood-options button {
+  display: flex;
+  flex-direction: column;
+  border-radius: 19px;
+  background: var(--raised);
+  gap: 4px;
+  min-height: 120px;
+  font-size: 13px;
+  line-height: 17px;
+}
+.wardrobe button .plush {
+  height: 63px;
+}
+.wardrobe .plush .accessory {
+  font-size: 12px;
+}
+.pet-scenes {
+  display: grid;
+  gap: 10px;
+}
+.pet-scenes button {
+  height: 92px;
+  gap: 10px;
+  color: white;
+  text-shadow: 0 1px 4px #000a;
+  font-size: 19px;
+  font-weight: 650;
+}
+.pet-scenes button:after {
+  content: '';
+  inset: 0;
+  position: absolute;
+  background: #16132d4d;
+  z-index: -1;
+}
+.task-header {
+  border-radius: 21px;
+  padding: 21px;
+  background: linear-gradient(145deg, #f8647f, #d43273);
+  color: white;
+}
+.task-header b {
+  font-size: 22px;
+  letter-spacing: -0.56px;
+  font-weight: 660;
+}
+.task-header p {
+  color: #fff;
+  margin: 6px 0 14px;
+}
+.task-header > div {
+  display: flex;
+  gap: 6px;
+}
+.task-header i {
+  flex: 1;
+  height: 6px;
+  border-radius: 5px;
+  background: #ffffff57;
+}
+.task-header .filled {
+  background: white;
+}
+.task-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-bottom: 13px;
+}
+.task-copy > span {
+  font-size: 28px;
+}
+.task-copy b {
+  font-size: 17px;
+}
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.task-actions > span {
+  position: relative;
+}
+.task-actions i {
+  right: -4px;
+  top: -4px;
+}
+.task-actions small {
+  color: var(--tone);
+  margin-left: 5px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.task-actions button {
+  gap: 6px;
+  font-weight: 590;
+  padding: 9px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  background: #ff47711a;
+  color: var(--tone);
+  margin-left: auto;
+}
+.task-actions button.checked-task {
+  background: #18c5871d;
+  color: #16ae73;
+  opacity: 1;
+}
+.mood-options button {
+  min-height: 90px;
+}
+.mood-options button span {
+  font-size: 29px;
+  line-height: 1.25;
+}
+.moods h2,
+.moods p {
+  text-align: center;
+}
+.moods p {
+  margin-top: -9px;
+}
+.memory-art {
+  width: 100%;
+  aspect-ratio: 2;
+  background: url('/media/pairs.webp') center/cover;
+  border-radius: 21px;
+}
+.game-intro,
+.pair-game,
+.quiz-game {
+  text-align: center;
+}
+.game-intro p,
+.quiz-game p {
+  margin: 0 12px;
+}
+.play-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px;
+  color: var(--tone);
+  font-size: 15px;
+  font-weight: 550;
+}
+.play-meta b {
+  color: var(--text);
+}
+.memory-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  perspective: 850px;
+}
+.memory-board button {
+  aspect-ratio: 0.82;
+  perspective: 500px;
+}
+.memory-board button > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.4s var(--spring);
+}
+.memory-board button[aria-pressed='true'] span {
+  transform: rotateY(180deg);
+}
+.memory-board i {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  backface-visibility: hidden;
+  background: linear-gradient(142deg, #a1a6ff, #6254dc 83%);
+  box-shadow:
+    inset 0 1.5px 0 #ffffff7a,
+    inset 0 -3px 1px #312f933d,
+    0 2px 5px #24187813;
+  color: #ffffffaa;
+}
+.memory-board i + i {
+  transform: rotateY(180deg);
+  background: var(--raised);
+  font-style: normal;
+  font-size: clamp(28px, 9.5cqw, 43px);
+  box-shadow: 0 3px 7px #25124d17;
+}
+.memory-board .solved i + i {
+  box-shadow: inset 0 0 0 2px #29c791;
+  animation: pop 0.5s var(--spring);
+}
+.quiz-question {
+  border-radius: 25px;
+  background:
+    linear-gradient(130deg, #7f1449be, #ee407855),
+    url('/media/quiz.webp') center/cover;
+  min-height: 186px;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 12px;
+  padding: 24px;
+  color: white;
+  animation: enter-room 0.34s var(--spring);
+}
+.quiz-question h2 {
+  font-size: 24px;
+  letter-spacing: -0.59px;
+  max-width: 83%;
+}
+.quiz-options {
+  display: flex;
+  gap: 12px;
+}
+.quiz-options > button {
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--raised);
+  min-height: 164px;
+  padding: 13px;
+  border-radius: 21px;
+  opacity: 1;
+}
+.quiz-options > button > span:not(.avatar) {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ff487719;
+  color: var(--tone);
+  font-size: 20px;
+  font-weight: 685;
+}
+.quiz-options > button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--rose);
+}
+.quiz-options button > div {
+  display: flex;
+  gap: 3px;
+}
+.their-pick {
+  background: linear-gradient(150deg, #ff82ac21, transparent), var(--raised) !important;
+}
+@keyframes pet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(32px) scale(0.7);
+  }
+}
+@keyframes plush-breathe {
+  to {
+    transform: scaleY(1.026) rotate(1.8deg);
+  }
+}
+@keyframes pet-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-32px) rotate(5deg);
+  }
+  65% {
+    transform: scaleX(1.08) scaleY(0.93);
+  }
+}
+@keyframes pet-nuzzle {
+  30% {
+    transform: rotate(8deg) scale(1.08);
+  }
+  66% {
+    transform: rotate(-9deg) scale(1.16);
+  }
+}
+@keyframes resting {
+  50% {
+    transform: scaleY(0.84) translateY(3px);
+  }
+}
+@keyframes pet-prize {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.5);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-23px) scale(1.2);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-100px) rotate(12deg);
+  }
+}
+@keyframes cooldown {
+  to {
+    scale: 0 1;
+  }
+}
+@keyframes enter-room {
+  from {
+    opacity: 0.15;
+    translate: 15px 0;
+  }
+}
+@media (max-width: 366px) {
+  .pet-preview {
+    height: 142px;
+  }
+  .habitat-title > strong {
+    font-size: 20px;
+  }
+  .play-pair button {
+    padding: 11px;
+  }
+  .play-pair button b {
+    font-size: 15.5px;
+  }
+  .space-heading h2 {
+    font-size: 19px;
+  }
+  .space-heading .avatar {
+    width: 40px;
+    height: 40px;
+  }
+  .pet-settings button {
+    font-size: 13px;
+  }
+}

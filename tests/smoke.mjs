@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const button = (name) => page.getByRole('button', { name, exact: true }).first();
+try {
+  const opened = page.waitForResponse((r) => r.url().endsWith('/api/session') && r.ok());
+  await page.goto(process.env.TEST_URL || 'http://localhost:3000');
+  await opened;
+  assert.equal(await page.locator('.pinned').count(), 6);
+  assert.equal(await button('Dark mode').count(), 0);
+  await button('Notifications').click();
+  await button('Close').click();
+  await page.locator('.sheet').waitFor({ state: 'hidden' });
+  await page.locator('.pinned').first().click();
+  await button('Couple Space').click();
+  await page.getByText('Tic-Tac-Love').click();
+  await button('Square 1').click();
+  await page.locator('.tic span').nth(1).waitFor();
+  await button('Close').click();
+  await page.locator('.sheet').waitFor({ state: 'hidden' });
+  await page.getByRole('textbox', { name: 'bitchat' }).fill('Happy birthday');
+  await button('Send').click();
+  await page.locator('.screen-effect').waitFor();
+  await page.locator('.typed-text', { hasText: 'Happy birthday' }).dblclick();
+  await button('Reply').click();
+  await page.locator('.reply-preview').waitFor();
+  await button('Back').click();
+  await button('Moments').click();
+  await page.locator('.post-body').first().dblclick();
+  await button('Unlike').waitFor();
+  await button('Phone').click();
+  await button('Voicemail').click();
+  await page.locator('.mail-head').first().click();
+  await button('Play').click();
+  await page.locator('.spoken').first().waitFor();
+  await button('Users').click();
+  await page.locator('.phone-users input').fill('@miachen');
+  await page.getByText('Mia Chen').first().waitFor();
+  await button('Profile').click();
+  await button('Settings').click();
+  await page.getByRole('dialog', { name: 'Settings' }).waitFor();
+  assert.deepEqual(errors, []);
+  console.log('Passed guest messaging, couple, Moments, voicemail, user lookup, and profile flows.');
+} finally {
+  await browser.close();
+}

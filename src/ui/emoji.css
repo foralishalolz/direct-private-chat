@@ -1,0 +1,211 @@
+.emoji-board {
+  margin: 10px -13px calc(-1 * max(calc(var(--safe) + 5px), 14px));
+  padding: 11px 12px max(7px, var(--safe));
+  background-color: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(34px) saturate(1.9);
+  animation: up 0.33s var(--spring);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -4px 16px #0d1f4a08;
+}
+.emoji-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.emoji-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--field);
+  border-radius: 19px;
+  color: var(--sub);
+  padding-inline: 11px;
+  flex: 1;
+  height: 34px;
+}
+.emoji-row label input {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.1;
+}
+.emoji-row button {
+  height: 34px;
+  min-width: 32px;
+  color: var(--sub);
+  border-radius: 50%;
+}
+.emoji-row:first-child button {
+  background: var(--field);
+}
+.emoji-scroll {
+  height: clamp(100px, 22dvh, 202px);
+  margin: 9px 0 3px;
+}
+.emoji-keys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  animation: appear 0.22s var(--spring);
+}
+.emoji-keys button {
+  font-size: clamp(26px, 7.7cqw, 34px);
+  min-width: 0;
+  height: clamp(40px, 11cqw, 53px);
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+.emoji-scroll p {
+  color: var(--sub);
+  text-align: center;
+  padding: 24px;
+}
+.emoji-groups button[aria-pressed='true'] {
+  background: var(--field);
+  color: var(--text);
+}
+.emoji-groups {
+  padding-inline: 5px;
+}
+.emoji-keys button:active,
+.emoji-keys button.key-jump {
+  scale: 1.18;
+  translate: 0 -4px;
+}
+.emoji-toggle {
+  width: 32px;
+  height: 31px;
+  color: var(--sub);
+}
+.emoji-toggle.selected {
+  color: var(--sent);
+}
+.composer .format-a {
+  width: 31px;
+  margin: 0;
+}
+.chat .composer .compose-input {
+  backdrop-filter: blur(20px);
+  transition: box-shadow 0.25s;
+}
+.composer .compose-input:focus-within {
+  box-shadow:
+    inset 0 0 0 1.15px color-mix(in srgb, var(--sent) 53%, var(--muted)),
+    0 3px 11px #057aff12;
+}
+.msg-bubble.big-emoji .typed-text {
+  animation: emoji-hop 0.69s cubic-bezier(0.23, 0.83, 0.36, 1.12);
+  transform-origin: 50% 100%;
+  letter-spacing: 0;
+}
+.msg-bubble.big-emoji {
+  overflow: visible;
+  font-weight: 400;
+}
+.tap-bar button {
+  transition: scale 0.28s var(--spring);
+  animation: react-rise 0.4s var(--spring) both;
+}
+.tap-bar button:nth-child(2n) {
+  animation-delay: 0.035s;
+}
+.tap-bar button:nth-child(3n) {
+  animation-delay: 0.055s;
+}
+.tap-bar button:nth-child(4n) {
+  animation-delay: 0.08s;
+}
+.reactions {
+  animation: emoji-hop 0.45s var(--spring);
+}
+@keyframes emoji-hop {
+  0% {
+    transform: scale(0.3) rotate(-15deg);
+    opacity: 0.1;
+  }
+  38% {
+    transform: scale(1.21) translateY(-5px) rotate(7deg);
+  }
+  65% {
+    transform: scale(0.96) rotate(-3deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes react-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.3);
+  }
+}
+
+.emoji-board {
+  position: relative;
+}
+.all-groups {
+  gap: 3px;
+  flex: 1;
+  justify-content: space-between;
+}
+.all-groups > button {
+  flex: none;
+  min-width: 29px;
+  width: 29px;
+  height: 33px;
+}
+.all-groups button svg {
+  width: 18px;
+  height: 18px;
+}
+.emoji-groups {
+  gap: 5px;
+  padding-inline: 0;
+}
+.emoji-groups button:last-child {
+  background: var(--field);
+}
+.emoji-groups .all-groups button:last-child:not([aria-pressed='true']) {
+  background: transparent;
+}
+.tone-control {
+  font-size: 21px;
+  border-radius: 50%;
+}
+.tone-picks {
+  position: absolute;
+  z-index: 4;
+  inset: 51px 12px auto auto;
+  background-color: var(--raised);
+  border-radius: 25px;
+  display: flex;
+  gap: 6px;
+  padding: 7px;
+  align-items: center;
+}
+.tone-picks button {
+  height: 38px;
+  width: 38px;
+  font-size: 24px;
+  border-radius: 50%;
+}
+.tone-picks button[aria-pressed='true'] {
+  background: var(--halo);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.emoji-keys button {
+  content-visibility: auto;
+  contain-intrinsic-size: 43px 43px;
+}
+.emoji-scroll {
+  overscroll-behavior: contain;
+}
+.emoji-scroll p {
+  font-size: 14px;
+}
+.emoji-keys button:hover {
+  background: #74758613;
+  border-radius: 10px;
+}
+.emoji-keys button.key-jump {
+  content-visibility: visible;
+  z-index: 2;
+}

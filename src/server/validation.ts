@@ -1,0 +1,160 @@
+import { z } from 'zod';
+import { brushNames, bubbleEffects, fonts, screenEffects } from '@/lib/model';
+import { HttpError } from './access';
+
+export function valid<T>(s: z.ZodType<T>, input: unknown) {
+  const v = s.safeParse(input);
+  if (!v.success) throw new HttpError('Please check your entry.');
+  return v.data;
+}
+export const source = z
+  .string()
+  .regex(/^\/(?:media\/[a-zA-Z0-9_-]+\.(?:webp|jpg|mp3|mp4)|api\/media\/[a-f0-9-]{36})$/);
+export const handle = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9_][a-z0-9_.]{2,23}$/);
+export const profile = z.object({
+  name: z.string().trim().min(1).max(40),
+  username: handle,
+  pic: source.refine((v) => v.startsWith('/api/media/') || /\.(jpg|webp)$/.test(v)),
+  bio: z.string().max(140),
+});
+const sid = z.string().regex(/^[a-zA-Z0-9_-]{1,72}$/),
+  id = z.uuid();
+const short = z.string().trim().min(1).max(160),
+  text = z.string().trim().min(1).max(5000);
+const message = z
+  .object({
+    id,
+    at: z.number(),
+    by: z.string(),
+    text,
+    kind: z
+      .enum(['photo', 'once', 'audio', 'poll', 'post', 'request', 'pulse', 'invite', 'game', 'sketch'])
+      .optional(),
+    url: z.union([source, sid, z.string().regex(/^[A-Za-z -]{3,48}$/)]).optional(),
+    duration: z.number().min(0).max(2000).optional(),
+    reply: id.optional(),
+    options: z.array(short).min(2).max(6).optional(),
+    fx: z.enum([...bubbleEffects, ...screenEffects]).optional(),
+    style: z.enum(fonts).optional(),
+  })
+  .refine((m) => {
+    if (m.kind === 'poll') return !!m.options;
+    if (m.kind === 'audio' || m.kind === 'photo' || m.kind === 'once') return source.safeParse(m.url).success;
+    return true;
+  });
+export const stroke = z.object({
+  id,
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  tool: z.enum(brushNames),
+  stamp: z.string().max(24).optional(),
+  mirror: z.boolean().optional(),
+  opacity: z.number().min(0.1).max(1).optional(),
+  size: z.number().min(1).max(48),
+  points: z
+    .array(z.array(z.number().min(-1).max(2)).length(2))
+    .min(1)
+    .max(1500),
+});
+const party = z.object({
+  source: z.union([source, z.string().regex(/^https:\/\/www\.instagram\.com\/reel\/[A-Za-z0-9_-]+\/$/)]),
+  title: short,
+  mode: z.enum(['Video', 'Music', 'Reels']),
+  at: z.number(),
+  position: z.number().min(0).max(86400),
+  playing: z.boolean(),
+  by: z.string(),
+});
+export const actionSchema = z.union([
+  z.object({
+    op: z.literal('record'),
+    mode: z.number().int().min(1).max(3),
+    score: z.number().int().min(0).max(300),
+  }),
+  z.object({
+    op: z.literal('closer'),
+    intent: z.enum(['invite', 'accept', 'beat', 'leave']),
+    session: id,
+    icon: z.string().max(15).optional(),
+  }),
+  z.object({
+    op: z.literal('affinity'),
+    pick: z.number().int().min(-1).max(5),
+    day: z.number().int(),
+    attempt: z.number().int().min(0).max(3),
+  }),
+  z.object({ op: z.literal('hunt'), stars: z.number().int().min(1).max(12), day: z.number().int() }),
+  z.object({ op: z.literal('gift'), day: z.number().int() }),
+  z.object({
+    op: z.literal('arcade'),
+    round: id,
+    version: z.number().int().nonnegative(),
+    game: z.enum(['chess', 'ludo', 'four', 'grid', 'flip', 'boxes']),
+    command: z.enum(['invite', 'accept', 'decline', 'cancel', 'move', 'resign', 'roll']),
+    value: z.string().max(6).optional(),
+  }),
+  z.object({
+    op: z.literal('adopt'),
+    species: z.enum(['puppy', 'kitten', 'bunny']),
+    name: z.string().trim().min(1).max(24),
+  }),
+  z.object({ op: z.literal('petName'), name: z.string().trim().min(1).max(24) }),
+  z.object({ op: z.literal('care'), care: z.enum(['Feed', 'Play', 'Cuddle', 'Rest']) }),
+  z.object({ op: z.literal('scene'), index: z.number().int().min(0).max(2) }),
+  z.object({ op: z.literal('outfit'), index: z.number().int().min(0).max(8) }),
+  z.object({ op: z.literal('ritual'), day: z.number().int().positive() }),
+  z.object({
+    op: z.literal('pairs'),
+    seed: z.number().int().min(0).max(3000000000),
+    index: z.number().int().min(-1).max(15),
+  }),
+  z.object({
+    op: z.literal('quiz'),
+    round: z.number().int().nonnegative(),
+    vote: z.number().int().min(-1).max(1),
+  }),
+  z.object({ op: z.literal('send'), message }),
+  z.object({ op: z.enum(['read', 'typing', 'leave', 'beat', 'miss', 'clearInk', 'clear']) }),
+  z.object({ op: z.literal('edit'), id, text }),
+  z.object({ op: z.literal('react'), id, text: z.string().max(24) }),
+  z.object({ op: z.literal('vote'), id, choice: z.number().int().min(0).max(5) }),
+  z.object({ op: z.enum(['open', 'undo', 'removeStroke', 'decline']), id }),
+  z.object({ op: z.enum(['couple', 'vanish']), on: z.boolean() }),
+  z.object({ op: z.literal('stroke'), stroke }),
+  z.object({ op: z.literal('award'), points: z.number().int().min(1).max(30) }),
+  z.object({
+    op: z.literal('goal'),
+    goal: z.object({ id: sid, text: short, done: z.boolean() }),
+    remove: z.boolean().optional(),
+  }),
+  z.object({
+    op: z.literal('memory'),
+    memory: z.object({ id: sid, title: short, pic: source, at: z.number() }),
+    remove: z.boolean().optional(),
+  }),
+  z.object({ op: z.enum(['mood', 'emoji']), text: z.string().max(16) }),
+  z.object({ op: z.literal('answer'), text: short }),
+  z.object({ op: z.literal('party'), party }),
+  z.object({ op: z.literal('move'), index: z.number().int().min(-1).max(8) }),
+  z.object({
+    op: z.literal('choice'),
+    round: z.number().int().nonnegative(),
+    choice: z.number().int().min(-1).max(1),
+  }),
+]);
+export const postSchema = z.object({
+  id,
+  pic: source.refine((v) => v.startsWith('/api/media/') || /\.(jpg|webp)$/.test(v)),
+  text: z.string().max(1000),
+  place: z.string().max(60),
+  story: z.boolean(),
+});
+export const signalSchema = z.object({
+  to: id,
+  call: id,
+  type: z.enum(['ring', 'accept', 'reject', 'end', 'offer', 'answer', 'ice']),
+  data: z.string().max(24000),
+});

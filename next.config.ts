@@ -1,13 +1,48 @@
-import type { NextConfig } from "next";
-const config: NextConfig = {
-  output: "export",
-  trailingSlash: true,
-  poweredByHeader: false,
-  images: { unoptimized: true },
-  // Fewer, narrower chunks mean the first paint of the inbox arrives sooner on
-  // a phone; the call engine is already split out behind a dynamic import.
-  experimental: { optimizeCss: false, webpackBuildWorker: true },
-  compiler: { removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error"] } : false },
-};
-export default config;
+import type { NextConfig } from 'next';
+import { resolve } from 'node:path';
 
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  turbopack: { root: resolve(process.cwd()) },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline'" +
+              (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '') +
+              "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob:; frame-src https://www.instagram.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+          },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
+        ],
+      },
+      {
+        source: '/api/:path*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
+      {
+        source: '/admin/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
+      { source: '/downloads/:file*', headers: [{ key: 'Content-Disposition', value: 'attachment' }] },
+    ];
+  },
+};
+export default nextConfig;

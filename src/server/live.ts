@@ -1,0 +1,235 @@
+import { randomInt } from 'node:crypto';
+import { changeBoard } from '@/lib/board';
+import type { ArenaAction } from '@/lib/match';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  sql,
+  notInArray,
+} from 'drizzle-orm';
+import { db } from '@/db';
+import { accounts, conversations, moments, signals } from '@/db/schema';
+import { real, blankRoom, dayMs, emptyLive, type Boot, type Live, type Person } from '@/lib/model';
+import { apply, type Action } from '@/lib/room';
+import { HttpError, lock, self, assertScope, type Account } from './access';
+import { seedDesk } from '@/lib/seed';
+import { refresh } from './events';
+
+export async function bootstrap(a: Account): Promise<Boot> {
+  const now = Date.now(),
+    held = lock(a);
+  // No private conversations or saved photos in suspended sessions or their server-rendered HTML.
+  if (held) return { lock: held, user: self(a), desk: seedDesk(a.id, now), live: emptyLive() };
+  const desk = a.desk;
+  desk.moments = desk.moments.filter((p) => p.highlighted || p.at > now - dayMs);
+  for (const r of Object.values(desk.rooms)) {
+    r.letters = r.letters.filter((l) => !l.ephemeral);
+    r.drawing = r.drawing.slice(-80);
+  }
+  return { user: self(a), desk, live: await sync(a) };
+}
+
+const publicFields = {
+  id: accounts.id,
+  name: accounts.name,
+  pic: accounts.pic,
+  username: accounts.username,
+  bio: accounts.bio,
+};
+const unlocked = () => or(isNull(accounts.reason), lt(accounts.until, Date.now()));
+export async function search(a: Account, q: string) {
+  const raw = q.trim().replace(/^@/, '');
+  const term = '%' + raw.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
+  const visible = sql`not (coalesce(${accounts.restriction}->'scopes','[]'::jsonb) ? 'Discovery' and coalesce((${accounts.restriction}->>'until')::bigint,9223372036854775807)>${Date.now()})`;
+  return db
+    .select(publicFields)
+    .from(accounts)
+    .where(
+      and(
+        isNotNull(accounts.username),
+        unlocked(),
+        visible,
+        ne(accounts.id, a.id),
+        sql`not (${accounts.blocked} ? ${a.id})`,
+        a.blocked.length ? notInArray(accounts.id, a.blocked) : undefined,
+        or(ilike(accounts.name, term), ilike(accounts.username, term)),
+      ),
+    )
+    .orderBy(
+      sql`case when lower(${accounts.username})=${raw.toLowerCase()} then 0 when lower(${accounts.name})=${raw.toLowerCase()} then 1 else 2 end`,
+      asc(accounts.name),
+    )
+    .limit(50);
+}
+export async function sync(a: Account): Promise<Live> {
+  const now = Date.now();
+  const [list, incoming] = a.password
+    ? await Promise.all([
+        db
+          .select()
+          .from(conversations)
+          .where(or(eq(conversations.a, a.id), eq(conversations.b, a.id))),
+        db
+          .select()
+          .from(signals)
+          .where(and(eq(signals.to, a.id), gt(signals.at, now - 50000)))
+          .orderBy(asc(signals.at)),
+      ])
+    : [[], []];
+  const rooms: Live['rooms'] = {};
+  for (const c of list) {
+    const peer = c.a === a.id ? c.b : c.a,
+      room = c.room;
+    if (a.blocked.includes(peer)) continue;
+    if (room.bond.affinity && room.bond.affinity.pick[a.id] === undefined)
+      delete room.bond.affinity.pick[peer];
+    if (room.bond.quiz && room.bond.quiz.votes[a.id] === undefined) delete room.bond.quiz.votes[peer];
+    if (room.bond.preferenceGame && room.bond.preferenceGame.votes[a.id] === undefined)
+      delete room.bond.preferenceGame.votes[peer];
+    const cleared = Math.max(room.cleared?.[a.id] || 0, a.desk.prefs[peer]?.cleared || 0);
+    delete room.cleared;
+    room.letters = room.letters.filter((l) => l.at > cleared && (!l.ephemeral || l.at > now - dayMs));
+    if (room.bond.answers[a.id]?.day !== Math.floor(now / dayMs)) delete room.bond.answers[peer];
+    rooms[peer] = room;
+  }
+  const ids = [
+    ...new Set([
+      ...Object.keys(rooms),
+      ...a.blocked,
+      ...incoming.map((s) => s.from),
+      ...a.desk.favorites.filter(real),
+      ...a.desk.calls.map((c) => c.person).filter(real),
+    ]),
+  ];
+  const people =
+    a.password && ids.length
+      ? await db
+          .select(publicFields)
+          .from(accounts)
+          .where(
+            and(
+              ne(accounts.id, a.id),
+              isNotNull(accounts.username),
+              inArray(accounts.id, ids),
+              sql`not (${accounts.blocked} ? ${a.id})`,
+            ),
+          )
+      : [];
+  const available = new Set(people.map((p) => p.id));
+  for (const id of Object.keys(rooms)) if (!available.has(id)) delete rooms[id];
+  const posts = await db
+    .select()
+    .from(moments)
+    .where(
+      and(
+        inArray(moments.owner, [a.id, ...Object.keys(rooms)]),
+        or(gt(moments.created, now - dayMs), eq(moments.highlighted, true)),
+      ),
+    )
+    .orderBy(desc(moments.created))
+    .limit(120);
+  return {
+    rooms,
+    people: people as Person[],
+    moments: posts.map((p) => p.post),
+    signals: incoming.filter((s) => !a.blocked.includes(s.from) && available.has(s.from)),
+  };
+}
+export async function eligible(a: Account, peer: string, query: Pick<typeof db, 'select'> = db) {
+  if (!a.password || a.id === peer) throw new HttpError('Create an account to connect.', 403);
+  const [friend] = await query
+    .select({
+      username: accounts.username,
+      banned: accounts.banned,
+      reason: accounts.reason,
+      until: accounts.until,
+      blocked: accounts.blocked,
+    })
+    .from(accounts)
+    .where(eq(accounts.id, peer));
+  if (
+    !friend?.username ||
+    friend.banned ||
+    (friend.reason && (!friend.until || friend.until > Date.now())) ||
+    friend.blocked.includes(a.id) ||
+    a.blocked.includes(peer)
+  )
+    throw new HttpError('This account is unavailable.', 404);
+}
+export async function change(a: Account, peer: string, action: Action | ArenaAction) {
+  const canLeave =
+    action.op === 'leave' ||
+    action.op === 'clear' ||
+    action.op === 'undo' ||
+    action.op === 'decline' ||
+    (action.op === 'couple' && !action.on) ||
+    (action.op === 'closer' && action.intent === 'leave');
+  if (!canLeave) await eligible(a, peer);
+  if (!canLeave && action.op !== 'read' && action.op !== 'open') assertScope(a, 'Messages');
+  if (['stroke', 'removeStroke', 'clearInk'].includes(action.op)) assertScope(a, 'Live Draw');
+  if ((action.op === 'send' && action.message.kind === 'request') || (action.op === 'couple' && action.on))
+    assertScope(a, 'Couple requests');
+  const [one, two] = [a.id, peer].sort();
+  const decision = await db.transaction(async (tx) => {
+    const where = and(eq(conversations.a, one), eq(conversations.b, two));
+    if (
+      action.op === 'send' ||
+      action.op === 'stroke' ||
+      (action.op === 'arcade' && action.command === 'invite')
+    )
+      await tx
+        .insert(conversations)
+        .values({ a: one, b: two, room: blankRoom(), changed: Date.now() })
+        .onConflictDoNothing();
+    const [current] = await tx.select().from(conversations).where(where).for('update');
+    if (!current) {
+      if (action.op === 'arcade') throw new HttpError('That match is no longer available.', 404);
+      return;
+    }
+    if (
+      action.op === 'couple' &&
+      action.on &&
+      !current.room.letters.some((l) => l.by === peer && l.kind === 'request' && !l.declined)
+    )
+      throw new HttpError('That request is no longer available.', 409);
+    if (
+      action.op === 'send' &&
+      action.message.kind === 'request' &&
+      (current.room.bond.active || current.room.letters.some((l) => l.kind === 'request' && !l.declined))
+    )
+      throw new HttpError('A request already exists.', 409);
+    const now = Date.now();
+    if (
+      action.op === 'closer' &&
+      action.intent === 'invite' &&
+      (!current.room.bond.active ||
+        (current.room.bond.touch &&
+          current.room.bond.touch.status !== 'ended' &&
+          now - current.room.bond.touch.at < 5000))
+    )
+      throw new HttpError('Check your active invitation.', 409);
+    if ('id' in action && action.op !== 'removeStroke') {
+      const letter = current.room.letters.find((m) => m.id === action.id);
+      if (letter && letter.at <= (current.room.cleared?.[a.id] || 0))
+        throw new HttpError('Message unavailable.', 404);
+    }
+    if (action.op === 'arcade') {
+      if (!changeBoard(current.room, action, a.id, peer, now, () => randomInt(1, 7)))
+        throw new HttpError('This turn has changed. Board refreshed.', 409);
+    } else apply(current.room, action, a.id, peer, now, true);
+    await tx.update(conversations).set({ room: current.room, changed: now }).where(where);
+    if (action.op === 'arcade') return current.room.matches?.[action.game];
+  });
+  if (action.op !== 'clear') await refresh(peer, a.id);
+  return decision;
+}

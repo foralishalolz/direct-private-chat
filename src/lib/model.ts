@@ -1,0 +1,360 @@
+import type { Match, GameKey } from './match';
+export type Person = {
+  id: string;
+  name: string;
+  username: string;
+  pic: string;
+  members?: string[];
+  nick?: string;
+  bio?: string;
+};
+export const scopes = ['Messages', 'Calls', 'Moments', 'Live Draw', 'Couple requests', 'Discovery'] as const;
+export type Scope = (typeof scopes)[number];
+export type Restriction = { scopes: Scope[]; reason: string; until: number | null };
+export type Self = Person & {
+  registered: boolean;
+  bio: string;
+  restriction?: Restriction;
+  blocked?: string[];
+};
+export type Lock = {
+  banned?: boolean;
+  reason: string;
+  until: number | null;
+  appeal?: string;
+  reference: string;
+};
+export type Letter = {
+  id: string;
+  by: string;
+  at: number;
+  text: string;
+  kind?:
+    | 'photo'
+    | 'once'
+    | 'audio'
+    | 'poll'
+    | 'post'
+    | 'request'
+    | 'pulse'
+    | 'invite'
+    | 'game'
+    | 'sketch'
+    | 'match'
+    | 'affection';
+  url?: string;
+  duration?: number;
+  options?: string[];
+  votes?: Record<string, number>;
+  reply?: string;
+  reactions?: Record<string, string>;
+  fx?: string;
+  style?: string;
+  ephemeral?: boolean;
+  edited?: boolean;
+  opened?: boolean;
+  declined?: boolean;
+  matched?: boolean;
+};
+export type Draft = Omit<Letter, 'id' | 'by' | 'at'>;
+export const brushNames = [
+  'Pen',
+  'Glow',
+  'Marker',
+  'Rainbow',
+  'Glitter',
+  'Dashes',
+  'Ribbon',
+  'Pencil',
+  'Line',
+  'Arrow',
+  'Heart',
+  'Star',
+  'Circle',
+  'Box',
+  'Emoji',
+  'Eraser',
+] as const;
+export type Stroke = {
+  id: string;
+  by?: string;
+  color: string;
+  size: number;
+  tool: string;
+  points: number[][];
+  stamp?: string;
+  mirror?: boolean;
+  opacity?: number;
+};
+export type StreamEvent =
+  | { type: 'refresh' | 'access' | 'gone' | 'flush'; by: string }
+  | { type: 'ink'; by: string; active: boolean; seq: number; stroke?: Stroke; person?: Person };
+export type PetSpecies = 'puppy' | 'kitten' | 'bunny';
+export type Care = 'Feed' | 'Play' | 'Cuddle' | 'Rest';
+export type Pet = {
+  species: PetSpecies;
+  name: string;
+  born: number;
+  growth: number;
+  coins: number;
+  scene: number;
+  hat: number;
+  owned: number[];
+  mood: Care;
+  visits: Record<string, Record<string, number>>;
+  rewards?: Record<string, { day: number; count: number }>;
+  treasure?: Record<string, { day: number; stars: number }>;
+  log: { by: string; at: number; detail: string }[];
+};
+export type PairRound = {
+  seed: number;
+  flipped: number[];
+  found: number[];
+  moves: number;
+  at: number;
+  by: string;
+};
+export type QuizRound = { question: number; votes: Record<string, number>; round: number; matches: number };
+export type Party = {
+  source: string;
+  title: string;
+  mode: 'Video' | 'Music' | 'Reels';
+  at: number;
+  position: number;
+  playing: boolean;
+  by: string;
+};
+export type Goal = { id: string; text: string; done: boolean };
+export type Bond = {
+  active: boolean;
+  touch?: {
+    id: string;
+    by: string;
+    at: number;
+    status: 'waiting' | 'together' | 'ended';
+    started?: number;
+    beats: Record<string, number>;
+    last?: { by: string; icon: string; at: number };
+  };
+  affinity?: { day: number; pick: Record<string, number>; attempts: number; matched: boolean };
+  pet?: Pet;
+  togetherSince?: number;
+  daily?: { day: number; done: Record<string, string[]>; awarded: string[] };
+  pairs?: PairRound;
+  quiz?: QuizRound;
+  xp: number;
+  miss: number;
+  streak: number;
+  lastDay?: number;
+  mood: Record<string, string>;
+  goals: Goal[];
+  memories: { id: string; title: string; pic: string; at: number }[];
+  answers: Record<string, { day: number; text: string }>;
+  pulse?: { by: string; at: number };
+  party?: Party;
+  emote?: { at: number; icon: string; by: string };
+  board?: string[];
+  records?: Record<string, Record<string, number>>;
+  preferenceGame?: { round: number; votes: Record<string, number> };
+};
+export type Room = {
+  letters: Letter[];
+  reads: Record<string, number>;
+  typing: Record<string, number>;
+  cleared?: Record<string, number>;
+  vanish: boolean;
+  drawing: Stroke[];
+  bond: Bond;
+  matches?: Partial<Record<GameKey, Match>>;
+};
+export type Folder = 'Messages' | 'Unknown Senders' | 'Spam' | 'Archived';
+export type Preference = {
+  pin?: number;
+  muted?: boolean;
+  folder?: Folder;
+  theme?: string;
+  wallpaper?: string;
+  cleared?: number;
+};
+export type Moment = {
+  id: string;
+  by: string;
+  at: number;
+  pic: string;
+  text: string;
+  place: string;
+  story?: boolean;
+  video?: string;
+  hearts: string[];
+  count: number;
+  comments: { id: string; by: string; text: string }[];
+  highlighted?: boolean;
+};
+export type HistoryItem = {
+  id: string;
+  person: string;
+  type: 'incoming' | 'outgoing' | 'missed';
+  at: number;
+  seconds: number;
+};
+export type Desk = {
+  practice?: Partial<Record<'solo' | 'local', Partial<Record<GameKey, Match>>>>;
+  examples?: boolean;
+  alertReadAt?: number;
+  notices?: Partial<Record<AlertKind, boolean>>;
+  dismissed?: string[];
+  prefs: Record<string, Preference>;
+  rooms: Record<string, Room>;
+  dark: boolean;
+  haptics: boolean;
+  motion: boolean;
+  moments: Moment[];
+  saved: string[];
+  seen: string[];
+  favorites: string[];
+  calls: HistoryItem[];
+  listened: string[];
+  removedMail: string[];
+  reminders?: { id: string; at: number }[];
+  recents?: string[];
+  recentEmoji?: string[];
+  skinTone?: number;
+  localBlocks?: string[];
+};
+export const alertKinds = ['Messages', 'Calls', 'Games', 'Together'] as const;
+export type AlertKind = (typeof alertKinds)[number];
+export type Signal = {
+  id: string;
+  from: string;
+  call: string;
+  type: 'ring' | 'accept' | 'reject' | 'end' | 'offer' | 'answer' | 'ice';
+  data: string;
+  at: number;
+};
+export type Live = { people: Person[]; rooms: Record<string, Room>; moments: Moment[]; signals: Signal[] };
+export type Boot = { user: Self; desk: Desk; lock?: Lock; live: Live };
+export const emptyLive = (): Live => ({ people: [], rooms: {}, moments: [], signals: [] });
+export const dayMs = 86400000;
+export const art = (name: string) => `/media/${name}.webp`;
+export const pictures = [
+  art('sunset'),
+  '/media/31176160.jpg',
+  '/media/38596625.jpg',
+  art('dog'),
+  art('cat'),
+  art('cake'),
+  '/media/33883846.jpg',
+  '/media/coast.jpg',
+];
+export const firstName = (p: Person) => p.nick || (p.members ? p.name : p.name.split(' ')[0]);
+export const uid = () => crypto.randomUUID();
+export const real = (id: string) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
+export function clock(at: number) {
+  return new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+}
+export function dayLabel(at: number, now: number) {
+  const d = new Date(at),
+    today = new Date(now);
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  today.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString(
+    'en-US',
+    now - at < 7 * dayMs ? { weekday: 'long' } : { month: 'short', day: 'numeric' },
+  );
+}
+export function stamp(at: number, now: number) {
+  const d = dayLabel(at, now);
+  return d === 'Today' ? clock(at) : d;
+}
+export const duration = (sec: number) =>
+  `${Math.floor((sec || 0) / 60)}:${`${Math.floor((sec || 0) % 60)}`.padStart(2, '0')}`;
+export function ago(at: number, now: number) {
+  let m = Math.floor((now - at) / 60000);
+  return m < 1
+    ? 'Just now'
+    : m < 60
+      ? `${m}m`
+      : m < 1440
+        ? `${Math.floor(m / 60)}h`
+        : `${Math.floor(m / 1440)}d`;
+}
+export function preview(m?: Letter) {
+  if (!m) return '';
+  if (m.ephemeral) return 'Vanish mode';
+  if (m.fx === 'Invisible Ink') return 'Invisible Ink';
+  if (m.kind === 'once') return m.opened ? 'Opened' : 'View once photo';
+  if (m.kind === 'audio') return `Voice message · ${duration(m.duration || 0)}`;
+  if (m.kind === 'photo') return 'Photo';
+  if (m.kind === 'match') return '🎮 ' + m.text;
+  if (m.kind === 'request')
+    return m.declined ? 'Request declined' : m.matched ? 'Couple request accepted' : 'Couple request';
+  if (m.kind === 'post') return 'Shared a moment';
+  if (m.kind === 'poll') return 'Poll: ' + m.text;
+  return m.text;
+}
+export const match = (p: Person, q: string) =>
+  `${p.name} ${p.username} ${p.nick || ''}`.toLowerCase().includes(q.trim().toLowerCase().replace(/^@/, ''));
+export const blankRoom = (): Room => ({
+  letters: [],
+  reads: {},
+  typing: {},
+  drawing: [],
+  vanish: false,
+  bond: { active: false, xp: 0, miss: 0, streak: 0, mood: {}, goals: [], memories: [], answers: {} },
+});
+export const themes = [
+  'BkCho Blue',
+  'Love Rose',
+  'Sunset Glow',
+  'Ocean Caustics',
+  'Midnight Stars',
+  'Aurora Dream',
+  'Blurred Photo',
+] as const;
+export const fonts = ['Normal', 'Big', 'Small', 'Shake', 'Ripple', 'Bloom', 'Explode'];
+export const bubbleEffects = ['Slam', 'Loud', 'Gentle', 'Invisible Ink'];
+export const screenEffects = [
+  'Echo',
+  'Spotlight',
+  'Balloons',
+  'Confetti',
+  'Love',
+  'Lasers',
+  'Fireworks',
+  'Celebration',
+];
+export const emoji = [
+  '😂',
+  '🥹',
+  '🥰',
+  '😍',
+  '😭',
+  '😘',
+  '🔥',
+  '🥳',
+  '🙌',
+  '💯',
+  '😮',
+  '😎',
+  '😊',
+  '💀',
+  '🤍',
+  '🤗',
+  '🙏',
+  '🥺',
+  '✨',
+  '👀',
+  '👋',
+  '😆',
+  '💋',
+  '🫶',
+];
+export function trigger(s: string) {
+  if (/happy birthday/i.test(s)) return 'Balloons';
+  if (/congrats|congratulations/i.test(s)) return 'Confetti';
+  if (/i love you/i.test(s)) return 'Love';
+  if (/happy new year/i.test(s)) return 'Fireworks';
+  if (/pew pew/i.test(s)) return 'Lasers';
+  if (/happy lunar new year/i.test(s)) return 'Celebration';
+}

@@ -1,0 +1,256 @@
+'use client';
+import { useEffectEvent, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Boot } from '@/lib/model';
+import { tabs, useApp, useController, Workspace } from './store';
+import { Icon } from './icons';
+import dynamic from 'next/dynamic';
+import Inbox from './Inbox';
+import Moments, { PostViewer, StoryViewer } from './Moments';
+import Profile, { Identity } from './Profile';
+import Phone from './Phone';
+import Call from './Call';
+import BanGate from './BanGate';
+import Chat from './Chat';
+import Couple from './Couple';
+import { Lightbox } from './Photos';
+import { PeopleSheet } from './UI';
+import './inbox.css';
+import Discover from './Discover';
+import { DeleteAccount } from './Safety';
+import { Avatar } from './UI';
+import { DeviceBridge, SessionScreen } from './Session';
+import { PenLine, X } from 'lucide-react';
+import './polish.css';
+import './release.css';
+
+const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
+function Reminder() {
+  const { desk, people, now, update, startCall } = useApp();
+  const due = desk.reminders?.find((v) => v.at <= now && people[v.id]);
+  if (!due) return null;
+  const dismiss = () =>
+    update((d) => {
+      d.reminders = d.reminders?.filter((v) => v.id !== due.id);
+    });
+  return (
+    <div className="draw-invite glass">
+      <Avatar person={people[due.id]} size={39} />
+      <button
+        onClick={() => {
+          dismiss();
+          startCall(due.id);
+        }}
+      >
+        <span>
+          <b>Call {people[due.id].name}</b>
+          <small>Callback reminder</small>
+        </span>
+        <i>
+          <Icon name="Phone" size={14} />
+          Call
+        </i>
+      </button>
+      <button aria-label="Dismiss" onClick={dismiss}>
+        <X size={17} />
+      </button>
+    </div>
+  );
+}
+function Dock() {
+  const { tab, tabTo, unreadTotal, buzz } = useApp();
+  return (
+    <div className="dock-wrap">
+      <nav className="dock glass" aria-label="Main">
+        <i className="dock-puck" style={{ transform: `translateX(${tabs.indexOf(tab) * 100}%)` }} />
+        {tabs.map((name) => (
+          <button
+            key={name}
+            aria-current={tab === name ? 'page' : undefined}
+            onClick={() => {
+              buzz(6);
+              if (tab === name)
+                document.querySelector('.page-tab .scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+              tabTo(name);
+            }}
+          >
+            <span>
+              <Icon name={name} size={name === 'Phone' ? 24 : name === 'Messages' ? 28 : 27} />
+              {name === 'Messages' && unreadTotal > 0 && (
+                <b className="badge">{unreadTotal > 99 ? '99+' : unreadTotal}</b>
+              )}
+            </span>
+            {name}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+function Navigation({ children }: { children?: ReactNode }) {
+  const { tab, chatId, closing, back } = useApp();
+  const [delta, setDelta] = useState(0),
+    drag = useRef({ x: 0, at: 0 });
+  const stack = useRef<HTMLDivElement>(null);
+  const covered = !!chatId && !closing;
+  const pop = useEffectEvent(() => back());
+  useEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape' && chatId && !document.querySelector('[data-layer]')) pop();
+    }
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [chatId]);
+  return (
+    <>
+      <div
+        className={'root-stack full ' + (covered ? 'covered' : '')}
+        inert={covered}
+        style={
+          delta ? { transform: `translateX(calc(-26% + ${delta * 0.26}px))`, transition: 'none' } : undefined
+        }
+      >
+        <div className="page-tab full" key={tab}>
+          {tab === 'Messages' ? (
+            <Inbox />
+          ) : tab === 'Moments' ? (
+            <Moments />
+          ) : tab === 'Phone' ? (
+            <Phone />
+          ) : (
+            <Profile />
+          )}
+        </div>
+        <Dock />
+      </div>
+      {chatId && (
+        <div
+          ref={stack}
+          className={'thread-stack full ' + (closing ? 'popping' : '')}
+          key={chatId}
+          style={delta ? { transform: `translate3d(${delta}px,0,0)`, transition: 'none' } : undefined}
+        >
+          {children}
+          <div
+            className="back-edge"
+            onPointerDown={(e) => {
+              drag.current = { x: e.clientX, at: Date.now() };
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId))
+                setDelta(Math.max(0, e.clientX - drag.current.x));
+            }}
+            onPointerCancel={() => setDelta(0)}
+            onPointerUp={() => {
+              if (
+                delta > (stack.current?.clientWidth || 400) * 0.32 ||
+                (delta > 50 && Date.now() - drag.current.at < 320)
+              )
+                back();
+              setDelta(0);
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+function useViewport() {
+  useEffect(() => {
+    const vp = window.visualViewport,
+      canvas = document.querySelector<HTMLElement>('.stage');
+    if (!vp || !canvas) return;
+    const sync = () => {
+      if (vp.scale !== 1) return;
+      canvas.style.height = `${vp.height}px`;
+      canvas.style.transform = `translateY(${vp.offsetTop}px)`;
+      canvas.style.setProperty(
+        '--safe',
+        window.innerHeight - vp.height > 120 ? '0px' : 'env(safe-area-inset-bottom,0px)',
+      );
+    };
+    sync();
+    vp.addEventListener('resize', sync);
+    vp.addEventListener('scroll', sync);
+    return () => {
+      vp.removeEventListener('resize', sync);
+      vp.removeEventListener('scroll', sync);
+    };
+  }, []);
+}
+export default function App({ instant, initial }: { instant: number; initial?: Boot }) {
+  const c = useController(instant, initial);
+  const [deleting, setDeleting] = useState(false);
+  useViewport();
+  return (
+    <Workspace.Provider value={c}>
+      <main className={'stage' + (c.desk.dark ? ' dark' : '') + (c.desk.motion ? '' : ' reduced')}>
+        <div className="app-canvas">
+          {c.expired ? (
+            <>
+              <SessionScreen />
+              {c.register && <Identity mode="login" close={() => c.setRegister(false)} />}
+            </>
+          ) : c.lock ? (
+            <>
+              <BanGate
+                remove={() => setDeleting(true)}
+                lock={c.lock}
+                logout={() => c.auth({ op: 'logout' })}
+              />
+              {deleting && <DeleteAccount close={() => setDeleting(false)} />}
+            </>
+          ) : (
+            <>
+              <DeviceBridge />
+              <Navigation>
+                {c.chatId && c.people[c.chatId] && (
+                  <Chat
+                    key={c.chatId}
+                    couple={(initial, close) => <Couple initial={initial} close={close} />}
+                  />
+                )}
+              </Navigation>
+              {c.games && <Arcade />}
+              {c.photo && <Lightbox />}
+              {c.viewPost && <PostViewer />}
+              {c.story && <StoryViewer />}
+              {c.call && c.people[c.call.id] && <Call call={c.call} key={c.call.sid} />}
+              {c.finder && (c.finder.title === 'Find People' ? <Discover /> : <PeopleSheet />)}
+              {c.drawingInvite && !c.call && !c.finder && (
+                <div className="draw-invite glass">
+                  <Avatar person={c.drawingInvite} size={39} />
+                  <button
+                    onClick={() => {
+                      if (!c.drawingInvite) return;
+                      c.setBrushTarget(c.drawingInvite.id);
+                      c.open(c.drawingInvite.id);
+                    }}
+                  >
+                    <span>
+                      <b>{c.drawingInvite.name}</b>
+                      <small>Drawing in your chat</small>
+                    </span>
+                    <i>
+                      <PenLine size={15} /> Join
+                    </i>
+                  </button>
+                  <button aria-label="Dismiss" onClick={c.snoozeDraw}>
+                    <X size={17} />
+                  </button>
+                </div>
+              )}
+              {!c.call && !c.finder && !c.drawingInvite && <Reminder />}
+              {c.register && <Identity close={() => c.setRegister(false)} />}
+            </>
+          )}
+          {c.toastText && (
+            <div className="toast" role="status">
+              {c.toastText}
+            </div>
+          )}
+        </div>
+      </main>
+    </Workspace.Provider>
+  );
+}

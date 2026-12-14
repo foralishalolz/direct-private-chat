@@ -1,0 +1,177 @@
+.phone-section {
+  animation: appear 0.23s ease-out;
+}
+.phone-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 21px 0 10px;
+}
+.phone-label h3 {
+  font-size: 21px;
+  letter-spacing: -0.63px;
+  font-weight: 675;
+}
+.phone-label button {
+  font-size: 15px;
+  color: var(--blue);
+  min-height: 33px;
+}
+.favorite-rail {
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 2px var(--gutter) 0;
+  gap: 18px;
+}
+.favorite-rail button {
+  flex-direction: column;
+  gap: 7px;
+  letter-spacing: -0.18px;
+  font-size: 13px;
+}
+.recent-item {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 9px;
+}
+.recent-item:not(:last-child):after {
+  content: '';
+  height: 0.5px;
+  position: absolute;
+  bottom: 0;
+  left: 59px;
+  right: calc(-1 * var(--gutter));
+  background: var(--border);
+}
+.recent-item button:first-child {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  text-align: left;
+  height: 70px;
+}
+.recent-item button:first-child > div {
+  overflow: hidden;
+  flex: 1;
+}
+.recent-item b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+}
+.recent-item small {
+  display: flex;
+  gap: 5px;
+  color: var(--sub);
+  font-weight: 440;
+  font-size: 14px;
+  margin-top: 2px;
+  align-items: center;
+}
+.recent-item time {
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 410;
+  flex-shrink: 0;
+}
+.recent-item button:last-child {
+  height: 44px;
+  width: 30px;
+  margin-right: -4px;
+  color: var(--blue);
+}
+.call-detail {
+  display: grid;
+  gap: 17px;
+}
+.call-detail .grouped + .grouped {
+  margin-top: 0;
+}
+.phone-users {
+  padding-top: 16px;
+}
+.phone-users .search-input {
+  margin-bottom: 11px;
+}
+.phone-users .person-row {
+  padding-inline: 1px;
+}
+.phone-users .person-row:after {
+  left: 60px;
+}
+.mail-pane h2 {
+  margin: 25px 0 14px;
+}
+.voicemail {
+  border-bottom: 0.5px solid var(--border);
+  transition: background 0.25s;
+}
+.mail-head {
+  gap: 11px;
+  padding: 12px 0;
+  display: flex;
+  width: 100%;
+  text-align: left;
+}
+.mail-head > span:nth-child(2) {
+  flex: 1;
+}
+.mail-head small {
+  display: block;
+  color: var(--sub);
+  font-size: 14px;
+  margin-top: 2px;
+  font-weight: 430;
+}
+.mail-head .unread-dot {
+  margin: 0 3px 0 auto;
+}
+.expanded.voicemail {
+  background: var(--cell);
+  padding: 4px 14px 12px;
+  border-radius: 21px;
+  border: none;
+  margin: 3px 0;
+}
+.expanded .mail-head > svg {
+  rotate: 90deg;
+}
+.mail-body {
+  animation: appear 0.3s ease-out;
+}
+.mail-body .waveform {
+  color: var(--blue);
+}
+.mail-body p {
+  margin: 14px 0;
+  font-size: 16px;
+  line-height: 1.53;
+  letter-spacing: -0.22px;
+  color: var(--sub);
+}
+.mail-body p span {
+  transition: color 0.13s;
+}
+.mail-body .spoken {
+  color: var(--blue);
+  background: #007aff16;
+  border-radius: 4px;
+}
+.mail-body > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.mail-body > div:last-child button {
+  font-size: 14px;
+  gap: 7px;
+  color: var(--blue);
+  height: 32px;
+}
+.mail-body > div:last-child button:last-child {
+  margin-left: auto;
+  color: var(--red);
+}

@@ -1,5 +1,9 @@
 {
-  "name": "BitchAt",
-  "version": "2.31.0",
-  "release": "2026-11-24"
+  "name": "bitchat",
+  "release": "2.32.1",
+  "edition": "BkCho",
+  "runtime": "Next.js",
+  "schema": "bkcho",
+  "guide": "/release",
+  "highlights": ["Play Together", "Live chess and Ludo", "Daily pet rewards", "A moment together", "Push notifications"]
 }
