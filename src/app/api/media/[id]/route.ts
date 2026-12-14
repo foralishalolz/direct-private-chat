@@ -1,3 +1,4 @@
+import { feed } from '@/server/social';
 import { db } from '@/db';
 import { accounts, conversations, media, moments } from '@/db/schema';
 import { check, fail, HttpError, requireAccount } from '@/server/access';
@@ -10,7 +11,12 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       { id } = await context.params;
     if (!id || !real(id)) throw new HttpError('Not found.', 404);
     const [m] = await db.select().from(media).where(eq(media.id, id));
-    if (!m || m.mime.startsWith('partial:') || (!m.share && m.peer !== a.id && m.owner !== a.id))
+    if (
+      !m ||
+      (m.mime.startsWith('image/') && m.created <= Date.now() - 86400000) ||
+      m.mime.startsWith('partial:') ||
+      (!m.share && m.peer !== a.id && m.owner !== a.id)
+    )
       throw new HttpError('Not found.', 404);
     if (a.id !== m.owner) {
       const [owner] = await db
@@ -19,7 +25,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
         .where(eq(accounts.id, m.owner));
       if (!owner || owner.blocked.includes(a.id) || a.blocked.includes(m.owner))
         throw new HttpError('Not found.', 404);
-      if (owner.pic !== '/api/media/' + id) {
+      if (!m.share && owner.pic !== '/api/media/' + id) {
         const [one, two] = [m.owner, a.id].sort();
         const [chat] = await db
           .select({ room: conversations.room })
@@ -46,15 +52,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       const url = '/api/media/' + id;
       const [owner] = await db.select({ pic: accounts.pic }).from(accounts).where(eq(accounts.id, m.owner));
       if (owner?.pic !== url) {
-        const visible = await db
-          .select({ post: moments.post })
-          .from(moments)
-          .where(
-            and(
-              eq(moments.owner, m.owner),
-              or(gt(moments.created, Date.now() - 86400000), eq(moments.highlighted, true)),
-            ),
-          );
+        const visible = await feed(a);
         if (!visible.some((v) => v.post.pic === url)) throw new HttpError('Moment expired.', 404);
       }
     }

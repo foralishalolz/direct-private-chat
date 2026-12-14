@@ -177,7 +177,7 @@ function Preferences() {
               />
             }
           >
-            {v === 'Together' ? 'Couple Space' : v}
+            {v === 'Together' ? 'Love Space' : v}
           </Row>
         ))}
       </div>

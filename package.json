@@ -10,6 +10,9 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "db:install": "node --import tsx scripts/install-bkcho.ts",
     "test:browser": "node tests/smoke.mjs && node tests/live.mjs && node tests/arcade.mjs && node tests/reconnect.mjs && node tests/push.mjs",
+    "test:voice": "node tests/voice.cjs",
+    "test:tools": "node tests/tools.mjs",
+    "test:history": "node tests/history.mjs",
     "test:api": "node tests/api.mjs"
   },
   "dependencies": {
@@ -46,7 +49,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.33.0",
+  "version": "2.34.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

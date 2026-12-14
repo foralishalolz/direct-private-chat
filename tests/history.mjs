@@ -71,9 +71,23 @@ try {
     });
     page.setDefaultTimeout(6500);
     await page.goto(baseURL);
-    await page.getByText('Chat history', { exact: true }).click();
-    await page.getByText('Friends · 1').click();
+    await page.getByText('Friends').click();
     await page.getByText('members only').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.convo-inner').first().click();
+    const thread = page.locator('.chat-scroll');
+    await thread.getByText('history 1', { exact: true }).waitFor();
+    await thread.evaluate((el) => (el.scrollTop = 0));
+    await thread.getByText('history 50', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Search conversation' }).click();
+    await page.getByPlaceholder('Search messages').fill('history 117');
+    await page.locator('.search-hits button').first().click();
+    await thread.getByText('history 117', { exact: true }).waitFor();
+    await thread.getByText('history 68', { exact: true }).waitFor();
+    await page.locator('.newer-page').click();
+    await thread.getByText('history 54', { exact: true }).waitFor();
+    assert.equal(await thread.locator('.letter-wrap').count(), 120);
+    console.log('Scrolled to older chat, jumped to a search hit and paged back toward recent messages.');
   } finally {
     await browser.close();
   }

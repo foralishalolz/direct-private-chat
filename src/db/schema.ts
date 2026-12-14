@@ -18,6 +18,8 @@ const pgTable = bkcho.table as PgTableFn<'bkcho'>;
 const ms = (name: string) => bigint(name, { mode: 'number' });
 const data = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 export const accounts = pgTable('accounts', {
+  activeMs: ms('active_ms'),
+  activity: text(),
   id: uuid().primaryKey().defaultRandom(),
   name: text().notNull(),
   username: text().unique(),

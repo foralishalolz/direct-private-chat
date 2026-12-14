@@ -23,6 +23,7 @@ import { PenLine, X } from 'lucide-react';
 import './polish.css';
 import './release.css';
 import './home.css';
+import './violet.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -274,6 +275,20 @@ export default function App({ instant, initial }: { instant: number; initial?: B
               {!c.call && !c.finder && !c.drawingInvite && <Reminder />}
               {c.register && <Identity close={() => c.setRegister(false)} />}
             </>
+          )}
+          {c.banner && !c.call && c.user.registered && !c.expired && !c.lock && (
+            <button
+              className="app-banner glass"
+              onClick={() => {
+                c.showGames(null);
+                c.open(c.banner!.id);
+                c.setBanner(null);
+              }}
+            >
+              <Icon name="Messages" size={25} />
+              <span>{c.banner.label}</span>
+              <Icon name="right" size={16} />
+            </button>
           )}
           {c.toastText && (
             <div className="toast" role="status">

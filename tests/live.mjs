@@ -41,10 +41,11 @@ try {
   await a.button('Find People').click();
   await a.page.getByPlaceholder('Search name or @username').fill('@' + b.user.username);
   await a.page.locator('.discovery-user .person-pick').first().click();
-  await a.button('Send Couple Mode Request').click();
+  await a.button('Send Love Space Request').click();
   await b.page.locator('.convo-inner', { hasText: a.user.name }).first().click();
   await b.button('Accept').click();
-  await a.button('Couple Space').waitFor();
+  await a.button('Open Love Space').waitFor();
+  await a.button('Add').click();
   await a.button('Live Draw').click();
   await a.page.getByTitle('Rainbow', { exact: true }).click();
   await a.draw(59, 282);
@@ -64,7 +65,8 @@ try {
   );
   for (const c of [a, b]) {
     await c.button('Done').click();
-    await c.button('Couple Space').click();
+    await c.button('Chat options').click();
+    await c.button('Love Space').click();
     await c.button('Our Pet').click();
   }
   await a.button('Adopt Together').click();
@@ -82,7 +84,7 @@ try {
   await b.button('Contact Info').click();
   await b.button('Unmatch').click();
   await b.page.locator('.confirm .red').click();
-  await a.button('Couple Space').waitFor({ state: 'hidden' });
+  await a.button('Open Love Space').waitFor({ state: 'hidden' });
   console.log('Passed account discovery, consent, simultaneous preview strokes, co-care, and unmatching.');
 } finally {
   try {

@@ -7,11 +7,11 @@ export const metadata = { title: 'bitchat · Operations', robots: { index: false
 const requestTime = () => Date.now();
 export default async function AdminPage() {
   if (!(await opsHost())) redirect(new URL('/admin', process.env.ADMIN_ORIGIN!).href);
+  if (!process.env.ADMIN_PASSWORD) return <main>Operations unavailable</main>;
   return (
     <Console
       initialTime={requestTime()}
       home={process.env.APP_ORIGIN || '/'}
-      preview={!process.env.ADMIN_PASSWORD}
       signed={!!(await session(true))?.staff}
     />
   );

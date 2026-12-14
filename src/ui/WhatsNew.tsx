@@ -18,8 +18,8 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       <div className="update-heading">
         <img src="/app-192.png" alt="" />
         <div>
-          <strong>bitchat 2.33.0</strong>
-          <small>BkCho edition</small>
+          <strong>bitchat 2.34.0</strong>
+          <small>Violet theme · Live notes · Time capsules</small>
         </div>
       </div>
       <button
@@ -31,7 +31,7 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       >
         <div>
           <strong>Play Together</strong>
-          <span>Six new board games</span>
+          <span>Six live board games</span>
         </div>
         <i>
           <Icon name="right" size={18} />

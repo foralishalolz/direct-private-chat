@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.33.0 · BkCho release guide',
+  title: 'bitchat 2.34.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,7 +46,7 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.33.0 <span>BkCho</span>
+            bitchat 2.34.0 <span>BkCho</span>
           </h1>
           <p>Your chats, live audio calls, and settings in one place.</p>
           <div className="release-download">
@@ -60,7 +60,9 @@ export default function ReleasePage() {
           <div>
             <b>Returning members</b>
             <p>
-              Sign in using your original username and password. Chat history includes earlier conversations. If you also registered the same handle in the newer app, use the .new suffix for that separate account.
+              Sign in using your original username and password. Scroll up to read older conversations or
+              search for a message. If you also registered the same handle in the newer app, use the .new
+              suffix for that separate account.
             </p>
           </div>
         </aside>

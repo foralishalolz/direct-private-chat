@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { CircleHelp, Flag, RotateCcw, Send, Users, Gamepad2, Bot } from 'lucide-react';
+import { CircleHelp, Flag, RotateCcw, Send, Users, Gamepad2 } from 'lucide-react';
 import {
   isOngoing,
   matchStatus,
@@ -47,10 +47,6 @@ function People({
         </div>
       </div>
       <div className="game-modes">
-        <button onClick={() => play('solo')}>
-          <Bot size={19} />
-          Practice
-        </button>
         <button onClick={() => play('local')}>
           <Users size={18} />
           Pass & Play
@@ -91,7 +87,7 @@ function People({
           <Empty
             icon={<Users size={38} />}
             text="No players found"
-            detail="Search for a friend, practice, or share this screen."
+            detail="Search for a friend or share this screen."
           />
         )}
       </div>
@@ -306,7 +302,7 @@ export default function Arcade() {
             .map((m) => ({ m, to: { peer: id, game: m.game } as ArenaTarget, name: firstName(people[id]) }))
         : [],
     ),
-    ...(['solo', 'local'] as const).flatMap((k) =>
+    ...(['local'] as const).flatMap((k) =>
       homePeer
         ? []
         : Object.values(desk.practice?.[k] || {})
@@ -314,7 +310,7 @@ export default function Arcade() {
             .map((m) => ({
               m,
               to: { game: m.game, mode: k } as ArenaTarget,
-              name: k === 'solo' ? 'Computer' : 'Pass & Play',
+              name: 'Pass & Play',
             })),
     ),
   ].sort((a, b) => b.m.at - a.m.at);

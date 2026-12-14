@@ -11,7 +11,7 @@ export function seedDesk(): Desk {
   return {
     prefs: {},
     rooms: {},
-    dark: false,
+    dark: true,
     haptics: true,
     motion: true,
     moments: [],

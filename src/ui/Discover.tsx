@@ -1,3 +1,4 @@
+import { FriendButton, FriendList } from './Friends';
 import { useEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -141,6 +142,7 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
             {favorite ? 'Favorited' : 'Favorite'}
           </button>
         </div>
+        <FriendButton person={p} />
         {needsAccount ? (
           <button
             className="primary"
@@ -189,6 +191,7 @@ export default function Discover() {
     [link, share] = useState(false),
     [network, results] = useState<Person[]>([]),
     [status, setStatus] = useState('loading');
+  const [friends, showFriends] = useState(false);
   const [reload, refresh] = useState(0);
   const term = q.trim().toLowerCase().replace(/^@/, '');
   useEffect(() => {
@@ -331,9 +334,15 @@ export default function Discover() {
               Couldn’t refresh accounts. Retry
             </button>
           )}
+          {!term && (
+            <button className="history-open" onClick={() => showFriends(true)}>
+              Friends and requests
+            </button>
+          )}
+          {friends && <FriendList close={() => showFriends(false)} back={() => showFriends(false)} />}
           {matches.length > 0 && (
             <>
-              <h4>On bitchat</h4>
+              <h4>{term ? 'On bitchat' : 'Friends of friends'}</h4>
               <div className="person-list">{matches.map((p) => row(p))}</div>
             </>
           )}

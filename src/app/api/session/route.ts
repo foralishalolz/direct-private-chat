@@ -89,6 +89,7 @@ export async function POST(req: Request) {
       return home();
     }
     if (body.op === 'logout') {
+      await db.update(accounts).set({ activity: 'Away', activeMs: Date.now() }).where(eq(accounts.id, a.id));
       await signOut();
       await log('Signed out', a.username || 'Guest', a.id);
       return home();
@@ -117,10 +118,23 @@ export async function POST(req: Request) {
         !z.array(z.object({ person: z.string() })).safeParse(d.calls).success ||
         Object.keys(d.rooms).length ||
         d.moments?.length ||
-        [d.receipts, d.typing].some((v) => v !== undefined && typeof v !== 'boolean') ||
+        [d.receipts, d.typing, d.presence, d.privateAccount, d.sounds, d.banners].some(
+          (v) => v !== undefined && typeof v !== 'boolean',
+        ) ||
         ![d.seen, d.calls, d.favorites, d.saved, d.moments, d.listened, d.removedMail].every(Array.isArray)
       )
         throw new HttpError('Invalid settings.');
+      if (
+        !z.record(z.string(), z.array(z.string())).optional().safeParse(d.hidden).success ||
+        !z
+          .record(
+            z.string(),
+            z.array(z.object({ id: z.string(), by: z.string(), text: z.string(), at: z.number() })),
+          )
+          .optional()
+          .safeParse(d.bookmarks).success
+      )
+        throw new HttpError('Invalid preferences.');
       d.history = a.desk.history;
       await db.update(accounts).set({ desk: d }).where(eq(accounts.id, a.id));
       return Response.json({ ok: true });

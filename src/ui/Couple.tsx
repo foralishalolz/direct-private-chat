@@ -395,13 +395,13 @@ function SpaceHome({ go, close }: { go: Go; close: () => void }) {
       {unmatch && (
         <Confirm
           title="End this match?"
-          text="Your Couple Space, pet, goals and shared memories will be removed for both of you. Regular messages and calls stay available."
+          text="Your Love Space, pet, goals and shared memories will be removed for both of you. Regular messages and calls stay available."
           confirm="Unmatch"
           close={() => confirm(false)}
           action={() => {
             act(id, { op: 'couple', on: false });
             close();
-            toast('Couple Space closed');
+            toast('Love Space closed');
           }}
         />
       )}
@@ -441,7 +441,7 @@ export default function Couple({ initial = '', close }: { initial?: string; clos
     <Sheet
       className="couple-sheet"
       large
-      title={page === 'Play' ? 'Play Together' : page || 'Couple Space'}
+      title={page === 'Play' ? 'Play Together' : page || 'Love Space'}
       close={leave}
       back={
         page

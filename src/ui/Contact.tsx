@@ -1,3 +1,4 @@
+import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useState } from 'react';
 import { Archive, ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin, Plus } from 'lucide-react';
@@ -40,7 +41,7 @@ export function Contact({
     pin = !!current.pin;
   const [confirm, setConfirm] = useState(false),
     post = posts.find((v) => v.by === id && v.story);
-  const photos = r.letters.filter((m) => m.kind === 'photo' && m.url).reverse();
+  const photos = r.letters.filter((m) => m.kind === 'photo' && !m.ephemeral && m.url).reverse();
   if (confirm)
     return (
       <Confirm
@@ -63,6 +64,7 @@ export function Contact({
           <h2>{p.name}</h2>
           <p>{p.members ? p.members.length + 1 + ' members' : '@' + p.username}</p>
         </div>
+        <FriendButton person={p} />
         <div className="contact-actions">
           <button className="glass" onClick={close}>
             <Icon name="Messages" size={24} />

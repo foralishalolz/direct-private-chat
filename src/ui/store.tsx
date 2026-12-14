@@ -37,8 +37,27 @@ export type Finder = {
   mode?: 'message' | 'call' | 'both' | 'select';
 };
 export type CallState = { id: string; sid: string; incoming: boolean; mini?: boolean; additional?: string };
+let sound: AudioContext | undefined;
+function tone(note: number) {
+  const c = sound;
+  if (!c || c.state !== 'running') return;
+  for (const i of [0, 1]) {
+    const o = c.createOscillator(),
+      g = c.createGain(),
+      at = c.currentTime + i * 0.065;
+    o.frequency.value = note * (i ? 1.5 : 1);
+    g.gain.setValueAtTime(0.001, at);
+    g.gain.exponentialRampToValueAtTime(0.035, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.17);
+    o.connect(g).connect(c.destination);
+    o.start(at);
+    o.stop(at + 0.2);
+  }
+}
 const room0 = blankRoom();
 export function useController(instant: number, initial?: Boot) {
+  const [focusMessage, focusOn] = useState(''),
+    [banner, setBanner] = useState<{ id: string; label: string } | null>(null);
   const [now, setNow] = useState(instant);
   const [games, showGames] = useState<ArenaTarget | null>(null);
   const [expired, showLock] = useState(false),
@@ -67,7 +86,7 @@ export function useController(instant: number, initial?: Boot) {
     toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [finder, find] = useState<Finder | null>(null),
     [extra, setExtra] = useState<Person[]>([]);
-  const [photo, showPhoto] = useState<{ url: string; once?: boolean } | null>(null);
+  const [photo, showPhoto] = useState<{ url: string; once?: boolean; temporary?: boolean } | null>(null);
   const [viewPost, showPost] = useState(''),
     [story, showStory] = useState(''),
     [register, setRegister] = useState(false);
@@ -111,6 +130,11 @@ export function useController(instant: number, initial?: Boot) {
     (p) => p.id !== user.id && !blockedIds.includes(p.id) && real(p.id),
   );
   const rooms = { ...live.rooms };
+  for (const [key, ids] of Object.entries(desk.hidden || {}))
+    if (rooms[key]) {
+      const removed = new Set(ids);
+      rooms[key] = { ...rooms[key], letters: rooms[key].letters.filter((m) => !removed.has(m.id)) };
+    }
   for (const k of blockedIds) delete rooms[k];
   const room = (id: string) => rooms[id] || room0;
   const unread = (id: string) =>
@@ -238,7 +262,12 @@ export function useController(instant: number, initial?: Boot) {
     )
       return;
     buzz(22);
-    toast(category === 'Games' ? `${name} invited you to play` : `New message from ${name}`);
+    if (latest.current.desk.banners !== false)
+      setBanner({
+        id,
+        label: category === 'Games' ? `${name} invited you to play` : `New message from ${name}`,
+      });
+    if (latest.current.desk.sounds !== false) tone(660);
   }
   async function poll() {
     if (
@@ -279,7 +308,7 @@ export function useController(instant: number, initial?: Boot) {
         return;
       }
       if (latest.current.lock || result.owner !== latest.current.user.id) {
-        location.reload();
+        expire();
         return;
       }
       for (const [id, r] of Object.entries(result.live.rooms)) {
@@ -334,16 +363,26 @@ export function useController(instant: number, initial?: Boot) {
     tag.current = '';
     sequence.current++;
     busy.current++;
-    const task = queue.current.then(() => request('sync', { op: 'room', peer: id, action }));
+    const task = queue.current.then(() =>
+      request<{ match: import('@/lib/match').Match }>('sync', { op: 'room', peer: id, action }),
+    );
     queue.current = task.then(
       () => {},
       () => {},
     );
     try {
-      await task;
+      const { match } = await task;
+      if (match)
+        set(
+          produce(latest.current, (s) => {
+            const r = (s.live.rooms[id] ??= blankRoom());
+            r.matches ??= {};
+            r.matches[action.game] = match;
+          }),
+        );
     } finally {
       busy.current--;
-      await poll();
+      void poll();
     }
   }
   function push(body: unknown) {
@@ -417,10 +456,12 @@ export function useController(instant: number, initial?: Boot) {
       fx: draft.fx || (!draft.kind ? trigger(draft.text) : undefined),
     };
     act(id, { op: 'send', message: m });
+    if (latest.current.desk.sounds !== false) tone(440);
     buzz();
     return m;
   }
-  function open(id: string) {
+  function open(id: string, letter?: string) {
+    focusOn(letter || '');
     if (blockedIds.includes(id)) {
       toast('Unblock this person first.');
       return;
@@ -552,6 +593,8 @@ export function useController(instant: number, initial?: Boot) {
     if (result.user && !result.user.registered) ready.current = false;
     if (result.desk || result.lock) {
       clearInkState();
+      setBanner(null);
+      focusOn('');
       inviteToDraw(null);
       setBrushTarget('');
       showPost('');
@@ -625,6 +668,11 @@ export function useController(instant: number, initial?: Boot) {
   const incoming = useEffectEvent((event: StreamEvent) => {
     if (switching.current) return;
     const id = event.by;
+    if (event.type === 'sealed' || event.type === 'notes') {
+      if (!blockedIds.includes(id))
+        window.dispatchEvent(new CustomEvent('bc:' + event.type, { detail: event }));
+      return;
+    }
     if (event.type === 'ink') {
       if (blockedIds.includes(id)) return;
       receiveInk(event);
@@ -644,7 +692,7 @@ export function useController(instant: number, initial?: Boot) {
     if (event.type === 'gone') {
       if (games?.peer === id) showGames(null);
       if (id === user.id) {
-        location.reload();
+        expire();
         return;
       }
       if (inCall.current?.id === id) changeCall(null);
@@ -724,7 +772,7 @@ export function useController(instant: number, initial?: Boot) {
     stream.onmessage = (e) => {
       const event = JSON.parse(e.data) as StreamEvent;
       incoming(event);
-      if (event.type === 'ink') return;
+      if (event.type === 'ink' || event.type === 'sealed' || event.type === 'notes') return;
       clearTimeout(timer);
       timer = setTimeout(() => void tickPoll(), 16);
     };
@@ -743,6 +791,47 @@ export function useController(instant: number, initial?: Boot) {
       history.replaceState(null, '', location.pathname);
     }, 380);
     return () => clearTimeout(t);
+  }, []);
+  const activity = call ? 'On a call' : games ? 'Playing' : 'Online';
+  useEffect(() => {
+    if (!user.registered || hold) return;
+    function ping() {
+      void request('social', { op: 'presence', activity: document.hidden ? 'Away' : activity }).catch(
+        () => {},
+      );
+    }
+    function out() {
+      navigator.sendBeacon(
+        '/api/social',
+        new Blob([JSON.stringify({ op: 'presence', activity: 'Away' })], { type: 'application/json' }),
+      );
+    }
+    ping();
+    const id = setInterval(() => {
+      if (!document.hidden) ping();
+    }, 25000);
+    document.addEventListener('visibilitychange', ping);
+    window.addEventListener('pagehide', out);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', ping);
+      window.removeEventListener('pagehide', out);
+    };
+  }, [user.registered, user.id, activity, hold]);
+  useEffect(() => {
+    if (!banner) return;
+    const timer = setTimeout(() => setBanner(null), 4200);
+    return () => clearTimeout(timer);
+  }, [banner]);
+  useEffect(() => {
+    const wake = () => {
+      try {
+        sound ??= new AudioContext();
+        void sound.resume();
+      } catch {}
+    };
+    window.addEventListener('pointerdown', wake, { once: true });
+    return () => window.removeEventListener('pointerdown', wake);
   }, []);
   const persist = useEffectEvent(flush);
 
@@ -808,6 +897,10 @@ export function useController(instant: number, initial?: Boot) {
     now,
     hasAlerts,
     notices,
+    focusMessage,
+    focusOn,
+    banner,
+    setBanner,
     expired,
     noCookie,
     showGames,

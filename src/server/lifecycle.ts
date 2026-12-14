@@ -79,6 +79,10 @@ export async function blockUser(a: Account, peer: string, block: boolean) {
       .set({ blocked: [...ids] })
       .where(eq(accounts.id, a.id));
     if (!block) return;
+    await tx.execute(
+      sql`delete from bkcho.friends where ${a.id} in(sender,recipient) and ${peer} in(sender,recipient)`,
+    );
+    await tx.execute(sql`delete from bkcho.plans where ${a.id} in(owner,peer) and ${peer} in(owner,peer)`);
     await tx
       .delete(signals)
       .where(

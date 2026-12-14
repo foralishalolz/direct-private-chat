@@ -25,6 +25,7 @@ async function install() {
     resolve('supabase/migrations/20261213064503_bkcho_232_isolated_schema.sql'),
     'utf8',
   );
+  const liveTools = await readFile(resolve('supabase/migrations/20261214165736_live_tools.sql'), 'utf8');
   const restore = await readFile(resolve('supabase/migrations/20261214122616_restore_history.sql'), 'utf8');
   const hardening = await readFile(
     resolve('supabase/migrations/20261214113736_secure_bkcho_storage.sql'),
@@ -38,6 +39,7 @@ async function install() {
     if (tables.every((t) => present.has(t))) {
       await tx.execute(sql.raw(hardening));
       await tx.execute(sql.raw(restore));
+      await tx.execute(sql.raw(liveTools));
       console.log('Checked existing BkCho tables, access controls and indexes.');
       return;
     }
@@ -48,6 +50,7 @@ async function install() {
     }
     await tx.execute(sql.raw(hardening));
     await tx.execute(sql.raw(restore));
+    await tx.execute(sql.raw(liveTools));
     const result = await tx.execute(
       sql`select table_name from information_schema.tables where table_schema='bkcho'`,
     );

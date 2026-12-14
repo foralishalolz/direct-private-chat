@@ -25,19 +25,10 @@ import {
   X,
 } from 'lucide-react';
 import { dayMs, duration, type Lock } from '@/lib/model';
-import {
-  accountStatus,
-  asset,
-  blankOps,
-  handleOf,
-  reasonSample,
-  temporaryDashboard,
-  type Dashboard,
-} from '@/lib/ops';
+import { accountStatus, asset, blankOps, handleOf, reasonSample, type Dashboard } from '@/lib/ops';
 import { request } from '@/ui/api';
 import BanGate from '@/ui/BanGate';
 import { Drawer, Identity, LogTable, stamp, statusBadge, type Selection } from './Review';
-import { demoAction } from './demo';
 
 const sections = [
   ['Accounts', Users],
@@ -89,18 +80,16 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
 
 export default function Console({
   home,
-  preview,
   signed,
   initialTime,
 }: {
   home: string;
-  preview: boolean;
   signed: boolean;
   initialTime: number;
 }) {
-  const [auth, grant] = useState(preview || signed),
+  const [auth, grant] = useState(signed),
     [password, pass] = useState(''),
-    [data, set] = useState<Dashboard>(() => (preview ? temporaryDashboard(initialTime) : blankOps())),
+    [data, set] = useState<Dashboard>(() => blankOps()),
     [busy, wait] = useState(false),
     [error, fail] = useState(''),
     [notice, flash] = useState('');
@@ -111,12 +100,10 @@ export default function Console({
     [sample, display] = useState<Lock | null>(null),
     [tick, at] = useState(initialTime),
     [limit, more] = useState(50);
-  const [removed, exclude] = useState<string[]>([]);
   async function load() {
     try {
-      const next = preview ? temporaryDashboard() : await request<Dashboard>('ops');
+      const next = await request<Dashboard>('ops');
       set(next);
-      if (preview) exclude([]);
       at(Date.now());
       fail('');
     } catch (e) {
@@ -129,7 +116,7 @@ export default function Console({
   }
   const refresh = useEffectEvent(load);
   useEffect(() => {
-    if (!auth || preview) return;
+    if (!auth) return;
     const init = setTimeout(() => void refresh(), 0);
     const timer = setInterval(() => {
       if (!document.hidden) void refresh();
@@ -138,7 +125,7 @@ export default function Console({
       clearInterval(timer);
       clearTimeout(init);
     };
-  }, [auth, preview]);
+  }, [auth]);
   useEffect(() => {
     if (notice) {
       const timer = setTimeout(() => flash(''), 2800);
@@ -150,26 +137,19 @@ export default function Console({
     wait(true);
     fail('');
     try {
-      if (preview) {
-        set((d) => demoAction(d, op, fields));
-        if (op === 'removeMessage') exclude((prev) => [...prev, String(fields.item)]);
-        at(Date.now());
-      } else {
-        await request('ops', { op, ...fields });
-        if (op === 'login') {
-          pass('');
-          grant(true);
-          return;
-        }
-        if (op === 'logout') {
-          show(null);
-          set(blankOps());
-          grant(false);
-          pass('');
-          return;
-        }
-        await load();
+      if (op === 'login') {
+        pass('');
+        grant(true);
+        return;
       }
+      if (op === 'logout') {
+        show(null);
+        set(blankOps());
+        grant(false);
+        pass('');
+        return;
+      }
+      await load();
       if (op === 'inspect') return;
       show(null);
       flash(label);
@@ -337,14 +317,12 @@ export default function Console({
         </span>
         <b>bitchat</b>
         <span className="ops-divider" />
-        Operations {preview && <small>Isolated preview</small>}
+        Operations
         <div />
         {back}
-        {!preview && (
-          <button className="oa-icon" title="Sign out" onClick={() => run('logout')}>
-            <LogOut size={18} />
-          </button>
-        )}
+        <button className="oa-icon" title="Sign out" onClick={() => run('logout')}>
+          <LogOut size={18} />
+        </button>
       </header>
       <div className="ops-layout">
         <nav className="ops-nav">
@@ -394,7 +372,7 @@ export default function Console({
               </div>
               <button className="oa-btn" disabled={busy} onClick={() => void load()}>
                 <RefreshCw size={15} />
-                {preview ? 'Reset preview' : 'Refresh'}
+                Refresh
               </button>
             </div>
             {section === 'Accounts' && (
@@ -594,10 +572,8 @@ export default function Console({
           busy={busy}
           panel={panel}
           show={show}
-          preview={preview}
           run={run}
           display={display}
-          removed={removed}
           now={tick}
         />
       )}

@@ -1,13 +1,19 @@
-# bitchat 2.33.0 · BkCho
+# bitchat 2.34.0 · BkCho
 
-A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Chat history includes paginated, searchable earlier messages and read-only group conversations. Private attachments are fetched with the member’s Supabase session when available.
+A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Older group conversations stay read-only.
 
 ## What’s new
 
-- Profile → Play Together or a direct chat → + → Play Together: six server-validated live board games. Pick Chess, Ludo, Four in a Row, Tic Tac Toe, Reversi or Dots & Boxes. You can also practice or pass one phone between two players. One resumable match for each game per direct contact.
+- Violet on charcoal is the initial theme. Search opens the original message. Double-tap or swipe to reply. Use the three dots for selection, saved messages, scheduling, private chat, notes and Love Space.
+- Existing two-way conversations and mutually accepted requests establish friendships. Suggestions require a shared friend. Private accounts require a friendship before new messages. Visibility starts at friends for new Moments. Public accounts can include mutual friends and make individual stories public.
+- Private chat requires both people online with the same unique passphrase. Exchange a long random phrase outside the app. Web Crypto derives a key using PBKDF2-SHA256 with 600,000 iterations and the ordered account IDs. AES-GCM protects individual live messages with independent 96-bit nonces. Leaving or hiding the app clears the local view. The service can see routing metadata. This feature has no offline history, forward secrecy or screenshot prevention.
+- Quick notes and shared checklists sync on save. Scheduled messages and surprise capsules stay with the sender until delivery. A server job checks due items each minute.
+- Uploaded images expire after 24 hours. Pending scheduled images remain until delivery and then receive their own 24-hour window. Ordinary chat photos are cached in IndexedDB when viewed if storage permits. Save a separate copy before clearing browser data. Vanish and view-once images bypass that cache. Backups and the original legacy project are outside the scheduled cleanup.
+
+- Profile → Play Together or a direct chat → + → Play Together: six server-validated live board games. Pick Chess, Ludo, Four in a Row, Tic Tac Toe, Reversi or Dots & Boxes. Two players can also share one phone. One resumable match for each game per direct contact.
 - A notification center with opt-in Web Push for messages, calls, games and partner updates. Device subscriptions are tied to active sessions; private chat content is not sent to the lock screen. Appearance remains under Profile, not Messages.
 - 1,898 searchable emoji entries and optional skin tones. BkCho motion, tap feedback, updated icons and game artwork.
-- Couple Space adds Same Wave, a one-minute mutual heartbeat and affection experience called Make Love, and animated miss-you responses. These experiences are limited to matched partners; either person can end a moment.
+- Love Space adds Same Wave, a one-minute mutual heartbeat and affection experience called Make Love, and animated miss-you responses. These experiences are limited to matched partners; either person can end a moment.
 - Pets can chase toys and stars, earn daily gifts and grow into new artwork. Timed games show both partners’ high scores. Missed days do not cost pet growth or progress toward the next gift.
 - Valid sessions renew on use. Registered members must sign back in after real expiration or revocation.
 
@@ -27,7 +33,7 @@ Choose Sign In or Create Account from Home. Messages → Find People opens the m
 
 ## Partners and moderation
 
-- Send a Couple Mode Request from the profile or contact sheet. Only its recipient can accept. Requests appear both in the chat and under Find People. Unmatching destroys the shared space without deleting ordinary chats. Blocking ends a match, stops further direct contact and hides the associated conversation until unblocked.
+- Send a Love Space Request from the profile or contact sheet. Only its recipient can accept. Requests appear both in the chat and under Find People. Unmatching destroys the shared space without deleting ordinary chats. Blocking ends a match, stops further direct contact and hides the associated conversation until unblocked.
 - The pet, wardrobe, four rotating tasks, memories, shared goals, quizzes, and board games are scoped to the matched pair. Partners share progress, get bounded daily care bonuses and never lose pet growth due to inactivity. Daily boundaries use UTC. Each person’s quiz vote and daily answer stays hidden from the other until their own response. The arcade games are individual rounds with shared love XP.
 - The separate staff console supports bans, timed suspension, scoped restrictions, access restoration, report decisions, appeals, session revocation and content removal. The console shows current Moments and call metadata, not call recordings or signaling data. Authorized text review requires a reason, is logged, and excludes vanished, view-once, unsent and cleared messages. The most recent operational records are shown; this is not an export of all historical records. The unconfigured isolated preview never uses real staff data.
 

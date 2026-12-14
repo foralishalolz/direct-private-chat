@@ -25,7 +25,7 @@ export function MatchRows({
   if (!p || p.members) return null;
   function answer() {
     if (real(id) && !allowed('Couple requests')) return;
-    if (!pending) send(id, { kind: 'request', text: 'Couple Mode Request' });
+    if (!pending) send(id, { kind: 'request', text: 'Love Space Request' });
     else if (pending.by !== user.id) {
       act(id, { op: 'couple', on: true });
       buzz(25);
@@ -48,7 +48,7 @@ export function MatchRows({
               })
             }
           >
-            Couple Space
+            Love Space
           </Row>
           <Row icon={<HeartCrack />} danger onClick={() => confirm(true)}>
             Unmatch
@@ -77,19 +77,19 @@ export function MatchRows({
         )
       ) : (
         <Row icon={<Heart />} onClick={answer}>
-          Send Couple Mode Request
+          Send Love Space Request
         </Row>
       )}
       {disconnect && (
         <Confirm
           title={'Unmatch with ' + firstName(p) + '?'}
-          text="Couple Space, shared pet, goals, games and memories will be removed for both of you. Your regular chat will stay."
+          text="Love Space, shared pet, goals, games and memories will be removed for both of you. Your regular chat will stay."
           confirm="Unmatch"
           close={() => confirm(false)}
           action={() => {
             act(id, { op: 'couple', on: false });
             close();
-            toast('Couple Space closed');
+            toast('Love Space closed');
           }}
         />
       )}

@@ -1,4 +1,4 @@
-import History from './History';
+import { Results, Groups } from './History';
 import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
@@ -103,7 +103,7 @@ function Conversation({
     r = room(id),
     m = r.letters[r.letters.length - 1] || {
       id: '',
-      text: r.bond.active ? 'Couple Space' : 'Live drawing',
+      text: r.bond.active ? 'Love Space' : 'Live drawing',
       at: r.bond.togetherSince || r.reads[id] || now,
       by: id,
       kind: undefined,
@@ -197,6 +197,9 @@ function Conversation({
         <span className="convo-text">
           <span className="convo-top">
             <strong>{p.name}</strong>
+            {p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000 && (
+              <i className="online-dot" aria-label="Online" />
+            )}
             {r.bond.active && <Icon name="heart" size={15} className="contact-love" />}
             {muted && <AlertIcon muted size={14} />}
             <time suppressHydrationWarning>{stamp(m.at, now)}</time>
@@ -353,11 +356,11 @@ export default function Inbox() {
               {hasAlerts && <i />}
             </Circle>
             <Circle
-              label="New message"
+              label="Search messages"
               className="compose"
-              onClick={() => find({ title: 'New Message', mode: 'message', allowGroups: true })}
+              onClick={() => document.querySelector<HTMLInputElement>('.inbox .search-input input')?.focus()}
             >
-              <Icon name="compose" size={23} />
+              <Icon name="search" size={23} />
             </Circle>
           </div>
           <div className="message-headline">
@@ -376,7 +379,8 @@ export default function Inbox() {
           </div>
           <Search value={q} onChange={setQ} mic placeholder="Search" />
         </div>
-        {desk.history && filter === 'Messages' && <History query={query} />}
+        {query && <Results query={query} close={() => setQ('')} />}
+        {desk.history && filter === 'Messages' && !query && <Groups />}
         {!!pins.length && (
           <div className="pinned-grid">
             {pins.map((id) => (
@@ -410,7 +414,7 @@ export default function Inbox() {
               ))}
             </div>
           )}
-          {!ids.length && !results.length && !query && filter === 'Messages' ? (
+          {!ids.length && !results.length && !query && !desk.history && filter === 'Messages' ? (
             <div className="welcome-inbox">
               <div className="message-emblem">
                 <span>
@@ -433,6 +437,7 @@ export default function Inbox() {
             </div>
           ) : (
             !ids.length &&
+            !desk.history &&
             !results.length && (
               <Empty
                 icon={query ? <Icon name="search" size={44} /> : <InboxIcon size={47} />}

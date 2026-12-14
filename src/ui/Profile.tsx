@@ -1,3 +1,6 @@
+import { clearPictures } from './cache';
+import { FriendList } from './Friends';
+import { Notebook } from './Notebook';
 import { Bin } from '@/ui/icons';
 import { useState } from 'react';
 
@@ -287,6 +290,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
         </form>
       </Sheet>
     );
+  if (extra === 'friends') return <FriendList close={close} back={back} />;
   const sections = [
     [
       'Your account',
@@ -301,6 +305,11 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
       [
         ['Notifications', AlertIcon, 'alerts'],
         ['Blocked accounts', Ban, 'block'],
+        ['Friends and requests', Users, 'friends'],
+        ['Private account', LockKeyhole, 'privateAccount'],
+        ['Activity status', CircleUserRound, 'presence'],
+        ['In-app banners', AlertIcon, 'banners'],
+        ['Message sounds', Vibrate, 'sounds'],
         ['Read receipts', CheckCheck, 'receipts'],
         ['Typing indicator', Keyboard, 'typing'],
       ],
@@ -311,6 +320,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
         ['Dark mode', Moon, 'dark'],
         ['Haptic feedback', Vibrate, 'haptics'],
         ['Motion effects', Zap, 'motion'],
+        ['Clear local photos', Bin, 'photos'],
       ],
     ],
     [
@@ -350,6 +360,10 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
                 field === 'dark' ||
                 field === 'haptics' ||
                 field === 'motion' ||
+                field === 'presence' ||
+                field === 'privateAccount' ||
+                field === 'sounds' ||
+                field === 'banners' ||
                 field === 'typing' ||
                 field === 'receipts'
               )
@@ -360,7 +374,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
                     end={
                       <Switch
                         label={label}
-                        on={desk[field] ?? true}
+                        on={desk[field] ?? field !== 'privateAccount'}
                         toggle={() =>
                           update((d) => {
                             d[field] = !(d[field] ?? true);
@@ -378,11 +392,15 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
                   danger={field === 'delete' || field === 'logout'}
                   icon={<I />}
                   onClick={() =>
-                    field === 'edit'
-                      ? identity('edit')
-                      : field === 'logout'
-                        ? void auth({ op: 'logout' }).then(close).catch(error)
-                        : change(field)
+                    field === 'photos'
+                      ? void clearPictures(user.id)
+                          .then(() => toast('Local photos cleared'))
+                          .catch(error)
+                      : field === 'edit'
+                        ? identity('edit')
+                        : field === 'logout'
+                          ? void auth({ op: 'logout' }).then(close).catch(error)
+                          : change(field)
                   }
                 >
                   {label}
@@ -393,13 +411,14 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.33.0</p>
+      <p className="helper edition">bitchat 2.34.0</p>
     </Sheet>
   );
 }
 const sections = ['Highlights', 'Saved', 'My Moments'] as const;
 export default function Profile() {
   const { showGames, user, posts, desk, update, now, find, showPost, showPhoto, postChange } = useApp();
+  const [journal, setJournal] = useState(false);
   const [section, setSection] = useState<(typeof sections)[number]>('Highlights'),
     [modal, set] = useState<'edit' | 'settings' | 'login' | 'register' | 'create' | ''>('');
   const own = posts.filter((p) => p.by === user.id),
@@ -454,6 +473,10 @@ export default function Profile() {
           </button>
         </div>
         <div className="grouped appearance-row">
+          <Row icon={<Pencil />} onClick={() => setJournal(true)}>
+            Journal and quick notes
+          </Row>
+          {journal && <Notebook initial="note" close={() => setJournal(false)} />}
           <Row icon={<Gamepad2 />} onClick={() => showGames({})}>
             Play Together
           </Row>

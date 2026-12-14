@@ -1,3 +1,4 @@
+import { Picture } from './Picture';
 import { activeTouch } from '@/lib/connection';
 import { titles, isGame, matchStatus } from '@/lib/match';
 import { isLargeEmoji } from './EmojiBoard';
@@ -32,7 +33,7 @@ export function Timestamp({ at }: { at: number }) {
   );
 }
 function EmojiText({ text, style }: { text: string; style?: string }) {
-  const animated = ['Ripple', 'Explode', 'Bloom'].includes(style || '');
+  const animated = text.length < 240 && ['Ripple', 'Explode', 'Bloom'].includes(style || '');
   return (
     <span className={'typed-text format-' + cssName(style)}>
       {animated
@@ -102,8 +103,12 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
   }
   if (m.kind === 'photo')
     return (
-      <button className="chat-image" aria-label="View photo" onClick={() => showPhoto({ url: m.url! })}>
-        <img src={m.url} alt="Shared photo" />
+      <button
+        className="chat-image"
+        aria-label="View photo"
+        onClick={() => showPhoto({ url: m.url!, temporary: m.ephemeral })}
+      >
+        <Picture src={m.url!} cache={!m.ephemeral} />
       </button>
     );
   if (m.kind === 'audio') return <Player src={m.url!} seconds={m.duration || 0} />;
@@ -206,7 +211,7 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
         <b>Couple request</b>
         <small>
           {incoming
-            ? firstName(people[chatId]) + ' wants to share a Couple Space with you.'
+            ? firstName(people[chatId]) + ' wants to share a Love Space with you.'
             : 'Waiting for ' + firstName(people[chatId])}
         </small>
         {incoming ? (
@@ -250,6 +255,7 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
   );
 }
 export function Bubble({
+  quoted,
   m,
   tail,
   start,
@@ -261,6 +267,7 @@ export function Bubble({
   removed,
 }: {
   m: Letter;
+  quoted?: Letter;
   tail: boolean;
   start: boolean;
   receipt: boolean;
@@ -284,7 +291,7 @@ export function Bubble({
   const photo = m.kind === 'photo',
     reactions = Object.values(m.reactions || {}),
     read = r.reads[chatId],
-    parent = r.letters.find((a) => a.id === m.reply);
+    parent = m.reply ? quoted || r.letters.find((a) => a.id === m.reply) : undefined;
   function stop() {
     if (timer.current) clearTimeout(timer.current);
   }
@@ -317,7 +324,7 @@ export function Bubble({
     }
     shift(0);
     if (e.pointerType !== 'mouse' && !cancel.current && !(e.target as Element).closest('button,a')) {
-      if (Date.now() - lastTap.current < 320) actions();
+      if (Date.now() - lastTap.current < 320) reply();
       lastTap.current = Date.now();
     }
   }
@@ -345,7 +352,7 @@ export function Bubble({
           shift(0);
         }}
         onPointerLeave={stop}
-        onDoubleClick={actions}
+        onDoubleClick={reply}
         onClickCapture={(e) => {
           if (cancel.current) {
             e.stopPropagation();
@@ -405,6 +412,9 @@ export function Bubble({
           )}
         </small>
       )}
+      <time suppressHydrationWarning className="msg-clock">
+        {clock(m.at)}
+      </time>
       {m.fx && screenEffects.includes(m.fx) && (
         <button className="replay" onClick={replay}>
           <RotateCcw size={12} strokeWidth={2.6} /> Replay
@@ -566,7 +576,7 @@ export function Tapbacks({
       }}
     >
       <div className={'tap-bar glass pop ' + (more ? 'expanded' : '')}>
-        {(more ? emoji : ['❤️', '👍', '👎', 'HAHA', '!!', '?']).map((v) => (
+        {(more ? emoji : ['❤️', '😂', '😮', '😢', '🔥', '👍']).map((v) => (
           <button key={v} aria-pressed={m.reactions?.[user.id] === v} onClick={() => react(v)}>
             {v === 'HAHA' ? (
               <b className="haha">

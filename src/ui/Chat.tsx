@@ -1,7 +1,20 @@
-import History from './History';
+import { FindText, useScrollback } from './History';
+import { Notebook } from './Notebook';
+import { Private } from './Private';
+import { Selection, Saved } from './Select';
+import {
+  EllipsisVertical,
+  Paperclip,
+  CalendarClock,
+  Gift,
+  BookOpen,
+  Bookmark,
+  ListChecks,
+  LockKeyhole,
+  CheckCircle2,
+} from 'lucide-react';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Flame,
   AudioLines,
   ChartNoAxesColumn,
   CircleDashed,
@@ -39,7 +52,23 @@ import { Contact, PollForm, ThemePicker } from './Contact';
 import { cssName, EffectPicker, ScreenEffect } from './Effects';
 import './chat.css';
 
-type Panel = 'Info' | 'Themes' | 'Photos' | 'Poll' | 'Add' | 'Effects' | 'Couple' | '';
+type Panel =
+  | 'Menu'
+  | 'Search'
+  | 'capsule'
+  | 'live'
+  | 'later'
+  | 'note'
+  | 'Saved'
+  | 'Private'
+  | 'Info'
+  | 'Themes'
+  | 'Photos'
+  | 'Poll'
+  | 'Add'
+  | 'Effects'
+  | 'Couple'
+  | '';
 const drafts = new Map<string, string>();
 const typeTime = () => performance.now();
 function Backdrop({ index, url }: { index: number; url: string }) {
@@ -92,7 +121,7 @@ function MatchCelebration({ open }: { open: () => void }) {
         </span>
         <div>
           <b>You’re matched!</b>
-          <small>Open Couple Space</small>
+          <small>Open Love Space</small>
         </div>
         <Icon name="right" size={15} />
       </button>
@@ -111,49 +140,47 @@ function MatchCelebration({ open }: { open: () => void }) {
     </div>
   );
 }
-function ChatHeader({ info, space, draw }: { info: () => void; space: () => void; draw: () => void }) {
-  const { back, chatId: id, people, startCall, room, unreadTotal, find, now } = useApp(),
-    r = room(id),
-    b = r.bond,
+function ChatHeader({ info, search, menu }: { info: () => void; search: () => void; menu: () => void }) {
+  const { back, chatId: id, people, startCall, room, now } = useApp(),
     p = people[id];
+  const online = p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000;
+  const activity =
+    room(id).typing[id] > now
+      ? 'Typing…'
+      : online
+        ? p.activity
+        : p.activeMs
+          ? 'Last seen ' +
+            new Date(p.activeMs).toLocaleString([], {
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            })
+          : '@' + p.username;
   return (
-    <header className="chat-header">
-      <Circle label="Back" onClick={back} className={'back-button ' + (unreadTotal ? 'counted' : '')}>
+    <header className="chat-header compact">
+      <Circle label="Back" onClick={back} className="back-button">
         <Icon name="back" size={22} />
-        {unreadTotal > 0 && <span>{unreadTotal}</span>}
       </Circle>
-      <div className="identity">
-        <button className="chat-person" aria-label="Contact Info" onClick={info}>
-          <Avatar person={p} size={52} />
-          <span className="name-chip glass">
-            {firstName(p)}
-            <Icon name="right" size={11} />
-          </span>
-        </button>
-        {b.active && (
-          <button
-            aria-label="Couple Space"
-            className={
-              'bond-pill glass ' + (b.pulse?.by === id && now - b.pulse.at < 4000 ? 'pulse-new' : '')
-            }
-            onClick={space}
-          >
-            <Icon name="heart" size={13} /> Level {1 + Math.floor(b.xp / 100)} <i>·</i> {b.xp % 100}% <i>·</i>{' '}
-            <Flame size={13} fill="orange" style={{ color: '#f97612' }} />
-            {b.streak}
-            <Icon name="right" size={10} />
-          </button>
-        )}
-      </div>
+      <button className="peer-head" aria-label="Contact Info" onClick={info}>
+        <Avatar person={p} size={40} />
+        <span>
+          <b>{p.name}</b>
+          <small suppressHydrationWarning className={online ? 'online' : ''}>
+            {activity}
+          </small>
+        </span>
+      </button>
       <div className="chat-tools">
-        <Circle label="Live Draw" onClick={draw}>
-          <PenLine size={20} strokeWidth={2.45} />
+        <Circle label="Search conversation" onClick={search}>
+          <Icon name="search" size={19} />
         </Circle>
-        <Circle
-          label="Voice Call"
-          onClick={() => (p.members ? find({ title: 'Voice Call', mode: 'call' }) : startCall(id))}
-        >
-          <Icon name="Phone" size={20} />
+        <Circle label="Voice Call" onClick={() => startCall(id)}>
+          <Icon name="Phone" size={18} />
+        </Circle>
+        <Circle label="Chat options" onClick={menu}>
+          <EllipsisVertical size={21} />
         </Circle>
       </div>
     </header>
@@ -175,7 +202,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     allowed,
     restricted,
   } = useApp();
-  const { showGames } = useApp();
+  const { showGames, focusMessage } = useApp();
   const r = room(id),
     pref = desk.prefs[id],
     themeIndex = Math.max(
@@ -205,8 +232,17 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     lastType = useRef(-2500),
     hold = useRef<ReturnType<typeof setTimeout> | null>(null),
     held = useRef(false);
-  const m = r.letters,
-    last = m.at(-1),
+  const [selected, select] = useState<string[] | null>(null);
+  const {
+    letters: m,
+    earlier,
+    loading,
+    more,
+    gap,
+    newer,
+    boundary,
+  } = useScrollback(pref?.cleared ? undefined : r.history, list, r.letters, focusMessage);
+  const last = m.at(-1),
     typing = r.typing[id] > now,
     reply = m.find((l) => l.id === replyId),
     edit = m.find((l) => l.id === editId),
@@ -340,7 +376,10 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     >
       <Backdrop index={index} url={pref?.wallpaper || pictures[0]} />
       <MatchCelebration open={() => space()} />
-      <ChatHeader info={() => show('Info')} draw={enableDraw} space={() => space()} />
+      <ChatHeader info={() => show('Info')} search={() => show('Search')} menu={() => show('Menu')} />
+      {selected && (
+        <Selection messages={m.filter((l) => selected.includes(l.id))} close={() => select(null)} />
+      )}
       <div
         ref={list}
         className="chat-scroll scroll"
@@ -348,6 +387,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           const n = e.currentTarget;
           bottom.current = n.scrollHeight - n.scrollTop < n.clientHeight + 80;
           showJump(!bottom.current);
+          if (n.scrollTop < 125 && more && !loading && !bottom.current) void earlier();
+          else if (gap) {
+            const line = n.querySelector('.newer-page')?.getBoundingClientRect();
+            if (line && line.top < n.getBoundingClientRect().bottom + 300 && line.bottom > 0) void newer();
+          }
         }}
         onClick={(e) => {
           if (!(e.target as Element).closest('button')) {
@@ -358,20 +402,40 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         }}
       >
         <div className="thread">
-          {r.history && !pref?.cleared && <History id={r.history} name={people[id].name} />}
+          {loading && <small className="load-past">Loading…</small>}
           {m.map((l, i) => {
             const prev = m[i - 1],
               next = m[i + 1],
               stamp = !prev || l.at - prev.at > 3600000;
             return (
-              <div key={l.id} className="letter-wrap">
+              <div
+                key={l.id}
+                className={'letter-wrap ' + (selected?.includes(l.id) ? 'selected' : '')}
+                onClickCapture={(e) => {
+                  if (!selected) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  select(selected.includes(l.id) ? selected.filter((a) => a !== l.id) : [...selected, l.id]);
+                }}
+              >
+                {gap && i === boundary && (
+                  <button className="newer-page primary" onClick={() => void newer()}>
+                    Show newer messages
+                  </button>
+                )}
                 {stamp && <Timestamp at={l.at} />}
                 <Bubble
                   m={l}
+                  quoted={l.reply ? m.find((x) => x.id === l.reply) : undefined}
                   tail={!next || next.by !== l.by || next.at - l.at > 3600000}
                   start={stamp || prev?.by !== l.by}
                   receipt={selfLast?.id === l.id}
                   actions={() => {
+                    if (selected) return;
+                    if (!r.letters.some((x) => x.id === l.id)) {
+                      select([l.id]);
+                      return;
+                    }
                     setTarget(l.id);
                     format(false);
                   }}
@@ -394,7 +458,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               </div>
               <h2>You & {firstName(people[id])}</h2>
               <button onClick={() => space()}>
-                Open Couple Space <Icon name="right" size={14} />
+                Open Love Space <Icon name="right" size={14} />
               </button>
             </div>
           ) : (
@@ -460,7 +524,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 show('Add');
               }}
             >
-              <Plus strokeWidth={2.3} />
+              <Paperclip size={21} />
             </Circle>
             <div className="compose-input">
               <textarea
@@ -570,6 +634,57 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         )}
       </div>
       <Drawing id={id} active={drawing} join={enableDraw} close={() => draw(false)} />
+      {panel === 'Search' && <FindText peer={id} close={close} />}
+      {panel === 'Saved' && <Saved close={close} />}
+      {panel === 'Private' && <Private peer={id} close={close} />}
+      {(panel === 'note' || panel === 'later' || panel === 'capsule' || panel === 'live') && (
+        <Notebook initial={panel} peer={id} close={close} />
+      )}
+      {panel === 'Menu' && (
+        <Sheet title="Chat options" close={close}>
+          <div className="grouped">
+            <Row icon={<Icon name="heart" />} onClick={() => (r.bond.active ? space() : show('Info'))}>
+              Love Space
+            </Row>
+            <Row icon={<Gift />} onClick={() => show('capsule')}>
+              Time capsule
+            </Row>
+            <Row icon={<BookOpen />} onClick={() => show('note')}>
+              Journal
+            </Row>
+            <Row icon={<ListChecks />} onClick={() => show('live')}>
+              Live notes
+            </Row>
+            <Row icon={<CalendarClock />} onClick={() => show('later')}>
+              Send later
+            </Row>
+            <Row icon={<LockKeyhole />} onClick={() => show('Private')}>
+              Private chat
+            </Row>
+            <Row
+              icon={<CircleDashed />}
+              onClick={() => {
+                act(id, { op: 'vanish', on: !r.vanish });
+                close();
+              }}
+            >
+              {r.vanish ? 'Turn off vanish mode' : 'Vanish mode'}
+            </Row>
+            <Row icon={<Bookmark />} onClick={() => show('Saved')}>
+              Saved messages
+            </Row>
+            <Row
+              icon={<CheckCircle2 />}
+              onClick={() => {
+                select([]);
+                close();
+              }}
+            >
+              Select messages
+            </Row>
+          </div>
+        </Sheet>
+      )}
       {panel === 'Info' && <Contact close={close} theme={() => show('Themes')} space={() => space()} />}
       {panel === 'Themes' && <ThemePicker close={close} back={() => show('Info')} />}
       {panel === 'Couple' && r.bond.active && couple(page, close)}
@@ -602,6 +717,9 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 Play Together
               </Row>
             )}
+            <Row icon={<CalendarClock />} onClick={() => show('later')}>
+              Send later
+            </Row>
             <Row icon={<Picture />} onClick={() => show('Photos')}>
               Photos
             </Row>

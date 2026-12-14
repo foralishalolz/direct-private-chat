@@ -73,6 +73,11 @@ try {
   assert.equal(range.status(), 206);
   assert.deepEqual(await range.body(), audio.subarray(4080, 4131));
   const photo = await post(a, 'media?share', pic, 200, png);
+  await post(b, 'sync', {
+    op: 'room',
+    peer: one.id,
+    action: { op: 'send', message: { ...msg('reply'), by: two.id } },
+  });
   const moment = { id: randomUUID(), pic: photo.url, text: 'Test', story: false, place: '' };
   await post(b, 'sync', { op: 'publish', post: moment }, 400);
   await post(a, 'sync', { op: 'publish', post: moment });

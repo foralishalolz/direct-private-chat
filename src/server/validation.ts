@@ -146,6 +146,7 @@ export const actionSchema = z.union([
   }),
 ]);
 export const postSchema = z.object({
+  audience: z.enum(['friends', 'mutual', 'public']).optional(),
   id,
   pic: source.refine((v) => v.startsWith('/api/media/') || /\.(jpg|webp)$/.test(v)),
   text: z.string().max(1000),

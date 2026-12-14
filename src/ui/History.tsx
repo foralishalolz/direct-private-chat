@@ -1,163 +1,278 @@
-import { useEffect, useState } from 'react';
-import { History as Clock, Users, MessageCircle } from 'lucide-react';
-import { Row, Search, Sheet } from './UI';
+import { useState, useEffect, useRef, useLayoutEffect, type RefObject } from 'react';
+import { Search, Sheet } from './UI';
+import { Users } from 'lucide-react';
 import { request } from './api';
 import { useApp } from './store';
-type Thread = { thread: string; peer?: string; title: string; total: number };
+import { clock, dayLabel, type Letter } from '@/lib/model';
+type Thread = { thread: string; peer?: string; title: string; stamp: number };
 type Item = { id: string; sender: string; name: string; body: string; stamp: number; image?: string };
 type Page = { messages: Item[]; more: boolean };
-function Messages({ thread, query }: { thread: string; query: string }) {
-  const { user } = useApp();
-  const [items, set] = useState<Item[]>([]),
-    [before, page] = useState(''),
-    [state, status] = useState('loading');
+type Hit = Thread & { id: string; body: string };
+export function useScrollback(
+  thread: string | undefined,
+  ref: RefObject<HTMLDivElement | null>,
+  live: Letter[],
+  target?: string,
+) {
+  const { error, focusOn, desk, chatId } = useApp();
+  const [gap, markGap] = useState('');
+  const [old, append] = useState<Item[]>([]),
+    [loading, wait] = useState(false),
+    [more, allow] = useState(true),
+    [limit, expand] = useState(100);
+  const busy = useRef(false),
+    anchor = useRef(0),
+    jump = useRef(''),
+    cursor = useRef(''),
+    alive = useRef(true);
+  const index = live.findIndex((m) => m.id === target);
+  const recent = live.slice(-limit),
+    keys = new Set(live.map((m) => m.id)),
+    hidden = new Set(desk.hidden?.[chatId]);
+  const past = old
+    .filter((i) => !keys.has(i.id) && !hidden.has(i.id))
+    .map((i) => ({
+      id: i.id,
+      by: i.sender,
+      at: i.stamp,
+      text: i.body,
+      ...(i.image ? { kind: 'photo' as const, url: '/api/history?file=' + i.image } : {}),
+    }));
+  const letters: Letter[] = [...past, ...recent];
+  async function newer(start = gap) {
+    if (!thread || !start || busy.current) return;
+    busy.current = true;
+    try {
+      const page = await request<Page>('history?' + new URLSearchParams({ thread, after: start }));
+      if (!alive.current) return;
+      append((v) => [...v, ...page.messages]);
+      markGap(page.more ? page.messages.at(-1)?.id || '' : '');
+    } catch (e) {
+      error(e);
+    } finally {
+      busy.current = false;
+    }
+  }
   useEffect(() => {
-    const abort = new AbortController();
-    const params = new URLSearchParams({ thread, q: query, before });
-    const t = setTimeout(
-      () =>
-        void request<Page>('history?' + params, undefined, abort.signal)
-          .then((r) => {
-            if (abort.signal.aborted) return;
-            set((old) => (before ? [...old, ...r.messages] : r.messages));
-            status(r.more ? 'more' : 'done');
-          })
-          .catch(() => {
-            if (!abort.signal.aborted) status('error');
-          }),
-      query ? 200 : 0,
-    );
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  async function earlier(around?: string) {
+    const el = ref.current;
+    if (!el || busy.current) return;
+    if (!around && limit < live.length) {
+      anchor.current = el.scrollHeight - el.scrollTop;
+      expand((n) => n + 100);
+      return;
+    }
+    if (!thread || (!more && !around)) return;
+    busy.current = true;
+    wait(true);
+    try {
+      const args = new URLSearchParams({ thread });
+      if (around) args.set('around', around);
+      else if (cursor.current) args.set('before', cursor.current);
+      const page = await request<Page>('history?' + args);
+      if (!alive.current) return;
+      cursor.current = page.messages.at(-1)?.id || '';
+      if (around) {
+        jump.current = around;
+        markGap(around);
+        expand((n) => Math.max(n, live.length));
+      } else anchor.current = el.scrollHeight - el.scrollTop;
+      append((v) => [...page.messages.reverse(), ...(around ? [] : v)]);
+      allow(page.more);
+    } catch (e) {
+      error(e);
+    } finally {
+      busy.current = false;
+      wait(false);
+      if (around && alive.current) void newer(around);
+    }
+  }
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (anchor.current) {
+      el.scrollTop = el.scrollHeight - anchor.current;
+      anchor.current = 0;
+    }
+    if (jump.current) {
+      const row = document.getElementById('letter-' + jump.current);
+      if (row) {
+        row.scrollIntoView({ block: 'center' });
+        row.animate([{ backgroundColor: '#a972ff88' }, { backgroundColor: 'transparent' }], 1800);
+      }
+      jump.current = '';
+    }
+  }, [old, limit, target, ref]);
+  useEffect(() => {
+    if (!target) return;
+    const t = setTimeout(() => {
+      if (index >= 0 || old.some((i) => i.id === target)) {
+        jump.current = target;
+        if (index >= 0) expand((v) => Math.max(v, live.length - index + 5));
+      } else void earlier(target);
+      focusOn('');
+    }, 20);
+    return () => clearTimeout(t);
+    // Only a new search selection triggers navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target]);
+  return {
+    earlier,
+    letters,
+    loading,
+    gap,
+    newer,
+    boundary: past.length,
+    more: limit < live.length || (!!thread && more),
+    old,
+  };
+}
+function Group({ group, close, around }: { group: Thread; close: () => void; around?: string }) {
+  const { user } = useApp(),
+    ref = useRef<HTMLDivElement>(null),
+    { letters, earlier, old, loading, gap, newer } = useScrollback(group.thread, ref, [], around);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!around) void earlier();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useLayoutEffect(() => {
+    if (!around && first.current && letters.length && ref.current) {
+      ref.current.scrollTop = ref.current.scrollHeight;
+      first.current = false;
+    }
+  }, [letters.length]);
+  return (
+    <Sheet title={group.title} close={close}>
+      <p className="helper">Earlier group · Read only</p>
+      <div
+        className="past-list group-scroll scroll"
+        ref={ref}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.scrollTop < 120) void earlier();
+          else if (el.scrollHeight - el.scrollTop - el.clientHeight < 180) void newer();
+        }}
+      >
+        {loading && <small>Loading…</small>}
+        {letters.map((m) => (
+          <article key={m.id} id={'letter-' + m.id} className={m.by === user.id ? 'mine' : ''}>
+            <small>
+              {old.find((o) => o.id === m.id)?.name} · {new Date(m.at).toLocaleString()}
+            </small>
+            <p>{m.text}</p>
+          </article>
+        ))}
+        {gap && <button onClick={() => void newer()}>Show newer messages</button>}
+      </div>
+    </Sheet>
+  );
+}
+export function Groups() {
+  const [list, set] = useState<Thread[]>([]),
+    [group, pick] = useState<Thread>();
+  useEffect(() => {
+    const c = new AbortController();
+    void request<Thread[]>('history', undefined, c.signal)
+      .then((r) => set(r.filter((t) => !t.peer)))
+      .catch(() => {});
+    return () => c.abort();
+  }, []);
+  return (
+    <>
+      {list.map((t) => (
+        <button key={t.thread} className="group-item" onClick={() => pick(t)}>
+          <Users size={22} />
+          <b>{t.title}</b>
+          <small>{new Date(t.stamp).toLocaleDateString()}</small>
+        </button>
+      ))}
+      {group && <Group group={group} close={() => pick(undefined)} />}
+    </>
+  );
+}
+export function Results({ query, peer, close }: { query: string; peer?: string; close?: () => void }) {
+  const { rooms, people, open, focusOn, desk, now } = useApp(),
+    [old, set] = useState<Hit[]>([]),
+    [group, pick] = useState<Hit>();
+  useEffect(() => {
+    const c = new AbortController(),
+      t = setTimeout(() => {
+        if (query.trim() && desk.history)
+          void request<Hit[]>(
+            'history?search=1&q=' + encodeURIComponent(query) + (peer ? '&peer=' + peer : ''),
+            undefined,
+            c.signal,
+          )
+            .then(set)
+            .catch(() => {});
+      }, 180);
     return () => {
       clearTimeout(t);
-      abort.abort();
+      c.abort();
     };
-  }, [thread, query, before]);
+  }, [query, peer, desk.history]);
+  if (!query.trim()) return null;
+  const hit = (s: string) => s.toLowerCase().includes(query.trim().toLowerCase());
+  const active = Object.entries(rooms).flatMap(([id, r]) =>
+    peer && id !== peer
+      ? []
+      : r.letters
+          .filter((m) => !m.ephemeral && m.fx !== 'Invisible Ink' && hit(m.text))
+          .map((m) => ({
+            id: m.id,
+            peer: id,
+            body: m.text,
+            thread: r.history || '',
+            title: people[id]?.name,
+            stamp: m.at,
+          })),
+  );
+  const keys = new Set(active.map((m) => m.id));
+  const items = [
+    ...active,
+    ...old.filter(
+      (m) => hit(m.body) && !keys.has(m.id) && !(m.peer && desk.hidden?.[m.peer]?.includes(m.id)),
+    ),
+  ]
+    .sort((a, b) => b.stamp - a.stamp)
+    .slice(0, 70);
   return (
-    <div className="past-list">
-      {items.map((i) => (
-        <article key={i.id} className={i.sender === user.id ? 'mine' : ''}>
-          <small>
-            {i.sender === user.id ? 'You' : i.name} · {new Date(i.stamp).toLocaleString()}
-          </small>
-          <p>
-            {i.image ? <img loading="lazy" alt="Photo" src={'/api/history?file=' + i.image} /> : null}
-            {i.body}
-          </p>
-        </article>
-      ))}
-      {state === 'more' ? (
+    <div className="search-hits">
+      {!!items.length && <h4>Messages</h4>}
+      {items.map((h) => (
         <button
-          className="secondary"
+          key={h.id}
           onClick={() => {
-            status('loading');
-            page(items.at(-1)!.id);
+            if (!h.peer) return pick(h);
+            close?.();
+            if (peer) focusOn(h.id);
+            else open(h.peer, h.id);
           }}
         >
-          Load older messages
+          <b>{h.title}</b>
+          <small>
+            {dayLabel(h.stamp, now)} · {clock(h.stamp)}
+          </small>
+          <span>{h.body}</span>
         </button>
-      ) : (
-        <p className="helper">
-          {state === 'error'
-            ? 'Could not load history. Reopen to retry.'
-            : state === 'loading'
-              ? 'Loading…'
-              : !items.length
-                ? 'No matching messages'
-                : 'Beginning of conversation'}
-        </p>
-      )}
+      ))}
+      {peer && !items.length && <p className="helper">No matching messages</p>}
+      {group && <Group group={group} around={group.id} close={() => pick(undefined)} />}
     </div>
   );
 }
-export default function History({ id, query = '', name }: { id?: string; query?: string; name?: string }) {
-  const [active, show] = useState(false),
-    [list, set] = useState<Thread[]>(),
-    [selected, pick] = useState<Thread>(),
-    [q, search] = useState(''),
-    [failed, fail] = useState(false);
-  const { open } = useApp();
-  const thread = id || selected?.thread;
-  function close() {
-    show(false);
-    pick(undefined);
-    search('');
-    set(undefined);
-    fail(false);
-  }
-  useEffect(() => {
-    if (!active || id) return;
-    const abort = new AbortController();
-    void request<Thread[]>('history', undefined, abort.signal)
-      .then(set)
-      .catch(() => {
-        if (!abort.signal.aborted) fail(true);
-      });
-    return () => abort.abort();
-  }, [active, id]);
+export function FindText({ peer, close }: { peer: string; close: () => void }) {
+  const [q, set] = useState('');
   return (
-    <>
-      <button
-        className="history-open"
-        onClick={() => {
-          search(query);
-          show(true);
-        }}
-      >
-        <Clock size={16} />
-        {id ? 'Earlier messages' : 'Chat history'}
-      </button>
-      {active && (
-        <Sheet
-          title={name || selected?.title || 'Chat history'}
-          close={close}
-          back={
-            selected
-              ? () => {
-                  pick(undefined);
-                  search('');
-                }
-              : undefined
-          }
-        >
-          {thread ? (
-            <>
-              <Search value={q} onChange={search} placeholder="Search earlier messages" />
-              {selected?.peer && (
-                <button
-                  className="history-open"
-                  onClick={() => {
-                    close();
-                    open(selected.peer!);
-                  }}
-                >
-                  Continue conversation
-                </button>
-              )}
-              <Messages key={thread + q} thread={thread} query={q} />
-            </>
-          ) : (
-            <>
-              <p className="helper">Earlier direct and group conversations</p>
-              <div className="grouped">
-                {list?.map((t) => (
-                  <Row key={t.thread} icon={t.peer ? <MessageCircle /> : <Users />} onClick={() => pick(t)}>
-                    {t.title} · {t.total}
-                  </Row>
-                ))}
-              </div>
-              {!list?.length && (
-                <p className="helper">
-                  {failed
-                    ? 'Could not load history. Reopen to retry.'
-                    : list
-                      ? 'No previous messages'
-                      : 'Loading…'}
-                </p>
-              )}
-            </>
-          )}
-        </Sheet>
-      )}
-    </>
+    <Sheet title="Search conversation" close={close}>
+      <Search value={q} onChange={set} placeholder="Search messages" />
+      <Results query={q} peer={peer} close={close} />
+    </Sheet>
   );
 }

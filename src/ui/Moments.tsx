@@ -532,7 +532,8 @@ export function PostViewer() {
   );
 }
 export function CreateMoment({ close }: { close: () => void }) {
-  const { publish, user, error, toast } = useApp(),
+  const [audience, setAudience] = useState<'friends' | 'mutual' | 'public'>('friends');
+  const { publish, user, error, toast, desk } = useApp(),
     [pic, choose] = useState(''),
     [text, set] = useState(''),
     [place, where] = useState(''),
@@ -550,6 +551,7 @@ export function CreateMoment({ close }: { close: () => void }) {
         at: Date.now(),
         place,
         story,
+        audience: !story && audience === 'public' ? 'friends' : audience,
         hearts: [],
         comments: [],
         count: 0,
@@ -580,6 +582,21 @@ export function CreateMoment({ close }: { close: () => void }) {
             onChange={(e) => where(e.target.value)}
           />
           <div className="grouped">
+            <Row
+              end={
+                <select
+                  aria-label="Audience"
+                  value={audience}
+                  onChange={(e) => setAudience(e.target.value as typeof audience)}
+                >
+                  <option value="friends">Friends</option>
+                  {!desk.privateAccount && <option value="mutual">Friends of friends</option>}
+                  {story && !desk.privateAccount && <option value="public">Public story</option>}
+                </select>
+              }
+            >
+              Audience
+            </Row>
             <Row end={<Switch label="Share to story" on={story} toggle={() => include(!story)} />}>
               Share to story
             </Row>
@@ -596,9 +613,11 @@ export function CreateMoment({ close }: { close: () => void }) {
   );
 }
 export default function Moments() {
-  const { posts, now, find } = useApp(),
+  const { posts, now, find, people, user } = useApp(),
     [add, create] = useState(false);
-  const feed = posts.filter((p) => now - p.at < dayMs);
+  const feed = posts.filter(
+    (p) => now - p.at < dayMs && (p.audience !== 'public' || p.by === user.id || people[p.by]?.friend),
+  );
   return (
     <div className="moments-page full">
       <div className="scroll full padded-page">

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { blankRoom, dayMs, type Stroke } from '../src/lib/model';
 import { apply, type Action } from '../src/lib/room';
 import { deal, quests, wearables } from '../src/lib/play';
-import { accountStatus, temporaryDashboard } from '../src/lib/ops';
+import { accountStatus } from '../src/lib/ops';
+import { temporaryDashboard } from './admin-fixture';
 
 function pair(matched = true) {
   let t = dayMs * 20063;

@@ -83,7 +83,13 @@ export default function VoiceLink(props: LinkProps) {
       if (!real(peer)) return;
       try {
         const mic = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          audio: {
+            sampleRate: { ideal: 48000 },
+            channelCount: { ideal: 1 },
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
           video: false,
         });
         if (disposed || done.current) {

@@ -22,41 +22,6 @@ import VoiceLink, { terminal, type Status } from './VoiceLink';
 import { request } from './api';
 import './caller.css';
 
-function Slide({ answer }: { answer: () => void }) {
-  const [dx, set] = useState(0),
-    start = useRef(0),
-    w = useRef(0);
-  return (
-    <div className="answer-track" data-dragging={dx > 1}>
-      <span style={{ opacity: Math.max(0, 1 - dx / 100) }}>
-        slide to answer <ChevronRight size={14} />
-      </span>
-      <button
-        aria-label="Slide to answer"
-        style={{ transform: `translateX(${dx}px)` }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') answer();
-        }}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          start.current = e.clientX;
-          w.current = e.currentTarget.parentElement!.clientWidth - 38;
-        }}
-        onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId))
-            set(Math.min(w.current, Math.max(0, e.clientX - start.current)));
-        }}
-        onPointerUp={(e) => {
-          if (e.clientX - start.current > w.current * 0.66) answer();
-          set(0);
-        }}
-        onPointerCancel={() => set(0)}
-      >
-        <ChevronRight strokeWidth={3} size={18} />
-      </button>
-    </div>
-  );
-}
 export default function Call({ call }: { call: CallState }) {
   const { people, buzz, changeCall, update, find, open, toast, user, send } = useApp(),
     p = people[call.id],
@@ -66,7 +31,7 @@ export default function Call({ call }: { call: CallState }) {
     [other, secondStatus] = useState<Status>('Calling…');
   const [quick, setQuick] = useState<'Message' | 'Remind Me' | ''>(''),
     [reply, write] = useState('');
-  const dragStart = useRef(0);
+
   const [muted, mute] = useState(false),
     [held, hold] = useState(false),
     [volume, setVolume] = useState(1),
@@ -78,7 +43,7 @@ export default function Call({ call }: { call: CallState }) {
     ended = useRef(false),
     [otherSid, setSid] = useState(uid);
   const incoming = call.incoming && !accepted && !terminal(status);
-  const poster = !second;
+  const poster = false;
   function delay(minutes: number) {
     update((d) => {
       d.reminders = [
@@ -206,7 +171,7 @@ export default function Call({ call }: { call: CallState }) {
   const actions = [
     { label: 'Mute', icon: <MicOff size={29} strokeWidth={2.5} />, on: muted, click: () => mute(!muted) },
     {
-      label: 'Contacts',
+      label: 'More',
       icon: <Users size={30} fill="currentColor" />,
       on: false,
       click: () =>
@@ -221,7 +186,7 @@ export default function Call({ call }: { call: CallState }) {
         }),
     },
     {
-      label: 'Audio',
+      label: 'Speaker',
       icon: volume ? <Volume2 size={32} strokeWidth={2.3} fill="currentColor" /> : <VolumeX size={31} />,
       on: audio || !!output,
       click: audioMenu,
@@ -275,16 +240,7 @@ export default function Call({ call }: { call: CallState }) {
           data-layer
           role="dialog"
           aria-label={incoming ? 'Incoming call' : 'Audio call'}
-          onPointerDown={(e) => {
-            dragStart.current = e.clientY;
-          }}
-          onPointerUp={(e) => {
-            if (!incoming && e.clientY - dragStart.current > 125) mini();
-          }}
         >
-          <div className="poster" style={{ backgroundImage: `url(${p.pic})` }} />
-          <img className="portrait-photo" src={p.pic} alt="" draggable={false} />
-          <div className="poster-dim full" />
           {!incoming && (
             <button className="minimize" aria-label="Minimize call" onClick={() => mini()}>
               <ChevronDown size={27} />
@@ -307,6 +263,31 @@ export default function Call({ call }: { call: CallState }) {
                 {second.name} · {other}
               </small>
             )}
+          </div>
+          <div className={'call-card ' + (held ? 'holding' : '')}>
+            <div className="audio-wave" aria-hidden>
+              {Array.from({ length: 29 }, (_, i) => (
+                <i
+                  key={i}
+                  style={{
+                    animationDelay: (i % 9) * -0.13 + 's',
+                    height: 5 + Math.sin(i * i) * 4 + 16 * Math.sin(i * 0.11) + 'px',
+                  }}
+                />
+              ))}
+            </div>
+            <strong>
+              {held
+                ? 'On hold'
+                : muted
+                  ? 'Microphone muted'
+                  : incoming
+                    ? 'Incoming voice call'
+                    : status === 'Connected'
+                      ? 'Connected'
+                      : status}
+            </strong>
+            <small>@{p.username}</small>
           </div>
           {incoming ? (
             <div className="answer-controls">
@@ -338,7 +319,6 @@ export default function Call({ call }: { call: CallState }) {
                   Accept
                 </button>
               </div>
-              <Slide answer={accept} />
             </div>
           ) : (
             <div className="call-controls">

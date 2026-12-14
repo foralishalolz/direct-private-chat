@@ -138,11 +138,6 @@ function Recents() {
             {firstName(people[id])}
           </button>
         ))}
-        {!visible.length && (
-          <button className="soft-icon" onClick={pick}>
-            <Plus />
-          </button>
-        )}
       </div>
       <div className="phone-label">
         <h3>{missed ? 'Missed Calls' : 'Recent Calls'}</h3>

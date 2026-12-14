@@ -1,5 +1,9 @@
 import type { Match, GameKey } from './match';
 export type Person = {
+  activeMs?: number;
+  activity?: string;
+  privateAccount?: boolean;
+  friend?: boolean;
   id: string;
   name: string;
   username: string;
@@ -87,6 +91,8 @@ export type Stroke = {
   opacity?: number;
 };
 export type StreamEvent =
+  | { type: 'sealed'; by: string; packet: string }
+  | { type: 'notes'; by: string }
   | { type: 'refresh' | 'access' | 'gone' | 'flush'; by: string }
   | { type: 'ink'; by: string; active: boolean; seq: number; stroke?: Stroke; person?: Person };
 export type PetSpecies = 'puppy' | 'kitten' | 'bunny';
@@ -178,6 +184,7 @@ export type Preference = {
   cleared?: number;
 };
 export type Moment = {
+  audience?: 'friends' | 'mutual' | 'public';
   id: string;
   by: string;
   at: number;
@@ -199,6 +206,12 @@ export type HistoryItem = {
   seconds: number;
 };
 export type Desk = {
+  privateAccount?: boolean;
+  presence?: boolean;
+  banners?: boolean;
+  sounds?: boolean;
+  hidden?: Record<string, string[]>;
+  bookmarks?: Record<string, Letter[]>;
   practice?: Partial<Record<'solo' | 'local', Partial<Record<GameKey, Match>>>>;
   receipts?: boolean;
   typing?: boolean;
@@ -315,7 +328,29 @@ export const themes = [
   'Aurora Dream',
   'Blurred Photo',
 ] as const;
-export const fonts = ['Normal', 'Big', 'Small', 'Shake', 'Ripple', 'Bloom', 'Explode'];
+export const fonts = [
+  'Normal',
+  'Big',
+  'Small',
+  'Shake',
+  'Ripple',
+  'Bloom',
+  'Explode',
+  'Neon',
+  'Orbit',
+  'Pulse',
+  'Glitch',
+  'Frost',
+  'Velvet',
+  'Glow',
+  'Float',
+  'Bold',
+  'Underline',
+  'Italic',
+  'Rainbow',
+  'Echo',
+  'Spark',
+];
 export const bubbleEffects = ['Slam', 'Loud', 'Gentle', 'Invisible Ink'];
 export const screenEffects = [
   'Echo',

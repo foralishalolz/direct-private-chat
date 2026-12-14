@@ -13,7 +13,6 @@ import {
   type Profile,
 } from '@/lib/ops';
 import { request } from '@/ui/api';
-import { examples } from './demo';
 
 export type Selection = {
   kind: 'account' | 'event' | 'report' | 'thread' | 'post';
@@ -27,8 +26,6 @@ type Control = {
   panel: Selection;
   busy: boolean;
   now: number;
-  removed: string[];
-  preview: boolean;
   display: (sample: Lock) => void;
   show: (item: Selection | null) => void;
   run: (op: string, fields: Record<string, unknown>, label?: string) => Promise<void>;
@@ -399,7 +396,7 @@ function Account({ control, u }: { control: Control; u: Profile }) {
   );
 }
 function Thread({ control: c }: { control: Control }) {
-  const { panel, preview, run, data, removed, show } = c;
+  const { panel, run, data, show } = c;
   const [reason, set] = useState(panel.reason || ''),
     [items, load] = useState<Evidence[] | null>(null),
     [pending, wait] = useState(false),
@@ -414,13 +411,8 @@ function Thread({ control: c }: { control: Control }) {
     wait(true);
     fail('');
     try {
-      if (preview) {
-        await run('inspect', { id: a, peer: b, reason });
-        load(examples(a, b).filter((m) => !removed.includes(m.id)));
-      } else {
-        const r = await request<{ letters: Evidence[] }>('ops', { op: 'inspect', id: a, peer: b, reason });
-        load(r.letters);
-      }
+      const r = await request<{ letters: Evidence[] }>('ops', { op: 'inspect', id: a, peer: b, reason });
+      load(r.letters);
     } catch (e) {
       fail((e as Error).message);
     } finally {

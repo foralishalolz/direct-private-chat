@@ -1,3 +1,4 @@
+import { feed } from './social';
 import { randomInt } from 'node:crypto';
 import { changeBoard } from '@/lib/board';
 import type { ArenaAction } from '@/lib/match';
@@ -42,6 +43,7 @@ const publicFields = {
   pic: accounts.pic,
   username: accounts.username,
   bio: accounts.bio,
+  privateAccount: sql<boolean>`coalesce(${accounts.desk}->>'privateAccount'='true',false)`,
 };
 const unlocked = () => or(isNull(accounts.reason), lt(accounts.until, Date.now()));
 export async function search(a: Account, q: string) {
@@ -56,6 +58,9 @@ export async function search(a: Account, q: string) {
         isNotNull(accounts.username),
         unlocked(),
         visible,
+        !raw
+          ? sql`exists(select from bkcho.edges e join bkcho.edges f on f.person=e.friend join bkcho.accounts mid on mid.id=e.friend where e.person=${a.id} and f.friend=${accounts.id} and not(mid.blocked ? ${a.id} or mid.blocked ? ${accounts.id}::text or ${accounts.blocked} ? mid.id::text) and not exists(select from bkcho.edges d where d.person=${a.id} and d.friend=${accounts.id}))`
+          : undefined,
         ne(accounts.id, a.id),
         sql`not (${accounts.blocked} ? ${a.id})`,
         a.blocked.length ? notInArray(accounts.id, a.blocked) : undefined,
@@ -70,7 +75,7 @@ export async function search(a: Account, q: string) {
 }
 export async function sync(a: Account): Promise<Live> {
   const now = Date.now();
-  const [list, incoming] = a.password
+  const [list, incoming, posts] = a.password
     ? await Promise.all([
         db
           .select()
@@ -81,8 +86,9 @@ export async function sync(a: Account): Promise<Live> {
           .from(signals)
           .where(and(eq(signals.to, a.id), gt(signals.at, now - 50000)))
           .orderBy(asc(signals.at)),
+        feed(a),
       ])
-    : [[], []];
+    : [[], [], []];
   const rooms: Live['rooms'] = {};
   for (const c of list) {
     const peer = c.a === a.id ? c.b : c.a,
@@ -113,6 +119,10 @@ export async function sync(a: Account): Promise<Live> {
       ? await db
           .select({
             ...publicFields,
+            activeMs: accounts.activeMs,
+            activity: accounts.activity,
+            presence: sql<boolean>`coalesce(${accounts.desk}->>'presence'!='false',true)`,
+            friend: sql<boolean>`exists(select from bkcho.edges where person=${a.id} and friend=${accounts.id})`,
             receipts: sql<boolean>`coalesce((${accounts.desk}->>'receipts')::boolean,true)`,
             typing: sql<boolean>`coalesce((${accounts.desk}->>'typing')::boolean,true)`,
           })
@@ -134,20 +144,26 @@ export async function sync(a: Account): Promise<Live> {
   }
   const available = new Set(people.map((p) => p.id));
   for (const id of Object.keys(rooms)) if (!available.has(id)) delete rooms[id];
-  const posts = await db
-    .select()
-    .from(moments)
-    .where(
-      and(
-        inArray(moments.owner, [a.id, ...Object.keys(rooms)]),
-        or(gt(moments.created, now - dayMs), eq(moments.highlighted, true)),
-      ),
-    )
-    .orderBy(desc(moments.created))
-    .limit(120);
+  const profiles = people.map(
+    ({ id, name, pic, bio, username, activeMs, activity, presence, friend, privateAccount }) => ({
+      id,
+      name,
+      pic,
+      bio,
+      username,
+      friend,
+      privateAccount,
+      ...(presence && friend && rooms[id] ? { activeMs, activity } : {}),
+    }),
+  ) as Person[];
+  for (const { id, name, pic, username } of posts)
+    if (id !== a.id && !available.has(id)) {
+      profiles.push({ id, name, pic, username });
+      available.add(id);
+    }
   return {
     rooms,
-    people: people.map(({ id, name, pic, bio, username }) => ({ id, name, pic, bio, username })) as Person[],
+    people: profiles,
     moments: posts.map((p) => p.post),
     signals: incoming.filter((s) => !a.blocked.includes(s.from) && available.has(s.from)),
   };
@@ -161,9 +177,13 @@ export async function eligible(a: Account, peer: string, query: Pick<typeof db, 
       reason: accounts.reason,
       until: accounts.until,
       blocked: accounts.blocked,
+      privateAccount: sql<boolean>`${accounts.desk}->>'privateAccount'='true'`,
+      friend: sql<boolean>`exists(select from bkcho.edges where person=${a.id} and friend=${accounts.id})`,
     })
     .from(accounts)
     .where(eq(accounts.id, peer));
+  if (friend?.privateAccount && !friend.friend)
+    throw new HttpError('This account is private. Send a friend request first.', 403);
   if (
     !friend?.username ||
     friend.banned ||

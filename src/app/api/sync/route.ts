@@ -1,3 +1,4 @@
+import { feed } from '@/server/social';
 import { verifyPublicImage } from '@/server/images';
 import { createHash } from 'node:crypto';
 import { after } from 'next/server';
@@ -122,6 +123,8 @@ export async function POST(req: Request) {
     } else if (body.op === 'publish') {
       assertScope(a, 'Moments');
       const p = valid(postSchema, body.post);
+      if (p.audience === 'public' && (!p.story || a.desk.privateAccount))
+        throw new HttpError('Public stories require a public account.');
       await verifyPublicImage(a.id, p.pic);
       await db.delete(moments).where(and(lt(moments.created, now - dayMs), eq(moments.highlighted, false)));
       await db.insert(moments).values({
@@ -142,12 +145,7 @@ export async function POST(req: Request) {
         if (row.owner !== a.id) {
           if (body.change === 'delete' || body.change === 'highlight')
             throw new HttpError('Unavailable.', 403);
-          await eligible(a, row.owner, tx);
-          const [one, two] = [a.id, row.owner].sort();
-          const [member] = await tx
-            .select({ a: conversations.a })
-            .from(conversations)
-            .where(and(eq(conversations.a, one), eq(conversations.b, two)));
+          const member = (await feed(a, id)).length;
           if (!member) throw new HttpError('Unavailable.', 403);
         }
         if (body.change === 'delete' && row.owner === a.id) {

@@ -22,11 +22,19 @@ export async function GET(req: Request) {
     if (file) {
       if (!real(file)) throw new HttpError('Not found', 404);
       const r = await pool.query(
-        `select (select bytes from bkcho.media where id=h.attachment and owner=h.sender and mime='image/webp') image ${allowed} and h.attachment=$2 limit 1`,
+        `select (select bytes from bkcho.media where id=h.attachment and owner=h.sender and mime='image/webp' and created>extract(epoch from now())*1000-86400000) image ${allowed} and h.attachment=$2 limit 1`,
         [a.id, file],
       );
       if (!r.rows[0]?.image) throw new HttpError('Not found', 404);
       return new Response(r.rows[0].image, { headers: { ...headers, 'Content-Type': 'image/webp' } });
+    }
+    if (params.has('search') && q) {
+      const hits = await pool.query(
+        `select h.thread,h.peer,h.message id,h.body,h.stamp::float8 stamp,coalesce(p.name,h.title) title ${allowed}
+       and ($2::uuid is null or h.peer=$2) and strpos(lower(h.body),lower($3))>0 order by stamp desc limit 60`,
+        [a.id, params.get('peer') || null, q],
+      );
+      return Response.json(hits.rows, { headers });
     }
     if (!thread) {
       const result = await pool.query(
@@ -37,6 +45,25 @@ export async function GET(req: Request) {
       return Response.json(result.rows, { headers });
     }
     if (!real(thread)) throw new HttpError('Invalid conversation');
+    if (params.has('after')) {
+      const after = params.get('after');
+      if (!after || !real(after)) throw new HttpError('Invalid page');
+      const r = await pool.query(
+        `select h.message id,h.sender,s.name,h.body,h.stamp::float8 stamp,
+      (select id from bkcho.media where id=h.attachment and owner=h.sender) image ${allowed} and h.thread=$2 and (h.stamp,h.message)>(select stamp,message from bkcho.history where viewer=$1 and thread=$2 and message=$3) order by h.stamp,h.message limit 51`,
+        [a.id, thread, after],
+      );
+      return Response.json({ messages: r.rows.slice(0, 50), more: r.rows.length > 50 }, { headers });
+    }
+    if (params.has('around')) {
+      if (!real(params.get('around') || '')) throw new HttpError('Invalid message');
+      const r = await pool.query(
+        `select h.message id,h.sender,s.name,h.body,h.stamp::float8 stamp,
+      (select id from bkcho.media where id=h.attachment and owner=h.sender) image ${allowed} and h.thread=$2 and (h.stamp,h.message)<=(select stamp,message from bkcho.history where viewer=$1 and thread=$2 and message=$3) order by h.stamp desc,h.message desc limit 51`,
+        [a.id, thread, params.get('around')],
+      );
+      return Response.json({ messages: r.rows.slice(0, 50), more: r.rows.length > 50 }, { headers });
+    }
     const before = params.get('before') || null;
     if (before && !real(before)) throw new HttpError('Invalid page');
     const result = await pool.query(
