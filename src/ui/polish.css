@@ -35,7 +35,7 @@
   left: 0;
   right: 0;
   height: calc(100% + 20px);
-  background: url('/media/glass.jpg') 64% 44%/115% auto;
+  background: linear-gradient(125deg, #9693ff30, #9270e81f, transparent);
   opacity: 0.24;
   mask-image: linear-gradient(black, transparent 88%);
 }
@@ -658,7 +658,7 @@
 }
 .match-celebration > button {
   position: absolute;
-  top: calc(var(--top) + 144px);
+  top: calc(var(--chat-safe) + 6px);
   left: 50%;
   translate: -50%;
   background: linear-gradient(115deg, #fc4972, #d63272);

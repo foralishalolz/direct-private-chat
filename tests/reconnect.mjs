@@ -18,7 +18,7 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true }).last();
   const out = await post({
     op: 'register',
-    profile: { username, name: 'Test connection', pic: '/media/mia.webp', bio: '' },
+    profile: { username, name: 'Test connection', pic: '', bio: '' },
     password,
   });
   account = out.user.id;

@@ -23,7 +23,7 @@ async function member(index) {
       name: `Player ${index}`,
       username: 'qa_' + randomUUID().slice(0, 8),
       bio: '',
-      pic: index === 1 ? '/media/mia.webp' : '/media/noah.webp',
+      pic: '',
     },
     password,
   });

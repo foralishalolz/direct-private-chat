@@ -131,7 +131,9 @@ export type Party = {
   by: string;
 };
 export type Goal = { id: string; text: string; done: boolean };
+export type Appearance = { theme: string; wallpaper?: string; strength?: number; blurred?: boolean };
 export type Bond = {
+  appearance?: Appearance;
   active: boolean;
   touch?: {
     id: string;
@@ -176,6 +178,9 @@ export type Room = {
 };
 export type Folder = 'Messages' | 'Unknown Senders' | 'Spam' | 'Archived';
 export type Preference = {
+  localLook?: boolean;
+  strength?: number;
+  blurred?: boolean;
   pin?: number;
   muted?: boolean;
   folder?: Folder;
@@ -209,6 +214,7 @@ export type Desk = {
   privateAccount?: boolean;
   presence?: boolean;
   banners?: boolean;
+  previews?: boolean;
   sounds?: boolean;
   hidden?: Record<string, string[]>;
   bookmarks?: Record<string, Letter[]>;
@@ -251,17 +257,7 @@ export type Live = { people: Person[]; rooms: Record<string, Room>; moments: Mom
 export type Boot = { user: Self; desk: Desk; lock?: Lock; live: Live };
 export const emptyLive = (): Live => ({ people: [], rooms: {}, moments: [], signals: [] });
 export const dayMs = 86400000;
-export const art = (name: string) => `/media/${name}.webp`;
-export const pictures = [
-  art('sunset'),
-  '/media/31176160.jpg',
-  '/media/38596625.jpg',
-  art('dog'),
-  art('cat'),
-  art('cake'),
-  '/media/33883846.jpg',
-  '/media/coast.jpg',
-];
+export const hasPhoto = (src?: string) => !!src && /^\/api\/media\/[a-f0-9-]{36}$/.test(src);
 export const firstName = (p: Person) => p.nick || (p.members ? p.name : p.name.split(' ')[0]);
 export const uid = () => crypto.randomUUID();
 export const real = (id: string) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
@@ -320,13 +316,23 @@ export const blankRoom = (): Room => ({
   bond: { active: false, xp: 0, miss: 0, streak: 0, mood: {}, goals: [], memories: [], answers: {} },
 });
 export const themes = [
-  'BkCho Blue',
+  'Midnight Doodles',
   'Love Rose',
   'Sunset Glow',
   'Ocean Caustics',
   'Midnight Stars',
   'Aurora Dream',
-  'Blurred Photo',
+  'My Photo',
+  'Vanish',
+  'Chalkboard',
+  'Neon Arcade',
+  'Love Letters',
+  'Cherry Kiss',
+  'Lavender Haze',
+  'After Hours',
+  'Paper Hearts',
+  'Graphite',
+  'iOS Classic',
 ] as const;
 export const fonts = [
   'Normal',

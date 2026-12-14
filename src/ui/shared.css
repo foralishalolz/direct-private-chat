@@ -95,13 +95,14 @@
   position: absolute;
   z-index: -2;
   inset: 0;
-  background: url('/media/meadow.jpg') center 55% / cover;
+  background: linear-gradient(170deg, #a1d4f4 45%, #92cb90 46%, #50885d);
 }
 .habitat-1:before {
-  background-image: url('/media/lakeside.jpg');
+  background-image: linear-gradient(16deg, #5071a1, #5dbabc 55%, #c8e5fa 56%);
 }
 .habitat-2:before {
-  background-image: linear-gradient(140deg, #ed6f3370, #f95b8240), url('/media/meadow.jpg');
+  background-image:
+    linear-gradient(140deg, #ed6f3370, #f95b8240), linear-gradient(14deg, #74568e 43%, #ffcf8c 44%, #5d3e90);
   filter: sepia(0.35) hue-rotate(-26deg) saturate(1.45);
 }
 .pet-preview {

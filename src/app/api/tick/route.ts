@@ -45,7 +45,17 @@ export async function POST(req: Request) {
       if (body || intro)
         apply(
           room,
-          { op: 'send', message: { id, by: owner, text: [intro, body].filter(Boolean).join('\n'), at: now } },
+          {
+            op: 'send',
+            message: {
+              id,
+              by: owner,
+              style: plan.options?.style,
+              reply: plan.options?.reply,
+              text: [intro, body].filter(Boolean).join('\n'),
+              at: now,
+            },
+          },
           owner,
           peer,
           now,
@@ -61,6 +71,7 @@ export async function POST(req: Request) {
               id: crypto.randomUUID(),
               by: owner,
               kind: 'photo',
+              reply: body ? undefined : plan.options?.reply,
               url: '/api/media/' + image,
               text: 'Photo',
               at: now,

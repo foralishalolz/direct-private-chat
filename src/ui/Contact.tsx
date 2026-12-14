@@ -1,13 +1,14 @@
+import { hasPhoto } from '@/lib/model';
 import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useState } from 'react';
 import { Archive, ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin, Plus } from 'lucide-react';
 import { useApp } from './store';
-import { pictures, themes, type Draft } from '@/lib/model';
+import { themes, type Draft } from '@/lib/model';
 import { Avatar, Confirm, PersonRow, Row, Sheet, Switch } from './UI';
 import { Icon } from './icons';
 import { MatchRows, SafetyRows } from './Safety';
-import { PhotoGrid } from './Photos';
+import { effectiveLook } from './Wallpaper';
 
 export function Contact({
   close,
@@ -58,7 +59,11 @@ export function Contact({
     <Sheet title="Contact Info" close={close} large>
       <div className="contact-info">
         <div className="contact-hero">
-          <button onClick={() => (post ? showStory(post.id) : !p.members && showPhoto({ url: p.pic }))}>
+          <button
+            onClick={() =>
+              post ? showStory(post.id) : !p.members && hasPhoto(p.pic) && showPhoto({ url: p.pic })
+            }
+          >
             <Avatar person={p} size={96} ring={post ? 'story' : ''} />
           </button>
           <h2>{p.name}</h2>
@@ -118,7 +123,7 @@ export function Contact({
             onClick={theme}
             end={
               <>
-                <small>{current.theme || themes[0]}</small>
+                <small>{effectiveLook(current, r.bond).theme}</small>
                 <ChevronRight size={17} />
               </>
             }
@@ -190,50 +195,6 @@ export function Contact({
             Delete Conversation
           </Row>
         </div>
-      </div>
-    </Sheet>
-  );
-}
-export function ThemePicker({ close, back }: { close: () => void; back: () => void }) {
-  const { chatId: id, desk, pref, buzz } = useApp(),
-    [choose, setChoose] = useState(false);
-  const current = desk.prefs[id]?.theme || themes[0];
-  function select(theme: string, wallpaper?: string) {
-    pref(id, wallpaper ? { theme, wallpaper } : { theme });
-    buzz();
-    close();
-  }
-  if (choose)
-    return (
-      <Sheet title="Wallpaper" back={() => setChoose(false)} close={close}>
-        <PhotoGrid peer={id} choose={(src) => select(themes[6], src)} />
-      </Sheet>
-    );
-  return (
-    <Sheet title="Chat Theme" close={close} back={back}>
-      <div className="theme-grid">
-        {themes.map((v, i) => (
-          <button key={v} onClick={() => (i === 6 ? setChoose(true) : select(v))}>
-            <span className={'theme-sample scheme-' + i}>
-              <span
-                className={'wall wall-' + i}
-                style={
-                  i === 6
-                    ? { backgroundImage: `url(${desk.prefs[id]?.wallpaper || pictures[0]})` }
-                    : undefined
-                }
-              />
-              <i />
-              <i />
-              {v === current && (
-                <b>
-                  <Check size={16} strokeWidth={3} />
-                </b>
-              )}
-            </span>
-            {v}
-          </button>
-        ))}
       </div>
     </Sheet>
   );

@@ -7,6 +7,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'bitchat',
   description: 'Messages, calls and moments with your favorite people.',
+  icons: { apple: '/app-192.png' },
   appleWebApp: { capable: true, title: 'bitchat', statusBarStyle: 'default' },
 };
 export const viewport: Viewport = {

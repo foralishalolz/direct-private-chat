@@ -1,3 +1,4 @@
+import { hasPhoto } from '@/lib/model';
 import { Bin } from '@/ui/icons';
 import { Report } from './Safety';
 import { Flag } from 'lucide-react';
@@ -372,11 +373,14 @@ function Card({ p }: { p: Moment }) {
       <div className="post-head">
         <button
           aria-label={owner.name}
-          onClick={() => (ring ? showStory(p.id) : showPhoto({ url: owner.pic }))}
+          onClick={() => (ring ? showStory(p.id) : hasPhoto(owner.pic) && showPhoto({ url: owner.pic }))}
         >
           <Avatar person={owner} size={35} ring={ring ? (desk.seen.includes(p.id) ? 'seen' : 'story') : ''} />
         </button>
-        <button className="post-name" onClick={() => (mine ? showPhoto({ url: owner.pic }) : open(p.by))}>
+        <button
+          className="post-name"
+          onClick={() => (mine ? hasPhoto(owner.pic) && showPhoto({ url: owner.pic }) : open(p.by))}
+        >
           <b>{owner.username}</b>
           <small>{p.place || ago(p.at, now)}</small>
         </button>
@@ -445,7 +449,7 @@ function Card({ p }: { p: Moment }) {
               icon={<ImageIcon />}
               onClick={() => {
                 setMenu(false);
-                showPhoto({ url: p.pic });
+                hasPhoto(p.pic) && showPhoto({ url: p.pic });
               }}
             >
               View Photo

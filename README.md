@@ -1,17 +1,23 @@
-# bitchat 2.34.0 · BkCho
+# bitchat 2.35.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Older group conversations stay read-only.
 
 ## What’s new
 
-- Violet on charcoal is the initial theme. Search opens the original message. Double-tap or swipe to reply. Use the three dots for selection, saved messages, scheduling, private chat, notes and Love Space.
+- Tap the compose icon to open New Message. Pinned chats show profile pictures, unread previews and story rings when available.
+- On screens at least 900 pixels wide, the inbox and current thread share the screen. Pinned chats remain at the top. People without a profile photo have initials.
+- Tap the blue up arrow to send now, choose a local date and time, or add an effect. Desktop Enter sends immediately and Shift+Enter adds a line. View-once and vanishing photos are immediate only.
+- Open Chat options → Chat theme & wallpaper for a preview. Matched partners can choose Apply for both. A personal override stays local to the account for that conversation.
+- In-app banners use the sender’s profile, a preview setting and an optional original chime. Browser audio may require a tap first.
+
+- The iOS Classic theme uses blue and gray message bubbles, a centered contact photo and a glass toolbar. New accounts start in light mode. Profile → Dark Mode changes the appearance without replacing custom chat wallpapers. Drag a message left or hold it to check the time. Search opens the original message. Double-tap or swipe to reply. Use the three dots for selection, saved messages, scheduling, private chat, notes and Love Space.
 - Existing two-way conversations and mutually accepted requests establish friendships. Suggestions require a shared friend. Private accounts require a friendship before new messages. Visibility starts at friends for new Moments. Public accounts can include mutual friends and make individual stories public.
 - Private chat requires both people online with the same unique passphrase. Exchange a long random phrase outside the app. Web Crypto derives a key using PBKDF2-SHA256 with 600,000 iterations and the ordered account IDs. AES-GCM protects individual live messages with independent 96-bit nonces. Leaving or hiding the app clears the local view. The service can see routing metadata. This feature has no offline history, forward secrecy or screenshot prevention.
 - Quick notes and shared checklists sync on save. Scheduled messages and surprise capsules stay with the sender until delivery. A server job checks due items each minute.
 - Uploaded images expire after 24 hours. Pending scheduled images remain until delivery and then receive their own 24-hour window. Ordinary chat photos are cached in IndexedDB when viewed if storage permits. Save a separate copy before clearing browser data. Vanish and view-once images bypass that cache. Backups and the original legacy project are outside the scheduled cleanup.
 
-- Profile → Play Together or a direct chat → + → Play Together: six server-validated live board games. Pick Chess, Ludo, Four in a Row, Tic Tac Toe, Reversi or Dots & Boxes. Two players can also share one phone. One resumable match for each game per direct contact.
-- A notification center with opt-in Web Push for messages, calls, games and partner updates. Device subscriptions are tied to active sessions; private chat content is not sent to the lock screen. Appearance remains under Profile, not Messages.
+- Profile → Play Together or a direct chat → Attachments → Play Together: six server-validated live board games. Pick Chess, Ludo, Four in a Row, Tic Tac Toe, Reversi or Dots & Boxes. Two players can also share one phone. One resumable match for each game per direct contact.
+- A notification center with opt-in Web Push for messages, calls, games and partner updates. Device subscriptions are tied to active sessions; private chat content is not sent to the lock screen. App appearance is under Profile. Individual chat backgrounds are under Chat options.
 - 1,898 searchable emoji entries and optional skin tones. BkCho motion, tap feedback, updated icons and game artwork.
 - Love Space adds Same Wave, a one-minute mutual heartbeat and affection experience called Make Love, and animated miss-you responses. These experiences are limited to matched partners; either person can end a moment.
 - Pets can chase toys and stars, earn daily gifts and grow into new artwork. Timed games show both partners’ high scores. Missed days do not cost pet growth or progress toward the next gift.
@@ -47,7 +53,7 @@ Choose Sign In or Create Account from Home. Messages → Find People opens the m
 
 ## Media
 
-The supplied source omitted binary assets. Replacement sample portraits, wallpapers and photos are from [Unsplash](https://unsplash.com/license) and [Pexels](https://www.pexels.com/license/). See [photo credits](public/media/photos.txt). People in sample portraits are illustrative. Pexels credits include [Leon Hellegers](https://www.pexels.com/photo/31176160/), [Sean Ingram](https://www.pexels.com/photo/33883846/), [Amina Redza](https://www.pexels.com/photo/38596625/) and [Chris The Island](https://www.pexels.com/video/31958453/) for the transcoded coastal video. Pet and arcade art adapts [Twemoji 14](https://github.com/twitter/twemoji/tree/v14.0.2) by Twitter and contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), resized and composited on colored backgrounds. The sample voice clips use Flite speech synthesis. Blue Hour is an original synthesized loop. Inter and Noto Color Emoji are served locally by Fontsource.
+Patterned wallpaper tiles are generated with scripts/patterns.mjs and Lucide icons. Pet and arcade art adapts [Twemoji 14](https://github.com/twitter/twemoji/tree/v14.0.2) by Twitter and contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), resized and composited on colored backgrounds. Inter and Noto Color Emoji are served locally by Fontsource.
 
 ## Additional licensing
 

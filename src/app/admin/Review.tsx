@@ -44,7 +44,11 @@ export const statusBadge = (u: Profile, now: number) => {
 export function Identity({ user }: { user?: Profile }) {
   return user ? (
     <span className="oa-id">
-      <img src={asset(user.pic)} alt="" />
+      {user.pic?.startsWith('/api/media/') ? (
+        <img src={asset(user.pic)} alt="" />
+      ) : (
+        <strong>{user.name.slice(0, 1).toUpperCase()}</strong>
+      )}
       <span>
         <b>{user.name}</b>
         <small>{handleOf(user)}</small>

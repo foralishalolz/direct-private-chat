@@ -1,5 +1,5 @@
 .stage::before {
-  background-image: url('/media/ribbons.jpg');
+  background-image: linear-gradient(125deg, #9693ff30, #9270e81f, transparent);
   opacity: 0.52;
 }
 .stage.dark::before {
@@ -7,12 +7,15 @@
   opacity: 0.72;
 }
 .inbox-heading:after {
-  background-image: url('/media/ribbons.jpg');
+  background-image: linear-gradient(125deg, #9693ff30, #9270e81f, transparent);
   background-position: 79% 24%;
   opacity: 0.2;
 }
 .inbox-heading:before {
-  background: linear-gradient(#e4f3ff, #f5faff 65%, #fff);
+  background:
+    radial-gradient(ellipse at 88% -15%, #ffd9cfa6, transparent 66%),
+    radial-gradient(ellipse at 7% -5%, #ddd4f1c7, transparent 70%),
+    linear-gradient(180deg,#e9dfe9, #f6faff 62%, #fff 98%);
 }
 .dark .inbox-heading:after {
   opacity: 0.075;

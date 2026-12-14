@@ -192,7 +192,7 @@ h4 {
   position: absolute;
   inset: 0;
   content: '';
-  background: url('/media/glass.jpg') no-repeat center/cover;
+  background: linear-gradient(125deg, #9693ff30, #9270e81f, transparent);
   opacity: 0.48;
   z-index: -1;
 }

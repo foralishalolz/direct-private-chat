@@ -1,3 +1,4 @@
+import { hasPhoto } from '@/lib/model';
 import { FriendButton, FriendList } from './Friends';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -97,7 +98,7 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
     <Sheet title="Profile" back={back} close={close}>
       <div className="found-card">
         <div className="contact-hero">
-          <button onClick={() => showPhoto({ url: p.pic })}>
+          <button onClick={() => hasPhoto(p.pic) && showPhoto({ url: p.pic })}>
             <Avatar person={p} size={100} />
           </button>
           <h2>{p.name}</h2>

@@ -14,6 +14,7 @@ import {
 export type Action =
   | ConnectionCommand
   | PlayAction
+  | { op: 'appearance'; look: NonNullable<Bond['appearance']> }
   | { op: 'send'; message: Letter }
   | { op: 'read' | 'leave' | 'typing' | 'beat' | 'miss' | 'clearInk' | 'clear' }
   | { op: 'edit' | 'react'; id: string; text: string }
@@ -57,6 +58,9 @@ export function apply(room: Room, action: Action, by: string, peer: string, now:
   };
   const m = 'id' in action ? room.letters.find((l) => l.id === action.id) : undefined;
   switch (action.op) {
+    case 'appearance':
+      if (b.active) b.appearance = action.look;
+      return;
     case 'send': {
       const msg = { ...action.message, by, at: now, ephemeral: room.vanish };
       if (room.letters.some((l) => l.id === msg.id)) return;

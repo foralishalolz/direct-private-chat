@@ -3,7 +3,6 @@ import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
-  UserRoundPlus,
   Archive,
   ArchiveRestore,
   Check,
@@ -22,7 +21,7 @@ import { ProfileLink } from './Discover';
 
 const filters: Folder[] = ['Messages', 'Unknown Senders', 'Spam', 'Archived'];
 function Pinned({ p, more }: { p: Person; more: () => void }) {
-  const { desk, now, open, room, unread, posts, showStory } = useApp();
+  const { desk, now, open, room, unread, posts, showStory, chatId } = useApp();
   const r = room(p.id),
     ms = r.letters,
     last = ms[ms.length - 1],
@@ -37,6 +36,7 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
   return (
     <button
       className="pinned"
+      aria-current={chatId === p.id ? 'true' : undefined}
       aria-label={p.name + (news ? ', unread' : '')}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -56,7 +56,7 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
       onPointerLeave={stop}
       onClick={(e) => {
         if (held.current) return;
-        if (post && (e.target as Element).classList.contains('avatar')) showStory(post.id);
+        if (post && (e.target as Element).closest('.avatar')) showStory(post.id);
         else open(p.id);
       }}
     >
@@ -98,7 +98,7 @@ function Conversation({
   mute: () => void;
   remove: () => void;
 }) {
-  const { desk, now, open, room, unread, user, people } = useApp();
+  const { desk, now, open, room, unread, user, people, chatId } = useApp();
   const id = p.id,
     r = room(id),
     m = r.letters[r.letters.length - 1] || {
@@ -168,6 +168,7 @@ function Conversation({
         </div>
       )}
       <button
+        aria-current={chatId === p.id ? 'true' : undefined}
         className="convo-inner"
         aria-label={p.name}
         style={{ transform: `translateX(${offset}px)`, transition: drag === null ? undefined : 'none' }}
@@ -356,11 +357,11 @@ export default function Inbox() {
               {hasAlerts && <i />}
             </Circle>
             <Circle
-              label="Search messages"
+              label="New Message"
               className="compose"
-              onClick={() => document.querySelector<HTMLInputElement>('.inbox .search-input input')?.focus()}
+              onClick={() => find({ title: 'New Message', mode: 'message' })}
             >
-              <Icon name="search" size={23} />
+              <Icon name="compose" size={23} />
             </Circle>
           </div>
           <div className="message-headline">
@@ -371,7 +372,7 @@ export default function Inbox() {
                 aria-label="Find People"
                 onClick={() => find({ title: 'Find People', mode: 'both' })}
               >
-                <UserRoundPlus size={17.5} strokeWidth={2.4} />
+                <Icon name="addPerson" size={19} />
                 <span>Find People</span>
                 {pending > 0 && <i>{pending}</i>}
               </button>

@@ -22,7 +22,7 @@ async function post(c, path, data, status = 200, headers = {}) {
 }
 async function create(c) {
   await post(c, 'session', { op: 'start' });
-  const profile = { name: 'QA', username: 'qa_' + randomUUID().slice(0, 8), pic: '/media/mia.webp', bio: '' };
+  const profile = { name: 'QA', username: 'qa_' + randomUUID().slice(0, 8), pic: '', bio: '' };
   const { user } = await post(c, 'session', { op: 'register', profile, password });
   created.push(c);
   return user;
@@ -53,7 +53,7 @@ try {
   assert.equal((await a.get(url)).status(), 403);
   assert.deepEqual(await (await b.get(url)).body(), pic);
   assert.equal((await b.get(url)).status(), 410);
-  const audio = await readFile('public/media/mia.mp3'),
+  const audio = Buffer.alloc(11520, 42),
     audioType = { 'Content-Type': 'audio/mpeg' };
   const part = 'media?peer=' + two.id + '&total=' + audio.length;
   const { id } = await post(a, part + '&offset=0', audio.subarray(0, 4096), 200, audioType);

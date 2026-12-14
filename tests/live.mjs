@@ -21,7 +21,7 @@ async function client(index) {
   const username = 'qa_' + randomUUID().slice(0, 8);
   const { user } = await post({
     op: 'register',
-    profile: { name: 'Live QA ' + index, pic: `/media/${index ? 'noah' : 'mia'}.webp`, bio: '', username },
+    profile: { name: 'Live QA ' + index, pic: '', bio: '', username },
     password,
   });
   accounts.push({ post, user });

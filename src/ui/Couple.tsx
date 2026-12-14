@@ -1,7 +1,7 @@
 import { Bin } from '@/ui/icons';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, ImagePlus, ListChecks, Plus } from 'lucide-react';
-import { dayMs, firstName, pictures, real, uid } from '@/lib/model';
+import { dayMs, firstName, real, uid } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Row, Sheet } from './UI';
 import { Icon } from './icons';
@@ -356,7 +356,6 @@ function SpaceHome({ go, close }: { go: Go; close: () => void }) {
       </button>
       <PlayTogether go={go} />
       <button className="watch-banner" onClick={() => go('Watch Together')}>
-        <img src={pictures[7]} alt="" />
         <div>
           <b>Watch Together</b>
           <span>Video, music & Reels</span>

@@ -19,8 +19,9 @@ export function Picture({
     let done = false,
       link = '';
     const ob = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
+      (entries) => {
+        // The slide-in transition can queue both hidden and visible entries in the same frame.
+        if (!entries.some((entry) => entry.isIntersecting)) return;
         ob.disconnect();
         void localFile(user.id, src, cache)
           .then((file) => {

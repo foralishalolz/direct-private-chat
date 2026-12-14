@@ -2,7 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 from hashlib import sha256
-import re
+import json, re
 
 root=Path(__file__).resolve().parents[1]
 files=set('README.md DEPLOYMENT.md .gitignore .env.example tsconfig.json next.config.ts eslint.config.mjs postcss.config.mjs drizzle.config.ts package.json package-lock.json vercel.json'.split())
@@ -11,11 +11,13 @@ for name in ['src','public','supabase','scripts','tests']:
         if item.is_symlink(): raise SystemExit('Linked files are not permitted.')
         f=item.relative_to(root).as_posix()
         if not item.is_file() or f.startswith('public/downloads/') or '/__pycache__/' in f: continue
-        if item.suffix.lower() not in {'.mjs','.js','.ts','.tsx','.json','.css','.sql','.md','.py','.txt','.png','.jpg','.svg','.webp','.mp3','.mp4','.woff2'}: raise SystemExit('Unrecognized file: '+f)
+        if item.suffix.lower() not in {'.mjs','.cjs','.js','.ts','.tsx','.json','.css','.sql','.md','.py','.txt','.png','.jpg','.svg','.webp','.mp3','.mp4','.woff2'}: raise SystemExit('Unrecognized file: '+f)
         if any(v.startswith('.') for v in item.relative_to(root).parts): raise SystemExit('Unexpected hidden file: '+f)
         files.add(f)
-folder='bitchat-2.32.1/'
-dest=root/'public/downloads/bitchat-2.32.1.zip'
+version=json.loads((root/'package.json').read_text())['version']
+if not re.fullmatch(r'\d+\.\d+\.\d+',version): raise SystemExit('Invalid release version')
+folder=f'bitchat-{version}/'
+dest=root/'public/downloads'/f'bitchat-{version}.zip'
 dest.parent.mkdir(exist_ok=True)
 index='\n'.join(sorted(files))+'\n'
 with ZipFile(dest,'w',compression=ZIP_DEFLATED,compresslevel=6) as z:

@@ -1,133 +1,9 @@
-.stage {
-  --blue: #7741db;
-  --sent: #8252e9;
-  --wash: #f3efff;
-}
-.stage.dark {
-  --bg: #131216;
-  --raised: #26242e;
-  --panel: #1a191f;
-  --cell: #24222d;
-  --text: #f9f7ff;
-  --blue: #b89aff;
-  --sub: #b2acbd;
-  --glass: #24222dcc;
-  --incoming: #2d2b35;
-  --wash: #211b32;
-  --field: #9690a624;
-  --border: #d6caf221;
-  background: #100f14;
-}
-.stage.dark:before {
-  background: radial-gradient(ellipse at 50% 10%, #7c50bf66, transparent 75%);
-}
+/* Shared interactions, calls, photo editor and text effects. */
 .dark .landing {
-  background:
-    radial-gradient(ellipse at 72% 0%, #7342b14a, transparent 65%),
-    radial-gradient(ellipse at 20% 38%, #46298355, transparent 60%), linear-gradient(#1c1924, #101014);
+  background: radial-gradient(ellipse at 52% 9%, #10346a, transparent 65%), #030509;
 }
 .dark .home-hero p {
-  color: #beb7ce;
-}
-.home-mark {
-  background: linear-gradient(145deg, #d2a6ff, #9352ef 57%, #5720b8);
-  box-shadow:
-    0 14px 60px #8342e649,
-    inset 1px 1px 3px #fff8;
-}
-.home-mark svg + svg {
-  color: #9251eb;
-}
-.stage .primary,
-.stage .send-btn,
-.stage .switch.checked,
-.stage .inbox .compose,
-.stage .find-cta {
-  background: linear-gradient(135deg, #9e68fc, #7240de);
-  color: white;
-  box-shadow: 0 4px 15px #6b3db528;
-}
-.stage .secondary {
-  background: var(--field);
-  color: var(--blue);
-}
-.dark .app-canvas,
-.dark .inbox,
-.dark .profile,
-.dark .phone-page,
-.dark .moments-page {
-  background: radial-gradient(ellipse at 90% -12%, #332747 0, transparent 44%), var(--bg);
-}
-.dark .chat.scheme-0 {
-  background: radial-gradient(ellipse at 0 100%, #2c203d77, transparent 64%), var(--bg);
-}
-.chat.scheme-0 {
-  --sent: #8852e5;
-  --recv: var(--incoming);
-}
-.stage .chat.scheme-0 .msg-bubble.mine:not(.big-emoji, .photo-bubble) {
-  background: linear-gradient(130deg, #9a61f6, #7842d5);
-  color: white;
-}
-.stage .chat,
-.stage .chat.bonded {
-  --chat-safe: calc(84px + var(--top));
-}
-.chat-header.compact {
-  width: 100%;
-  height: calc(68px + var(--top));
-  padding: calc(10px + var(--top)) 10px 10px;
-  align-items: center;
-  gap: 6px;
-  background: var(--glass);
-  backdrop-filter: blur(25px) saturate(1.6);
-  border-bottom: 1px solid var(--border);
-  color: var(--text);
-}
-.compact .chat-tools,
-.compact > .circle {
-  margin: 0;
-  gap: 1px;
-}
-.compact .chat-tools .circle,
-.compact > .circle {
-  width: 36px;
-  height: 40px;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  color: var(--blue);
-}
-.peer-head {
-  display: flex;
-  gap: 9px;
-  flex: 1;
-  min-width: 0;
-  justify-content: flex-start;
-  text-align: left;
-  align-items: center;
-}
-.peer-head > span:not(.avatar) {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.peer-head b,
-.peer-head small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.peer-head b {
-  font-size: 16px;
-  letter-spacing: -0.4px;
-}
-.peer-head small {
-  font-size: 12px;
   color: var(--sub);
-}
-.peer-head small.online {
-  color: var(--blue);
 }
 .online-dot {
   width: 8px;
@@ -137,47 +13,8 @@
   margin: 0 5px;
   flex-shrink: 0;
 }
-@container (max-width:360px) {
-  .peer-head .avatar {
-    display: none;
-  }
-  .chat-header.compact {
-    gap: 1px;
-    padding-inline: 5px;
-  }
-  .compact .chat-tools .circle {
-    width: 33px;
-  }
-}
-.chat .composer-wrap {
-  border-top: 1px solid var(--border);
-  background: color-mix(in srgb, var(--glass) 80%, transparent);
-  backdrop-filter: blur(25px) saturate(1.5);
-  position: relative;
-}
-.chat .composer-wrap .compose-input {
-  background: var(--field);
-  border-color: var(--border);
-}
-.chat .composer-wrap .compose-input textarea {
-  font-size: 16px;
-}
-.chat .letter .msg-clock {
-  font-size: 10px;
-  line-height: 1.2;
-  display: block;
-  color: var(--sub);
-  margin: 3px 6px 6px;
-  font-variant-numeric: tabular-nums;
-}
-.chat .letter.sent .msg-clock {
-  text-align: right;
-}
-.chat .letter.received .msg-clock {
-  text-align: left;
-}
 .letter-wrap.selected {
-  background: #9760ec40;
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
   border-radius: 14px;
 }
 .letter-wrap.selected .msg-bubble {
@@ -196,7 +33,7 @@
   gap: 10px;
   padding: 6px 14px;
   z-index: 22;
-  animation: violet-in 0.26s var(--spring);
+  animation: surface-in 0.26s var(--spring);
 }
 .select-bar button {
   height: 40px;
@@ -220,7 +57,7 @@
 .app-banner svg {
   color: var(--blue);
 }
-@keyframes violet-in {
+@keyframes surface-in {
   from {
     opacity: 0;
     transform: translateY(-12px) scale(0.96);
@@ -355,7 +192,7 @@
 .note-tabs button[aria-pressed='true'],
 .note-tools button[aria-pressed='true'] {
   color: white;
-  background: #8252e9;
+  background: var(--blue);
 }
 .notebook .list-item {
   justify-content: flex-start;
@@ -557,7 +394,7 @@
 .stage .calling {
   background: linear-gradient(180deg, #2b2b2e, #161618 45%, #030304 90%);
   --orb: min(18cqw, 8dvh, 72px);
-  animation: violet-in 0.32s var(--spring);
+  animation: surface-in 0.32s var(--spring);
 }
 .stage .calling .caller {
   top: max(calc(var(--top) + 28px), 7%);

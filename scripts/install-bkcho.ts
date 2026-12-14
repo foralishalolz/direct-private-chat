@@ -25,6 +25,10 @@ async function install() {
     resolve('supabase/migrations/20261213064503_bkcho_232_isolated_schema.sql'),
     'utf8',
   );
+  const composer = await readFile(
+    resolve('supabase/migrations/20261214172750_composer_delivery.sql'),
+    'utf8',
+  );
   const liveTools = await readFile(resolve('supabase/migrations/20261214165736_live_tools.sql'), 'utf8');
   const restore = await readFile(resolve('supabase/migrations/20261214122616_restore_history.sql'), 'utf8');
   const hardening = await readFile(
@@ -40,6 +44,7 @@ async function install() {
       await tx.execute(sql.raw(hardening));
       await tx.execute(sql.raw(restore));
       await tx.execute(sql.raw(liveTools));
+      await tx.execute(sql.raw(composer));
       console.log('Checked existing BkCho tables, access controls and indexes.');
       return;
     }
@@ -51,12 +56,13 @@ async function install() {
     await tx.execute(sql.raw(hardening));
     await tx.execute(sql.raw(restore));
     await tx.execute(sql.raw(liveTools));
+    await tx.execute(sql.raw(composer));
     const result = await tx.execute(
       sql`select table_name from information_schema.tables where table_schema='bkcho'`,
     );
     if (!tables.every((k) => result.rows.some((r) => r.table_name === k)))
       throw Error('Installation incomplete. Rolled back.');
-    console.log('Installed bitchat 2.33 in bkcho.');
+    console.log('Installed bitchat 2.35 in bkcho.');
   });
 }
 install()

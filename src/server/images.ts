@@ -2,12 +2,8 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { media } from '@/db/schema';
 import { HttpError } from './access';
-import { real, pictures } from '@/lib/model';
-import { guest } from '@/lib/seed';
-
-const bundled = new Set([...pictures, guest().pic, '/media/mia.webp', '/media/noah.webp']);
+import { real } from '@/lib/model';
 export async function verifyPublicImage(owner: string, path: string) {
-  if (bundled.has(path)) return;
   const id = path.slice('/api/media/'.length);
   if (!path.startsWith('/api/media/') || !real(id)) throw new HttpError('Choose a photo.');
   const [file] = await db

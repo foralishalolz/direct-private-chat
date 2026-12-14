@@ -1,6 +1,47 @@
 import type { ReactNode } from 'react';
 
 const glyphs: Record<string, ReactNode> = {
+  flame: (
+    <path
+      fillRule="evenodd"
+      d="M12.6 1.1c.25 4.9-5.4 6.7-4.5 11.2-1.1-.68-2-2-2.22-3.59C1 15.7 4.66 23 12 23c7.33 0 11-6.87 7.06-14.38C17.39 5.46 14.98 3.1 12.6 1.1Zm-.11 11c.2 2.46-3.78 3.6-3.78 6.63a3.3 3.3 0 1 0 6.59.06c0-2.13-1.5-5.08-2.81-6.69Z"
+    />
+  ),
+  arrowUp: (
+    <path
+      d="M12 20V4M5.3 10.8 12 4l6.7 6.8"
+      stroke="currentColor"
+      strokeWidth="2.65"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  plus: (
+    <path d="M12 3.6v16.8M3.6 12h16.8" stroke="currentColor" strokeWidth="2.35" fill="none" strokeLinecap="round" />
+  ),
+  more: (
+    <g>
+      <circle cx="4.8" cy="12" r="2.15" />
+      <circle cx="12" cy="12" r="2.15" />
+      <circle cx="19.2" cy="12" r="2.15" />
+    </g>
+  ),
+  smile: (
+    <g>
+      <circle cx="12" cy="12" r="9.55" stroke="currentColor" strokeWidth="1.85" fill="none" />
+      <ellipse cx="8.65" cy="10" rx="1.15" ry="1.55" />
+      <ellipse cx="15.35" cy="10" rx="1.15" ry="1.55" />
+      <path d="M7.9 14.3q4.1 5.1 8.2 0" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+    </g>
+  ),
+  addPerson: (
+    <g>
+      <circle cx="9" cy="7.2" r="4.2" />
+      <path d="M1 19.2c0-3.3 3.7-6.1 8-6.1s8 2.8 8 6.1q0 1.5-2 1.5H3q-2 0-2-1.5Z" />
+      <path d="M19.3 6v6.4m-3.2-3.2h6.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  ),
   notification: (
     <g fill="currentColor">
       <path d="M10.3 3.15a1.7 1.7 0 0 1 3.4 0c3.09.77 5.2 3.31 5.2 7.29 0 1.92.31 3.39 1.33 4.76l.98 1.36c.81 1.15.17 2.37-1.17 2.37H3.96c-1.37 0-2.01-1.22-1.17-2.37l.96-1.36c1.05-1.37 1.35-2.84 1.35-4.76 0-3.98 2.11-6.52 5.2-7.29Z" />
@@ -97,9 +138,7 @@ const glyphs: Record<string, ReactNode> = {
       fill="none"
     />
   ),
-  heart: (
-    <path d="M12 22C9 19.5 1 14.3 1 7.9a5.86 5.86 0 0 1 11-2.7 5.86 5.86 0 0 1 11 2.7c0 6.4-8 11.6-11 14.1Z" />
-  ),
+  heart: <path d="M12 22C9 19.5 1 14.3 1 7.9a5.86 5.86 0 0 1 11-2.7 5.86 5.86 0 0 1 11 2.7c0 6.4-8 11.6-11 14.1Z" />,
   back: (
     <path
       d="M15.3 4 7.1 12l8.2 8"
@@ -140,24 +179,9 @@ const glyphs: Record<string, ReactNode> = {
     />
   ),
 };
-export function Icon({
-  name,
-  size = 24,
-  className = '',
-}: {
-  name: string;
-  size?: number;
-  className?: string;
-}) {
+export function Icon({ name, size = 24, className = '' }: { name: string; size?: number; className?: string }) {
   return (
-    <svg
-      className={className}
-      width={size}
-      height={size}
-      fill="currentColor"
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-    >
+    <svg className={className} width={size} height={size} fill="currentColor" aria-hidden="true" viewBox="0 0 24 24">
       {glyphs[name]}
     </svg>
   );

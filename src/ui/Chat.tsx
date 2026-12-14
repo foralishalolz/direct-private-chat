@@ -1,45 +1,23 @@
+import { Delivery } from './Delivery';
+import { ThemePicker, Wallpaper, effectiveLook } from './Wallpaper';
 import { FindText, useScrollback } from './History';
 import { Notebook } from './Notebook';
 import { Private } from './Private';
 import { Selection, Saved } from './Select';
-import {
-  EllipsisVertical,
-  Paperclip,
-  CalendarClock,
-  Gift,
-  BookOpen,
-  Bookmark,
-  ListChecks,
-  LockKeyhole,
-  CheckCircle2,
-} from 'lucide-react';
+import { CalendarClock, Gift, BookOpen, Bookmark, ListChecks, LockKeyhole, CheckCircle2 } from 'lucide-react';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  AudioLines,
   ChartNoAxesColumn,
   CircleDashed,
   Image as Picture,
   Palette,
   PenLine,
-  Plus,
   Sparkles,
-  Smile,
   Keyboard,
   WandSparkles,
   X,
 } from 'lucide-react';
-import {
-  firstName,
-  fonts,
-  pictures,
-  preview,
-  real,
-  screenEffects,
-  themes,
-  uid,
-  type Draft,
-  type Letter,
-} from '@/lib/model';
+import { firstName, fonts, preview, real, screenEffects, themes, uid, type Draft, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Icon } from './icons';
 import { Avatar, Circle, Dots, Row, SendButton, Sheet } from './UI';
@@ -48,11 +26,12 @@ import { Drawing } from './Draw';
 import { PhotoGrid } from './Photos';
 import { RecordNote } from './Audio';
 import { Bubble, Tapbacks, Timestamp } from './Bubbles';
-import { Contact, PollForm, ThemePicker } from './Contact';
+import { Contact, PollForm } from './Contact';
 import { cssName, EffectPicker, ScreenEffect } from './Effects';
 import './chat.css';
 
 type Panel =
+  | 'Delivery'
   | 'Menu'
   | 'Search'
   | 'capsule'
@@ -71,27 +50,6 @@ type Panel =
   | '';
 const drafts = new Map<string, string>();
 const typeTime = () => performance.now();
-function Backdrop({ index, url }: { index: number; url: string }) {
-  const [prev, setPrev] = useState({ index, url }),
-    old = useRef({ index, url });
-  useLayoutEffect(() => {
-    setPrev(old.current);
-    old.current = { index, url };
-  }, [index, url]);
-  return (
-    <div className="wall-wrap full">
-      <div
-        className={'wall wall-' + prev.index}
-        style={prev.index === 6 ? { backgroundImage: `url(${prev.url})` } : undefined}
-      />
-      <div
-        className={'wall crossfade wall-' + index}
-        key={`${index}${url}`}
-        style={index === 6 ? { backgroundImage: `url(${url})` } : undefined}
-      />
-    </div>
-  );
-}
 function MatchCelebration({ open }: { open: () => void }) {
   const { chatId: id, people, room, user } = useApp(),
     bond = room(id).bond;
@@ -140,8 +98,18 @@ function MatchCelebration({ open }: { open: () => void }) {
     </div>
   );
 }
-function ChatHeader({ info, search, menu }: { info: () => void; search: () => void; menu: () => void }) {
-  const { back, chatId: id, people, startCall, room, now } = useApp(),
+function ChatHeader({
+  info,
+  search,
+  menu,
+  space,
+}: {
+  info: () => void;
+  search: () => void;
+  menu: () => void;
+  space: () => void;
+}) {
+  const { back, chatId: id, people, startCall, room, now, unreadTotal } = useApp(),
     p = people[id];
   const online = p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000;
   const activity =
@@ -158,29 +126,47 @@ function ChatHeader({ info, search, menu }: { info: () => void; search: () => vo
               minute: '2-digit',
             })
           : '@' + p.username;
+  const { bond } = room(id);
   return (
     <header className="chat-header compact">
-      <Circle label="Back" onClick={back} className="back-button">
-        <Icon name="back" size={22} />
-      </Circle>
-      <button className="peer-head" aria-label="Contact Info" onClick={info}>
-        <Avatar person={p} size={40} />
-        <span>
-          <b>{p.name}</b>
-          <small suppressHydrationWarning className={online ? 'online' : ''}>
+      <div className="header-leading">
+        <Circle className="nav-back" label="Back" onClick={back}>
+          <Icon name="back" size={23} />
+          {unreadTotal > 0 && <b>{unreadTotal > 999 ? '999+' : unreadTotal}</b>}
+        </Circle>
+        <Circle className="nav-lookup" label="Search conversation" onClick={search}>
+          <Icon name="search" size={20} />
+        </Circle>
+      </div>
+      <div className="identity">
+        <button className="chat-person glass-title" onClick={info} aria-label="Contact Info" title={activity}>
+          <span className="header-pic">
+            <Avatar person={p} size={52} />
+            {online && <i className="status-dot" aria-label={activity} />}
+          </span>
+          <span className="name-chip glass">
+            <b>{p.name}</b>
+            <Icon name="right" size={12} />
+          </span>
+          <small className="activity-text" suppressHydrationWarning>
             {activity}
           </small>
-        </span>
-      </button>
-      <div className="chat-tools">
-        <Circle label="Search conversation" onClick={search}>
-          <Icon name="search" size={19} />
+        </button>
+        {bond.active && (
+          <button className="bond-pill glass" aria-label="Love Space details" onClick={space}>
+            <Icon name="heart" size={13} />
+            Level {1 + Math.floor(bond.xp / 100)} <i>·</i> {bond.xp % 100}% <i>·</i>
+            <Icon name="flame" className="streak-flame" size={14} /> {bond.streak}
+            <Icon name="right" size={11} />
+          </button>
+        )}
+      </div>
+      <div className="header-actions">
+        <Circle label="Chat options" onClick={menu}>
+          <Icon name="more" size={21} />
         </Circle>
         <Circle label="Voice Call" onClick={() => startCall(id)}>
-          <Icon name="Phone" size={18} />
-        </Circle>
-        <Circle label="Chat options" onClick={menu}>
-          <EllipsisVertical size={21} />
+          <Icon name="Phone" size={19} />
         </Circle>
       </div>
     </header>
@@ -205,11 +191,14 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   const { showGames, focusMessage } = useApp();
   const r = room(id),
     pref = desk.prefs[id],
-    themeIndex = Math.max(
-      0,
-      themes.findIndex((k) => k === pref?.theme),
-    ),
-    index = r.vanish ? 7 : themeIndex;
+    look = effectiveLook(pref, r.bond),
+    index = r.vanish ? 7 : themes.findIndex((k) => k === look.theme);
+  const [attachment, attach] = useState<{ url: string; once: boolean }>();
+  const [themeOrigin, rememberThemeOrigin] = useState<Panel>('Info');
+  function chooseTheme() {
+    rememberThemeOrigin(panel);
+    show('Themes');
+  }
   const [panel, show] = useState<Panel>(''),
     [page, setPage] = useState(''),
     [emojis, emoji] = useState(false);
@@ -296,13 +285,19 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     if (screenEffects.includes(letter.fx || '')) playEffect(letter);
   }
   function submit(fx?: string) {
-    if (!draft.trim() || (real(id) && !allowed('Messages'))) return;
+    if ((!draft.trim() && !attachment) || (real(id) && !allowed('Messages'))) return;
     emoji(false);
     if (edit) {
       act(id, { op: 'edit', id: edit.id, text: draft.trim() });
       setEdit('');
       format(false);
-    } else message({ text: draft.trim(), fx, style });
+    } else {
+      if (attachment) {
+        message({ url: attachment.url, kind: attachment.once ? 'once' : 'photo', text: 'Photo' });
+        attach(undefined);
+      }
+      if (draft.trim()) message({ text: draft.trim(), fx, style });
+    }
     setStyle('Normal');
     text('');
     close();
@@ -371,15 +366,16 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   }, [last?.id, typing, r.bond.active, r.vanish]);
 
   return (
-    <div
-      className={`chat full scheme-${index} ${r.vanish ? 'vanish' : ''} ${r.bond.active ? 'bonded' : ''} ${index > 0 ? 'themed' : ''}`}
-    >
-      <Backdrop index={index} url={pref?.wallpaper || pictures[0]} />
+    <div className={`chat full crystal scene-${index} ${r.vanish ? 'vanish' : ''} ${r.bond.active ? 'bonded' : ''} `}>
+      <Wallpaper look={r.vanish ? { theme: themes[7] } : look} />
       <MatchCelebration open={() => space()} />
-      <ChatHeader info={() => show('Info')} search={() => show('Search')} menu={() => show('Menu')} />
-      {selected && (
-        <Selection messages={m.filter((l) => selected.includes(l.id))} close={() => select(null)} />
-      )}
+      <ChatHeader
+        space={() => space()}
+        info={() => show('Info')}
+        search={() => show('Search')}
+        menu={() => show('Menu')}
+      />
+      {selected && <Selection messages={m.filter((l) => selected.includes(l.id))} close={() => select(null)} />}
       <div
         ref={list}
         className="chat-scroll scroll"
@@ -511,11 +507,21 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             </button>
           </div>
         )}
+        {attachment && (
+          <div className="attached-photo glass">
+            {attachment.once ? <LockKeyhole size={22} /> : <img alt="Selected photo" src={attachment.url} />}
+            <span>{attachment.once ? 'View once' : 'Photo'}</span>
+            <button aria-label="Remove attachment" onClick={() => attach(undefined)}>
+              <X size={19} />
+            </button>
+          </div>
+        )}
         {recording ? (
           <RecordNote peer={id} send={message} close={() => record(false)} />
         ) : (
           <div className="composer">
             <Circle
+              disabled={!!edit}
               label="Add"
               className={panel === 'Add' ? 'rotated' : ''}
               onClick={() => {
@@ -524,13 +530,13 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 show('Add');
               }}
             >
-              <Paperclip size={21} />
+              <Icon name="plus" size={23} />
             </Circle>
             <div className="compose-input">
               <textarea
                 ref={input}
                 rows={1}
-                placeholder="bitchat"
+                placeholder={attachment ? 'Add a caption' : 'bitchat'}
                 aria-label="bitchat"
                 onFocus={() => emoji(false)}
                 maxLength={5000}
@@ -573,13 +579,13 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                   }
                 }}
               >
-                {emojis ? <Keyboard size={21} /> : <Smile size={21} strokeWidth={2.05} />}
+                {emojis ? <Keyboard size={21} /> : <Icon name="smile" size={22} />}
               </button>
-              {draft.trim() ? (
+              {draft.trim() || attachment ? (
                 <SendButton
                   onPointerDown={() => {
                     held.current = false;
-                    if (!edit)
+                    if (!edit && draft.trim())
                       hold.current = setTimeout(() => {
                         held.current = true;
                         buzz(20);
@@ -592,10 +598,17 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                   onContextMenu={(e) => {
                     e.preventDefault();
                     stopHold();
-                    if (!edit) show('Effects');
+                    if (!edit) show('Delivery');
                   }}
                   onClick={() => {
-                    if (!held.current) submit();
+                    if (!held.current) {
+                      if (edit) submit();
+                      else {
+                        emoji(false);
+                        format(false);
+                        show('Delivery');
+                      }
+                    }
                     held.current = false;
                   }}
                 />
@@ -608,7 +621,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                     record(true);
                   }}
                 >
-                  <Icon name="wave" size={24} />
+                  <Icon name="wave" size={23} />
                 </button>
               )}
             </div>
@@ -633,6 +646,24 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           </div>
         )}
       </div>
+      {panel === 'Delivery' && (
+        <Delivery
+          draft={draft}
+          style={style}
+          attachment={attachment}
+          reply={reply?.id}
+          now={() => submit()}
+          close={close}
+          effects={() => show('Effects')}
+          done={() => {
+            close();
+            setReply('');
+            setStyle('Normal');
+            text('');
+            attach(undefined);
+          }}
+        />
+      )}
       <Drawing id={id} active={drawing} join={enableDraw} close={() => draw(false)} />
       {panel === 'Search' && <FindText peer={id} close={close} />}
       {panel === 'Saved' && <Saved close={close} />}
@@ -641,8 +672,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         <Notebook initial={panel} peer={id} close={close} />
       )}
       {panel === 'Menu' && (
-        <Sheet title="Chat options" close={close}>
+        <Sheet title="Chat options" className="chat-options" close={close}>
           <div className="grouped">
+            <Row icon={<Palette />} onClick={chooseTheme}>
+              Chat theme & wallpaper
+            </Row>
             <Row icon={<Icon name="heart" />} onClick={() => (r.bond.active ? space() : show('Info'))}>
               Love Space
             </Row>
@@ -685,24 +719,29 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           </div>
         </Sheet>
       )}
-      {panel === 'Info' && <Contact close={close} theme={() => show('Themes')} space={() => space()} />}
-      {panel === 'Themes' && <ThemePicker close={close} back={() => show('Info')} />}
+      {panel === 'Info' && <Contact close={close} theme={chooseTheme} space={() => space()} />}
+      {panel === 'Themes' && <ThemePicker close={close} back={() => show(themeOrigin)} />}
       {panel === 'Couple' && r.bond.active && couple(page, close)}
       {panel === 'Photos' && (
         <Sheet title="Photos" back={() => show('Add')} close={close}>
           <PhotoGrid
             peer={id}
             canOnce
-            choose={(url, once) => message({ url, kind: once ? 'once' : 'photo', text: 'Photo' })}
+            choose={(url, once) => {
+              setEdit('');
+              attach({ url, once });
+              close();
+              focus();
+            }}
           />
         </Sheet>
       )}
       {panel === 'Poll' && <PollForm close={close} save={message} />}
       {panel === 'Add' && (
-        <Sheet title="Add to Chat" close={close}>
+        <Sheet title="Add to Chat" className="chat-add" close={close}>
           <div className="grouped add-tools">
             {r.bond.active && (
-              <Row icon={<Icon name="heart" />} onClick={() => space('Make Love')}>
+              <Row icon={<Icon className="heart-symbol" name="heart" />} onClick={() => space('Make Love')}>
                 Make Love
               </Row>
             )}
@@ -724,7 +763,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               Photos
             </Row>
             <Row
-              icon={<AudioLines />}
+              icon={<Icon name="wave" />}
               onClick={() => {
                 close();
                 record(true);
@@ -756,7 +795,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             >
               Live Draw
             </Row>
-            <Row icon={<Palette />} onClick={() => show('Themes')}>
+            <Row icon={<Palette />} onClick={chooseTheme}>
               Chat Themes
             </Row>
             <Row
@@ -782,6 +821,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             setReply('');
             setTarget('');
             text(chosen.text);
+            attach(undefined);
             setEdit(chosen.id);
             focus();
           }}

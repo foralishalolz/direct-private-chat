@@ -43,7 +43,10 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
               (!l.ephemeral || l.at > Date.now() - 86400000),
           );
           const activity =
-            bond.active && (bond.party?.source === src || bond.memories.some((v) => v.pic === src));
+            bond.active &&
+            (bond.appearance?.wallpaper === src ||
+              bond.party?.source === src ||
+              bond.memories.some((v) => v.pic === src));
           if (!included && !activity) throw new HttpError('Media no longer available.', 404);
         }
       }

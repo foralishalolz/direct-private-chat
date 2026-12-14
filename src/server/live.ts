@@ -19,7 +19,7 @@ import {
   notInArray,
 } from 'drizzle-orm';
 import { db } from '@/db';
-import { accounts, conversations, moments, signals } from '@/db/schema';
+import { accounts, conversations, media, moments, signals } from '@/db/schema';
 import { real, blankRoom, dayMs, emptyLive, type Boot, type Live, type Person } from '@/lib/model';
 import { apply, type Action } from '@/lib/room';
 import { HttpError, lock, self, assertScope, type Account } from './access';
@@ -219,6 +219,36 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         .values({ a: one, b: two, room: blankRoom(), changed: Date.now() })
         .onConflictDoNothing();
     const [current] = await tx.select().from(conversations).where(where).for('update');
+    if (action.op === 'appearance') {
+      if (!current?.room.bond.active) throw new HttpError('Match in Love Space to share a theme.', 403);
+      const url = action.look.wallpaper;
+      if (url) {
+        const file = url.slice('/api/media/'.length);
+        if (!real(file)) throw new HttpError('Invalid photo');
+        const [image] = await tx
+          .select({
+            id: media.id,
+            owner: media.owner,
+            peer: media.peer,
+            created: media.created,
+            mime: media.mime,
+            once: media.once,
+          })
+          .from(media)
+          .where(eq(media.id, file));
+        if (
+          !image ||
+          image.once ||
+          !image.mime.startsWith('image/') ||
+          image.created < Date.now() - dayMs ||
+          !(
+            (image.owner === a.id && image.peer === peer) ||
+            (current.room.bond.appearance?.wallpaper === url && image.owner === peer && image.peer === a.id)
+          )
+        )
+          throw new HttpError('Choose a new photo to share.', 403);
+      }
+    }
     if (!current) {
       if (action.op === 'arcade') throw new HttpError('That match is no longer available.', 404);
       return;

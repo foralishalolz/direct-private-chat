@@ -1,9 +1,9 @@
 {
   "name": "bitchat",
-  "release": "2.34.0",
+  "release": "2.35.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
-  "highlights": ["Scroll and search", "Live notes", "Private chat", "Time capsules", "Voice calls", "Love Space"]
+  "highlights": ["Desktop split view", "iOS Classic", "Send later", "Shared wallpapers", "Live notifications"]
 }

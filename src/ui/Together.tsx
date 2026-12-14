@@ -7,8 +7,8 @@ import { Segments } from './UI';
 import { Icon } from './icons';
 
 const sources: Record<Party['mode'], [string, string]> = {
-  Video: ['/media/coast.mp4', 'Last Light · Caribbean'],
-  Music: ['/media/blue-hour.mp3', 'Blue Hour · bitchat'],
+  Video: ['', 'Select a video to watch together'],
+  Music: ['', 'Select music to play together'],
   Reels: ['', 'Instagram Reels'],
 };
 export default function Together({ close }: { close: () => void }) {
@@ -31,7 +31,8 @@ export default function Together({ close }: { close: () => void }) {
   useEffect(() => {
     latest.current = party;
   }, [party]);
-  const [source, title] = party?.mode === mode ? [party.source, party.title] : sources[mode];
+  const [source, title] =
+    party?.mode === mode && !party.source.startsWith('/media/') ? [party.source, party.title] : sources[mode];
   function change(src: string, name: string, mode: Party['mode'], playing = false, position = 0) {
     act(id, {
       op: 'party',
@@ -163,6 +164,11 @@ export default function Together({ close }: { close: () => void }) {
               <h2>Reels together</h2>
             </div>
           )
+        ) : !source ? (
+          <button className="reel-cover" onClick={() => picker.current?.click()}>
+            <Plus size={44} />
+            <b>{mode === 'Video' ? 'Choose video' : 'Choose music'}</b>
+          </button>
         ) : (
           <>
             {mode === 'Music' && (
@@ -176,7 +182,7 @@ export default function Together({ close }: { close: () => void }) {
               ref={media}
               playsInline
               muted={muted}
-              poster={mode === 'Video' && source === sources.Video[0] ? '/media/coast.jpg' : undefined}
+
               preload="metadata"
               onError={() => toast('This format isn’t supported by your device.')}
               onLoadedMetadata={(e) => {
@@ -221,32 +227,34 @@ export default function Together({ close }: { close: () => void }) {
         )}
       </div>
       {mode !== 'Reels' ? (
-        <div className="transport">
-          <button
-            aria-label={playing ? 'Pause' : 'Play'}
-            onClick={() => update(!playing, pos >= len ? 0 : pos)}
-          >
-            {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-          </button>
-          <span>{duration(pos)}</span>
-          <input
-            aria-label="Seek"
-            type="range"
-            min={0}
-            step={0.1}
-            max={len || 1}
-            value={pos}
-            onChange={(e) => {
-              const time = +e.target.value;
-              setPos(time);
-              update(playing, time);
-            }}
-          />
-          <span>{duration(len)}</span>
-          <button aria-label="Volume" onClick={() => mute(!muted)}>
-            {muted ? <VolumeX /> : <Volume2 />}
-          </button>
-        </div>
+        source && (
+          <div className="transport">
+            <button
+              aria-label={playing ? 'Pause' : 'Play'}
+              onClick={() => update(!playing, pos >= len ? 0 : pos)}
+            >
+              {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+            </button>
+            <span>{duration(pos)}</span>
+            <input
+              aria-label="Seek"
+              type="range"
+              min={0}
+              step={0.1}
+              max={len || 1}
+              value={pos}
+              onChange={(e) => {
+                const time = +e.target.value;
+                setPos(time);
+                update(playing, time);
+              }}
+            />
+            <span>{duration(len)}</span>
+            <button aria-label="Volume" onClick={() => mute(!muted)}>
+              {muted ? <VolumeX /> : <Volume2 />}
+            </button>
+          </div>
+        )
       ) : (
         <p className="helper">Public Reels open in Instagram’s player. You each control your own playback.</p>
       )}

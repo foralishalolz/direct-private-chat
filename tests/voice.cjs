@@ -40,7 +40,7 @@ const { chromium } = require('playwright'),
       op: 'register',
       password: pass,
       profile: {
-        pic: '/media/mia.webp',
+        pic: '',
         name: 'Talk Test ' + i,
         bio: '',
         username: 'qa_' + randomUUID().slice(0, 8),

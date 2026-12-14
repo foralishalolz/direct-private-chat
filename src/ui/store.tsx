@@ -3,6 +3,7 @@ import { useEffectEvent, createContext, useContext, useEffect, useMemo, useRef, 
 import { produce } from 'immer';
 import {
   blankRoom,
+  preview,
   dayMs,
   emptyLive,
   real,
@@ -41,23 +42,23 @@ let sound: AudioContext | undefined;
 function tone(note: number) {
   const c = sound;
   if (!c || c.state !== 'running') return;
-  for (const i of [0, 1]) {
+  for (const i of note === 660 ? [0, 1, 2] : [0, 1]) {
     const o = c.createOscillator(),
       g = c.createGain(),
       at = c.currentTime + i * 0.065;
-    o.frequency.value = note * (i ? 1.5 : 1);
+    o.frequency.value = note * [1, 1.496, 1.998][i];
     g.gain.setValueAtTime(0.001, at);
-    g.gain.exponentialRampToValueAtTime(0.035, at + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.17);
+    g.gain.exponentialRampToValueAtTime(0.044 / (i + 1), at + 0.009);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + (note === 660 ? 0.74 : 0.2));
     o.connect(g).connect(c.destination);
     o.start(at);
-    o.stop(at + 0.2);
+    o.stop(at + 0.8);
   }
 }
 const room0 = blankRoom();
 export function useController(instant: number, initial?: Boot) {
   const [focusMessage, focusOn] = useState(''),
-    [banner, setBanner] = useState<{ id: string; label: string } | null>(null);
+    [banner, setBanner] = useState<{ id: string; name: string; label: string; key: string } | null>(null);
   const [now, setNow] = useState(instant);
   const [games, showGames] = useState<ArenaTarget | null>(null);
   const [expired, showLock] = useState(false),
@@ -251,7 +252,12 @@ export function useController(instant: number, initial?: Boot) {
       changeCall({ id: s.from, sid: s.call, incoming: true });
     }
   }
-  function notify(id: string, name: string, category: 'Messages' | 'Together' | 'Games' = 'Messages') {
+  function notify(
+    id: string,
+    name: string,
+    last: Letter,
+    category: 'Messages' | 'Together' | 'Games' = 'Messages',
+  ) {
     if (latest.current.desk.notices?.[category] === false) return;
     const config = latest.current.desk.prefs[id];
     if (
@@ -265,7 +271,14 @@ export function useController(instant: number, initial?: Boot) {
     if (latest.current.desk.banners !== false)
       setBanner({
         id,
-        label: category === 'Games' ? `${name} invited you to play` : `New message from ${name}`,
+        name,
+        key: last.id,
+        label:
+          category === 'Games'
+            ? 'Invited you to play'
+            : latest.current.desk.previews === false
+              ? 'New message'
+              : preview(last).slice(0, 160) || 'New message',
       });
     if (latest.current.desk.sounds !== false) tone(660);
   }
@@ -319,13 +332,14 @@ export function useController(instant: number, initial?: Boot) {
           last.by === id &&
           last.id !== prev?.letters.at(-1)?.id &&
           last.at > (r.reads[result.owner] || 0) &&
-          Date.now() - last.at < 5000
+          Date.now() - last.at < 15000
         ) {
           const sender = result.live.people.find((p) => p.id === id);
           if (sender)
             notify(
               id,
               sender.name,
+              last,
               last.kind === 'match'
                 ? 'Games'
                 : ['invite', 'game', 'pulse', 'request', 'affection'].includes(last.kind || '')
@@ -826,12 +840,17 @@ export function useController(instant: number, initial?: Boot) {
   useEffect(() => {
     const wake = () => {
       try {
+        if (sound?.state === 'running') return;
         sound ??= new AudioContext();
         void sound.resume();
       } catch {}
     };
-    window.addEventListener('pointerdown', wake, { once: true });
-    return () => window.removeEventListener('pointerdown', wake);
+    window.addEventListener('pointerdown', wake);
+    window.addEventListener('keydown', wake);
+    return () => {
+      window.removeEventListener('pointerdown', wake);
+      window.removeEventListener('keydown', wake);
+    };
   }, []);
   const persist = useEffectEvent(flush);
 

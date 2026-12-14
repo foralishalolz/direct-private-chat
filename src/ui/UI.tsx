@@ -1,3 +1,4 @@
+import { hasPhoto } from '@/lib/model';
 import {
   useEffectEvent,
   useEffect,
@@ -8,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUp, Check, CircleX, Phone, X } from 'lucide-react';
+import { Check, CircleX, Phone, X } from 'lucide-react';
 import { match, real, type Person } from '@/lib/model';
 import { useApp } from './store';
 import { request } from './api';
@@ -38,16 +39,43 @@ export function Avatar({
   className?: string;
 }) {
   const { people } = useApp();
+  const [broken, fail] = useState('');
+  const initials = (p: Person) =>
+    p.name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((word) => Array.from(word)[0])
+      .join('')
+      .toUpperCase() || p.username?.charAt(0).toUpperCase();
   return (
     <span className={`avatar ${ring} ${className}`} style={{ '--dim': size + 'px' } as CSSProperties}>
       {person.members ? (
         <span className="cluster">
-          {person.members.map((id) => (
-            <img key={id} src={people[id]?.pic} draggable={false} alt="" />
-          ))}
+          {person.members.map((id) =>
+            hasPhoto(people[id]?.pic) ? (
+              <img key={id} src={people[id]?.pic} draggable={false} alt="" />
+            ) : (
+              <i key={id}>{people[id] ? initials(people[id]) : ''}</i>
+            ),
+          )}
         </span>
+      ) : hasPhoto(person.pic) && broken !== person.pic ? (
+        <img src={person.pic} onError={() => fail(person.pic)} draggable={false} alt="" />
       ) : (
-        <img src={person.pic} draggable={false} alt="" />
+        <span
+          aria-hidden
+          className="initials"
+          style={
+            {
+              '--h': (person.username || person.name)
+                .split('')
+                .reduce((v, c) => (v * 13 + c.charCodeAt(0)) % 360, 0),
+            } as CSSProperties
+          }
+        >
+          {initials(person)}
+        </span>
       )}
     </span>
   );
@@ -82,7 +110,7 @@ export function SendButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label?: string }) {
   return (
     <button aria-label={label} className={'send-btn ' + className} {...props}>
-      <ArrowUp size={21} strokeWidth={3.1} />
+      <Icon name="arrowUp" size={22} />
     </button>
   );
 }

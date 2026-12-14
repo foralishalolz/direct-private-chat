@@ -1,9 +1,9 @@
-import { art, type Desk, type Self } from './model';
+import { type Desk, type Self } from './model';
 export const guest = (): Self => ({
   id: '',
   name: '',
   username: '',
-  pic: art('sunset'),
+  pic: '',
   registered: false,
   bio: '',
 });
@@ -11,7 +11,7 @@ export function seedDesk(): Desk {
   return {
     prefs: {},
     rooms: {},
-    dark: true,
+    dark: false,
     haptics: true,
     motion: true,
     moments: [],

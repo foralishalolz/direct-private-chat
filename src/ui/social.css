@@ -455,7 +455,7 @@
   height: 100%;
   border-radius: 50%;
 }
-.photo-edit span {
+.photo-edit > span:not(.avatar) {
   position: absolute;
   right: 0;
   bottom: 0;

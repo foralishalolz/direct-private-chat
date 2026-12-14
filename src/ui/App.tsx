@@ -23,7 +23,8 @@ import { PenLine, X } from 'lucide-react';
 import './polish.css';
 import './release.css';
 import './home.css';
-import './violet.css';
+import './interactions.css';
+import './crystal.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -70,8 +71,7 @@ function Dock() {
             aria-current={tab === name ? 'page' : undefined}
             onClick={() => {
               buzz(6);
-              if (tab === name)
-                document.querySelector('.page-tab .scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+              if (tab === name) document.querySelector('.page-tab .scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
               tabTo(name);
             }}
           >
@@ -88,12 +88,79 @@ function Dock() {
     </div>
   );
 }
+function DesktopStart() {
+  const { find } = useApp();
+  return (
+    <div className="desktop-start full">
+      <div className="desktop-welcome">
+        <span className="message-orbit glass">
+          <Icon name="Messages" size={70} />
+          <Icon name="heart" size={27} />
+        </span>
+        <h2>Your messages</h2>
+        <p>Choose a conversation or start a new one.</p>
+        <button className="primary" onClick={() => find({ title: 'New Message', mode: 'message' })}>
+          <Icon name="compose" size={19} />
+          New message
+        </button>
+      </div>
+    </div>
+  );
+}
+function Banner() {
+  const { banner, setBanner, people, showGames, open } = useApp(),
+    start = useRef(0);
+  if (!banner || !people[banner.id]) return null;
+  return (
+    <div
+      className="app-banner glass ios-alert"
+      role="status"
+      onTouchStart={(e) => (start.current = e.touches[0].clientY)}
+      onTouchEnd={(e) => {
+        if (start.current - e.changedTouches[0].clientY > 28) setBanner(null);
+      }}
+    >
+      <button
+        className="alert-open"
+        onClick={() => {
+          showGames(null);
+          open(banner.id);
+          setBanner(null);
+        }}
+      >
+        <span className="alert-face">
+          <Avatar person={people[banner.id]} size={51} />
+          <i aria-hidden="true" />
+        </span>
+        <span className="alert-copy">
+          <span>
+            <b>bitchat</b>
+            <small>now</small>
+          </span>
+          <strong>{banner.name}</strong>
+          <span>{banner.label}</span>
+        </span>
+      </button>
+      <button className="alert-x" aria-label="Dismiss notification" onClick={() => setBanner(null)}>
+        <X size={14} />
+      </button>
+    </div>
+  );
+}
 function Navigation({ children }: { children?: ReactNode }) {
   const { tab, chatId, closing, back } = useApp();
   const [delta, setDelta] = useState(0),
     drag = useRef({ x: 0, at: 0 });
   const stack = useRef<HTMLDivElement>(null);
-  const covered = !!chatId && !closing;
+  const [wide, resize] = useState(false);
+  useEffect(() => {
+    const media = matchMedia('(min-width:900px)');
+    const change = () => resize(media.matches);
+    change();
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
+  const covered = !!chatId && !closing && !wide;
   const pop = useEffectEvent(() => back());
   useEffect(() => {
     function escape(e: KeyboardEvent) {
@@ -107,23 +174,14 @@ function Navigation({ children }: { children?: ReactNode }) {
       <div
         className={'root-stack full ' + (covered ? 'covered' : '')}
         inert={covered}
-        style={
-          delta ? { transform: `translateX(calc(-26% + ${delta * 0.26}px))`, transition: 'none' } : undefined
-        }
+        style={delta ? { transform: `translateX(calc(-26% + ${delta * 0.26}px))`, transition: 'none' } : undefined}
       >
         <div className="page-tab full" key={tab}>
-          {tab === 'Messages' ? (
-            <Inbox />
-          ) : tab === 'Moments' ? (
-            <Moments />
-          ) : tab === 'Phone' ? (
-            <Phone />
-          ) : (
-            <Profile />
-          )}
+          {tab === 'Messages' ? <Inbox /> : tab === 'Moments' ? <Moments /> : tab === 'Phone' ? <Phone /> : <Profile />}
         </div>
         <Dock />
       </div>
+      {!chatId && <DesktopStart />}
       {chatId && (
         <div
           ref={stack}
@@ -139,8 +197,7 @@ function Navigation({ children }: { children?: ReactNode }) {
               e.currentTarget.setPointerCapture(e.pointerId);
             }}
             onPointerMove={(e) => {
-              if (e.currentTarget.hasPointerCapture(e.pointerId))
-                setDelta(Math.max(0, e.clientX - drag.current.x));
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) setDelta(Math.max(0, e.clientX - drag.current.x));
             }}
             onPointerCancel={() => setDelta(0)}
             onPointerUp={() => {
@@ -225,11 +282,7 @@ export default function App({ instant, initial }: { instant: number; initial?: B
             <Home />
           ) : c.lock ? (
             <>
-              <BanGate
-                remove={() => setDeleting(true)}
-                lock={c.lock}
-                logout={() => c.auth({ op: 'logout' })}
-              />
+              <BanGate remove={() => setDeleting(true)} lock={c.lock} logout={() => c.auth({ op: 'logout' })} />
               {deleting && <DeleteAccount close={() => setDeleting(false)} />}
             </>
           ) : (
@@ -237,10 +290,7 @@ export default function App({ instant, initial }: { instant: number; initial?: B
               <DeviceBridge />
               <Navigation>
                 {c.chatId && c.people[c.chatId] && (
-                  <Chat
-                    key={c.chatId}
-                    couple={(initial, close) => <Couple initial={initial} close={close} />}
-                  />
+                  <Chat key={c.chatId} couple={(initial, close) => <Couple initial={initial} close={close} />} />
                 )}
               </Navigation>
               {c.games && <Arcade />}
@@ -276,20 +326,7 @@ export default function App({ instant, initial }: { instant: number; initial?: B
               {c.register && <Identity close={() => c.setRegister(false)} />}
             </>
           )}
-          {c.banner && !c.call && c.user.registered && !c.expired && !c.lock && (
-            <button
-              className="app-banner glass"
-              onClick={() => {
-                c.showGames(null);
-                c.open(c.banner!.id);
-                c.setBanner(null);
-              }}
-            >
-              <Icon name="Messages" size={25} />
-              <span>{c.banner.label}</span>
-              <Icon name="right" size={16} />
-            </button>
-          )}
+          {c.banner && !c.call && c.user.registered && !c.expired && !c.lock && <Banner key={c.banner.key} />}
           {c.toastText && (
             <div className="toast" role="status">
               {c.toastText}

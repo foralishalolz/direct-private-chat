@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { brushNames, bubbleEffects, fonts, screenEffects } from '@/lib/model';
+import { themes, brushNames, bubbleEffects, fonts, screenEffects } from '@/lib/model';
 import { HttpError } from './access';
 
 export function valid<T>(s: z.ZodType<T>, input: unknown) {
@@ -18,7 +18,7 @@ export const handle = z
 export const profile = z.object({
   name: z.string().trim().min(1).max(40),
   username: handle,
-  pic: source.refine((v) => v.startsWith('/api/media/') || /\.(jpg|webp)$/.test(v)),
+  pic: z.union([z.literal(''), source]).transform((v) => (v.startsWith('/api/media/') ? v : '')),
   bio: z.string().max(140),
 });
 const sid = z.string().regex(/^[a-zA-Z0-9_-]{1,72}$/),
@@ -116,6 +116,20 @@ export const actionSchema = z.union([
     round: z.number().int().nonnegative(),
     vote: z.number().int().min(-1).max(1),
   }),
+  z.object({
+    op: z.literal('appearance'),
+    look: z
+      .object({
+        theme: z.enum(themes).refine((v) => v !== 'Vanish'),
+        strength: z.number().int().min(0).max(100).optional(),
+        blurred: z.boolean().optional(),
+        wallpaper: z
+          .string()
+          .regex(/^\/api\/media\/[0-9a-f-]{36}$/)
+          .optional(),
+      })
+      .refine((v) => (v.theme === 'My Photo' ? !!v.wallpaper : !v.wallpaper)),
+  }),
   z.object({ op: z.literal('send'), message }),
   z.object({ op: z.enum(['read', 'typing', 'leave', 'beat', 'miss', 'clearInk', 'clear']) }),
   z.object({ op: z.literal('edit'), id, text }),
@@ -148,7 +162,7 @@ export const actionSchema = z.union([
 export const postSchema = z.object({
   audience: z.enum(['friends', 'mutual', 'public']).optional(),
   id,
-  pic: source.refine((v) => v.startsWith('/api/media/') || /\.(jpg|webp)$/.test(v)),
+  pic: source.refine((v) => v.startsWith('/api/media/')),
   text: z.string().max(1000),
   place: z.string().max(60),
   story: z.boolean(),

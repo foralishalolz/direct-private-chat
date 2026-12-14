@@ -85,7 +85,7 @@ export function Notebook({ initial, peer, close }: { initial: Kind; peer?: strin
       <Sheet title="Attach photo" back={() => photos(false)} close={close}>
         <PhotoGrid
           peer={recipient}
-          items={[]}
+
           choose={(v) => {
             attach(v);
             photos(false);

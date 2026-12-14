@@ -5,18 +5,7 @@ import { isLargeEmoji } from './EmojiBoard';
 import { Report } from './Safety';
 import { Flag } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import {
-  Check,
-  ChevronRight,
-  Copy,
-  Heart,
-  Languages,
-  Pencil,
-  Reply,
-  RotateCcw,
-  SmilePlus,
-  Undo2,
-} from 'lucide-react';
+import { Check, ChevronRight, Copy, Heart, Languages, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import { clock, dayLabel, emoji, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Row, Sheet, useEscape } from './UI';
@@ -78,8 +67,7 @@ function Poll({ m }: { m: Letter }) {
   );
 }
 function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
-  const { chatId, room, act, user, posts, people, showPost, showPhoto, toast, showGames, now, send, buzz } =
-    useApp();
+  const { chatId, room, act, user, posts, people, showPost, showPhoto, toast, showGames, now, send, buzz } = useApp();
   const bond = room(chatId).bond;
   const [loading, setLoading] = useState(false);
   async function openOnce() {
@@ -310,9 +298,9 @@ export function Bubble({
     const dx = e.clientX - init.current.x,
       dy = e.clientY - init.current.y;
     if (Math.abs(dx) > 6 || Math.abs(dy) > 7) stop();
-    if (dx > 8 && Math.abs(dy) < dx * 0.8) {
+    if (Math.abs(dx) > 8 && Math.abs(dy) < Math.abs(dx) * 0.8) {
       e.currentTarget.setPointerCapture(e.pointerId);
-      shift(Math.min(78, dx * 0.73));
+      shift(Math.max(-84, Math.min(78, dx * 0.73)));
     }
   }
   function up(e: PointerEvent) {
@@ -322,6 +310,7 @@ export function Bubble({
       buzz();
       cancel.current = true;
     }
+    if (x < -8) cancel.current = true;
     shift(0);
     if (e.pointerType !== 'mouse' && !cancel.current && !(e.target as Element).closest('button,a')) {
       if (Date.now() - lastTap.current < 320) reply();
@@ -366,6 +355,11 @@ export function Bubble({
         }}
         style={{ transform: x ? `translateX(${x}px)` : undefined, transition: x ? 'none' : undefined }}
       >
+        {x < 0 && (
+          <time aria-hidden="true" className="swipe-time" style={{ opacity: Math.min(1, -x / 62) }}>
+            {clock(m.at)}
+          </time>
+        )}
         {x > 0 && (
           <i className="swipe-reply" style={{ opacity: x / 45 }}>
             <Reply size={19} />
@@ -373,6 +367,7 @@ export function Bubble({
         )}
         {group && !mine && tail && author && <Avatar person={author} size={28} />}
         <div
+          title={new Date(m.at).toLocaleString()}
           className={`msg-bubble ${mine ? 'mine' : 'from'} ${tail ? 'tail' : ''} ${isEmoji ? 'big-emoji' : ''} ${photo ? 'photo-bubble' : ''} ${m.kind || ''} ${cssName(m.fx)}`}
         >
           {parent && (
@@ -389,6 +384,9 @@ export function Bubble({
             </button>
           )}
           <Content m={m} space={space} />
+          <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
+            {clock(m.at)}
+          </time>
           {!!reactions.length && (
             <button className="reactions" onClick={actions}>
               {reactions.slice(-3).map((v, i) => (
@@ -400,21 +398,19 @@ export function Bubble({
           )}
         </div>
       </div>
-      {m.edited && <small className="receipt">Edited</small>}
-      {receipt && (
-        <small className="receipt">
-          {read >= m.at ? (
-            <>
-              <b>Read</b> {clock(read)}
-            </>
-          ) : (
-            <b>Delivered</b>
-          )}
+      {(m.edited || receipt) && (
+        <small className="receipt" suppressHydrationWarning>
+          {m.edited && (receipt ? 'Edited · ' : 'Edited')}
+          {receipt &&
+            (read >= m.at ? (
+              <>
+                <b>Read</b> {clock(read)}
+              </>
+            ) : (
+              <b>Sent</b>
+            ))}
         </small>
       )}
-      <time suppressHydrationWarning className="msg-clock">
-        {clock(m.at)}
-      </time>
       {m.fx && screenEffects.includes(m.fx) && (
         <button className="replay" onClick={replay}>
           <RotateCcw size={12} strokeWidth={2.6} /> Replay
@@ -596,10 +592,18 @@ export function Tapbacks({
         )}
       </div>
       <div className={`msg-bubble ${mine ? 'mine' : 'from'} tail lifted`}>
-        {m.kind === 'photo' ? <img src={m.url} alt="" /> : preview(m)}
+        {m.kind === 'photo' ? <Picture src={m.url!} cache={!m.ephemeral} /> : preview(m)}
         {m.fx === 'Invisible Ink' && <InvisibleInk />}
       </div>
       <div className="tap-menu glass pop">
+        <time className="tap-time" dateTime={new Date(m.at).toISOString()}>
+          {new Date(m.at).toLocaleString([], {
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          })}
+        </time>
         <Row onClick={reply} end={<Reply size={19} />}>
           Reply
         </Row>

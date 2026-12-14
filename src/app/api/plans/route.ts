@@ -1,3 +1,4 @@
+import { fonts } from '@/lib/model';
 import { pool } from '@/db';
 import { check, fail, requireAccount, HttpError, assertScope } from '@/server/access';
 import { eligible } from '@/server/live';
@@ -32,7 +33,11 @@ export async function POST(req: Request) {
       return Response.json({ ok: true });
     }
     const kind = valid(z.enum(['live', 'note', 'capsule', 'later']), b.kind);
-    const body = valid(z.string().max(4900), b.body).trim();
+    const body = valid(z.string().max(kind === 'later' ? 5000 : 4900), b.body).trim();
+    const options =
+      kind === 'later'
+        ? valid(z.object({ reply: z.uuid().optional(), style: z.enum(fonts).optional() }), b.options ?? {})
+        : null;
     const peer = kind === 'note' ? null : valid(z.uuid(), b.peer);
     const timed = kind === 'later' || kind === 'capsule';
     if (peer) {
@@ -65,8 +70,8 @@ export async function POST(req: Request) {
             [body, Date.now(), valid(z.uuid(), b.id), valid(z.number().int(), b.version), kind, a.id, peer],
           )
         : await pool.query(
-            `insert into bkcho.plans(owner,peer,kind,body,image,due,changed) values($1,$2,$3,$4,$5,$6,$7) returning id,version`,
-            [a.id, peer, kind, body, image, due, Date.now()],
+            `insert into bkcho.plans(owner,peer,kind,body,image,due,changed,options) values($1,$2,$3,$4,$5,$6,$7,$8) returning id,version`,
+            [a.id, peer, kind, body, image, due, Date.now(), options],
           );
     if (!result.rowCount)
       throw new HttpError('This note changed. Reopen the latest version before saving.', 409);

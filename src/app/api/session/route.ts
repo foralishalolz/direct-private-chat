@@ -72,7 +72,7 @@ export async function POST(req: Request) {
       await attempt(false, true);
       const data = valid(profile, body.profile),
         id = crypto.randomUUID();
-      await verifyPublicImage(id, data.pic);
+      if (data.pic) await verifyPublicImage(id, data.pic);
       const password = await encode(valid(z.string().min(10).max(128), body.password));
       const [created] = await db
         .insert(accounts)
@@ -164,7 +164,7 @@ export async function POST(req: Request) {
     }
     if (body.op === 'edit') {
       const data = valid(profile, body.profile);
-      if (data.pic !== a.pic) await verifyPublicImage(a.id, data.pic);
+      if (data.pic && data.pic !== a.pic) await verifyPublicImage(a.id, data.pic);
       const [result] = await db.update(accounts).set(data).where(eq(accounts.id, a.id)).returning();
       return Response.json({ user: self(result) });
     }

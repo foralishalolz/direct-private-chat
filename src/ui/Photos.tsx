@@ -2,7 +2,6 @@ import { Editor } from './Picture';
 import { localFile, forget } from './cache';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { Camera, ImagePlus, X, ZoomIn, ZoomOut } from 'lucide-react';
-import { pictures } from '@/lib/model';
 import { useApp } from './store';
 import { Circle, Switch, useEscape } from './UI';
 import { upload } from './api';
@@ -12,13 +11,11 @@ export function PhotoGrid({
   choose,
   canOnce = false,
   share = false,
-  items = pictures,
 }: {
   peer?: string;
   choose: (src: string, once: boolean) => void;
   canOnce?: boolean;
   share?: boolean;
-  items?: string[];
 }) {
   const [once, toggle] = useState(false),
     [busy, setBusy] = useState(false);
@@ -79,18 +76,9 @@ export function PhotoGrid({
           Camera
         </button>
       </div>
-      <div className="picture-grid">
-        {items.map((src, i) => (
-          <button
-            key={src + i}
-            disabled={busy}
-            aria-label={'Photo ' + (i + 1)}
-            onClick={() => choose(src, once)}
-          >
-            <img src={src} alt="" />
-          </button>
-        ))}
-      </div>
+      <p className="helper">
+        Choose a photo from your device to crop, adjust or add text. Uploaded images expire after 24 hours.
+      </p>
     </>
   );
 }

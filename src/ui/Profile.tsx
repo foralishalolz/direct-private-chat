@@ -1,10 +1,10 @@
 import { clearPictures } from './cache';
 import { FriendList } from './Friends';
 import { Notebook } from './Notebook';
-import { Bin } from '@/ui/icons';
+import { Bin, Icon } from '@/ui/icons';
 import { useState } from 'react';
 
-import { Gamepad2, LockKeyhole, CheckCheck, Keyboard } from 'lucide-react';
+import { LockKeyhole, CheckCheck, Keyboard } from 'lucide-react';
 import { CookieHelp } from './Session';
 import Notifications from './Notifications';
 import { AlertIcon } from './icons';
@@ -18,7 +18,7 @@ import {
   Moon,
   Pencil,
   Plus,
-  Settings2,
+  Settings as SettingsIcon,
   Star,
   Sun,
   UserRoundPlus,
@@ -26,26 +26,20 @@ import {
   Vibrate,
   Zap,
 } from 'lucide-react';
-import { dayMs, pictures } from '@/lib/model';
+import { dayMs, hasPhoto } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Circle, Empty, Row, Search, Segments, Sheet, Switch } from './UI';
 
 import { CreateMoment } from './Moments';
 import { PhotoGrid } from './Photos';
 
-export function Identity({
-  mode = 'register',
-  close,
-}: {
-  mode?: 'register' | 'login' | 'edit';
-  close: () => void;
-}) {
+export function Identity({ mode = 'register', close }: { mode?: 'register' | 'login' | 'edit'; close: () => void }) {
   const { user, auth, toast, noCookie } = useApp(),
     [view, show] = useState(mode),
     [name, setName] = useState(mode === 'edit' ? user.name : ''),
     [handle, setHandle] = useState(mode === 'edit' ? user.username : ''),
     [pass, setPass] = useState(''),
-    [pic, pick] = useState(user.pic),
+    [pic, pick] = useState(hasPhoto(user.pic) ? user.pic : ''),
     [bio, setBio] = useState(user.bio),
     [change, choose] = useState(false),
     [loading, wait] = useState(false),
@@ -87,9 +81,19 @@ export function Identity({
   if (change)
     return (
       <Sheet title="Profile Photo" back={() => choose(false)} close={close}>
+        {pic && (
+          <button
+            className="secondary danger"
+            onClick={() => {
+              pick('');
+              choose(false);
+            }}
+          >
+            Remove profile photo
+          </button>
+        )}
         <PhotoGrid
           share
-          items={[...new Set([user.pic, ...pictures])]}
           choose={(src) => {
             pick(src);
             choose(false);
@@ -119,7 +123,7 @@ export function Identity({
                 aria-label="Change profile photo"
                 onClick={() => choose(true)}
               >
-                <img src={pic} alt="" />
+                <Avatar person={{ ...user, name: name || user.name, pic }} size={88} />
                 <span>
                   <Pencil size={16} />
                 </span>
@@ -175,8 +179,8 @@ export function Identity({
         )}
         {login && (
           <p className="helper">
-            Use your original username and password for earlier chats. If you registered the same name again,
-            add .new to open the newer account.
+            Use your original username and password for earlier chats. If you registered the same name again, add .new
+            to open the newer account.
           </p>
         )}
         {noCookie && <CookieHelp />}
@@ -187,8 +191,8 @@ export function Identity({
         )}
         {!edit && !login && (
           <p className="helper">
-            Your name, photo and username are visible in people search. Messages are private to participants.
-            Staff can review chats for moderation, and access is logged.
+            Your name, photo and username are visible in people search. Messages are private to participants. Staff can
+            review chats for moderation, and access is logged.
           </p>
         )}
         <button className="primary" disabled={loading}>
@@ -269,14 +273,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
           </label>
           <label>
             Confirm password
-            <input
-              name="confirm"
-              type="password"
-              required
-              minLength={10}
-              maxLength={128}
-              autoComplete="new-password"
-            />
+            <input name="confirm" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
           </label>
           <p className="helper">Updating your password signs out your other bitchat sessions.</p>
           {issue && (
@@ -309,6 +306,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
         ['Private account', LockKeyhole, 'privateAccount'],
         ['Activity status', CircleUserRound, 'presence'],
         ['In-app banners', AlertIcon, 'banners'],
+        ['Banner previews', AlertIcon, 'previews'],
         ['Message sounds', Vibrate, 'sounds'],
         ['Read receipts', CheckCheck, 'receipts'],
         ['Typing indicator', Keyboard, 'typing'],
@@ -364,20 +362,25 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
                 field === 'privateAccount' ||
                 field === 'sounds' ||
                 field === 'banners' ||
+                field === 'previews' ||
                 field === 'typing' ||
                 field === 'receipts'
               )
                 return (
                   <Row
                     key={field}
-                    icon={<I />}
+                    icon={
+                      <span className="setting-glyph" data-icon={field}>
+                        <I size={18} />
+                      </span>
+                    }
                     end={
                       <Switch
                         label={label}
                         on={desk[field] ?? field !== 'privateAccount'}
                         toggle={() =>
                           update((d) => {
-                            d[field] = !(d[field] ?? true);
+                            d[field] = !(d[field] ?? field !== 'privateAccount');
                           })
                         }
                       />
@@ -390,7 +393,11 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
                 <Row
                   key={field}
                   danger={field === 'delete' || field === 'logout'}
-                  icon={<I />}
+                  icon={
+                    <span className="setting-glyph" data-icon={field}>
+                      <I size={18} />
+                    </span>
+                  }
                   onClick={() =>
                     field === 'photos'
                       ? void clearPictures(user.id)
@@ -411,7 +418,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.34.0</p>
+      <p className="helper edition">bitchat 2.35.0</p>
     </Sheet>
   );
 }
@@ -437,11 +444,14 @@ export default function Profile() {
         <div className="title-line">
           <h1>Profile</h1>
           <Circle label="Settings" onClick={() => set('settings')}>
-            <Settings2 size={22} strokeWidth={2.3} />
+            <SettingsIcon size={23} strokeWidth={2.15} />
           </Circle>
         </div>
         <div className="profile-main">
-          <button aria-label="View profile photo" onClick={() => showPhoto({ url: user.pic })}>
+          <button
+            aria-label={hasPhoto(user.pic) ? 'View profile photo' : 'Add profile photo'}
+            onClick={() => (hasPhoto(user.pic) ? showPhoto({ url: user.pic }) : set('edit'))}
+          >
             <Avatar person={user} size={100} />
           </button>
           <h2>{user.name}</h2>
@@ -468,7 +478,7 @@ export default function Profile() {
             Edit Profile
           </button>
           <button className="secondary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
-            <Users size={18} />
+            <Icon name="addPerson" size={19} />
             Find People
           </button>
         </div>
@@ -477,11 +487,11 @@ export default function Profile() {
             Journal and quick notes
           </Row>
           {journal && <Notebook initial="note" close={() => setJournal(false)} />}
-          <Row icon={<Gamepad2 />} onClick={() => showGames({})}>
+          <Row icon={<Icon name="playpad" />} onClick={() => showGames({})}>
             Play Together
           </Row>
           <Row
-            icon={desk.dark ? <Moon fill="currentColor" /> : <Sun />}
+            icon={desk.dark ? <Icon name="moon" /> : <Sun />}
             end={
               <Switch
                 label="Dark Mode"
@@ -537,9 +547,7 @@ export default function Profile() {
                 <Star className="blue" fill={p.highlighted ? 'currentColor' : 'none'} size={19} />
               </button>
             ))}
-        {!items.length && section === 'Saved' && (
-          <Empty icon={<Bookmark size={34} />} text="No saved moments" />
-        )}
+        {!items.length && section === 'Saved' && <Empty icon={<Bookmark size={34} />} text="No saved moments" />}
       </div>
       {modal === 'settings' && <Settings close={close} identity={set} />}
       {modal && modal !== 'settings' && modal !== 'create' && <Identity mode={modal} close={close} />}

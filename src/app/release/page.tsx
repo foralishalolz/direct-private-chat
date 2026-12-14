@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.34.0 · BkCho release guide',
+  title: 'bitchat 2.35.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,9 +46,9 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.34.0 <span>BkCho</span>
+            bitchat 2.35.0 <span>BkCho</span>
           </h1>
-          <p>Your chats, live audio calls, and settings in one place.</p>
+          <p>iOS Classic, shared chat wallpapers, scheduled messages and a desktop inbox.</p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">
               <Download size={18} /> Download source ZIP

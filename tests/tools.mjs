@@ -19,7 +19,7 @@ const post = async (c, path, data, status = 200, headers = {}) => {
 };
 async function create(name) {
   const c = await request.newContext({ baseURL });
-  const profile = { name, username: 'qa_' + randomUUID().slice(0, 8), bio: '', pic: '/media/sunset.webp' };
+  const profile = { name, username: 'qa_' + randomUUID().slice(0, 8), bio: '', pic: '' };
   const boot = await post(c, 'session', { op: 'register', profile, password: pass });
   users.push({ c, id: boot.user.id, boot });
   return users.at(-1);
@@ -55,9 +55,12 @@ try {
   assert((await get(c.c, 'social')).some((f) => f.id === a.id && !f.accepted));
   await post(c.c, 'social', { op: 'accept', peer: a.id });
   assert((await get(b.c, 'sync?q=')).people.some((f) => f.id === c.id));
+  const photo = await post(b.c, 'media?share', await readFile('public/app-192.png'), 200, {
+    'Content-Type': 'image/png',
+  });
   const m = {
     id: randomUUID(),
-    pic: '/media/sunset.webp',
+    pic: photo.url,
     text: 'test',
     story: true,
     place: '',
@@ -126,6 +129,7 @@ try {
   await first.getByLabel('Search emoji').fill('heart');
   await first.locator('.emoji-keys button').first().click();
   await click(first, 'Close emoji');
+  await first.locator('.composer textarea').fill('');
   await click(first, 'Chat options');
   await click(first, 'Select messages');
   await first.getByText('Hello', { exact: true }).click();
@@ -161,9 +165,11 @@ try {
   await click(first, 'Rotate');
   await first.getByPlaceholder('Add text to photo').fill('Photo check');
   await click(first, 'Use photo');
+  await click(first, 'Send');
+  await click(first, 'Send now');
   const fresh = pages[1].locator('.picture-cache img').last();
   await fresh.waitFor({ timeout: 16000 });
-  const live = (await get(b.c)).live.rooms[a.id].letters.at(-1);
+  const live = (await get(b.c)).live.rooms[a.id].letters.findLast((m) => m.kind === 'photo');
   assert.equal(live.kind, 'photo');
   await pool.query('update bkcho.media set created=1 where id=$1', [live.url.split('/').at(-1)]);
   await pool.query('select bkcho.prune_images()');
