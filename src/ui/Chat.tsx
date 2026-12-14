@@ -1,3 +1,4 @@
+import History from './History';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Flame,
@@ -357,6 +358,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         }}
       >
         <div className="thread">
+          {r.history && !pref?.cleared && <History id={r.history} name={people[id].name} />}
           {m.map((l, i) => {
             const prev = m[i - 1],
               next = m[i + 1],

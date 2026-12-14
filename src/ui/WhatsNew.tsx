@@ -18,7 +18,7 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       <div className="update-heading">
         <img src="/app-192.png" alt="" />
         <div>
-          <strong>bitchat 2.32.1</strong>
+          <strong>bitchat 2.33.0</strong>
           <small>BkCho edition</small>
         </div>
       </div>

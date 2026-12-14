@@ -81,8 +81,13 @@ test('Same Wave prevents vote replacement and rewards a single result per day', 
   assert.equal(room.bond.xp, xp);
 });
 test('alerts respect per-chat mute, category preferences and vanish mode', () => {
-  const d = seedDesk('me', now),
+  const d = seedDesk(),
     visible = new Set(['noah', 'maya']);
+  for (const id of visible) {
+    d.prefs[id] = {};
+    d.rooms[id] = blankRoom();
+    d.rooms[id].letters.push({ by: id, text: 'Alert', at: now, id });
+  }
   const list = () => alerts(d, d.rooms, 'me', true, visible);
   assert(list().some((l) => l.peer === 'maya'));
   d.prefs.maya.muted = true;

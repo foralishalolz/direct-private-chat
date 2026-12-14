@@ -158,6 +158,7 @@ export type Bond = {
   preferenceGame?: { round: number; votes: Record<string, number> };
 };
 export type Room = {
+  history?: string;
   letters: Letter[];
   reads: Record<string, number>;
   typing: Record<string, number>;
@@ -199,7 +200,9 @@ export type HistoryItem = {
 };
 export type Desk = {
   practice?: Partial<Record<'solo' | 'local', Partial<Record<GameKey, Match>>>>;
-  examples?: boolean;
+  receipts?: boolean;
+  typing?: boolean;
+  history?: boolean;
   alertReadAt?: number;
   notices?: Partial<Record<AlertKind, boolean>>;
   dismissed?: string[];

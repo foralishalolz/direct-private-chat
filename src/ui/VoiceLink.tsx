@@ -67,7 +67,6 @@ export default function VoiceLink(props: LinkProps) {
     done.current = false;
     running.current = false;
     const ice: RTCIceCandidateInit[] = [];
-    let demoTimer: ReturnType<typeof setTimeout> | undefined;
     function end(s: Status) {
       if (done.current || disposed) return;
       done.current = true;
@@ -78,27 +77,10 @@ export default function VoiceLink(props: LinkProps) {
       connected = true;
       update('Connected');
     }
-    function demo() {
-      demoTimer = setTimeout(
-        () => {
-          connectedNow();
-          if (disposed || !audio.current) return;
-          const sample = peer === 'maya' || peer === 'mom' || peer === 'mia' || peer === 'noah' ? peer : '';
-          if (sample) {
-            audio.current.src = `/media/${sample}.mp3`;
-            void audio.current.play().catch(() => {});
-          }
-        },
-        incoming ? 320 : 1850,
-      );
-    }
     async function connect() {
       if (running.current) return;
       running.current = true;
-      if (!real(peer)) {
-        demo();
-        return;
-      }
+      if (!real(peer)) return;
       try {
         const mic = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -116,6 +98,10 @@ export default function VoiceLink(props: LinkProps) {
         rtc.current = pc;
         mic.getTracks().forEach((t) => pc.addTrack(t, mic));
         pc.ontrack = (e) => {
+          if (e.track.kind !== 'audio') {
+            e.track.stop();
+            return;
+          }
           if (!audio.current) return;
           audio.current.srcObject = e.streams[0] || new MediaStream([e.track]);
           void audio.current.play().catch(() => notice('Use Audio to resume sound.'));
@@ -191,7 +177,6 @@ export default function VoiceLink(props: LinkProps) {
       disposed = true;
       clearTimeout(kickoff);
       clearTimeout(timeout);
-      clearTimeout(demoTimer);
       leave();
       window.removeEventListener('pagehide', leave);
       rtc.current?.close();

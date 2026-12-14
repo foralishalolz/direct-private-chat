@@ -1,7 +1,7 @@
 import { verifyPublicImage } from '@/server/images';
 import { db } from '@/db';
-import { accounts } from '@/db/schema';
-import { and, eq, isNull } from 'drizzle-orm';
+import { accounts, sessions } from '@/db/schema';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   account,
@@ -14,33 +14,26 @@ import {
   HttpError,
   lock,
   log,
-  same,
   signIn,
   signOut,
   self,
   type Account,
 } from '@/server/access';
 import { handle, profile, valid } from '@/server/validation';
-import { friends, guest, seedDesk } from '@/lib/seed';
-import { type Desk } from '@/lib/model';
+import { guest, seedDesk } from '@/lib/seed';
+import { verifyPassword } from '@/server/legacy';
+import { emptyLive, type Desk } from '@/lib/model';
 import { bootstrap } from '@/server/live';
 import { removeAccount } from '@/server/lifecycle';
 
 async function boot(a: Account) {
   return Response.json(await bootstrap(a), { headers: { 'Cache-Control': 'private, no-store' } });
 }
-async function newDevice() {
-  await attempt(false, true);
-  const id = crypto.randomUUID(),
-    g = guest(id),
-    created = Date.now();
-  const [a] = await db
-    .insert(accounts)
-    .values({ id, name: g.name, pic: g.pic, bio: g.bio, created, desk: seedDesk(id, created) })
-    .returning();
-  await signIn(id);
-  await log('New device', 'Guest', id);
-  return boot(a);
+function home() {
+  return Response.json(
+    { user: guest(), desk: seedDesk(), live: emptyLive() },
+    { headers: { 'Cache-Control': 'private, no-store' } },
+  );
 }
 export async function POST(req: Request) {
   try {
@@ -53,7 +46,7 @@ export async function POST(req: Request) {
         { headers: { 'Cache-Control': 'private, no-store' } },
       );
     const a = await account(true);
-    if (body.op === 'start') return a ? await boot(a) : await newDevice();
+    if (body.op === 'start') return a ? await boot(a) : home();
     if (body.op === 'login') {
       await attempt();
       const input = handle.safeParse(body.username);
@@ -64,8 +57,7 @@ export async function POST(req: Request) {
       const username = input.data,
         password = valid(z.string().max(128), body.password);
       const [target] = await db.select().from(accounts).where(eq(accounts.username, username));
-      const test = await encode(password, target?.password?.split(':')[0]);
-      if (!target?.password || !same(test, target.password)) {
+      if (!(await verifyPassword(target, password))) {
         await log('Sign-in failed', username, target?.id);
         throw new HttpError('Check your username and password.', 401);
       }
@@ -74,16 +66,32 @@ export async function POST(req: Request) {
       await log(lock(target) ? 'Sign-in blocked' : 'Signed in', username, target.id);
       return await boot(target);
     }
-    if (!a && body.op === 'logout') return await newDevice();
+    if (!a && body.op === 'logout') return home();
+    if (body.op === 'register') {
+      if (a) throw new HttpError('Already registered.', 409);
+      await attempt(false, true);
+      const data = valid(profile, body.profile),
+        id = crypto.randomUUID();
+      await verifyPublicImage(id, data.pic);
+      const password = await encode(valid(z.string().min(10).max(128), body.password));
+      const [created] = await db
+        .insert(accounts)
+        .values({ ...data, id, password, desk: seedDesk(), created: Date.now() })
+        .returning();
+      await signOut();
+      await signIn(id);
+      await log('Registered', data.username, id);
+      return await boot(created);
+    }
     if (!a) throw new Reconnect();
     if (body.op === 'deleteAccount') {
       await removeAccount(a, body);
-      return await newDevice();
+      return home();
     }
     if (body.op === 'logout') {
       await signOut();
       await log('Signed out', a.username || 'Guest', a.id);
-      return await newDevice();
+      return home();
     }
     if (body.op === 'appeal' && lock(a) && !a.appeal) {
       const appeal = valid(z.string().trim().min(10).max(1500), body.text);
@@ -93,7 +101,6 @@ export async function POST(req: Request) {
     }
     if (lock(a)) throw new HttpError('Account suspended.', 403);
     if (body.op === 'save') {
-      // Only this account's personal preferences and simulated conversations belong in this document.
       if (body.owner !== a.id) throw new HttpError('Session changed. Reload this tab.', 409);
       const d = body.desk as Desk;
       if (
@@ -108,33 +115,43 @@ export async function POST(req: Request) {
         ) ||
         !z.array(z.string()).safeParse(d.favorites).success ||
         !z.array(z.object({ person: z.string() })).safeParse(d.calls).success ||
-        Object.keys(d.rooms).some((id) => !friends.some((p) => p.id === id)) ||
+        Object.keys(d.rooms).length ||
+        d.moments?.length ||
+        [d.receipts, d.typing].some((v) => v !== undefined && typeof v !== 'boolean') ||
         ![d.seen, d.calls, d.favorites, d.saved, d.moments, d.listened, d.removedMail].every(Array.isArray)
       )
         throw new HttpError('Invalid settings.');
+      d.history = a.desk.history;
       await db.update(accounts).set({ desk: d }).where(eq(accounts.id, a.id));
       return Response.json({ ok: true });
     }
-    if (body.op === 'register' || body.op === 'edit') {
-      if (body.op === 'register' && a.password) throw new HttpError('Already registered.', 409);
-      const data = valid(profile, body.profile),
-        register = body.op === 'register' && !a.password;
-      if (friends.some((f) => f.username === data.username) && a.username !== data.username)
-        throw new HttpError('This username is taken.');
-      if (register) await attempt();
-      if (data.pic !== a.pic) await verifyPublicImage(a.id, data.pic);
-      const password = register ? await encode(valid(z.string().min(10).max(128), body.password)) : undefined;
-      const [result] = await db
-        .update(accounts)
-        .set({ ...data, username: register || a.password ? data.username : null, password })
-        .where(register ? and(eq(accounts.id, a.id), isNull(accounts.password)) : eq(accounts.id, a.id))
-        .returning();
-      if (!result) throw new HttpError('Account changed. Reload this tab.', 409);
-      if (register) {
-        await signOut();
-        await signIn(a.id);
-        await log('Registered', data.username, a.id);
+    if (body.op === 'password') {
+      await attempt();
+      const current = valid(z.string().min(1).max(128), body.current);
+      const next = valid(z.string().min(10).max(128), body.password);
+      if (!(await verifyPassword(a, current, false))) {
+        await log('Sign-in failed', a.username!, a.id, 'Password change');
+        throw new HttpError('Check your current password.', 401);
       }
+      if (next === current) throw new HttpError('Choose a different password.');
+      const password = await encode(next);
+      await db.transaction(async (tx) => {
+        const changed = await tx
+          .update(accounts)
+          .set({ password })
+          .where(and(eq(accounts.id, a.id), eq(accounts.password, a.password!)))
+          .returning({ id: accounts.id });
+        if (!changed.length) throw new Reconnect();
+        await tx.delete(sessions).where(eq(sessions.account, a.id));
+      });
+      await signIn(a.id);
+      await log('Changed password', a.username!, a.id);
+      return Response.json({ ok: true });
+    }
+    if (body.op === 'edit') {
+      const data = valid(profile, body.profile);
+      if (data.pic !== a.pic) await verifyPublicImage(a.id, data.pic);
+      const [result] = await db.update(accounts).set(data).where(eq(accounts.id, a.id)).returning();
       return Response.json({ user: self(result) });
     }
     throw new HttpError('Invalid request.');

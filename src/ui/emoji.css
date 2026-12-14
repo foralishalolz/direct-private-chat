@@ -209,3 +209,9 @@
   content-visibility: visible;
   z-index: 2;
 }
+.emoji-row label,.emoji-row label input{min-width:0}
+.emoji-keys{grid-template-columns:repeat(auto-fit,minmax(clamp(33px,10cqw,44px),1fr))}
+.emoji-keys button,.tone-control,.tone-picks button,.big-emoji .typed-text{font-family:'Apple Color Emoji','Noto Color Emoji','Segoe UI Emoji',sans-serif; font-variant-emoji:emoji;letter-spacing:normal}
+.emoji-keys button{font-size:clamp(26px,7.8cqw,34px);line-height:1.2}
+.emoji-groups button[aria-pressed=true]{background:var(--raised);box-shadow:var(--shadow)}
+.emoji-scroll h4{font-size:12px;margin:4px 4px 6px;color:var(--sub);letter-spacing:.03em}

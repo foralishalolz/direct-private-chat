@@ -1,9 +1,10 @@
+import { verifyPassword } from './legacy';
 import { and, eq, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
 import { accounts, audit, conversations, media, moments, signals } from '@/db/schema';
 import { blankRoom } from '@/lib/model';
-import { HttpError, attempt, encode, log, same, signOut, type Account } from './access';
+import { HttpError, attempt, log, signOut, type Account } from './access';
 import { emit } from './events';
 import { valid } from './validation';
 
@@ -14,7 +15,7 @@ export async function removeAccount(a: Account, input: unknown) {
   );
   if (a.password) {
     await attempt();
-    if (!body.password || !same(a.password, await encode(body.password, a.password.split(':')[0]))) {
+    if (!body.password || !(await verifyPassword(a, body.password, false))) {
       await log('Sign-in failed', a.username || 'Guest', a.id, 'Account deletion confirmation');
       throw new HttpError('Check your password and try again.', 401);
     }

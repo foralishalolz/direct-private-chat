@@ -1,4 +1,4 @@
-import { titles } from '@/lib/match';
+import History from './History';
 import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
@@ -221,8 +221,8 @@ function Conversation({
 }
 export default function Inbox() {
   const [notifications, setNotifications] = useState(false);
-  const { showGames, hasAlerts } = useApp();
-  const { desk, rooms, people, open, pref, erase, find, buzz, user, examples, setRegister } = useApp();
+  const { hasAlerts } = useApp();
+  const { desk, rooms, people, open, pref, erase, find, buzz, user, setRegister } = useApp();
   const [share, link] = useState(false);
   const [filter, setFilter] = useState<Folder>('Messages'),
     [showFilters, toggleFilters] = useState(false),
@@ -254,24 +254,6 @@ export default function Inbox() {
   const pending = Object.entries(rooms).filter(([id, r]) =>
     r.letters.some((m) => m.kind === 'request' && m.by === id && !m.declined),
   ).length;
-  const challenge = Object.entries(rooms)
-    .flatMap(([peer, r]) => {
-      if (
-        !people[peer] ||
-        desk.prefs[peer]?.muted ||
-        (desk.prefs[peer]?.folder && desk.prefs[peer].folder !== 'Messages')
-      )
-        return [];
-      return Object.values(r.matches || {}).flatMap((m) =>
-        m &&
-        m.players.includes(user.id) &&
-        ((m.status === 'waiting' && m.players[1] === user.id) ||
-          (m.status === 'live' && m.players[m.turn] === user.id))
-          ? [{ at: m.at, label: (m.status === 'waiting' ? 'Invite' : 'Your turn') + ' · ' + titles[m.game] }]
-          : [],
-      );
-    })
-    .sort((a, b) => b.at - a.at)[0];
   const current = desk.prefs[selected] || {};
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -394,23 +376,13 @@ export default function Inbox() {
           </div>
           <Search value={q} onChange={setQ} mic placeholder="Search" />
         </div>
+        {desk.history && filter === 'Messages' && <History query={query} />}
         {!!pins.length && (
           <div className="pinned-grid">
             {pins.map((id) => (
               <Pinned key={id} p={people[id]} more={() => more(id)} />
             ))}
           </div>
-        )}
-        {filter === 'Messages' && !query && (
-          <button className="arcade-banner" aria-label="Play Together" onClick={() => showGames({})}>
-            <div>
-              <strong>Play Together</strong>
-              <span>{challenge?.label || 'Chess, Ludo & more'}</span>
-            </div>
-            <i>
-              <Icon name="right" size={18} />
-            </i>
-          </button>
         )}
         <div className={'conversations ' + (pins.length ? 'with-pins' : '')}>
           {rows.map((id) => (
@@ -438,7 +410,7 @@ export default function Inbox() {
               ))}
             </div>
           )}
-          {!ids.length && !results.length && !query && !examples && filter === 'Messages' ? (
+          {!ids.length && !results.length && !query && filter === 'Messages' ? (
             <div className="welcome-inbox">
               <div className="message-emblem">
                 <span>

@@ -6,9 +6,9 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     await db.execute(
-      sql`select 1 from bkcho.accounts a, bkcho.app_sessions s, bkcho.conversations c where false`,
+      sql`select 1 from bkcho.accounts a, bkcho.app_sessions s, bkcho.conversations c, bkcho.history h where false`,
     );
-    return Response.json({ ok: true, release: '2.32.1' }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ ok: true, release: '2.33.0' }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return Response.json({ ok: false }, { status: 500 });
   }

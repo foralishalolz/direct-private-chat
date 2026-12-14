@@ -20,7 +20,7 @@ import {
   type Scope,
 } from '@/lib/model';
 import { apply, type Action } from '@/lib/room';
-import { friends, guest, response, seedDesk } from '@/lib/seed';
+import { guest, seedDesk } from '@/lib/seed';
 import { request, ApiError, lostAuth } from './api';
 import { alerts } from '@/lib/alerts';
 import type { ArenaTarget, ArenaAction } from '@/lib/match';
@@ -45,10 +45,9 @@ export function useController(instant: number, initial?: Boot) {
     [noCookie, help] = useState(false);
   const offline = useRef(false),
     paused = useRef(false),
-    retry = useRef(1000),
-    starting = useRef<Promise<Boot> | null>(null);
+    retry = useRef(1000);
   const [state, setState] = useState<Boot>(
-    () => initial || { user: guest(), desk: seedDesk('me', instant), live: emptyLive() },
+    () => initial || { user: guest(), desk: seedDesk(), live: emptyLive() },
   );
   const latest = useRef(state),
     ready = useRef(!!initial),
@@ -75,7 +74,6 @@ export function useController(instant: number, initial?: Boot) {
   const [call, setCall] = useState<CallState | null>(null),
     inCall = useRef<CallState | null>(null),
     seenSignals = useRef(new Set<string>());
-  const tasks = useRef(new Map<string, ReturnType<typeof setTimeout>[]>());
   const [drawingInvite, inviteToDraw] = useState<Person | null>(null);
   const [brushTarget, setBrushTarget] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -85,7 +83,7 @@ export function useController(instant: number, initial?: Boot) {
     removed = useRef(new Set<string>());
   const inviteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { desk, user, live } = state;
-  const examples = desk.examples ?? !user.registered;
+
   const resume = useRef(''),
     switching = useRef(false),
     mutedInvite = useRef({ id: '', until: 0 });
@@ -106,13 +104,13 @@ export function useController(instant: number, initial?: Boot) {
     return false;
   };
   const people = useMemo(
-    () => Object.fromEntries([...friends, ...extra, ...live.people, user].map((p) => [p.id, p])),
+    () => Object.fromEntries([...extra, ...live.people, user].map((p) => [p.id, p])),
     [extra, live.people, user],
   );
   const directory = Object.values(people).filter(
-    (p) => p.id !== user.id && !blockedIds.includes(p.id) && (examples || real(p.id)),
+    (p) => p.id !== user.id && !blockedIds.includes(p.id) && real(p.id),
   );
-  const rooms = { ...(examples ? desk.rooms : {}), ...live.rooms };
+  const rooms = { ...live.rooms };
   for (const k of blockedIds) delete rooms[k];
   const room = (id: string) => rooms[id] || room0;
   const unread = (id: string) =>
@@ -121,10 +119,10 @@ export function useController(instant: number, initial?: Boot) {
     (n, id) => n + (!desk.prefs[id]?.folder || desk.prefs[id].folder === 'Messages' ? unread(id) : 0),
     0,
   );
-  const posts = [...(examples ? desk.moments : []), ...live.moments]
+  const posts = [...live.moments]
     .filter((p) => !blockedIds.includes(p.by) && (p.highlighted || p.at > now - dayMs))
     .sort((a, b) => b.at - a.at);
-  const notices = alerts(desk, rooms, user.id, examples, new Set(directory.map((v) => v.id)));
+  const notices = alerts(desk, rooms, user.id, false, new Set(directory.map((v) => v.id)));
   const hasAlerts = notices.some(
     (n) => n.at > (desk.alertReadAt || 0) && (n.category !== 'Messages' || unread(n.peer) > 0),
   );
@@ -243,7 +241,15 @@ export function useController(instant: number, initial?: Boot) {
     toast(category === 'Games' ? `${name} invited you to play` : `New message from ${name}`);
   }
   async function poll() {
-    if (!ready.current || offline.current || paused.current || switching.current || document.hidden) return;
+    if (
+      !latest.current.user.registered ||
+      !ready.current ||
+      offline.current ||
+      paused.current ||
+      switching.current ||
+      document.hidden
+    )
+      return;
     if (busy.current) {
       pendingSync.current = true;
       return;
@@ -361,6 +367,7 @@ export function useController(instant: number, initial?: Boot) {
     return queue.current;
   }
   function act(id: string, action: Action, actor = latest.current.user.id) {
+    if (!real(id)) return;
     if (real(id)) {
       if (
         action.op === 'send' &&
@@ -400,47 +407,8 @@ export function useController(instant: number, initial?: Boot) {
       void push({ op: 'room', peer: id, action });
     } else update(edit);
     if (action.op === 'send' || action.op === 'read') setNow(t);
-    if (action.op === 'undo' || action.op === 'clear') cancelReply(id);
   }
-  function cancelReply(id: string) {
-    tasks.current.get(id)?.forEach(clearTimeout);
-    tasks.current.delete(id);
-  }
-  function script(id: string, m: Letter) {
-    cancelReply(id);
-    const theirs = (action: Action) => act(id, action, id);
-    const timers = [setTimeout(() => theirs({ op: 'read' }), 1200)];
-    const r = latest.current.desk.rooms[id];
-    if (m.kind === 'poll') timers.push(setTimeout(() => theirs({ op: 'vote', id: m.id, choice: 0 }), 2200));
-    else if (m.kind === 'request')
-      timers.push(
-        setTimeout(() => {
-          if (latest.current.desk.rooms[id]?.letters.find((l) => l.id === m.id && !l.declined)) {
-            theirs({ op: 'couple', on: true });
-            toast('Couple Mode connected ❤️');
-          }
-        }, 4500),
-      );
-    else if (!['game', 'once', 'sketch'].includes(m.kind || '')) {
-      const i = r.letters.filter((l) => l.by === m.by && l.id.length === 36).length - 1;
-      timers.push(
-        setTimeout(() => theirs({ op: 'typing' }), 1800),
-        setTimeout(() => {
-          if (!latest.current.desk.rooms[id]?.letters.some((l) => l.id === m.id)) return;
-          const name = friends.find((f) => f.id === id)?.members?.[0] || id;
-          act(
-            id,
-            { op: 'send', message: { ...response(id, m, i), by: name, id: uid(), at: Date.now() } },
-            name,
-          );
-          if (active.current === id) act(id, { op: 'read' });
-          else notify(id, friends.find((p) => p.id === id)?.name || 'a friend');
-        }, 3400),
-      );
-    }
-    tasks.current.set(id, timers);
-  }
-  function send(id: string, draft: Draft, auto = true) {
+  function send(id: string, draft: Draft, _auto = true) {
     const m: Letter = {
       ...draft,
       id: uid(),
@@ -450,7 +418,6 @@ export function useController(instant: number, initial?: Boot) {
     };
     act(id, { op: 'send', message: m });
     buzz();
-    if (!real(id) && auto) script(id, m);
     return m;
   }
   function open(id: string) {
@@ -476,8 +443,6 @@ export function useController(instant: number, initial?: Boot) {
     showStory('');
     showPost('');
     act(id, { op: 'read' });
-    if (id === 'noah' && latest.current.desk.rooms.noah?.typing.noah > Date.now() + 5000)
-      act(id, { op: 'leave' }, 'noah');
   }
   function back() {
     const id = active.current;
@@ -497,7 +462,6 @@ export function useController(instant: number, initial?: Boot) {
   }
   function erase(id: string) {
     if (real(id)) void push({ op: 'room', peer: id, action: { op: 'clear' } });
-    cancelReply(id);
     update((d) => {
       delete d.rooms[id];
       d.prefs[id] = { cleared: Date.now() };
@@ -564,10 +528,6 @@ export function useController(instant: number, initial?: Boot) {
     setExtra((old) => [...new Map([...old, ...list].map((p) => [p.id, p])).values()]);
   }
   async function auth(body: { op: string; [key: string]: unknown }) {
-    if (!ready.current && !paused.current) {
-      await begin();
-      if (!ready.current) throw Error('Connecting. Please try again in a moment.');
-    }
     if (offline.current && !paused.current)
       throw Error('Open bitchat in a separate tab and allow site data.');
     await flush();
@@ -589,6 +549,7 @@ export function useController(instant: number, initial?: Boot) {
     } finally {
       switching.current = false;
     }
+    if (result.user && !result.user.registered) ready.current = false;
     if (result.desk || result.lock) {
       clearInkState();
       inviteToDraw(null);
@@ -598,11 +559,10 @@ export function useController(instant: number, initial?: Boot) {
       showPhoto(null);
       removed.current.clear();
       if (backTimer.current) clearTimeout(backTimer.current);
-      tasks.current.forEach((t) => t.forEach(clearTimeout));
       tag.current = '';
       sequence.current++;
       revision.current = saved.current = 0;
-      set({ ...result, desk: result.desk || seedDesk(result.user.id, Date.now()) });
+      set({ ...result, desk: result.desk || seedDesk() });
       active.current = '';
       setChatId('');
       setExtra([]);
@@ -615,7 +575,6 @@ export function useController(instant: number, initial?: Boot) {
       setBrushTarget('');
       setExtra([]);
       tabTo('Messages');
-      tasks.current.forEach((t) => t.forEach(clearTimeout));
     }
     const next = resume.current;
     setRegister(false);
@@ -623,7 +582,7 @@ export function useController(instant: number, initial?: Boot) {
     if (next && ['register', 'login'].includes(body.op) && !result.lock)
       find({ title: 'Find People', mode: 'both', query: next });
     else find(null);
-    void poll();
+    if (latest.current.user.registered) void poll();
   }
   async function block(id: string, on: boolean) {
     tag.current = '';
@@ -654,7 +613,6 @@ export function useController(instant: number, initial?: Boot) {
       });
     if (on) {
       if (games?.peer === id) showGames(null);
-      cancelReply(id);
       if (active.current === id) {
         setChatId('');
         active.current = '';
@@ -719,61 +677,12 @@ export function useController(instant: number, initial?: Boot) {
       setChatId('');
       active.current = '';
       setBrushTarget('');
-      tasks.current.forEach((t) => t.forEach(clearTimeout));
       clearInkState();
-    } else {
-      ready.current = false;
-      void begin().catch(() => {});
     }
   }
-  async function begin() {
-    if (ready.current || switching.current || paused.current) return;
-    if (!starting.current) starting.current = request<Boot>('session', { op: 'start' });
-    const run = starting.current;
-    try {
-      const s = await run;
-      if (ready.current || switching.current || starting.current !== run) return;
-      const check = await request<{ owner: string | null }>('session', { op: 'check' });
-      if (ready.current || switching.current || starting.current !== run) return;
-      offline.current = !check.owner;
-      help(!check.owner);
-      ready.current = true;
-      if (check.owner && check.owner !== s.user.id) {
-        location.reload();
-        return;
-      }
-      // Preserve the private guest workspace if persistence starts after the first interaction.
-      const before = latest.current;
-      if (
-        !s.user.registered &&
-        !before.user.registered &&
-        (revision.current > 0 || before.user.id !== 'me')
-      ) {
-        const key = before.user.id;
-        const remap = (value: unknown): unknown =>
-          Array.isArray(value)
-            ? value.map(remap)
-            : value && typeof value === 'object'
-              ? Object.fromEntries(
-                  Object.entries(value).map(([k, v]) => [k === key ? s.user.id : k, remap(v)]),
-                )
-              : value === key
-                ? s.user.id
-                : value;
-        s.desk = remap(before.desk) as Desk;
-        revision.current++;
-      }
-      set(s);
-      inspectSignals(s.live.signals);
-      setNow(Date.now());
-      void flush();
-    } finally {
-      if (starting.current === run) starting.current = null;
-    }
-  }
-  const onExpire = useEffectEvent(expire),
-    startup = useEffectEvent(begin);
+  const onExpire = useEffectEvent(expire);
   useEffect(() => {
+    if (!user.registered) return;
     const recover = () => onExpire();
     const renew = async () => {
       if (document.hidden || paused.current || switching.current || !ready.current || offline.current) return;
@@ -797,7 +706,7 @@ export function useController(instant: number, initial?: Boot) {
       clearInterval(interval);
       clearTimeout(first);
     };
-  }, [initial]);
+  }, [initial, user.registered]);
   const hold = !!state.lock || expired;
   useEffect(() => {
     if (!user.registered || hold || typeof EventSource === 'undefined') return;
@@ -817,7 +726,7 @@ export function useController(instant: number, initial?: Boot) {
       incoming(event);
       if (event.type === 'ink') return;
       clearTimeout(timer);
-      timer = setTimeout(() => void tickPoll(), 32);
+      timer = setTimeout(() => void tickPoll(), 16);
     };
     return () => {
       stream.close();
@@ -838,16 +747,11 @@ export function useController(instant: number, initial?: Boot) {
   const persist = useEffectEvent(flush);
 
   useEffect(() => {
+    if (!user.registered) return;
     let dead = false,
       timer: ReturnType<typeof setTimeout>;
     async function run() {
-      if (!ready.current) {
-        try {
-          await startup();
-        } catch {
-          if (dead) return;
-        }
-      } else await tickPoll();
+      await tickPoll();
       if (!dead)
         timer = setTimeout(
           run,
@@ -862,7 +766,7 @@ export function useController(instant: number, initial?: Boot) {
               : 15000,
         );
     }
-    timer = setTimeout(run, 0);
+    timer = setTimeout(run, 1100);
     const tick = setInterval(() => {
       if (!document.hidden) setNow(Date.now());
     }, 6000);
@@ -911,7 +815,7 @@ export function useController(instant: number, initial?: Boot) {
     arena,
     poll,
     snoozeDraw,
-    examples,
+
     joinFor,
     block,
     blockedIds,

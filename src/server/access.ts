@@ -143,7 +143,7 @@ export function self(a: Account): Self {
     id: a.id,
     name: a.name,
     pic: a.pic,
-    username: a.username || 'alexcarter',
+    username: a.username || '',
     registered: !!a.password,
     bio: a.bio,
     restriction: limit(a),
@@ -154,6 +154,7 @@ export async function account(allowLocked = false) {
   const s = await session();
   if (!s?.account) return;
   const [a] = await db.select().from(accounts).where(eq(accounts.id, s.account));
+  if (!a?.password) return;
   if (a && !allowLocked && lock(a)) throw new HttpError('Account suspended.', 403);
   return a;
 }
@@ -218,7 +219,7 @@ export async function attempt(staff = false, device = false) {
       and(
         eq(audit.ip, network(await headers())),
         gt(audit.at, Date.now() - 15 * 60000),
-        inArray(audit.event, device ? ['New device'] : staff ? ['Staff denied'] : ['Sign-in failed']),
+        inArray(audit.event, device ? ['Registered'] : staff ? ['Staff denied'] : ['Sign-in failed']),
       ),
     );
   if (r.count >= (device ? 40 : 8)) throw new HttpError('Too many attempts. Try again in 15 minutes.', 429);

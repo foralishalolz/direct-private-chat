@@ -181,6 +181,7 @@ export function EmojiBoard({ close, insert }: { close: () => void; insert: (key:
         </div>
       )}
       <div className="emoji-scroll scroll" ref={grid}>
+        <h4>{query ? 'Search results' : category === -1 ? 'Frequently used' : categories[category]?.[0]}</h4>
         <div className="emoji-keys" key={category + query}>
           {items.map((k) => (
             <button key={k} className={pop === k ? 'key-jump' : ''} onClick={() => add(k)}>

@@ -1,4 +1,4 @@
-# Deploying bitchat 2.32.1
+# Deploying bitchat 2.33.0
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
@@ -6,7 +6,7 @@ The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js 
 
 Copy .env.example to .env for local use. Set DATABASE_URL to a TLS protected PostgreSQL connection for the owner of the bkcho tables. Use a direct connection or a session pool on port 5432 because live updates use LISTEN. Set BITCHAT_SCHEMA=bkcho. The installer refuses partial schemas and transaction pooling. The runtime always uses bkcho. No browser database key is needed.
 
-Run npm ci and npm run db:install on a new database. The installer applies the SQL under supabase/migrations, checks the tables and ensures access controls and indexes are in place. Use the SQL installer as the migration source of truth. Do not reset an existing Supabase project. No legacy data is copied or deleted. Existing Supabase Auth identities and public chat history remain separate from these username and password accounts.
+Run npm ci and npm run db:install on a new database. The installer applies the SQL under supabase/migrations, checks the tables and ensures access controls and indexes are in place. Use the SQL installer as the migration source of truth. Do not reset an existing Supabase project. The restore migration runs once when the previous app schemas are present. It preserves original IDs, enforces membership, blocks and clearing cutoffs, and excludes instant messages. Set LEGACY_SUPABASE_URL and LEGACY_SUPABASE_KEY to the matching project URL and publishable API key on the server. Supabase verifies the original credentials. The app checks the returned subject against the imported ID. Never supply a service-role key. Older group history is read-only. Test the migration on a fresh local instance with tests/history.mjs using the loopback mock service specified in that test.
 
 Set APP_ORIGIN to the full HTTPS site origin without a trailing slash. ADMIN_ORIGIN can be the same origin for /admin or a dedicated hostname serving this project. Set a strong unique ADMIN_PASSWORD only on the server. Without it the console shows fictional data and authenticated operations are unavailable. Keep staff credentials, database URLs, push signing keys and relay secrets outside source control.
 

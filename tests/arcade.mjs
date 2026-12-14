@@ -11,9 +11,7 @@ async function member(index) {
   const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
   page.setDefaultTimeout(12000);
   const button = (name) => page.getByRole('button', { name, exact: true }).last();
-  const start = page.waitForResponse((r) => r.url().endsWith('/api/session') && r.ok());
   await page.goto(target.href, { waitUntil: 'domcontentloaded' });
-  await start;
   const post = async (data) => {
     const r = await page.request.post(new URL('/api/session', target).href, { data });
     assert(r.ok(), String(r.status()));
@@ -43,11 +41,13 @@ try {
   const a = await member(1),
     b = await member(2);
   for (const game of ['Chess', 'Ludo']) {
+    await a.click('Profile');
     await a.click('Play Together');
     await a.click(game);
     await a.p.getByPlaceholder('Search name or @username').fill('@' + b.user.username);
     await a.click('Play with ' + b.user.name);
     await a.p.getByText('Invite sent', { exact: true }).waitFor();
+    await b.click('Profile');
     await b.click('Play Together');
     await b.p.locator('.match-list button').filter({ hasText: game }).click();
     await b.click('Accept & Play');
@@ -63,6 +63,7 @@ try {
       await a.click('d5');
       await b.turn();
       await b.p.reload({ waitUntil: 'domcontentloaded' });
+      await b.click('Profile');
       await b.click('Play Together');
       await b.p.locator('.match-list button').first().click();
       await b.p.locator('[data-square=d5] .snow').waitFor();

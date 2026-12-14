@@ -1,25 +1,13 @@
-import { Bin } from '@/ui/icons';
+import { Bin } from './icons';
 import { useState } from 'react';
-import {
-  Clock,
-  Info,
-  PhoneCall,
-  PhoneIncoming,
-  PhoneMissed,
-  PhoneOutgoing,
-  Plus,
-  Star,
-  Voicemail,
-} from 'lucide-react';
+import { Clock, Info, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Plus, Star } from 'lucide-react';
 import { clock, dayLabel, duration, firstName, real, stamp } from '@/lib/model';
-import { voicemail } from '@/lib/seed';
 import { useApp } from './store';
 import { Avatar, Circle, Empty, PersonRow, Row, Search, Segments, Sheet, usePeople } from './UI';
 import { Icon } from './icons';
-import { Player } from './Audio';
 import './phone.css';
 
-const options = ['Recents', 'Voicemail', 'Users'] as const;
+const options = ['Recents', 'Users'] as const;
 function CallDetail({ id, close }: { id: string; close: () => void }) {
   const { desk, people, open, update, now, startCall } = useApp(),
     p = people[id],
@@ -66,19 +54,6 @@ function CallDetail({ id, close }: { id: string; close: () => void }) {
             {fav ? 'Unfavorite' : 'Favorite'}
           </button>
         </div>
-        {!real(id) && (
-          <div className="grouped">
-            <Row
-              icon={<PhoneIncoming />}
-              onClick={() => {
-                close();
-                startCall(id, true);
-              }}
-            >
-              Request a Call Back
-            </Row>
-          </div>
-        )}
         <div className="grouped">
           {calls.map((c) => (
             <Row
@@ -117,15 +92,15 @@ function CallDetail({ id, close }: { id: string; close: () => void }) {
   );
 }
 function Recents() {
-  const { people, desk, find, startCall, update, toast, now, examples, blockedIds } = useApp(),
+  const { people, desk, find, startCall, update, toast, now, blockedIds } = useApp(),
     [info, details] = useState(''),
     [missed, select] = useState(false);
-  const visible = desk.favorites.filter((k) => people[k] && !blockedIds.includes(k) && (real(k) || examples));
+  const visible = desk.favorites.filter((k) => people[k] && !blockedIds.includes(k) && real(k));
   const list = desk.calls.filter(
     (c) =>
       people[c.person] &&
       !blockedIds.includes(c.person) &&
-      (real(c.person) || examples) &&
+      real(c.person) &&
       (!missed || c.type === 'missed'),
   );
   const pick = () =>
@@ -204,75 +179,6 @@ function Recents() {
     </>
   );
 }
-function Mail() {
-  const { desk, update, people, now, startCall, open } = useApp(),
-    [visible, set] = useState('');
-  const { examples, blockedIds } = useApp();
-  const list = voicemail.filter(
-    (v) => examples && !blockedIds.includes(v.id) && !desk.removedMail.includes(v.id),
-  );
-  return (
-    <div className="mail-pane">
-      <h2>Voicemail</h2>
-      {list.map((v) => {
-        const p = people[v.id],
-          heard = desk.listened.includes(v.id),
-          expanded = visible === v.id;
-        return (
-          <div key={p.id} className={'voicemail ' + (expanded ? 'expanded' : '')}>
-            <button
-              className="mail-head"
-              aria-expanded={expanded}
-              onClick={() => {
-                if (!heard)
-                  update((d) => {
-                    d.listened.push(v.id);
-                  });
-                set(expanded ? '' : v.id);
-              }}
-            >
-              <Avatar person={p} size={47} />
-              <span>
-                <b>{p.name}</b>
-                <small>
-                  {duration(v.length)} · {stamp(desk.calls.find((c) => c.person === p.id)?.at || now, now)}
-                </small>
-              </span>
-              {!heard && <i className="unread-dot" />}
-              <Icon name="right" size={15} className="muted" />
-            </button>
-            {expanded && (
-              <div className="mail-body">
-                <Player src={'/media/' + v.id + '.mp3'} seconds={v.length} transcript={v.text} />
-                <div>
-                  <button onClick={() => startCall(v.id)}>
-                    <Icon name="Phone" size={18} />
-                    Call
-                  </button>
-                  <button onClick={() => open(v.id)}>
-                    <Icon name="Messages" size={20} />
-                    Message
-                  </button>
-                  <button
-                    aria-label="Delete voicemail"
-                    onClick={() =>
-                      update((d) => {
-                        d.removedMail.push(v.id);
-                      })
-                    }
-                  >
-                    <Bin size={20} />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
-      {!list.length && <Empty text="No voicemails" icon={<Voicemail size={46} />} />}
-    </div>
-  );
-}
 function Users() {
   const { startCall, open } = useApp(),
     [q, set] = useState('');
@@ -303,7 +209,7 @@ export default function Phone() {
       </div>
       <Segments options={options} value={section} onChange={select} />
       <div key={section} className="phone-section">
-        {section === 'Recents' ? <Recents /> : section === 'Voicemail' ? <Mail /> : <Users />}
+        {section === 'Recents' ? <Recents /> : <Users />}
       </div>
     </div>
   );

@@ -1,21 +1,21 @@
-# bitchat 2.32.1 · BkCho
+# bitchat 2.33.0 · BkCho
 
-A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). This release keeps legacy accounts and messages in their original schemas. Users create new accounts here.
+A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Chat history includes paginated, searchable earlier messages and read-only group conversations. Private attachments are fetched with the member’s Supabase session when available.
 
 ## What’s new
 
-- Messages → Play Together or a direct chat → + → Play Together: six server-validated live board games. Pick Chess, Ludo, Four in a Row, Tic Tac Toe, Reversi or Dots & Boxes. You can also practice or pass one phone between two players. One resumable match for each game per direct contact.
+- Profile → Play Together or a direct chat → + → Play Together: six server-validated live board games. Pick Chess, Ludo, Four in a Row, Tic Tac Toe, Reversi or Dots & Boxes. You can also practice or pass one phone between two players. One resumable match for each game per direct contact.
 - A notification center with opt-in Web Push for messages, calls, games and partner updates. Device subscriptions are tied to active sessions; private chat content is not sent to the lock screen. Appearance remains under Profile, not Messages.
 - 1,898 searchable emoji entries and optional skin tones. BkCho motion, tap feedback, updated icons and game artwork.
-- Couple Space adds Same Wave, a one-minute mutual heartbeat and affection experience called Make Love, and animated miss-you responses. These experiences are limited to matched partners; either person can end a moment. Practice contacts simulate participation.
+- Couple Space adds Same Wave, a one-minute mutual heartbeat and affection experience called Make Love, and animated miss-you responses. These experiences are limited to matched partners; either person can end a moment.
 - Pets can chase toys and stars, earn daily gifts and grow into new artwork. Timed games show both partners’ high scores. Missed days do not cost pet growth or progress toward the next gift.
-- Valid sessions renew on use. Guests can reconnect without a reload loop. Registered members must sign back in after real expiration or revocation.
+- Valid sessions renew on use. Registered members must sign back in after real expiration or revocation.
 
 ## Running
 
 Use Node 22.13+ or 24.x, run `npm ci`, and set the server environment from .env.example. Run `npm run db:install` then `npm run dev`. Microphone and camera access require HTTPS or localhost.
 
-The initial account is a private guest workspace with sample contacts, per-contact message queues, simulated calls and sample social activity. **Profile → Create Account or Sign In** makes an account discoverable by name or username. Use **Messages → Find People** to search, open a public profile, or copy your profile link. New registered accounts start with a real inbox. **Profile → Settings → Sample Chats** can re-enable the sample content. **Delete Account** requires a typed confirmation and the password for a registered user. Deletion clears the account, its media, sessions and both sides of its private threads, and removes its comments and likes. Use two independent browser profiles to try live communication. Accounts use salted scrypt hashes and HTTP-only device cookies; there is no external identity or email recovery provider.
+Choose Sign In or Create Account from Home. Messages → Find People opens the member directory. Profile → Settings and activity includes password rotation, notification preferences, blocking, read receipts, typing visibility and deletion. New credentials use scrypt. Changing an imported account’s password switches this app to scrypt and invalidates its other app sessions. It does not rewrite the original Supabase Auth records. Deletion removes the app account and its imported records. Original source records stay in the previous schemas. A migration ledger prevents reimport on restart.
 
 ## Deployment
 
@@ -29,11 +29,11 @@ The initial account is a private guest workspace with sample contacts, per-conta
 
 - Send a Couple Mode Request from the profile or contact sheet. Only its recipient can accept. Requests appear both in the chat and under Find People. Unmatching destroys the shared space without deleting ordinary chats. Blocking ends a match, stops further direct contact and hides the associated conversation until unblocked.
 - The pet, wardrobe, four rotating tasks, memories, shared goals, quizzes, and board games are scoped to the matched pair. Partners share progress, get bounded daily care bonuses and never lose pet growth due to inactivity. Daily boundaries use UTC. Each person’s quiz vote and daily answer stays hidden from the other until their own response. The arcade games are individual rounds with shared love XP.
-- The separate staff console supports bans, timed suspension, scoped restrictions, access restoration, report decisions, appeals, session revocation and content removal. The console shows current Moments and call metadata, not call recordings or signaling data. Authorized text review requires a reason, is logged, and excludes vanished, view-once, unsent and cleared messages. Guest sample conversations are not part of staff review. The most recent operational records are shown; this is not an export of all historical records. The unconfigured isolated preview never uses real staff data.
+- The separate staff console supports bans, timed suspension, scoped restrictions, access restoration, report decisions, appeals, session revocation and content removal. The console shows current Moments and call metadata, not call recordings or signaling data. Authorized text review requires a reason, is logged, and excludes vanished, view-once, unsent and cleared messages. The most recent operational records are shown; this is not an export of all historical records. The unconfigured isolated preview never uses real staff data.
 
 ## Code map and checks
 
-- `src/lib`: shared models, seeded conversations, and deterministic room mutations.
+- `src/lib`: shared models, empty account defaults, and deterministic room mutations.
 - `src/server`, `src/db`, `src/app/api`: validation, session checks, transactional room changes, call signaling, media and operations.
 - `src/ui`: app navigation, inbox, threads, canvas effects, social, voice, and couple activities. Three.js is loaded only when a world is opened.
 - `src/app/admin`: separate console. `BanGate` is shared between the suspension guard and its preview.

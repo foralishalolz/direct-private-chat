@@ -17,9 +17,7 @@ async function client(index) {
     assert.ok(r.ok(), String(r.status()));
     return r.json();
   };
-  const screen = page.waitForResponse((r) => r.url().endsWith('/api/session') && r.ok());
   await page.goto(target.href, { waitUntil: 'domcontentloaded' });
-  await screen;
   const username = 'qa_' + randomUUID().slice(0, 8);
   const { user } = await post({
     op: 'register',

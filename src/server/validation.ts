@@ -152,9 +152,25 @@ export const postSchema = z.object({
   place: z.string().max(60),
   story: z.boolean(),
 });
-export const signalSchema = z.object({
-  to: id,
-  call: id,
-  type: z.enum(['ring', 'accept', 'reject', 'end', 'offer', 'answer', 'ice']),
-  data: z.string().max(24000),
-});
+export const signalSchema = z
+  .object({
+    to: id,
+    call: id,
+    type: z.enum(['ring', 'accept', 'reject', 'end', 'offer', 'answer', 'ice']),
+    data: z.string().max(24000),
+  })
+  .refine(({ type, data }) => {
+    if (type === 'ice') return true;
+    if (type !== 'answer' && type !== 'offer') return data === '';
+    try {
+      const d = JSON.parse(data);
+      return (
+        d.type === type &&
+        typeof d.sdp === 'string' &&
+        /^m=audio /m.test(d.sdp) &&
+        !/^m=(?!audio )/m.test(d.sdp)
+      );
+    } catch {
+      return false;
+    }
+  }, 'Only audio calls are supported.');

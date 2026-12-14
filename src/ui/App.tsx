@@ -22,6 +22,7 @@ import { DeviceBridge, SessionScreen } from './Session';
 import { PenLine, X } from 'lucide-react';
 import './polish.css';
 import './release.css';
+import './home.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -178,6 +179,34 @@ function useViewport() {
     };
   }, []);
 }
+function Home() {
+  const [mode, show] = useState<'login' | 'register'>();
+  return (
+    <div className="landing full scroll">
+      <div className="home-hero">
+        <div className="home-mark">
+          <Icon name="Messages" size={96} />
+          <Icon name="heart" size={38} />
+        </div>
+        <h1>bitchat</h1>
+        <p>
+          Messages, voice calls, and moments
+          <br />
+          with your favorite people.
+        </p>
+      </div>
+      <div className="home-actions">
+        <button className="primary" onClick={() => show('login')}>
+          Sign In
+        </button>
+        <button className="secondary" onClick={() => show('register')}>
+          Create Account
+        </button>
+      </div>
+      {mode && <Identity mode={mode} close={() => show(undefined)} />}
+    </div>
+  );
+}
 export default function App({ instant, initial }: { instant: number; initial?: Boot }) {
   const c = useController(instant, initial);
   const [deleting, setDeleting] = useState(false);
@@ -191,6 +220,8 @@ export default function App({ instant, initial }: { instant: number; initial?: B
               <SessionScreen />
               {c.register && <Identity mode="login" close={() => c.setRegister(false)} />}
             </>
+          ) : !c.user.registered ? (
+            <Home />
           ) : c.lock ? (
             <>
               <BanGate

@@ -1,7 +1,6 @@
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import {
   AlarmClock,
-  Image as PhotoIcon,
   Check,
   ChevronDown,
   ChevronRight,
@@ -66,7 +65,6 @@ export default function Call({ call }: { call: CallState }) {
     [status, setStatus] = useState<Status>(call.incoming ? 'Ringing…' : 'Calling…'),
     [other, secondStatus] = useState<Status>('Calling…');
   const [quick, setQuick] = useState<'Message' | 'Remind Me' | ''>(''),
-    [portrait, showPortrait] = useState(false),
     [reply, write] = useState('');
   const dragStart = useRef(0);
   const [muted, mute] = useState(false),
@@ -80,7 +78,7 @@ export default function Call({ call }: { call: CallState }) {
     ended = useRef(false),
     [otherSid, setSid] = useState(uid);
   const incoming = call.incoming && !accepted && !terminal(status);
-  const poster = (incoming || portrait) && !second;
+  const poster = !second;
   function delay(minutes: number) {
     update((d) => {
       d.reminders = [
@@ -202,18 +200,18 @@ export default function Call({ call }: { call: CallState }) {
     : status === 'Connected'
       ? duration(time).padStart(5, '0')
       : incoming
-        ? 'bitchat Audio'
+        ? 'Ringing…'
         : status;
   const link = { accepted, held, muted, volume, output };
   const actions = [
     { label: 'Mute', icon: <MicOff size={29} strokeWidth={2.5} />, on: muted, click: () => mute(!muted) },
     {
-      label: 'Users',
+      label: 'Contacts',
       icon: <Users size={30} fill="currentColor" />,
       on: false,
       click: () =>
         find({
-          title: 'Users',
+          title: 'Contacts',
           mode: 'both',
           voice: addPeer,
           select: (id) => {
@@ -229,7 +227,7 @@ export default function Call({ call }: { call: CallState }) {
       click: audioMenu,
     },
     {
-      label: 'Hold Assist',
+      label: 'Hold',
       icon: <Pause size={29} fill="currentColor" strokeWidth={2.5} />,
       on: held,
       click: () => hold(!held),
@@ -292,16 +290,6 @@ export default function Call({ call }: { call: CallState }) {
               <ChevronDown size={27} />
             </button>
           )}
-          {!incoming && !second && (
-            <button
-              className="minimize poster-toggle"
-              aria-label="Toggle contact poster"
-              aria-pressed={portrait}
-              onClick={() => showPortrait(!portrait)}
-            >
-              <PhotoIcon size={19} />
-            </button>
-          )}
           <div className="caller">
             {second && (
               <div className="duo-photo">
@@ -309,6 +297,9 @@ export default function Call({ call }: { call: CallState }) {
                 <Avatar person={second} size={46} />
               </div>
             )}
+            <span className="voice-label">
+              <Icon name="Phone" size={12} /> {incoming ? 'Incoming call' : 'bitchat Audio'}
+            </span>
             <h1 className={title.length > 17 ? 'long-name' : ''}>{title}</h1>
             <p aria-live="off">{subtitle}</p>
             {second && (

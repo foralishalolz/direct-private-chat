@@ -29,13 +29,10 @@ export async function bootstrap(a: Account): Promise<Boot> {
   const now = Date.now(),
     held = lock(a);
   // No private conversations or saved photos in suspended sessions or their server-rendered HTML.
-  if (held) return { lock: held, user: self(a), desk: seedDesk(a.id, now), live: emptyLive() };
+  if (held) return { lock: held, user: self(a), desk: seedDesk(), live: emptyLive() };
   const desk = a.desk;
-  desk.moments = desk.moments.filter((p) => p.highlighted || p.at > now - dayMs);
-  for (const r of Object.values(desk.rooms)) {
-    r.letters = r.letters.filter((l) => !l.ephemeral);
-    r.drawing = r.drawing.slice(-80);
-  }
+  desk.moments = [];
+  desk.rooms = {};
   return { user: self(a), desk, live: await sync(a) };
 }
 
@@ -114,7 +111,11 @@ export async function sync(a: Account): Promise<Live> {
   const people =
     a.password && ids.length
       ? await db
-          .select(publicFields)
+          .select({
+            ...publicFields,
+            receipts: sql<boolean>`coalesce((${accounts.desk}->>'receipts')::boolean,true)`,
+            typing: sql<boolean>`coalesce((${accounts.desk}->>'typing')::boolean,true)`,
+          })
           .from(accounts)
           .where(
             and(
@@ -125,6 +126,12 @@ export async function sync(a: Account): Promise<Live> {
             ),
           )
       : [];
+  for (const p of people) {
+    const room = rooms[p.id];
+    if (!room) continue;
+    if (!p.receipts) delete room.reads[p.id];
+    if (!p.typing) delete room.typing[p.id];
+  }
   const available = new Set(people.map((p) => p.id));
   for (const id of Object.keys(rooms)) if (!available.has(id)) delete rooms[id];
   const posts = await db
@@ -140,7 +147,7 @@ export async function sync(a: Account): Promise<Live> {
     .limit(120);
   return {
     rooms,
-    people: people as Person[],
+    people: people.map(({ id, name, pic, bio, username }) => ({ id, name, pic, bio, username })) as Person[],
     moments: posts.map((p) => p.post),
     signals: incoming.filter((s) => !a.blocked.includes(s.from) && available.has(s.from)),
   };

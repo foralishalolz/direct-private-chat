@@ -1,18 +1,16 @@
 import { Bin } from '@/ui/icons';
 import { useState } from 'react';
-import WhatsNew from './WhatsNew';
-import { Sparkles } from 'lucide-react';
+
+import { Gamepad2, LockKeyhole, CheckCheck, Keyboard } from 'lucide-react';
 import { CookieHelp } from './Session';
 import Notifications from './Notifications';
 import { AlertIcon } from './icons';
 import { Blocked, DeleteAccount } from './Safety';
 import { ProfileLink } from './Discover';
-import { Share, Ban, ShieldAlert, MessagesSquare } from 'lucide-react';
+import { Share, Ban, ShieldAlert } from 'lucide-react';
 import {
   Bookmark,
-  Camera,
   CircleUserRound,
-  LogIn,
   LogOut,
   Moon,
   Pencil,
@@ -27,7 +25,7 @@ import {
 } from 'lucide-react';
 import { dayMs, pictures } from '@/lib/model';
 import { useApp } from './store';
-import { Avatar, Circle, Empty, Row, Segments, Sheet, Switch } from './UI';
+import { Avatar, Circle, Empty, Row, Search, Segments, Sheet, Switch } from './UI';
 
 import { CreateMoment } from './Moments';
 import { PhotoGrid } from './Photos';
@@ -41,8 +39,8 @@ export function Identity({
 }) {
   const { user, auth, toast, noCookie } = useApp(),
     [view, show] = useState(mode),
-    [name, setName] = useState(user.name),
-    [handle, setHandle] = useState(user.registered ? user.username : ''),
+    [name, setName] = useState(mode === 'edit' ? user.name : ''),
+    [handle, setHandle] = useState(mode === 'edit' ? user.username : ''),
     [pass, setPass] = useState(''),
     [pic, pick] = useState(user.pic),
     [bio, setBio] = useState(user.bio),
@@ -71,7 +69,7 @@ export function Identity({
           name: name.trim(),
           username: username || user.username,
           pic,
-          bio: !edit && bio === 'Usually by the water 🌊' ? '' : bio,
+          bio,
         },
         username,
         password: pass,
@@ -88,7 +86,7 @@ export function Identity({
       <Sheet title="Profile Photo" back={() => choose(false)} close={close}>
         <PhotoGrid
           share
-          items={[user.pic, ...pictures]}
+          items={[...new Set([user.pic, ...pictures])]}
           choose={(src) => {
             pick(src);
             choose(false);
@@ -111,17 +109,19 @@ export function Identity({
       >
         {!login ? (
           <>
-            <button
-              type="button"
-              className="photo-edit"
-              aria-label="Change profile photo"
-              onClick={() => choose(true)}
-            >
-              <img src={pic} alt="" />
-              <span>
-                <Camera size={17} />
-              </span>
-            </button>
+            {edit && (
+              <button
+                type="button"
+                className="photo-edit"
+                aria-label="Change profile photo"
+                onClick={() => choose(true)}
+              >
+                <img src={pic} alt="" />
+                <span>
+                  <Pencil size={16} />
+                </span>
+              </button>
+            )}
             <label>
               Name
               <input
@@ -170,6 +170,12 @@ export function Identity({
             />
           </label>
         )}
+        {login && (
+          <p className="helper">
+            Use your original username and password for earlier chats. If you registered the same name again,
+            add .new to open the newer account.
+          </p>
+        )}
         {noCookie && <CookieHelp />}
         {error && (
           <p role="alert" className="helper danger">
@@ -178,8 +184,8 @@ export function Identity({
         )}
         {!edit && !login && (
           <p className="helper">
-            Your name, photo and username are visible in people search. Messages are private to participants. Staff can review chats for moderation, and access is logged.
-            Authorized moderators can review stored messages for safety.
+            Your name, photo and username are visible in people search. Messages are private to participants.
+            Staff can review chats for moderation, and access is logged.
           </p>
         )}
         <button className="primary" disabled={loading}>
@@ -202,127 +208,198 @@ export function Identity({
     </Sheet>
   );
 }
-function Settings({
-  close,
-  identity,
-}: {
-  close: () => void;
-  identity: (v: 'register' | 'login' | 'edit') => void;
-}) {
-  const { desk, update, user, auth, error, examples } = useApp();
-  const [extra, change] = useState('');
-  const back = () => change('');
-  if (extra === 'release') return <WhatsNew close={close} back={back} />;
+function Settings({ close, identity }: { close: () => void; identity: (v: 'edit') => void }) {
+  const { desk, update, user, auth, error, toast } = useApp();
+  const [extra, change] = useState(''),
+    [q, search] = useState(''),
+    [busy, wait] = useState(false),
+    [issue, report] = useState('');
+  const back = () => {
+    change('');
+    report('');
+  };
   if (extra === 'alerts') return <Notifications close={close} back={back} initialSettings />;
   if (extra === 'delete') return <DeleteAccount close={close} back={back} />;
   if (extra === 'block') return <Blocked close={close} back={back} />;
   if (extra === 'share') return <ProfileLink close={close} back={back} />;
-  return (
-    <Sheet title="Settings" close={close}>
-      <div className="grouped">
-        <Row icon={<CircleUserRound />} onClick={() => identity('edit')}>
-          Edit Profile
-        </Row>
-        {!user.registered ? (
-          <>
-            <Row icon={<UserRoundPlus />} onClick={() => identity('register')}>
-              Create Account
-            </Row>
-            <Row icon={<LogIn />} onClick={() => identity('login')}>
-              Sign In
-            </Row>
-          </>
-        ) : (
-          <Row
-            danger
-            icon={<LogOut />}
-            onClick={() => {
-              auth({ op: 'logout' }).then(close).catch(error);
-            }}
-          >
-            Sign Out
-          </Row>
-        )}
-      </div>
-      <div className="grouped">
-        <Row icon={<Sparkles />} onClick={() => change('release')}>
-          What’s New in 2.32
-        </Row>
-        <Row icon={<AlertIcon />} onClick={() => change('alerts')}>
-          Notifications
-        </Row>
-      </div>
-      <h4>Appearance & Touch</h4>
-      <div className="grouped">
-        {(
-          [
-            ['dark', 'Dark Mode', Moon],
-            ['haptics', 'Haptics', Vibrate],
-            ['motion', 'Motion Effects', Zap],
-          ] as const
-        ).map(([field, label, I]) => (
-          <Row
-            key={field}
-            icon={<I />}
-            end={
-              <Switch
-                on={desk[field]}
-                label={label}
-                toggle={() =>
-                  update((d) => {
-                    d[field] = !d[field];
-                  })
-                }
-              />
+  if (extra === 'password')
+    return (
+      <Sheet title="Change password" close={close} back={back}>
+        <form
+          className="form-block"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy) return;
+            const d = new FormData(e.currentTarget);
+            if (d.get('next') !== d.get('confirm')) {
+              report('Passwords do not match.');
+              return;
             }
-          >
-            {label}
-          </Row>
-        ))}
-      </div>
-      <div className="grouped">
-        <Row
-          icon={<MessagesSquare />}
-          end={
-            <Switch
-              label="Sample Chats"
-              on={examples}
-              toggle={() =>
-                update((d) => {
-                  d.examples = !examples;
-                })
-              }
-            />
-          }
+            wait(true);
+            report('');
+            try {
+              await auth({ op: 'password', current: d.get('current'), password: d.get('next') });
+              back();
+              toast('Password updated');
+            } catch (e) {
+              report((e as Error).message);
+            } finally {
+              wait(false);
+            }
+          }}
         >
-          Sample Chats
-        </Row>
-      </div>
-      <p className="helper">
-        Show sample contacts, calls and Moments on this account. Their replies are simulated.
-      </p>
-      <h4>Account & Privacy</h4>
-      <div className="grouped">
-        {user.registered && (
-          <Row icon={<Share />} onClick={() => change('share')}>
-            Share My Profile
-          </Row>
-        )}
-        <Row icon={<Ban />} onClick={() => change('block')}>
-          Blocked Users
-        </Row>
-        <Row danger icon={<Bin />} onClick={() => change('delete')}>
-          Delete Account
-        </Row>
-      </div>
-      {user.registered && <p className="helper">Signed in as @{user.username}</p>}
-      <p className="helper edition">bitchat 2.32.1 · BkCho</p>
+          <label>
+            Current password
+            <input name="current" type="password" required maxLength={128} autoComplete="current-password" />
+          </label>
+          <label>
+            New password
+            <input
+              name="next"
+              type="password"
+              required
+              minLength={10}
+              maxLength={128}
+              autoComplete="new-password"
+              placeholder="At least 10 characters"
+            />
+          </label>
+          <label>
+            Confirm password
+            <input
+              name="confirm"
+              type="password"
+              required
+              minLength={10}
+              maxLength={128}
+              autoComplete="new-password"
+            />
+          </label>
+          <p className="helper">Updating your password signs out your other bitchat sessions.</p>
+          {issue && (
+            <p className="helper danger" role="alert">
+              {issue}
+            </p>
+          )}
+          <button disabled={busy} className="primary">
+            Change password
+          </button>
+        </form>
+      </Sheet>
+    );
+  const sections = [
+    [
+      'Your account',
+      [
+        ['Edit profile', CircleUserRound, 'edit'],
+        ['Password and security', LockKeyhole, 'password'],
+        ['Share profile', Share, 'share'],
+      ],
+    ],
+    [
+      'Notifications and privacy',
+      [
+        ['Notifications', AlertIcon, 'alerts'],
+        ['Blocked accounts', Ban, 'block'],
+        ['Read receipts', CheckCheck, 'receipts'],
+        ['Typing indicator', Keyboard, 'typing'],
+      ],
+    ],
+    [
+      'Your app and media',
+      [
+        ['Dark mode', Moon, 'dark'],
+        ['Haptic feedback', Vibrate, 'haptics'],
+        ['Motion effects', Zap, 'motion'],
+      ],
+    ],
+    [
+      'Account access',
+      [
+        ['Log out', LogOut, 'logout'],
+        ['Delete account', Bin, 'delete'],
+      ],
+    ],
+  ] as const;
+  const match = q.toLowerCase().trim();
+  const groups = sections
+    .map(([title, rows]) => ({
+      title,
+      rows: rows.filter(([label]) => (title + ' ' + label).toLowerCase().includes(match)),
+    }))
+    .filter((g) => g.rows.length);
+  return (
+    <Sheet title="Settings and activity" close={close} className="activity-settings">
+      <Search value={q} onChange={search} placeholder="Search settings" />
+      {!match && (
+        <button className="settings-user" onClick={() => identity('edit')}>
+          <Avatar person={user} size={48} />
+          <span>
+            <b>{user.name}</b>
+            <small>@{user.username}</small>
+          </span>
+          <Pencil size={18} />
+        </button>
+      )}
+      {groups.map(({ title, rows }) => (
+        <section key={title}>
+          <h4>{title}</h4>
+          <div className="grouped">
+            {rows.map(([label, I, field]) => {
+              if (
+                field === 'dark' ||
+                field === 'haptics' ||
+                field === 'motion' ||
+                field === 'typing' ||
+                field === 'receipts'
+              )
+                return (
+                  <Row
+                    key={field}
+                    icon={<I />}
+                    end={
+                      <Switch
+                        label={label}
+                        on={desk[field] ?? true}
+                        toggle={() =>
+                          update((d) => {
+                            d[field] = !(d[field] ?? true);
+                          })
+                        }
+                      />
+                    }
+                  >
+                    {label}
+                  </Row>
+                );
+              return (
+                <Row
+                  key={field}
+                  danger={field === 'delete' || field === 'logout'}
+                  icon={<I />}
+                  onClick={() =>
+                    field === 'edit'
+                      ? identity('edit')
+                      : field === 'logout'
+                        ? void auth({ op: 'logout' }).then(close).catch(error)
+                        : change(field)
+                  }
+                >
+                  {label}
+                </Row>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      {!groups.length && <p className="helper">No settings found</p>}
+      <p className="helper edition">bitchat 2.33.0</p>
     </Sheet>
   );
 }
 const sections = ['Highlights', 'Saved', 'My Moments'] as const;
 export default function Profile() {
-  const { user, posts, desk, update, now, find, showPost, showPhoto, postChange } = useApp();
+  const { showGames, user, posts, desk, update, now, find, showPost, showPhoto, postChange } = useApp();
   const [section, setSection] = useState<(typeof sections)[number]>('Highlights'),
     [modal, set] = useState<'edit' | 'settings' | 'login' | 'register' | 'create' | ''>('');
   const own = posts.filter((p) => p.by === user.id),
@@ -377,6 +454,9 @@ export default function Profile() {
           </button>
         </div>
         <div className="grouped appearance-row">
+          <Row icon={<Gamepad2 />} onClick={() => showGames({})}>
+            Play Together
+          </Row>
           <Row
             icon={desk.dark ? <Moon fill="currentColor" /> : <Sun />}
             end={

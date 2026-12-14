@@ -33,7 +33,9 @@ try {
   await post(other, 'session', { op: 'start' }, 403, { origin: 'https://invalid.example' });
   const one = await create(a),
     two = await create(b);
-  await post(other, 'session', { op: 'start' });
+  await create(other);
+  assert.equal((await other.get('/api/history')).status(), 200);
+  assert.deepEqual(await (await other.get('/api/history')).json(), []);
   const room = (action) => post(a, 'sync', { op: 'room', peer: two.id, action });
   const msg = (text, extra = {}) => ({ id: randomUUID(), at: Date.now(), by: one.id, text, ...extra });
   const letter = msg('hello');

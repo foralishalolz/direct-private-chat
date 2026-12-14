@@ -14,27 +14,8 @@ const password = randomUUID(),
   username = 'qa_' + randomUUID().slice(0, 8);
 let account;
 try {
-  const start = page.waitForResponse((r) => r.url().endsWith('/api/session') && r.ok());
   await page.goto(target.href);
-  await start;
   const button = (name) => page.getByRole('button', { name, exact: true }).last();
-  await page.locator('.pinned').first().click();
-  await page.locator('[aria-label=bitchat]').fill('Hello again');
-  await button('Send').click();
-  await page.waitForTimeout(500);
-  const recovered = page.waitForResponse(
-    (r) => r.url().endsWith('/api/session') && r.request().postDataJSON().op === 'check' && r.ok(),
-  );
-  await page.context().clearCookies();
-  await button('Back').click();
-  await recovered;
-  await page.locator('.pinned').first().click();
-  await page
-    .locator('.typed-text')
-    .getByText('Hello again', { exact: true })
-    .or(page.locator('.typed-text', { hasText: 'Hello again' }))
-    .first()
-    .waitFor();
   const out = await post({
     op: 'register',
     profile: { username, name: 'Test connection', pic: '/media/mia.webp', bio: '' },
@@ -54,7 +35,7 @@ try {
   await button('Find People').waitFor();
   assert.equal((await post({ op: 'start' })).user.id, account);
   assert.equal(await page.evaluate(() => performance.timeOrigin), nav);
-  console.log('Guest reconnect and private sign-in challenge passed without a page refresh.');
+  console.log('Private sign-in challenge passed without a page refresh.');
 } finally {
   try {
     if (account) {

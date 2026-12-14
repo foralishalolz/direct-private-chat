@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.32.1 · BkCho release guide',
+  title: 'bitchat 2.33.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,9 +46,9 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.32.1 <span>BkCho</span>
+            bitchat 2.33.0 <span>BkCho</span>
           </h1>
-          <p>Live board games, shared pet adventures, new ways to connect and opt-in Web Push.</p>
+          <p>Your chats, live audio calls, and settings in one place.</p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">
               <Download size={18} /> Download source ZIP
@@ -58,10 +58,9 @@ export default function ReleasePage() {
         <aside>
           <ShieldCheck size={23} />
           <div>
-            <b>Separate accounts</b>
+            <b>Returning members</b>
             <p>
-              This version uses its own accounts. Earlier sign-ins and chat history remain in the original
-              database and do not appear here.
+              Sign in using your original username and password. Chat history includes earlier conversations. If you also registered the same handle in the newer app, use the .new suffix for that separate account.
             </p>
           </div>
         </aside>

@@ -17,7 +17,7 @@ export function SessionScreen() {
         Sign In
       </button>
       <button className="secondary" onClick={() => auth({ op: 'logout' }).catch(error)}>
-        Continue as Guest
+        Return to Home
       </button>
     </div>
   );

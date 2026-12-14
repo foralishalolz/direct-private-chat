@@ -1,9 +1,9 @@
 {
   "name": "bitchat",
-  "release": "2.32.1",
+  "release": "2.33.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
-  "highlights": ["Play Together", "Live chess and Ludo", "Daily pet rewards", "A moment together", "Push notifications"]
+  "highlights": ["Chat history", "Voice calling", "Privacy controls", "Emoji keyboard"]
 }

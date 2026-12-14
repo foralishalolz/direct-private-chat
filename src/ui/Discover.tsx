@@ -166,7 +166,7 @@ export default function Discover() {
   const {
     finder,
     find,
-    directory,
+
     user,
     desk,
     people,
@@ -174,7 +174,7 @@ export default function Discover() {
     update,
     setRegister,
     joinFor,
-    examples,
+
     blockedIds,
     startCall,
     open,
@@ -225,11 +225,10 @@ export default function Discover() {
     return message && people[id] ? [{ p: people[id], message }] : [];
   });
   const recent = (desk.recents || [])
-    .filter((k) => (examples || real(k)) && !blockedIds.includes(k))
+    .filter((k) => real(k) && !blockedIds.includes(k))
     .map((id) => network.find((p) => p.id === id) || people[id])
     .filter((v): v is Person => !!v);
-  const matches = network.filter((p) => match(p, term) && (term || !recent.some((k) => k.id === p.id))),
-    known = directory.filter((p) => !real(p.id) && !p.members && match(p, term));
+  const matches = network.filter((p) => match(p, term) && (term || !recent.some((k) => k.id === p.id)));
   const close = () => find(null);
   function choose(p: Person, action: 'contact' | 'call' | 'chat') {
     remember([p]);
@@ -355,16 +354,7 @@ export default function Discover() {
               <div className="person-list">{recent.map((p) => row(p, true))}</div>
             </>
           )}
-          {!!known.length && (
-            <>
-              <h4>Sample contacts</h4>
-              <div className="person-list">
-                {known.filter((p) => term || !recent.includes(p)).map((p) => row(p))}
-              </div>
-            </>
-          )}
           {!matches.length &&
-            !known.length &&
             (term || !recent.length) &&
             (status === 'loading' ? (
               <div className="searching">

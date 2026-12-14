@@ -9,6 +9,7 @@ try {
   const ctx = await browser.newContext({ permissions: ['notifications'] });
   const page = await ctx.newPage();
   await page.goto(target.href, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => true));
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 12000 });
   const dev = await ctx.newCDPSession(page);
   let registration;
