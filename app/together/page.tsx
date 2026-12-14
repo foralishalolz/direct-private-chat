@@ -167,6 +167,15 @@ function Space({
     [prefs, show] = useState(false),
     [setup, pin] = useState(false);
   const { room: r, error, act, live, draft, broadcast } = useDuo(uid, notify);
+  const [unread, mark] = useState(false);
+  const latest = r?.messages?.at(-1);
+  useEffect(() => {
+    if (tab === 0) mark(false);
+    else if (latest && latest.sender_id !== uid) mark(true);
+  }, [latest?.id, uid]);
+  useEffect(() => {
+    if (tab === 0) mark(false);
+  }, [tab]);
   if (error)
     return (
       <div className="du-center">
@@ -218,6 +227,14 @@ function Space({
         <nav>
           {tabs.map(({ label, I }, i) => (
             <button
+              data-update={
+                (i === 0 && unread) ||
+                (i === 1 &&
+                  tab !== 1 &&
+                  !!r.game &&
+                  !r.winner &&
+                  r.turn === r.seat)
+              }
               aria-current={tab === i ? "page" : undefined}
               key={label}
               onClick={() => go(i)}

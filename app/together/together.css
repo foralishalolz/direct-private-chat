@@ -900,6 +900,8 @@
   .du .du-block {
     padding: 14px;
   }
+}
+@media (max-height: 560px) and (max-width: 760px) {
   .du-chat:has(textarea:focus) .du-tools {
     display: none;
   }
@@ -964,5 +966,47 @@
   .du-panel > header {
     gap: 5px;
     padding-inline: 8px;
+  }
+}
+
+.du-side nav button {
+  position: relative;
+}
+.du-side nav button[data-update="true"]::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 22%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.du .du-row.du-block {
+  justify-content: space-between;
+}
+.du-pick p {
+  font-weight: 400;
+}
+.du .du-grid {
+  max-width: clamp(184px, 36dvh, 330px);
+}
+.du .du-composer button {
+  margin-left: auto;
+}
+@media (max-width: 380px) {
+  .du-row .du-dot {
+    width: 24px;
+    height: 24px;
+  }
+  .du .du-row {
+    gap: 7px;
+  }
+  .du .du-score {
+    gap: 6px;
+  }
+  .du .du-score span {
+    font-size: 13px;
   }
 }

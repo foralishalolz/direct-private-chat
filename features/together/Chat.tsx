@@ -33,12 +33,29 @@ export default function Chat({
     input = useRef<HTMLTextAreaElement>(null),
     last = r.messages.at(-1),
     sent = useRef(""),
+    lastDraft = useRef(0),
     bottom = useRef(true);
+  const previous = useRef(r.messages);
+  useEffect(() => {
+    const prev = previous.current;
+    previous.current = r.messages;
+    if (!older.length || !r.messages.length) return;
+    const keep = prev.filter(
+      (m) =>
+        m.created_at < r.messages[0].created_at &&
+        !r.messages.some((x) => x.id === m.id),
+    );
+    if (keep.length)
+      history((o) => [
+        ...o,
+        ...keep.filter((m) => !o.some((x) => x.id === m.id)),
+      ]);
+  }, [r.messages, older.length]);
   const all = [
     ...older,
     ...r.messages,
     ...pending.filter((q) => !r.messages.some((m) => q.id === m.id)),
-    ...failed,
+    ...failed.filter((q) => !r.messages.some((m) => q.id === m.id)),
   ];
   useLayoutEffect(() => {
     const s = scroll.current;
@@ -46,10 +63,25 @@ export default function Chat({
   }, [last?.id, draft, pending, reply, failed]);
   useEffect(() => {
     if (!ghost || !r.typing || !live) return;
-    const timer = setTimeout(() => broadcast(text), 105);
+    const timer = setTimeout(
+      () => {
+        broadcast(text);
+        lastDraft.current = Date.now();
+      },
+      Math.max(0, 120 - (Date.now() - lastDraft.current)),
+    );
     return () => clearTimeout(timer);
   }, [text, ghost, broadcast, live, r.typing]);
   useEffect(() => () => broadcast(""), [broadcast]);
+  useEffect(() => {
+    const node = scroll.current;
+    if (!node) return;
+    const resize = new ResizeObserver(() => {
+      if (bottom.current) node.scrollTop = node.scrollHeight;
+    });
+    resize.observe(node);
+    return () => resize.disconnect();
+  }, []);
   useEffect(() => {
     const read = () => {
       if (
@@ -88,6 +120,7 @@ export default function Chat({
     void post(
       {
         body: text.trim(),
+        reply_to: reply?.id,
         id: crypto.randomUUID(),
         sender_id: uid,
         created_at: new Date().toISOString(),
@@ -108,7 +141,10 @@ export default function Chat({
     try {
       const x = await request("state", { before: all[0].created_at });
       const h = s.scrollHeight;
-      history((o) => [...x.messages, ...o]);
+      history((o) => [
+        ...x.messages.filter((m) => !o.some((v) => v.id === m.id)),
+        ...o,
+      ]);
       hasMore(x.messages.length === 50);
       requestAnimationFrame(() => (s.scrollTop += s.scrollHeight - h));
     } catch {
@@ -219,7 +255,7 @@ export default function Chat({
                 <button
                   onClick={() => {
                     retry((v) => v.filter((x) => x !== m));
-                    void post(m);
+                    void post(m, m.reply_to);
                   }}
                 >
                   Retry

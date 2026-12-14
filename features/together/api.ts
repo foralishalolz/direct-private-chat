@@ -14,6 +14,7 @@ export type Msg = {
   created_at: string;
   reactions: string[];
   pending?: boolean;
+  reply_to?: string;
 };
 export type Note = {
   id: string;

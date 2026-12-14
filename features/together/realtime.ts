@@ -32,7 +32,13 @@ export function useDuo(uid: string, notify: (s: string) => void) {
             feedback("pulse");
             notify("Your partner misses you ♥");
           }
-          if (data.rev === old.rev && op === "state") {
+          if (
+            data.rev === old.rev &&
+            data.typing === old.typing &&
+            data.receipts === old.receipts &&
+            data.today === old.today &&
+            op === "state"
+          ) {
             fail("");
             return true;
           }
