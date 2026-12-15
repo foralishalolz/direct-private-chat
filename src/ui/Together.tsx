@@ -1,3 +1,4 @@
+import { Gem } from './GlassEmoji';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { ExternalLink, Heart, Music2, Pause, Play, Plus, Send, Volume2, VolumeX } from 'lucide-react';
 import { duration, firstName, real, type Party } from '@/lib/model';
@@ -187,8 +188,7 @@ export default function Together({ close }: { close: () => void }) {
               onError={() => toast('This format isn’t supported by your device.')}
               onLoadedMetadata={(e) => {
                 setLen(e.currentTarget.duration || 0);
-                if (party?.by === user.id && source === party.source)
-                  e.currentTarget.currentTime = party.position;
+                if (party?.by === user.id && source === party.source) e.currentTarget.currentTime = party.position;
                 else jump();
               }}
               onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)}
@@ -213,7 +213,7 @@ export default function Together({ close }: { close: () => void }) {
         <div className="float-reactions">
           {pops.map((p, i) => (
             <b key={p.id} style={{ right: `${8 + ((i * 16) % 77)}%` }}>
-              {p.icon}
+              <Gem glyph={p.icon} />
             </b>
           ))}
         </div>
@@ -229,10 +229,7 @@ export default function Together({ close }: { close: () => void }) {
       {mode !== 'Reels' ? (
         source && (
           <div className="transport">
-            <button
-              aria-label={playing ? 'Pause' : 'Play'}
-              onClick={() => update(!playing, pos >= len ? 0 : pos)}
-            >
+            <button aria-label={playing ? 'Pause' : 'Play'} onClick={() => update(!playing, pos >= len ? 0 : pos)}>
               {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
             </button>
             <span>{duration(pos)}</span>
@@ -267,7 +264,7 @@ export default function Together({ close }: { close: () => void }) {
               act(id, { op: 'emoji', text: icon });
             }}
           >
-            {icon}
+            <Gem glyph={icon} />
           </button>
         ))}
       </div>

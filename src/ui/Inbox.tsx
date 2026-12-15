@@ -1,3 +1,4 @@
+import { RichEmoji } from './GlassEmoji';
 import { Results, Groups } from './History';
 import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
@@ -71,7 +72,7 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
         )}
         {(news > 0 || typing) && (
           <span className={'peek ' + (typing ? 'dots' : '')}>
-            <span>{typing ? <Dots /> : preview(last)}</span>
+            <span>{typing ? <Dots /> : <RichEmoji text={preview(last)} />}</span>
           </span>
         )}
       </span>
@@ -216,7 +217,7 @@ function Conversation({
                 {m.kind === 'audio' && <Icon name="wave" size={16} />}
                 {m.kind === 'photo' && <ImageIcon size={16} />}
                 {p.members && m.by !== user.id && people[m.by] ? firstName(people[m.by]) + ': ' : ''}
-                {preview(m)}
+                <RichEmoji text={preview(m)} />
               </>
             )}
           </span>

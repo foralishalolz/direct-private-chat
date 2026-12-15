@@ -26,7 +26,11 @@ import {
 } from 'lucide-react';
 import { brushNames, firstName, real, uid, type Stroke } from '@/lib/model';
 import { useApp } from './store';
-import { Avatar, useEscape } from './UI';
+import { isSticker } from '@/lib/stickers';
+import { EmojiBoard } from './EmojiBoard';
+import { Stamp } from './GlassEmoji';
+import { SmilePlus } from 'lucide-react';
+import { Avatar, Sheet, useEscape } from './UI';
 import { brushSender, watchInk, type BrushFrame } from './stream';
 import { paint } from './ink';
 import './draw.css';
@@ -49,17 +53,7 @@ const icons = [
   Smile,
   Eraser,
 ];
-const colors = [
-  '#19191d',
-  '#ffffff',
-  '#ff3360',
-  '#ff8f00',
-  '#ffe31c',
-  '#23cb62',
-  '#00c4e8',
-  '#007aff',
-  '#ad4dfc',
-];
+const colors = ['#19191d', '#ffffff', '#ff3360', '#ff8f00', '#ffe31c', '#23cb62', '#00c4e8', '#007aff', '#ad4dfc'];
 const stamps = ['❤️', '✨', '💋', '🥹', '😂', '🫶', '🔥', '🌸', '🦋', '🍒'];
 type Props = { id: string; active: boolean; close: () => void; join: () => void };
 function Keys({ close }: { close: () => void }) {
@@ -88,6 +82,11 @@ export function Drawing({ id, active, close, join }: Props) {
     [offline, lost] = useState(false),
     [hidden, hide] = useState(false),
     [redo, redraw] = useState<Stroke[]>([]);
+  const [picker, openPicker] = useState(false);
+  function selectStamp(value: string) {
+    choose(value);
+    openPicker(false);
+  }
   const [erase, confirm] = useState(false);
   const mine = strokes.findLast((s) => !s.by || s.by === user.id);
   const network = real(id),
@@ -146,9 +145,12 @@ export function Drawing({ id, active, close, join }: Props) {
   useLayoutEffect(() => {
     const element = canvas.current!;
     const ob = new ResizeObserver(() => rebuild());
+    const loaded = () => rebuild();
+    window.addEventListener('ink-art', loaded);
     ob.observe(element);
     rebuild();
     return () => {
+      window.removeEventListener('ink-art', loaded);
       ob.disconnect();
       cancelAnimationFrame(pending.current);
       pending.current = 0;
@@ -221,13 +223,26 @@ export function Drawing({ id, active, close, join }: Props) {
     e.currentTarget.setPointerCapture(e.pointerId);
     redraw([]);
     confirm(false);
-    current.current = { by: user.id, id: uid(), tool, color, size, mirror, stamp, points: [pos(e)] };
-    send.current?.(true, current.current);
+    current.current = {
+      by: user.id,
+      id: uid(),
+      tool,
+      color,
+      size,
+      mirror,
+      stamp: tool === 'Emoji' ? stamp : undefined,
+      points: [pos(e)],
+    };
+    if (!isSticker(current.current.stamp || '')) send.current?.(true, current.current);
     schedule();
   }
   function move(e: PointerEvent<HTMLCanvasElement>) {
     const s = current.current;
     if (!s || !e.isPrimary) return;
+    if (isSticker(s.stamp || '')) {
+      s.points = [pos(e)];
+      return;
+    }
     if (s.points.length >= 790) s.points = s.points.filter((_, i) => i % 2 === 0);
     const v = pos(e),
       last = s.points.at(-1)!;
@@ -240,7 +255,7 @@ export function Drawing({ id, active, close, join }: Props) {
     if (!e.isPrimary || !current.current) return;
     move(e);
     const s = current.current;
-    send.current?.(true, s);
+    if (!isSticker(s.stamp || '')) send.current?.(true, s);
     act(id, { op: 'stroke', stroke: s });
     current.current = null;
   }
@@ -252,11 +267,7 @@ export function Drawing({ id, active, close, join }: Props) {
   }
   const preview = active || !hidden;
   return (
-    <div
-      className={
-        'draw ink-layer full ' + (active ? 'drawing' : '') + (hidden && !active ? ' ink-hidden' : '')
-      }
-    >
+    <div className={'draw ink-layer full ' + (active ? 'drawing' : '') + (hidden && !active ? ' ink-hidden' : '')}>
       <canvas
         ref={canvas}
         aria-label="Drawing on conversation"
@@ -266,6 +277,30 @@ export function Drawing({ id, active, close, join }: Props) {
         onPointerUp={finish}
         onPointerCancel={finish}
       />
+      {picker && active && (
+        <Sheet title="Drawing stamps" className="stamp-sheet" close={() => openPicker(false)}>
+          <EmojiBoard close={() => openPicker(false)} picking insert={selectStamp} select={selectStamp} />
+        </Sheet>
+      )}
+      {preview &&
+        strokes.map((s) => {
+          if (s.tool !== 'Emoji' || !s.stamp || !isSticker(s.stamp)) return null;
+          const [x, y] = s.points.at(-1)!;
+          return (s.mirror ? [x, 1 - x] : [x]).map((left, i) => (
+            <span
+              key={s.id + i}
+              className="ink-piece"
+              style={{
+                left: left * 100 + '%',
+                top: y * 100 + '%',
+                fontSize: `clamp(42px,${s.size * 1.6}cqw,124px)`,
+                opacity: s.opacity,
+              }}
+            >
+              <Stamp value={s.stamp!} />
+            </span>
+          ));
+        })}
       <span className="pen-location" ref={cursor}>
         <b>{firstName(p)}</b>
       </span>
@@ -358,7 +393,7 @@ export function Drawing({ id, active, close, join }: Props) {
           )}
           <div className="ink-tools glass">
             <div className="tool-meta">
-              <strong>{tool === 'Emoji' ? 'Emoji trail' : tool}</strong>
+              <strong>{tool === 'Emoji' ? (isSticker(stamp) ? 'Tap to stamp' : 'Emoji trail') : tool}</strong>
               <input
                 type="range"
                 aria-label="Brush width"
@@ -396,9 +431,12 @@ export function Drawing({ id, active, close, join }: Props) {
             </div>
             {tool === 'Emoji' ? (
               <div className="ink-stamps">
-                {stamps.map((s) => (
+                <button aria-label="Choose drawing stamp" onClick={() => openPicker(true)}>
+                  <SmilePlus size={20} />
+                </button>
+                {[...new Set([stamp, ...stamps])].slice(0, 9).map((s) => (
                   <button key={s} aria-pressed={stamp === s} onClick={() => choose(s)}>
-                    {s}
+                    <Stamp value={s} />
                   </button>
                 ))}
               </div>

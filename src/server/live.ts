@@ -1,3 +1,4 @@
+import { customStamp, isPack } from '@/lib/stickers';
 import { protectProfiles } from './visibility';
 import { feed, followList } from './social';
 import { randomInt } from 'node:crypto';
@@ -199,6 +200,30 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
     assertScope(a, 'Couple requests');
   const [one, two] = [a.id, peer].sort();
   const decision = await db.transaction(async (tx) => {
+    const stamp =
+      action.op === 'send'
+        ? action.message.sticker
+        : action.op === 'react'
+          ? action.text
+          : action.op === 'decorate'
+            ? action.mark.stamp
+            : action.op === 'stroke'
+              ? action.stroke.stamp
+              : undefined;
+    if (action.op === 'send' && stamp && isPack(stamp)) {
+      action.message.mini = false;
+      action.message.text = 'Sticker';
+    }
+    if (stamp && customStamp.test(stamp)) {
+      const asset = await tx.execute(
+        sql`update bkcho.stickers set used=true where id=${stamp.slice(2)} and owner=${a.id} and saved and size=octet_length(bytes) and (mime like 'video/%')=${stamp.startsWith('v:')} returning kind`,
+      );
+      if (!asset.rowCount) throw new HttpError('Choose an item from your sticker library.', 403);
+      if (action.op === 'send') {
+        action.message.mini = asset.rows[0].kind === 'emoji';
+        action.message.text = action.message.mini ? 'Custom emoji' : 'Sticker';
+      }
+    }
     const where = and(eq(conversations.a, one), eq(conversations.b, two));
     if (action.op === 'send' || action.op === 'stroke' || (action.op === 'arcade' && action.command === 'invite'))
       await tx

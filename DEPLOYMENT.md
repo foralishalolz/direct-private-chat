@@ -1,8 +1,9 @@
-# Deploying bitchat 2.37.0
+# Deploying bitchat 2.38.0
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
 ## Database and credentials
+\nFor the 2.38 update, apply supabase/migrations/20261215045000_stickers.sql once as the bkcho owner before switching traffic. It adds a private sticker table. Back up this table with the rest of the app. Run npm run test:stickers against a disposable loopback database only.\n
 
 Copy .env.example to .env for local use. Set DATABASE_URL to a TLS protected PostgreSQL connection for the owner of the bkcho tables. Use a direct connection or a session pool on port 5432 because live updates use LISTEN. On Vercel the application routes normal queries on a Supabase pooler hostname to port 6543, preserving the session endpoint for a single listener per active worker. Other database hosts retain their configured port. Set BITCHAT_SCHEMA=bkcho. The installer refuses partial schemas and transaction pooling. The runtime always uses bkcho. No browser database key is needed.
 

@@ -1,3 +1,4 @@
+import { customStamp } from '@/lib/stickers';
 import { z } from 'zod';
 import { check, fail, HttpError, requireAccount, assertScope, session } from '@/server/access';
 import { visibleProfiles } from '@/server/visibility';
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
     const data = valid(frame, await req.json());
     await eligible(a, data.peer);
     const path = data.stroke;
+    // A custom asset is visible to this peer only after the stroke commits.
+    if (path?.stamp && customStamp.test(path.stamp)) return Response.json({ ok: true });
     if (path) path.points = path.points.map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)]);
     await emit(data.peer, {
       type: 'ink',

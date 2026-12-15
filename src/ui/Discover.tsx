@@ -1,3 +1,4 @@
+import { RichEmoji } from './GlassEmoji';
 import { ProfileExtras } from './ProfileEditor';
 import { hasPhoto } from '@/lib/model';
 import { FollowButton, FollowList } from './Follows';
@@ -88,7 +89,11 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
           </button>
           <h2>{p.name}</h2>
           <p>@{p.username}</p>
-          {!!p.bio && <span>{p.bio}</span>}
+          {!!p.bio && (
+            <span>
+              <RichEmoji text={p.bio} />
+            </span>
+          )}
           <ProfileExtras person={p} />
         </div>
         <div className="contact-actions">

@@ -1,3 +1,4 @@
+import { Gem } from './GlassEmoji';
 import { Bin } from '@/ui/icons';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, ImagePlus, ListChecks, Plus } from 'lucide-react';
@@ -101,12 +102,7 @@ function Goals() {
           set('');
         }}
       >
-        <input
-          placeholder="Add a goal together"
-          maxLength={150}
-          value={value}
-          onChange={(e) => set(e.target.value)}
-        />
+        <input placeholder="Add a goal together" maxLength={150} value={value} onChange={(e) => set(e.target.value)} />
         <button disabled={!value.trim()} aria-label="Add goal">
           <Plus />
         </button>
@@ -188,10 +184,7 @@ function Memories() {
                 })}
               </small>
             </button>
-            <button
-              aria-label="Remove memory"
-              onClick={() => act(id, { op: 'memory', memory: m, remove: true })}
-            >
+            <button aria-label="Remove memory" onClick={() => act(id, { op: 'memory', memory: m, remove: true })}>
               <Bin size={14} />
             </button>
           </article>
@@ -269,7 +262,9 @@ function PlayTogether({ go, full = false }: { go: Go; full?: boolean }) {
         </div>
       )}
       <button className="couple-game-extra" onClick={() => go('Same Wave')}>
-        <span>💞</span>
+        <span>
+          <Gem glyph="💞" />
+        </span>
         <span className="flex1">
           Same Wave<small>Can you pick the same thing?</small>
         </span>
@@ -278,7 +273,9 @@ function PlayTogether({ go, full = false }: { go: Go; full?: boolean }) {
       <div className="game-grid">
         {gameNames.slice(0, 8).map((name, i) => (
           <button key={name} onClick={() => go(name)}>
-            <span>{['💕', '🪐', '🌷', '🌌', '🎯', '💌', '⚡', '🎟️'][i]}</span>
+            <span>
+              <Gem glyph={['💕', '🪐', '🌷', '🌌', '🎯', '💌', '⚡', '🎟️'][i]} />
+            </span>
             <b>{name}</b>
           </button>
         ))}
@@ -308,7 +305,9 @@ function SpaceHome({ go, close }: { go: Go; close: () => void }) {
           <h2>You & {firstName(p)}</h2>
           <span>{days === 1 ? 'Day one' : days + ' days together'}</span>
         </div>
-        <div className="streak">🔥 {b.streak}</div>
+        <div className="streak">
+          <Gem glyph="🔥" /> {b.streak}
+        </div>
       </div>
       <div className="space-level">
         <b>Level {1 + Math.floor(b.xp / 100)}</b>
@@ -321,11 +320,16 @@ function SpaceHome({ go, close }: { go: Go; close: () => void }) {
       <TaskPreview go={go} />
       <div className="love-actions">
         <button aria-label="Mood" onClick={() => go('Mood')}>
-          <span>{b.mood[id] || b.mood[user.id] || '🥰'}</span>
+          <span>
+            <Gem glyph={b.mood[id] || b.mood[user.id] || '🥰'} />
+          </span>
           {b.mood[id] ? firstName(p) + '’s mood' : 'Mood'}
         </button>
         <button aria-label="Live Heartbeat" onClick={() => go('Live Heartbeat')}>
-          <span>💓</span>Heartbeat
+          <span>
+            <Gem glyph="💓" />
+          </span>
+          Heartbeat
         </button>
         <button
           onClick={() => {
@@ -335,7 +339,10 @@ function SpaceHome({ go, close }: { go: Go; close: () => void }) {
             close();
           }}
         >
-          <span>🥹</span>I Miss You <b>{b.miss}</b>
+          <span>
+            <Gem glyph="🥹" />
+          </span>
+          I Miss You <b>{b.miss}</b>
         </button>
       </div>
       <CloserLink go={go} />

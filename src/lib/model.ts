@@ -33,7 +33,11 @@ export type Lock = {
   appeal?: string;
   reference: string;
 };
+export type Decoration = { id: string; by: string; stamp: string; x: number; y: number; angle: number; size: number };
 export type Letter = {
+  sticker?: string;
+  mini?: boolean;
+  decorations?: Decoration[];
   id: string;
   by: string;
   at: number;
@@ -48,6 +52,7 @@ export type Letter = {
     | 'pulse'
     | 'invite'
     | 'game'
+    | 'sticker'
     | 'sketch'
     | 'match'
     | 'affection';
@@ -319,6 +324,7 @@ export function preview(m?: Letter) {
           ? 'View once message'
           : 'View once photo';
   if (m.kind === 'audio') return `Voice message · ${duration(m.duration || 0)}`;
+  if (m.kind === 'sticker') return m.mini ? 'Custom emoji' : 'Sticker';
   if (m.kind === 'photo') return 'Photo';
   if (m.kind === 'match') return '🎮 ' + m.text;
   if (m.kind === 'request')

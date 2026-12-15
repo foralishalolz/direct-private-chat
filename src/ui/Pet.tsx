@@ -1,3 +1,4 @@
+import { Gem } from './GlassEmoji';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, Coins, History, Pencil, Shirt, Sun } from 'lucide-react';
 import { ago, dayMs, firstName, type Care, type Pet, type PetSpecies } from '@/lib/model';
@@ -28,12 +29,12 @@ export function PetSprite({
 }) {
   return (
     <span className={'plush ' + species + ' ' + (action || '')}>
-      <img
-        draggable={false}
-        src={'/media/' + species + (growth >= 112 ? '-grown' : '') + '.webp'}
-        alt={species}
-      />
-      {hat > 0 && <span className={'accessory item-' + hat}>{wearables[hat]?.icon}</span>}
+      <img draggable={false} src={'/media/' + species + (growth >= 112 ? '-grown' : '') + '.webp'} alt={species} />
+      {hat > 0 && (
+        <span className={'accessory item-' + hat}>
+          <Gem glyph={wearables[hat]?.icon || ''} />
+        </span>
+      )}
     </span>
   );
 }
@@ -108,8 +109,8 @@ function ChoosePet() {
         </button>
       </form>
       <p className="helper">
-        You and {firstName(people[id])} share one pet. Little visits help it grow. Taking a day off never
-        costs progress.
+        You and {firstName(people[id])} share one pet. Little visits help it grow. Taking a day off never costs
+        progress.
       </p>
     </div>
   );
@@ -188,11 +189,7 @@ function Home({ pet }: { pet: Pet }) {
     <div className="pet-life">
       <div
         className={
-          'pet-room habitat tier-' +
-          tier +
-          ' habitat-' +
-          pet.scene +
-          (bubble?.action === 'Rest' ? ' sleepy' : '')
+          'pet-room habitat tier-' + tier + ' habitat-' + pet.scene + (bubble?.action === 'Rest' ? ' sleepy' : '')
         }
         ref={ref}
       >
@@ -211,7 +208,9 @@ function Home({ pet }: { pet: Pet }) {
             </b>
             <div className="reward-cloud" key={'r' + bubble.at}>
               {[0, 1, 2, 3, 4].map((i) => (
-                <span key={i}>{i % 2 ? '✨' : icon(bubble.action)}</span>
+                <span key={i}>
+                  <Gem glyph={i % 2 ? '✨' : icon(bubble.action)} />
+                </span>
               ))}
             </div>
           </>
@@ -241,10 +240,14 @@ function Home({ pet }: { pet: Pet }) {
         >
           {rub > 0 && (
             <i key={rub} className="snuggle">
-              💗
+              <Gem glyph="💗" />
             </i>
           )}
-          {bubble?.action === 'Rest' && <i className="zzz">💤</i>}
+          {bubble?.action === 'Rest' && (
+            <i className="zzz">
+              <Gem glyph="💤" />
+            </i>
+          )}
           <PetSprite
             key={bubble?.at || pet.born}
             species={pet.species}
@@ -278,7 +281,9 @@ function Home({ pet }: { pet: Pet }) {
       <div className="pet-care">
         {companions.map((c) => (
           <button key={c} aria-label={c} onClick={() => care(c)}>
-            <span>{icon(c)}</span>
+            <span>
+              <Gem glyph={icon(c)} />
+            </span>
             {c}
             {done(c, user.id) && (
               <i className={done(c, id) ? 'both' : ''}>
@@ -309,7 +314,7 @@ function Home({ pet }: { pet: Pet }) {
             <b>{who.id === user.id ? 'You' : firstName(who)}</b>
             {companions.map((c) => (
               <span key={c} className={done(c, who.id) ? 'cared' : ''}>
-                {icon(c)}
+                <Gem glyph={icon(c)} />
               </span>
             ))}
           </div>
@@ -341,9 +346,7 @@ function Home({ pet }: { pet: Pet }) {
               <button key={i} aria-pressed={i === pet.hat} onClick={() => equip(i)}>
                 <PetSprite species={pet.species} hat={i} growth={pet.growth} />
                 <b>{v.title}</b>
-                <small>
-                  {pet.hat === i ? 'Wearing' : pet.owned.includes(i) ? 'Wear' : `${v.cost} coins`}
-                </small>
+                <small>{pet.hat === i ? 'Wearing' : pet.owned.includes(i) ? 'Wear' : `${v.cost} coins`}</small>
               </button>
             ))}
           </div>
@@ -380,13 +383,7 @@ function Home({ pet }: { pet: Pet }) {
               }
             }}
           >
-            <input
-              value={name}
-              onChange={(e) => type(e.target.value)}
-              maxLength={24}
-              aria-label="New name"
-              autoFocus
-            />
+            <input value={name} onChange={(e) => type(e.target.value)} maxLength={24} aria-label="New name" autoFocus />
             <button className="primary" disabled={!name.trim()}>
               Save Name
             </button>

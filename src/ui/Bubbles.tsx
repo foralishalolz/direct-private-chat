@@ -1,12 +1,16 @@
 import { Picture } from './Picture';
 import { activeTouch } from '@/lib/connection';
 import { titles, isGame, matchStatus } from '@/lib/match';
-import { isLargeEmoji } from './EmojiBoard';
+import { Decorate, Decorations } from './Decorate';
+import { Gem, Stamp, RichEmoji, burst } from './GlassEmoji';
+import { customStamp } from '@/lib/stickers';
+import { copySticker } from './sticker-upload';
+import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
 import { Report } from './Safety';
-import { Flag } from 'lucide-react';
+import { Flag, Sticker, BookmarkPlus } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Check, ChevronRight, Copy, Heart, Languages, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
-import { clock, dayLabel, emoji, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
+import { clock, dayLabel, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Row, Sheet, useEscape } from './UI';
 import { Icon } from './icons';
@@ -25,13 +29,7 @@ export function EmojiText({ text, style, font }: { text: string; style?: string;
   const animated = text.length < 240 && ['Ripple', 'Explode', 'Bloom'].includes(style || '');
   return (
     <span className={'typed-text format-' + cssName(style) + ' face-' + cssName(font)}>
-      {animated
-        ? [...text].map((c, i) => (
-            <span key={i} style={{ animationDelay: `${Math.min(i, 48) * 0.042}s` }}>
-              {c}
-            </span>
-          ))
-        : text}
+      <RichEmoji text={text} animated={animated} />
     </span>
   );
 }
@@ -40,7 +38,9 @@ function Poll({ m }: { m: Letter }) {
   const all = Object.values(m.votes || {});
   return (
     <div className="poll-card">
-      <strong>{m.text}</strong>
+      <strong>
+        <RichEmoji text={m.text} />
+      </strong>
       {m.options?.map((v, i) => {
         const selected = m.votes?.[user.id] === i,
           percent = all.length ? Math.round((100 * all.filter((j) => j === i).length) / all.length) : 0;
@@ -162,6 +162,12 @@ function OpenOnce({ m }: { m: Letter }) {
 function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
   const { chatId, room, act, user, posts, people, showPost, showPhoto, toast, showGames, now, send, buzz } = useApp();
   const bond = room(chatId).bond;
+  if (m.kind === 'sticker' && m.sticker)
+    return (
+      <span className={'message-art ' + (m.mini ? 'mini' : '')}>
+        <Stamp value={m.sticker} label={m.mini ? 'Custom emoji' : 'Sticker'} />
+      </span>
+    );
   if (m.kind === 'photo')
     return (
       <button
@@ -185,7 +191,9 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
           <Icon name="Moments" size={17} />
         </strong>
         <img src={post.pic} alt="" />
-        <span>{post.text || post.place}</span>
+        <span>
+          <RichEmoji text={post.text || post.place} />
+        </span>
       </button>
     ) : (
       <i>Moment unavailable</i>
@@ -216,7 +224,9 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
       available = t?.id === m.id;
     return available ? (
       <button className="invite-love" onClick={() => space('Make Love')}>
-        <span>💞</span>
+        <span>
+          <Gem glyph="💞" />
+        </span>
         <b>A moment together</b>
         <small>
           {t.status === 'together'
@@ -249,8 +259,12 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
           buzz(60);
         }}
       >
-        <span>💓</span>
-        <b>{m.text}</b>
+        <span>
+          <Gem glyph="💓" />
+        </span>
+        <b>
+          <RichEmoji text={m.text} />
+        </b>
         <i>
           {m.by !== user.id && recent ? 'Miss you too' : 'Live Heartbeat'}
           <ChevronRight size={14} />
@@ -289,7 +303,9 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
         className="bond-message"
         onClick={() => space(m.kind === 'invite' ? 'Watch Together' : m.kind === 'game' ? m.url : undefined)}
       >
-        <span>{m.kind === 'invite' ? '🎬' : m.kind === 'game' ? '🎲' : '💓'}</span>
+        <span>
+          <Gem glyph={m.kind === 'invite' ? '🎬' : m.kind === 'game' ? '🎲' : '💓'} />
+        </span>
         {m.text}
         <ChevronRight size={18} />
       </button>
@@ -343,7 +359,7 @@ export function Bubble({
     timer = useRef<ReturnType<typeof setTimeout> | null>(null),
     cancel = useRef(false),
     lastTap = useRef(0);
-  const isEmoji = !m.kind && m.fx !== 'Invisible Ink' && isLargeEmoji(m.text);
+  const isEmoji = m.kind === 'sticker' || (!m.kind && m.fx !== 'Invisible Ink' && isLargeEmoji(m.text));
   const photo = m.kind === 'photo',
     reactions = Object.values(m.reactions || {}),
     read = r.reads[chatId],
@@ -435,6 +451,20 @@ export function Bubble({
         )}
         {group && !mine && tail && author && <Avatar person={author} size={28} />}
         <div
+          onClick={(e) => {
+            if (cancel.current || m.fx === 'Invisible Ink' || (e.target as Element).closest('button')) return;
+            const node =
+              (e.target as Element).closest<HTMLElement>('.message-art') ||
+              (e.target as Element).closest<HTMLElement>('.liquid-gem');
+            if (node) {
+              const video = node.querySelector('video');
+              if (video && (node.closest('.reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                video.loop = false;
+                if (video.paused) void video.play().catch(() => {});
+                else video.pause();
+              } else burst(node);
+            }
+          }}
           title={new Date(m.at).toLocaleString()}
           className={`msg-bubble ${mine ? 'mine' : 'from'} ${tail ? 'tail' : ''} ${isEmoji ? 'big-emoji' : ''} ${photo ? 'photo-bubble' : ''} ${m.kind || ''} ${cssName(m.fx)}`}
         >
@@ -448,10 +478,11 @@ export function Bubble({
               }}
             >
               <b>{parent.by === user.id ? 'You' : people[parent.by]?.name}</b>
-              {preview(parent)}
+              <RichEmoji text={preview(parent)} />
             </button>
           )}
           <Content m={m} space={space} />
+          {!!m.decorations?.length && <Decorations marks={m.decorations} />}
           {(m.kind === 'photo' || m.kind === 'audio') && m.fx === 'Invisible Ink' && <InvisibleInk />}
           <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
             {clock(m.at)}
@@ -459,8 +490,8 @@ export function Bubble({
           {!!reactions.length && (
             <button className="reactions" onClick={actions}>
               {reactions.slice(-3).map((v, i) => (
-                <span key={i} className={v === 'HAHA' ? 'haha' : ''}>
-                  {v === '❤️' ? <Icon name="heart" size={16} /> : v}
+                <span key={i + v} className={v === 'HAHA' ? 'haha' : ''}>
+                  <Stamp value={v} />
                 </span>
               ))}
             </button>
@@ -606,6 +637,8 @@ export function Tapbacks({
 }) {
   const { user, act, chatId, toast, buzz } = useApp();
   const mine = m.by === user.id;
+  const [decorate, place] = useState(false),
+    [saving, wait] = useState(false);
   const [more, setMore] = useState(false),
     [translate, showTranslate] = useState(false),
     [report, reporting] = useState(false);
@@ -630,6 +663,13 @@ export function Tapbacks({
     }
     close();
   }
+  if (decorate) return <Decorate m={m} close={close} />;
+  if (more)
+    return (
+      <Sheet title="React" close={close} className="stamp-sheet">
+        <EmojiBoard close={close} picking insert={react} select={react} />
+      </Sheet>
+    );
   if (report) return <Report id={chatId} kind="Message" item={m.id} close={close} />;
   if (translate) return <Translate text={m.text} close={close} />;
   return (
@@ -640,28 +680,34 @@ export function Tapbacks({
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div className={'tap-bar glass pop ' + (more ? 'expanded' : '')}>
-        {(more ? emoji : ['❤️', '😂', '😮', '😢', '🔥', '👍']).map((v) => (
-          <button key={v} aria-pressed={m.reactions?.[user.id] === v} onClick={() => react(v)}>
-            {v === 'HAHA' ? (
-              <b className="haha">
-                HA
-                <br />
-                HA
-              </b>
-            ) : (
-              v
-            )}
+      <div className="tap-bar glass pop">
+        {['❤️', '😂', '😮', '😢', '🔥', '👍'].map((v) => (
+          <button
+            key={v}
+            aria-label={v}
+            aria-pressed={m.reactions?.[user.id] === v}
+            onClick={(e) => {
+              if (m.reactions?.[user.id] !== v) burst(e.currentTarget);
+              react(v);
+            }}
+          >
+            <Stamp value={v} />
           </button>
         ))}
-        {!more && (
-          <button aria-label="More emoji" onClick={() => setMore(true)}>
-            <SmilePlus size={23} />
-          </button>
-        )}
+        <button aria-label="More emoji" onClick={() => setMore(true)}>
+          <SmilePlus size={23} />
+        </button>
       </div>
       <div className={`msg-bubble ${mine ? 'mine' : 'from'} tail lifted`}>
-        {m.kind === 'photo' ? <Picture src={m.url!} cache={!m.ephemeral} /> : preview(m)}
+        {m.kind === 'photo' ? (
+          <Picture src={m.url!} cache={!m.ephemeral} />
+        ) : m.sticker ? (
+          <span className="stamp-lift">
+            <Stamp value={m.sticker} />
+          </span>
+        ) : (
+          <RichEmoji text={preview(m)} />
+        )}
         {m.fx === 'Invisible Ink' && <InvisibleInk />}
       </div>
       <div className="tap-menu glass pop">
@@ -676,6 +722,41 @@ export function Tapbacks({
         <Row onClick={reply} end={<Reply size={19} />}>
           Reply
         </Row>
+        {m.kind !== 'once' && (
+          <Row onClick={() => place(true)} end={<Sticker size={19} />}>
+            Decorate
+          </Row>
+        )}
+        {m.reactions?.[user.id] && (
+          <Row
+            onClick={() => react('')}
+            end={
+              <span className="remove-gem" aria-hidden="true">
+                <Stamp value={m.reactions[user.id]} />
+              </span>
+            }
+          >
+            Remove reaction
+          </Row>
+        )}
+        {m.sticker && customStamp.test(m.sticker) && !m.ephemeral && !mine && (
+          <Row
+            onClick={() => {
+              if (saving) return;
+              wait(true);
+              void copySticker(m.sticker!, m.mini)
+                .then(() => {
+                  toast('Saved to your library');
+                  close();
+                })
+                .catch(() => toast('Could not save this sticker.'))
+                .finally(() => wait(false));
+            }}
+            end={<BookmarkPlus size={19} />}
+          >
+            {saving ? 'Saving…' : m.mini ? 'Save emoji' : 'Save sticker'}
+          </Row>
+        )}
         {!m.kind && (
           <>
             <Row onClick={copy} end={<Copy size={18} />}>

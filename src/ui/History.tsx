@@ -1,3 +1,4 @@
+import { RichEmoji } from './GlassEmoji';
 import { useState, useEffect, useRef, useLayoutEffect, type RefObject } from 'react';
 import { Sheet } from './UI';
 import { Users } from 'lucide-react';
@@ -257,7 +258,9 @@ export function Results({ query, peer, close }: { query: string; peer?: string; 
           <small>
             {dayLabel(h.stamp, now)} · {clock(h.stamp)}
           </small>
-          <span>{h.body}</span>
+          <span>
+            <RichEmoji text={h.body} />
+          </span>
         </button>
       ))}
       {peer && !items.length && <p className="helper">No matching messages</p>}

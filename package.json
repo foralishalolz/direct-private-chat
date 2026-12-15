@@ -2,8 +2,8 @@
   "name": "bitchat",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/emoji-assets.mjs && next dev",
+    "build": "node scripts/emoji-assets.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -14,6 +14,7 @@
     "test:preferences": "node tests/preferences.mjs",
     "test:crystal": "node tests/crystal.mjs",
     "test:voice": "node tests/voice.cjs",
+    "test:stickers": "node tests/stickers.mjs",
     "test:tools": "node tests/tools.mjs",
     "test:history": "node tests/history.mjs",
     "test:api": "node tests/api.mjs"
@@ -25,16 +26,21 @@
     "@fontsource/noto-color-emoji": "^5.3.4",
     "@fontsource/nunito": "5.3.1",
     "@fontsource/playfair-display": "5.3.1",
+    "@lobehub/fluent-emoji-3d": "1.1.0",
+    "@unicode/unicode-17.0.0": "2.1.1",
     "chess.js": "^1.4.0",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",
+    "emoji-regex": "11.0.0",
     "immer": "^11.2.14",
     "lucide-react": "^1.91.0",
     "next": "16.4.6",
     "pg": "8.20.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "sharp": "0.35.6",
     "three": "^0.187.0",
+    "unicode-emoji-json": "0.9.0",
     "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
@@ -56,7 +62,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.37.0",
+  "version": "2.38.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

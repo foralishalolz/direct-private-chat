@@ -1,9 +1,9 @@
 {
   "name": "bitchat",
-  "release": "2.37.0",
+  "release": "2.38.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
-  "highlights": ["Tap to send", "Hold for options", "Message defaults", "Profile photo privacy", "Close Friends", "Edit profile"]
+  "highlights": ["Liquid emoji", "Love stickers", "Custom emoji", "Photo and video stickers", "Message decorations", "Live Draw stamps"]
 }

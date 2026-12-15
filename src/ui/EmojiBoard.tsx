@@ -14,6 +14,9 @@ import {
   Lightbulb,
   Hash,
   Flag,
+  Users,
+  Sticker,
+  Sparkle,
 } from 'lucide-react';
 import { useApp } from './store';
 import { useEscape } from './UI';
@@ -29,6 +32,7 @@ const categories = [
   ['Objects', Lightbulb],
   ['Symbols', Hash],
   ['Flags', Flag],
+  ['Tones', Users],
 ] as const;
 type EmojiWord = [string, string, string[]?];
 type Catalog = Record<string, EmojiWord[]>;
@@ -61,16 +65,23 @@ const keywords: Record<string, string> = {
   pink: '🩷 🌸 🎀 💗 💞',
   blue: '💙 🩵 🌊',
 };
-export function isLargeEmoji(text: string) {
-  if (!text || text.length > 68) return false;
-  const s = text.trim().replaceAll(' ', '');
-  if (!s || !/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D\p{Regional_Indicator}]+$/u.test(s))
-    return false;
-  return typeof Intl.Segmenter !== 'undefined'
-    ? [...new Intl.Segmenter().segment(s)].length <= 3
-    : [...s.replaceAll('\uFE0F', '')].length <= 3;
-}
-export function EmojiBoard({ close, insert }: { close: () => void; insert: (key: string) => void }) {
+export { onlyEmoji as isLargeEmoji } from './GlassEmoji';
+import { Gem } from './GlassEmoji';
+import { StickerShelf, type PickStamp } from './StickerShelf';
+export function EmojiBoard({
+  close,
+  insert,
+  select,
+  initial = 'faces',
+  picking = false,
+}: {
+  close: () => void;
+  insert: (key: string) => void;
+  select?: PickStamp;
+  initial?: 'faces' | 'sticker' | 'emoji';
+  picking?: boolean;
+}) {
+  const [tab, change] = useState(initial);
   const { desk, update, buzz } = useApp();
   const [category, choose] = useState(desk.recentEmoji?.length ? -1 : 0),
     [value, search] = useState(''),
@@ -85,7 +96,7 @@ export function EmojiBoard({ close, insert }: { close: () => void; insert: (key:
   useEffect(() => {
     if (cached) return;
     const abort = new AbortController();
-    void fetch('/media/emoji-v16.json', { signal: abort.signal })
+    void fetch('/emoji-art/keyboard.json', { signal: abort.signal })
       .then((r) => r.json())
       .then((v: Catalog) => {
         cached = v;
@@ -140,82 +151,122 @@ export function EmojiBoard({ close, insert }: { close: () => void; insert: (key:
   }
   return (
     <div className="emoji-board" data-layer aria-label="Emoji keyboard">
-      <div className="emoji-row">
-        <label>
-          <Search size={15} />
-          <input
-            placeholder="Search emoji"
-            aria-label="Search emoji"
-            value={value}
-            onChange={(e) => {
-              search(e.target.value);
-              grid.current?.scrollTo({ top: 0 });
-            }}
-          />
-        </label>
-        <button aria-label="Skin tone" className="tone-control" onClick={() => palette(!pal)}>
-          {tones[tone]}
-        </button>
-        <button aria-label="Close emoji" onClick={close}>
-          <X size={18} />
-        </button>
-      </div>
-      {pal && (
-        <div className="tone-picks glass pop">
-          {tones.map((t, i) => (
-            <button
-              key={t}
-              aria-label={'Tone ' + (i + 1)}
-              aria-pressed={tone === i}
-              onClick={() => {
-                skin(i);
-                palette(false);
-                update((d) => {
-                  d.skinTone = i;
-                });
-              }}
-            >
-              {t}
+      {select && (
+        <div className="gem-tabs">
+          <div>
+            {(
+              [
+                ['faces', 'Emoji', Smile],
+                ['sticker', 'Stickers', Sticker],
+                ['emoji', 'Custom', Sparkle],
+              ] as const
+            ).map(([value, title, I]) => (
+              <button
+                key={value}
+                aria-pressed={tab === value}
+                onClick={() => {
+                  palette(false);
+                  change(value);
+                }}
+              >
+                <I size={15} />
+                {title}
+              </button>
+            ))}
+          </div>
+          {!picking && (
+            <button aria-label="Close emoji" onClick={close}>
+              <X size={18} />
             </button>
-          ))}
+          )}
         </div>
       )}
-      <div className="emoji-scroll scroll" ref={grid}>
-        <h4>{query ? 'Search results' : category === -1 ? 'Frequently used' : categories[category]?.[0]}</h4>
-        <div className="emoji-keys" key={category + query}>
-          {items.map((k) => (
-            <button key={k} className={pop === k ? 'key-jump' : ''} onClick={() => add(k)}>
-              {k}
+      {tab !== 'faces' && select ? (
+        <StickerShelf key={tab} kind={tab} select={select} />
+      ) : (
+        <>
+          <div className="emoji-row">
+            <label>
+              <Search size={15} />
+              <input
+                placeholder="Search emoji"
+                aria-label="Search emoji"
+                value={value}
+                onChange={(e) => {
+                  search(e.target.value);
+                  grid.current?.scrollTo({ top: 0 });
+                }}
+              />
+            </label>
+            <button aria-label="Skin tone" className="tone-control" onClick={() => palette(!pal)}>
+              <Gem glyph={tones[tone]} />
             </button>
-          ))}
-        </div>
-        {!items.length && <p>No emoji found</p>}
-      </div>
-      <div className="emoji-row emoji-groups">
-        <div className="all-groups rail">
-          {[['Recent', Clock3] as const, ...categories].map(([title, I], i) => (
-            <button
-              key={title}
-              aria-label={title}
-              disabled={i === 0 && !recent.length}
-              aria-pressed={i === category + 1}
-              title={title}
-              onClick={(e) => {
-                e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                palette(false);
-                choose(i - 1);
-                search('');
-                grid.current?.scrollTo({ top: 0 });
-              }}
-            >
-              <I size={20} />
-            </button>
-          ))}
-        </div>
-        <button aria-label="Backspace" onClick={() => insert('')}>
-          <Delete size={19} />
-        </button>
-      </div>
+            {!select && (
+              <button aria-label="Close emoji" onClick={close}>
+                <X size={18} />
+              </button>
+            )}
+          </div>
+          {pal && (
+            <div className="tone-picks glass pop">
+              {tones.map((t, i) => (
+                <button
+                  key={t}
+                  aria-label={'Tone ' + (i + 1)}
+                  aria-pressed={tone === i}
+                  onClick={() => {
+                    skin(i);
+                    palette(false);
+                    update((d) => {
+                      d.skinTone = i;
+                    });
+                  }}
+                >
+                  <Gem glyph={t} />
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="emoji-scroll scroll" ref={grid}>
+            <h4>{query ? 'Search results' : category === -1 ? 'Frequently used' : categories[category]?.[0]}</h4>
+            <div className="emoji-keys" key={category + query}>
+              {items.map((k) => (
+                <button key={k} className={pop === k ? 'key-jump' : ''} onClick={() => add(k)}>
+                  <Gem glyph={k} />
+                </button>
+              ))}
+            </div>
+            {!items.length && <p>No emoji found</p>}
+          </div>
+          <div className="emoji-row emoji-groups">
+            <div className="all-groups rail">
+              {[['Recent', Clock3] as const, ...categories].map(([title, I], i) => (
+                <button
+                  key={title}
+                  aria-label={title}
+                  disabled={i === 0 && !recent.length}
+                  aria-pressed={i === category + 1}
+                  title={title}
+                  onClick={(e) => {
+                    e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                    palette(false);
+                    choose(i - 1);
+                    search('');
+                    grid.current?.scrollTo({ top: 0 });
+                  }}
+                >
+                  <I size={20} />
+                </button>
+              ))}
+            </div>
+            {!picking && (
+              <button aria-label="Backspace" onClick={() => insert('')}>
+                <Delete size={19} />
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

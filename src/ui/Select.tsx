@@ -1,3 +1,6 @@
+import { Stamp } from './GlassEmoji';
+import { copySticker } from './sticker-upload';
+import { customStamp, tokenFor } from '@/lib/stickers';
 import { useState } from 'react';
 import { Copy, Bookmark, Forward, Trash2, X } from 'lucide-react';
 import { useApp } from './store';
@@ -17,7 +20,10 @@ export function Selection({ messages, close }: { messages: Letter[]; close: () =
     wait(true);
     try {
       for (const m of saved) {
-        if (m.kind === 'photo' && m.url) {
+        if (m.kind === 'sticker' && m.sticker) {
+          const sticker = customStamp.test(m.sticker) ? tokenFor(await copySticker(m.sticker, m.mini)) : m.sticker;
+          send(id, { kind: 'sticker', sticker, mini: m.mini, text: m.text });
+        } else if (m.kind === 'photo' && m.url) {
           const file = await localFile(user.id, m.url);
           const url = await upload(file, id);
           send(id, { kind: 'photo', text: 'Photo', url });
@@ -96,8 +102,7 @@ export function Selection({ messages, close }: { messages: Letter[]; close: () =
           update((d) => {
             d.hidden ??= {};
             d.hidden[chatId] = [...new Set([...(d.hidden[chatId] || []), ...ids])];
-            if (d.bookmarks)
-              d.bookmarks[chatId] = (d.bookmarks[chatId] || []).filter((m) => !ids.includes(m.id));
+            if (d.bookmarks) d.bookmarks[chatId] = (d.bookmarks[chatId] || []).filter((m) => !ids.includes(m.id));
           });
           for (const m of messages) if (m.kind === 'photo' && m.url) void forget(user.id, m.url);
           close();
@@ -119,7 +124,15 @@ export function Saved({ close }: { close: () => void }) {
         {items.map((m) => (
           <article key={m.id}>
             <small>{new Date(m.at).toLocaleString()}</small>
-            <p>{m.text}</p>
+            <p>
+              {m.sticker ? (
+                <span className="stamp-lift">
+                  <Stamp value={m.sticker} />
+                </span>
+              ) : (
+                m.text
+              )}
+            </p>
             <div className="note-tools">
               <button
                 onClick={() => {

@@ -1,3 +1,4 @@
+import { Gem } from './GlassEmoji';
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { real, firstName } from '@/lib/model';
@@ -18,8 +19,8 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       <div className="update-heading">
         <img src="/app-192.png" alt="" />
         <div>
-          <strong>bitchat 2.37.0</strong>
-          <small>Message effects · Profile privacy</small>
+          <strong>bitchat 2.38.0</strong>
+          <small>Liquid emoji · Your stickers</small>
         </div>
       </div>
       <button
@@ -72,10 +73,12 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
             find({ title: 'New Message', mode: 'message', allowGroups: true });
           }}
         >
-          <span>🥰</span>
+          <span>
+            <Gem glyph="🥰" />
+          </span>
           <span>
             <b>More ways to say it</b>
-            <small>1,898 searchable emoji, skin tones and animated reactions.</small>
+            <small>3,953 emoji and variants. Hold a message to react or decorate it.</small>
           </span>
           <ChevronRight size={17} />
         </button>

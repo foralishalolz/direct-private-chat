@@ -1,3 +1,4 @@
+import { RichEmoji } from './GlassEmoji';
 import { ProfileExtras } from './ProfileEditor';
 import { hasPhoto } from '@/lib/model';
 import { FollowButton } from './Follows';
@@ -72,7 +73,11 @@ export function Contact({
           </button>
           <h2>{p.name}</h2>
           <p>{p.members ? p.members.length + 1 + ' members' : '@' + p.username}</p>
-          {p.bio && <span>{p.bio}</span>}
+          {p.bio && (
+            <span>
+              <RichEmoji text={p.bio} />
+            </span>
+          )}
           <ProfileExtras person={p} />
         </div>
         <div className="connection-buttons">

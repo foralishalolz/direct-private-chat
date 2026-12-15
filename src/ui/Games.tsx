@@ -1,3 +1,4 @@
+import { Gem } from './GlassEmoji';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
 import { firstName, real, uid } from '@/lib/model';
@@ -76,10 +77,8 @@ function Tic() {
   const boardKey = cells.join();
   const respond = useEffectEvent((roll: number) => {
     const open = cells.map((c, i) => (c ? -1 : i)).filter((n) => n !== -1);
-    const finish = (who: string) =>
-      open.find((i) => winner(cells.map((c, j) => (j === i ? who : c))) === who);
-    const next =
-      finish(id) ?? (roll > 0.35 ? finish(user.id) : undefined) ?? open[Math.floor(roll * open.length)];
+    const finish = (who: string) => open.find((i) => winner(cells.map((c, j) => (j === i ? who : c))) === who);
+    const next = finish(id) ?? (roll > 0.35 ? finish(user.id) : undefined) ?? open[Math.floor(roll * open.length)];
     act(id, { op: 'move', index: next }, id);
   });
   useEffect(() => {
@@ -170,7 +169,7 @@ function Wheel({ reward }: { reward: () => void }) {
         <div className="wheel" style={{ transform: `rotate(${rotation}deg)` }}>
           {['🌅', '🍝', '☕', '🎮', '🥞', '🎬', '✨', '📚'].map((v, i) => (
             <span key={v} style={{ transform: `rotate(${i * 45}deg)` }}>
-              {v}
+              <Gem glyph={v} />
             </span>
           ))}
         </div>
@@ -196,9 +195,7 @@ function Scratch({ reward }: { reward: () => void }) {
     if (!c) return;
     bins.current.clear();
     const g = c.createLinearGradient(0, 0, 600, 270);
-    ['#b4a7b2', '#f7edf6', '#b0c2cf', '#f7dce5', '#b1a4c3'].forEach((color, i) =>
-      g.addColorStop(i / 4, color),
-    );
+    ['#b4a7b2', '#f7edf6', '#b0c2cf', '#f7dce5', '#b1a4c3'].forEach((color, i) => g.addColorStop(i / 4, color));
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = g;
     c.fillRect(0, 0, 600, 270);
@@ -311,11 +308,15 @@ function Prompts({ rather, reward }: { rather: boolean; reward: () => void }) {
         </div>
         {picked !== -1 && (
           <h3>
-            {other === -1
-              ? 'Waiting for ' + firstName(people[id])
-              : picked === other
-                ? 'It’s a match! 💕'
-                : 'Opposites attract!'}
+            {other === -1 ? (
+              'Waiting for ' + firstName(people[id])
+            ) : picked === other ? (
+              <>
+                It’s a match! <Gem glyph="💕" />
+              </>
+            ) : (
+              'Opposites attract!'
+            )}
           </h3>
         )}
         <button

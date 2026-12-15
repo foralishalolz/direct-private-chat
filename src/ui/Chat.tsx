@@ -1,3 +1,4 @@
+import { RichEmoji, Gem } from './GlassEmoji';
 import { upload } from './api';
 import { Delivery } from './Delivery';
 import { ThemePicker, Wallpaper, effectiveLook } from './Wallpaper';
@@ -14,6 +15,7 @@ import {
   Palette,
   PenLine,
   Sparkles,
+  Sticker,
   Keyboard,
   WandSparkles,
   X,
@@ -43,6 +45,7 @@ import { cssName, EffectPicker, ScreenEffect } from './Effects';
 import './chat.css';
 
 type Panel =
+  | 'Stickers'
   | 'Delivery'
   | 'Menu'
   | 'capsule'
@@ -103,7 +106,7 @@ function MatchCelebration({ open }: { open: () => void }) {
             animationDelay: ((i * 37) % 61) / 74 + 's',
           }}
         >
-          {i % 3 === 0 ? '✨' : i % 3 === 1 ? '💖' : '💕'}
+          <Gem glyph={i % 3 === 0 ? '✨' : i % 3 === 1 ? '💖' : '💕'} />
         </i>
       ))}
     </div>
@@ -318,6 +321,14 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     format(false);
     close();
     if (screenEffects.includes(letter.fx || '')) playEffect(letter);
+  }
+  function sendSticker(sticker: string, mini: boolean) {
+    if (edit || attachment) {
+      toast('Finish this draft first.');
+      return;
+    }
+    message({ kind: 'sticker', sticker, mini, text: mini ? 'Custom emoji' : 'Sticker' });
+    emoji(false);
   }
   function resetComposer() {
     setReply('');
@@ -566,7 +577,9 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                   ? 'Editing message'
                   : `Replying to ${reply?.by === user.id ? 'yourself' : people[reply!.by]?.name}`}
               </b>
-              <span>{preview(reply || edit)}</span>
+              <span>
+                <RichEmoji text={preview(reply || edit)} />
+              </span>
             </div>
             <button
               aria-label="Cancel"
@@ -692,7 +705,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           </div>
         )}
         {emojis && !recording && attachment?.voice == null && (
-          <EmojiBoard close={() => emoji(false)} insert={insertEmoji} />
+          <EmojiBoard
+            close={() => emoji(false)}
+            insert={insertEmoji}
+            select={edit || attachment ? undefined : sendSticker}
+          />
         )}
         {formatting && (
           <div className="format-tray" key={typeTab ? 'font' : 'style'}>
@@ -809,6 +826,20 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           />
         </Sheet>
       )}
+      {panel === 'Stickers' && (
+        <Sheet title="Stickers" className="stamp-sheet" close={close}>
+          <EmojiBoard
+            picking
+            initial="sticker"
+            close={close}
+            insert={(key) => {
+              insertEmoji(key);
+              close();
+            }}
+            select={sendSticker}
+          />
+        </Sheet>
+      )}
       {panel === 'Poll' && <PollForm close={close} save={message} />}
       {panel === 'Add' && (
         <Sheet title="Add to Chat" className="chat-add" close={close}>
@@ -835,6 +866,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             <Row icon={<CalendarClock />} onClick={() => show('later')}>
               Send later
             </Row>
+            {!edit && !attachment && (
+              <Row icon={<Sticker />} onClick={() => show('Stickers')}>
+                Stickers
+              </Row>
+            )}
             <Row icon={<Picture />} onClick={() => show('Photos')}>
               Photos
             </Row>

@@ -22,6 +22,7 @@ async function install() {
   if (!process.env.DATABASE_URL || new URL(process.env.DATABASE_URL).port === '6543')
     throw Error('Use a direct or session-mode PostgreSQL connection.');
   const script = await readFile(resolve('supabase/migrations/20261213064503_bkcho_232_isolated_schema.sql'), 'utf8');
+  const stickers = await readFile(resolve('supabase/migrations/20261215045000_stickers.sql'), 'utf8');
   const follows = await readFile(resolve('supabase/migrations/20261214221500_follow_requests.sql'), 'utf8');
   const composer = await readFile(resolve('supabase/migrations/20261214172750_composer_delivery.sql'), 'utf8');
   const liveTools = await readFile(resolve('supabase/migrations/20261214165736_live_tools.sql'), 'utf8');
@@ -36,6 +37,7 @@ async function install() {
       await tx.execute(sql.raw(liveTools));
       await tx.execute(sql.raw(composer));
       await tx.execute(sql.raw(follows));
+      await tx.execute(sql.raw(stickers));
       console.log('Checked existing BkCho tables, access controls and indexes.');
       return;
     }
@@ -49,10 +51,11 @@ async function install() {
     await tx.execute(sql.raw(liveTools));
     await tx.execute(sql.raw(composer));
     await tx.execute(sql.raw(follows));
+    await tx.execute(sql.raw(stickers));
     const result = await tx.execute(sql`select table_name from information_schema.tables where table_schema='bkcho'`);
     if (!tables.every((k) => result.rows.some((r) => r.table_name === k)))
       throw Error('Installation incomplete. Rolled back.');
-    console.log('Installed bitchat 2.37 in bkcho.');
+    console.log('Installed bitchat 2.38 in bkcho.');
   });
 }
 install()

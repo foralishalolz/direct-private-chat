@@ -1,3 +1,4 @@
+import { RichEmoji, Gem } from './GlassEmoji';
 import { hasPhoto } from '@/lib/model';
 import { Bin } from '@/ui/icons';
 import { Report } from './Safety';
@@ -163,7 +164,9 @@ export function StoryViewer() {
           </span>
         )}
         <div className="story-caption">
-          <p>{post.text}</p>
+          <p>
+            <RichEmoji text={post.text} />
+          </p>
           {post.place && <span>{post.place}</span>}
         </div>
       </div>
@@ -259,7 +262,9 @@ function Comments({ p, close }: { p: Moment; close: () => void }) {
             <Avatar person={people[c.by] || user} size={36} />
             <div>
               <b>{people[c.by]?.username || 'Friend'}</b>
-              <p>{c.text}</p>
+              <p>
+                <RichEmoji text={c.text} />
+              </p>
               <button
                 onClick={() => {
                   set('@' + (people[c.by]?.username || 'friend') + ' ');
@@ -282,7 +287,7 @@ function Comments({ p, close }: { p: Moment; close: () => void }) {
                   input.current?.focus();
                 }}
               >
-                {e}
+                <Gem glyph={e} />
               </button>
             ))}
           </div>
@@ -428,7 +433,7 @@ function Card({ p }: { p: Moment }) {
         </b>
         {p.text && (
           <p>
-            <b>{owner.username}</b> {p.text}
+            <b>{owner.username}</b> <RichEmoji text={p.text} />
           </p>
         )}
         <button onClick={() => discuss(true)}>

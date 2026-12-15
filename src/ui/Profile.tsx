@@ -1,3 +1,4 @@
+import { RichEmoji } from './GlassEmoji';
 import { ProfileEditor, ProfileExtras } from './ProfileEditor';
 import { MessageDefaults, Audience, Activity, Summary, audienceName } from './Preferences';
 import { Archive, History, Image as ImageIcon, Type } from 'lucide-react';
@@ -418,7 +419,7 @@ function Settings({ close }: { close: () => void }) {
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.37.0</p>
+      <p className="helper edition">bitchat 2.38.0</p>
     </Sheet>
   );
 }
@@ -456,7 +457,11 @@ export default function Profile() {
           </button>
           <h2>{user.name}</h2>
           <p>{user.registered ? '@' + user.username : 'Guest'}</p>
-          {user.bio && <span>{user.bio}</span>}
+          {user.bio && (
+            <span>
+              <RichEmoji text={user.bio} />
+            </span>
+          )}
           <ProfileExtras person={user} />
         </div>
         {user.restriction && (

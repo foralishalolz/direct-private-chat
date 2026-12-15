@@ -13,3 +13,5 @@ next-env.d.ts
 .DS_Store
 public/downloads/*.zip
 public/downloads/*.sha256
+
+/public/emoji-art/

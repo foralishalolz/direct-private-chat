@@ -1,4 +1,5 @@
 'use client';
+import { appleEmoji } from './GlassEmoji';
 import { useEffectEvent, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Boot } from '@/lib/model';
 import { tabs, useApp, useController, Workspace } from './store';
@@ -268,6 +269,9 @@ function Home() {
 }
 export default function App({ instant, initial }: { instant: number; initial?: Boot }) {
   const c = useController(instant, initial);
+  useEffect(() => {
+    document.documentElement.classList.toggle('native-apple', appleEmoji());
+  }, []);
   const [deleting, setDeleting] = useState(false);
   useViewport();
   return (

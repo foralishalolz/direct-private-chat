@@ -1,0 +1,712 @@
+.liquid-gem,
+.love-pack,
+.message-art,
+.stamp-lift,
+.gem-burst span,
+.remove-gem {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.13em;
+  line-height: 1;
+  letter-spacing: 0;
+  flex: none;
+  font-weight: 400;
+  font-style: normal;
+  font-family: 'Apple Color Emoji', 'Noto Color Emoji', 'Segoe UI Emoji', sans-serif;
+  font-variant-emoji: emoji;
+}
+.liquid-gem {
+  transform-origin: 50% 80%;
+  --dance: gem-float;
+}
+.liquid-gem.beat {
+  --dance: gem-beat;
+}
+.liquid-gem.laugh {
+  --dance: gem-laugh;
+}
+.liquid-gem.twinkle {
+  --dance: gem-twinkle;
+}
+.liquid-gem.flare {
+  --dance: gem-flare;
+}
+.liquid-gem .native-glyph {
+  display: block;
+  line-height: 1;
+  white-space: nowrap;
+}
+html:not(.native-apple) .liquid-gem.has-art .native-glyph {
+  opacity: 0;
+}
+html:not(.native-apple) .liquid-gem.has-art::before {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  background-image: var(--tile);
+  background-size: 800% 800%;
+  background-position: var(--pos);
+  background-repeat: no-repeat;
+}
+:is(.emoji-keys, .big-emoji, .tap-bar, .stamp-grid, .message-stamp, .stamp-target, .reactions, .ink-piece, .gem-burst)
+  .liquid-gem {
+  filter: drop-shadow(0 0.04em 0.055em #2300323b) saturate(1.09);
+}
+:is(.big-emoji, .tap-bar, .stamp-grid, .new-stamp, .ink-piece, .emoji-keys button:hover, .key-jump) .liquid-gem::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  left: 21%;
+  top: 12%;
+  height: 27%;
+  width: 48%;
+  border-radius: 65% 45%;
+  rotate: -21deg;
+  background: radial-gradient(ellipse at 30% 40%, #ffffff93, #ffffff18 48%, transparent 72%);
+  mix-blend-mode: screen;
+}
+:is(.big-emoji .typed-text, .message-art, .stamp-grid, .ink-piece, .new-stamp, .tap-bar, .reactions, .key-jump)
+  .liquid-gem {
+  animation: var(--dance) 3s ease-in-out infinite;
+}
+.big-emoji .typed-text .liquid-gem {
+  font-size: 1.12em;
+  cursor: pointer;
+}
+.big-emoji .typed-text .liquid-gem:nth-child(2) {
+  animation-delay: -1s;
+}
+.big-emoji .typed-text .liquid-gem:nth-child(3) {
+  animation-delay: -2s;
+}
+:is(.tap-bar, .reactions) .liquid-gem {
+  animation-iteration-count: 2;
+  animation-duration: 1.9s;
+}
+.reactions > span {
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  animation: gem-in 0.5s var(--spring);
+}
+.tap-layer .tap-menu {
+  max-height: 52dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.remove-gem {
+  font-size: 23px;
+}
+.gem-burst {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+}
+.gem-burst span {
+  position: absolute;
+  left: -0.5em;
+  top: -0.5em;
+  font-size: 22px;
+  overflow: hidden;
+  filter: drop-shadow(0 3px 6px #57259239);
+}
+.love-pack {
+  isolation: isolate;
+  animation: gem-in 0.5s var(--spring);
+}
+.love-pack::before {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #e675ff4a, transparent 68%);
+  z-index: -1;
+}
+.love-pack .liquid-gem:first-child {
+  font-size: 0.8em;
+  rotate: -8deg;
+}
+.love-pack .liquid-gem:nth-child(n + 2) {
+  position: absolute;
+  right: 0;
+  top: -1%;
+  font-size: 0.33em;
+  rotate: 18deg;
+  animation: gem-orbit 2.7s ease-in-out infinite;
+}
+.love-pack .liquid-gem:nth-child(3) {
+  left: 0;
+  top: 57%;
+  font-size: 0.36em;
+  rotate: -17deg;
+  animation-delay: -1.4s;
+}
+.love-pack .liquid-gem:nth-child(4) {
+  left: 3%;
+  top: 10%;
+  font-size: 0.21em;
+  rotate: -23deg;
+  animation-delay: -0.8s;
+}
+.message-art {
+  font-size: clamp(108px, 34cqw, 168px);
+  cursor: pointer;
+  margin: 8px;
+  animation: gem-in 0.5s var(--spring);
+}
+.message-art.mini {
+  font-size: 62px;
+  margin: 2px;
+}
+.stamp-lift {
+  font-size: 72px;
+}
+.custom-art {
+  width: 1em !important;
+  height: 1em !important;
+  object-fit: contain !important;
+  display: inline-block;
+  pointer-events: none;
+  vertical-align: middle;
+  filter: drop-shadow(0 2px 4px #0002);
+}
+.message-art > .custom-art,
+.message-stamp > .custom-art,
+.ink-piece > .custom-art {
+  animation: gem-float 4s ease-in-out infinite;
+}
+.message-stamp,
+.ink-piece {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  width: 1em;
+  height: 1em;
+  translate: -50% -50%;
+  filter: drop-shadow(0 2px 3px #19072b45);
+  animation: gem-in 0.46s var(--spring);
+}
+.ink-piece {
+  z-index: 0;
+}
+.letter:has(.message-stamp) {
+  margin-block: 19px;
+}
+.letter .msg-bubble:has(.message-stamp) {
+  margin-inline: 15px;
+}
+.letter .msg-bubble:has(.message-stamp) .message-stamp {
+  z-index: 1;
+}
+@keyframes gem-in {
+  0% {
+    scale: 0.25 1.4;
+    opacity: 0;
+  }
+  43% {
+    scale: 1.24 0.83;
+  }
+  72% {
+    scale: 0.91 1.12;
+  }
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes gem-beat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  9%,
+  24% {
+    transform: scale(1.12, 1.14) rotate(-4deg);
+  }
+  16%,
+  32% {
+    transform: scale(0.98, 0.92);
+  }
+}
+@keyframes gem-float {
+  0%,
+  100% {
+    transform: translateY(1%) rotate(-2deg);
+  }
+  46% {
+    transform: translateY(-6%) rotate(3deg) scale(0.98, 1.04);
+  }
+}
+@keyframes gem-laugh {
+  0%,
+  44%,
+  100% {
+    transform: none;
+  }
+  12%,
+  31% {
+    transform: rotate(9deg) scale(1.12, 0.86);
+  }
+  21%,
+  38% {
+    transform: rotate(-7deg) scale(0.94, 1.08) translateY(-5%);
+  }
+}
+@keyframes gem-twinkle {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  40% {
+    transform: rotate(11deg) scale(1.12);
+  }
+  54% {
+    transform: rotate(-9deg) scale(0.9);
+  }
+}
+@keyframes gem-flare {
+  0%,
+  100% {
+    transform: skew(0, 0);
+  }
+  21%,
+  44%,
+  60% {
+    transform: scale(0.93, 1.1) skew(4deg);
+  }
+  33%,
+  55%,
+  76% {
+    transform: scale(1.05, 0.96) skew(-6deg);
+  }
+}
+@keyframes gem-orbit {
+  0%,
+  100% {
+    transform: translate(0, 10%) scale(0.85);
+  }
+  50% {
+    transform: translate(5%, -12%) scale(1.07) rotate(13deg);
+  }
+}
+.stage .emoji-board {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 92% -30%, #c573f73d, transparent 56%), color-mix(in srgb, var(--panel) 91%, transparent);
+  border-top: 1px solid var(--highlight);
+  box-shadow: 0 -9px 42px #13041f15;
+  backdrop-filter: blur(32px) saturate(165%);
+  max-height: none;
+}
+.gem-tabs,
+.gem-tabs > div,
+.arrange-row,
+.stamp-editor footer,
+.stamp-confirm footer,
+.own-stamps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gem-tabs {
+  margin-bottom: 10px;
+}
+.gem-tabs > div {
+  flex: 1;
+  min-width: 0;
+  gap: 0;
+  background: var(--field);
+  border-radius: 22px;
+  padding: 3px;
+  box-shadow: inset 0 1px var(--highlight);
+}
+.gem-tabs > div > button {
+  flex: auto;
+  min-width: 0;
+  font-size: clamp(11px, 3.3cqw, 14px);
+  border-radius: 20px;
+  gap: 4px;
+  letter-spacing: -0.25px;
+  font-weight: 590;
+  color: var(--sub);
+  height: 29px;
+}
+.gem-tabs > div > button[aria-pressed='true'],
+.stamp-shelf .emoji-row button[aria-pressed='true'] {
+  color: var(--action);
+  background: linear-gradient(158deg, #c970ff30, #d597fd0d), var(--raised);
+  box-shadow:
+    inset 0 1px var(--highlight),
+    0 1px 4px #21063723;
+}
+.gem-tabs > button,
+.emoji-board .emoji-row .tone-control,
+.stamp-shelf .emoji-row button {
+  background: var(--field);
+  border-radius: 50%;
+  color: var(--sub);
+  width: 32px;
+  height: 32px;
+}
+.stage .emoji-board:has(.gem-tabs) .tone-picks {
+  top: 90px;
+}
+.emoji-board .emoji-row input {
+  width: 100%;
+}
+.emoji-board .emoji-row .all-groups [aria-label='Love'] {
+  color: #ee5196;
+}
+.emoji-board .emoji-row .all-groups [aria-label='Love'][aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.emoji-board .emoji-row .all-groups button[aria-pressed='true'] {
+  color: var(--action);
+}
+.stage .emoji-board .emoji-scroll {
+  height: clamp(116px, 23dvh, 215px);
+}
+.stage .stamp-shelf .emoji-scroll {
+  height: clamp(155px, calc(23dvh + 37px), 252px);
+}
+.stamp-sheet .sheet-body {
+  padding: 0 13px max(14px, var(--safe));
+}
+.stage .stamp-sheet .emoji-board {
+  margin: 0;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.stage .stamp-sheet .emoji-scroll {
+  height: clamp(135px, 31dvh, 310px);
+}
+.stage .stamp-sheet .stamp-shelf .emoji-scroll {
+  height: clamp(174px, calc(31dvh + 37px), 347px);
+}
+.stamp-shelf .emoji-row .stamp-upload,
+.stamp-sheet .place-stamp,
+.gem-cta {
+  color: white;
+  background: linear-gradient(145deg, #d678ec 0%, #aa40e4 45%, #8c20c1 100%);
+  box-shadow:
+    inset 0 1px 2px #ffffff90,
+    0 3px 12px #a422d53d;
+}
+.stamp-sheet .place-stamp {
+  position: absolute;
+  right: 17px;
+  top: 22px;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+}
+.stamp-sheet:has(.place-stamp) .sheet-x {
+  right: auto;
+  left: 17px;
+}
+.stamp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 3px;
+  padding: 3px 0 9px;
+}
+.mini-library .stamp-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.stamp-grid button {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  font-size: clamp(43px, 17cqw, 80px);
+  border-radius: 20px;
+  line-height: 1;
+}
+.mini-library .stamp-grid button {
+  font-size: clamp(34px, 12cqw, 58px);
+}
+.stamp-grid button:hover {
+  background: var(--field);
+}
+.stamp-grid i {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  padding: 3px;
+  display: grid;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--sub);
+}
+.make-stamp {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  padding: 11px 13px;
+  background: linear-gradient(118deg, #cd6cff1f, #ff8ead0a), var(--field);
+  border-radius: 18px;
+  margin: 3px 0 10px;
+  color: var(--action);
+}
+.make-stamp span {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.make-stamp b,
+.stamp-editor strong,
+.stamp-confirm b {
+  font-size: 15px;
+  letter-spacing: -0.2px;
+}
+.make-stamp small,
+.stamp-editor small,
+.stamp-confirm small,
+.arrange-row small,
+.own-stamps small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--sub);
+}
+.stamp-editor {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  gap: 15px;
+  align-items: center;
+  padding: 12px 4px;
+}
+.alpha-check {
+  background: repeating-conic-gradient(#87859e45 0% 25%, #8887971a 0% 50%) 50%/18px 18px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.alpha-check :is(img, video) {
+  display: block;
+  width: 100%;
+  height: clamp(95px, 15dvh, 160px);
+  object-fit: contain;
+}
+.stamp-editor input {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 39px;
+  margin: 8px 0;
+  border-radius: 12px;
+  background: var(--field);
+  padding: 0 10px;
+  font-size: 16px;
+}
+.stamp-editor footer,
+.stamp-confirm footer {
+  grid-column: 1/-1;
+  width: 100%;
+}
+.stamp-editor footer button,
+.stamp-confirm footer button {
+  flex: 1;
+  gap: 5px;
+  height: 40px;
+  letter-spacing: -0.2px;
+  font-weight: 600;
+  border-radius: 24px;
+  font-size: 15px;
+}
+.stamp-editor footer button:first-child,
+.stamp-confirm footer button {
+  background: var(--field);
+}
+.stamp-confirm {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px;
+  font-size: 75px;
+}
+.stamp-confirm b {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.stamp-error {
+  font-size: 13px;
+  color: var(--pink);
+  margin-bottom: 6px;
+}
+.stamp-target {
+  padding: 32px 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 21px;
+  touch-action: none;
+  cursor: move;
+  user-select: none;
+  background: radial-gradient(ellipse at 50% 10%, #c75eff25, transparent), var(--field);
+  isolation: isolate;
+}
+.stamp-target .msg-bubble {
+  max-width: 95%;
+  min-width: 60px;
+  min-height: 38px;
+}
+.mark-sample {
+  max-height: 10dvh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mark-sample > .custom-art,
+.mark-sample > .love-pack {
+  font-size: 62px;
+}
+.new-stamp {
+  z-index: 3;
+  filter: drop-shadow(0 3px 6px #55048f6b);
+}
+.arrange-row,
+.own-stamps {
+  justify-content: space-between;
+  min-height: 37px;
+  padding: 4px 3px;
+}
+.arrange-row button,
+.arrange-row small,
+.own-stamps small,
+.sliders label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.arrange-row button {
+  font-size: 14px;
+  color: var(--action);
+  font-weight: 600;
+}
+.sliders {
+  gap: 20px;
+  padding: 0 5px 7px;
+}
+.sliders label {
+  flex: 1;
+  min-width: 0;
+  color: var(--sub);
+}
+.sliders input {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--action);
+}
+.own-stamps {
+  justify-content: flex-start;
+}
+.own-stamps button {
+  font-size: 25px;
+}
+@media (max-height: 580px) {
+  .stage .emoji-board .emoji-scroll {
+    height: 103px;
+  }
+  .stage .emoji-board .stamp-shelf .emoji-scroll {
+    height: 140px;
+  }
+  .stage .composer-wrap .emoji-board {
+    max-height: 50dvh;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 350px) {
+  .gem-tabs > div > button {
+    gap: 2px;
+  }
+  .gem-tabs > div > button svg {
+    width: 13px;
+  }
+  .make-stamp {
+    gap: 7px;
+    padding: 9px;
+  }
+}
+/* The alpha mask keeps the travelling light on the emoji silhouette. */
+@supports (mask-size: 800% 800%) {
+  html:not(.native-apple)
+    :is(
+      .emoji-keys,
+      .big-emoji,
+      .tap-bar,
+      .stamp-grid,
+      .message-stamp,
+      .ink-piece,
+      .reactions,
+      .mood-options,
+      .love-actions,
+      .quick-emoji
+    )
+    .liquid-gem.has-art::after {
+    content: '';
+    position: absolute;
+    inset: -4%;
+    height: auto;
+    width: auto;
+    rotate: none;
+    border-radius: 0;
+    pointer-events: none;
+    mask-image: var(--tile);
+    mask-size: 800% 800%;
+    mask-position: var(--pos);
+    mask-repeat: no-repeat;
+    background:
+      radial-gradient(ellipse 28% 17% at 34% 21%, #fffc, #ffffff28 45%, transparent 76%),
+      linear-gradient(117deg, transparent 34%, #fff1 40%, #ffffff8c 45%, #fffb 46%, transparent 53%) 140% 0/300% 100%,
+      radial-gradient(ellipse 58% 47% at 50% 49%, transparent 75%, #ffffff80 100%);
+    mix-blend-mode: screen;
+  }
+  html:not(.native-apple)
+    :is(.big-emoji, .tap-bar, .stamp-grid button:hover, .message-stamp, .key-jump, .emoji-keys button:hover)
+    .liquid-gem.has-art::after {
+    animation: gem-glint 4.2s ease-in-out infinite;
+  }
+}
+@keyframes gem-glint {
+  0%,
+  62% {
+    background-position:
+      0 0,
+      140% 0,
+      0 0;
+  }
+  95%,
+  100% {
+    background-position:
+      0 0,
+      -45% 0,
+      0 0;
+  }
+}
+:is(.quick-emoji, .mood-options, .love-actions) .liquid-gem {
+  animation: var(--dance) 3s ease-in-out 2;
+}
+.stage .stamp-target .msg-bubble.from {
+  background: color-mix(in srgb, var(--text) 10%, var(--panel));
+  box-shadow: inset 0 1px var(--highlight);
+}
+@media (max-width: 350px) {
+  .stage .stamp-sheet .sheet-body {
+    padding-inline: 10px;
+  }
+  .stage .stamp-grid button {
+    font-size: clamp(38px, 16cqw, 55px);
+  }
+  .stage .mini-library .stamp-grid button {
+    font-size: 11cqw;
+  }
+}

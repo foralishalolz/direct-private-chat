@@ -1,3 +1,4 @@
+import { Gem } from './GlassEmoji';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Check, ChevronRight, Heart, Send } from 'lucide-react';
 import { activeTouch, duetPrompts, loveSignals, sharedTime } from '@/lib/connection';
@@ -190,7 +191,9 @@ export function Closer({ close }: { close: () => void }) {
           <div key={touch.last.at} className={'love-burst ' + (touch.last.by === id ? 'returning' : '')}>
             {[0, 1, 2, 3, 4].map((n) => (
               <i key={n} style={{ rotate: n * 28 - 56 + 'deg' }}>
-                <span>{touch.last!.icon}</span>
+                <span>
+                  <Gem glyph={touch.last!.icon} />
+                </span>
               </i>
             ))}
           </div>

@@ -1,6 +1,16 @@
 import { connect, type ConnectionCommand } from './connection';
 import { complete, play, type PlayAction } from './play';
-import { blankRoom, dayMs, type Bond, type Goal, type Letter, type Party, type Room, type Stroke } from './model';
+import {
+  blankRoom,
+  dayMs,
+  type Decoration,
+  type Bond,
+  type Goal,
+  type Letter,
+  type Party,
+  type Room,
+  type Stroke,
+} from './model';
 
 export type Action =
   | ConnectionCommand
@@ -9,6 +19,8 @@ export type Action =
   | { op: 'send'; message: Letter }
   | { op: 'read' | 'leave' | 'typing' | 'beat' | 'miss' | 'clearInk' | 'clear' }
   | { op: 'edit' | 'react'; id: string; text: string }
+  | { op: 'decorate'; id: string; mark: Omit<Decoration, 'by'> }
+  | { op: 'peel'; id: string; markId: string }
   | { op: 'vote'; id: string; choice: number }
   | { op: 'open' | 'undo' | 'removeStroke' | 'decline'; id: string }
   | { op: 'couple' | 'vanish'; on: boolean }
@@ -78,6 +90,17 @@ export function apply(room: Room, action: Action, by: string, peer: string, now:
         m.text = action.text;
         m.edited = true;
       }
+      return;
+    case 'decorate':
+      if (m && m.kind !== 'once') {
+        const marks = m.decorations ?? [];
+        if (marks.some((v) => v.id === action.mark.id && v.by !== by)) return;
+        const own = marks.filter((v) => v.by === by && v.id !== action.mark.id);
+        m.decorations = [...marks.filter((v) => v.by !== by), ...own.slice(-3), { ...action.mark, by }];
+      }
+      return;
+    case 'peel':
+      if (m?.decorations) m.decorations = m.decorations.filter((v) => v.id !== action.markId || v.by !== by);
       return;
     case 'react':
       if (m) {

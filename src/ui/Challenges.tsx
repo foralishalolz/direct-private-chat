@@ -1,3 +1,4 @@
+import { Gem } from './GlassEmoji';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { ArrowRight, Check, ChevronRight, RotateCcw } from 'lucide-react';
 import { dayMs, firstName, real } from '@/lib/model';
@@ -59,7 +60,9 @@ export function DailyTasks({ go }: { go: Go }) {
         return (
           <article key={item.id} className="task-card">
             <div className="task-copy">
-              <span>{item.icon}</span>
+              <span>
+                <Gem glyph={item.icon} />
+              </span>
               <div>
                 <b>{item.title}</b>
                 <p>{item.hint}</p>
@@ -152,7 +155,9 @@ export function Mood({ close }: { close: () => void }) {
               buzz();
             }}
           >
-            <span>{icon}</span>
+            <span>
+              <Gem glyph={icon} />
+            </span>
             {name}
           </button>
         ))}
@@ -200,10 +205,7 @@ export function PairGame() {
       <div className="game-intro">
         <div className="memory-art" />
         <h2>Memory Match</h2>
-        <p>
-          Find eight pairs on one shared board. Either of you can turn over a card. Can you finish in 14
-          moves?
-        </p>
+        <p>Find eight pairs on one shared board. Either of you can turn over a card. Can you finish in 14 moves?</p>
         <button className="primary" onClick={start}>
           Start Game
         </button>
@@ -238,7 +240,9 @@ export function PairGame() {
                 <i>
                   <Icon name="heart" size={30} />
                 </i>
-                <i>{icon}</i>
+                <i>
+                  <Gem glyph={icon} />
+                </i>
               </span>
             </button>
           );
@@ -281,10 +285,7 @@ export function QuizGame() {
   const you = order.indexOf(user.id);
   useEffect(() => {
     if (real(id) || mine === undefined || other !== undefined) return;
-    const timer = setTimeout(
-      () => act(id, { op: 'quiz', round, vote: idx % 3 === 0 ? 1 - mine : mine }, id),
-      980,
-    );
+    const timer = setTimeout(() => act(id, { op: 'quiz', round, vote: idx % 3 === 0 ? 1 - mine : mine }, id), 980);
     return () => clearTimeout(timer);
   }, [id, mine, other, round, idx, act]);
   return (
@@ -326,7 +327,15 @@ export function QuizGame() {
       </div>
       {answered ? (
         <>
-          <h3>{other === mine ? 'In sync! 💕' : 'Two different picks'}</h3>
+          <h3>
+            {other === mine ? (
+              <>
+                In sync! <Gem glyph="💕" />
+              </>
+            ) : (
+              'Two different picks'
+            )}
+          </h3>
           <p>{other === mine ? 'What made this one so easy?' : 'Ask each other what shaped your choice.'}</p>
           <button className="primary" onClick={() => act(id, { op: 'quiz', round, vote: -1 })}>
             Next Round <ArrowRight size={18} />

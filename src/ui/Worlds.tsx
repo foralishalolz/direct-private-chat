@@ -1,3 +1,4 @@
+import { Gem } from './GlassEmoji';
 import { useEffect, useRef, useState, useEffectEvent } from 'react';
 import { ArrowLeft, ArrowRight, Star } from 'lucide-react';
 import { useApp } from './store';
@@ -65,10 +66,7 @@ function Sky({ mode }: { mode: number }) {
           }
         } else {
           for (let i = -2; i <= 2; i++) {
-            const path = new T.Mesh(
-              new T.BoxGeometry(0.025, 0.03, 22),
-              new T.MeshBasicMaterial({ color: 0xa385fd }),
-            );
+            const path = new T.Mesh(new T.BoxGeometry(0.025, 0.03, 22), new T.MeshBasicMaterial({ color: 0xa385fd }));
             path.position.set(i * 2.5, -3, 0);
             scene.add(path);
           }
@@ -119,7 +117,7 @@ function Orbits({ hit, round }: { hit: () => void; round: number }) {
           }}
           aria-label={next === i ? 'Collect heart' : 'Orbit'}
         >
-          {next === i ? '💖' : '💜'}
+          <Gem glyph={next === i ? '💖' : '💜'} />
         </button>
       ))}
     </div>
@@ -161,22 +159,11 @@ function Garden({ hit, round }: { hit: () => void; round: number }) {
   }
   return (
     <div className="garden">
-      <b>
-        {step < 0
-          ? wrong
-            ? 'Once more…'
-            : 'Watch the blooms…'
-          : `Your turn · ${step + 1}/${flowers.length}`}
-      </b>
+      <b>{step < 0 ? (wrong ? 'Once more…' : 'Watch the blooms…') : `Your turn · ${step + 1}/${flowers.length}`}</b>
       <div>
         {['🌷', '🌸', '🌻', '🌹'].map((v, i) => (
-          <button
-            key={i}
-            aria-label={'Bloom ' + (i + 1)}
-            className={lit === i ? 'lit' : ''}
-            onClick={() => tap(i)}
-          >
-            {v}
+          <button key={i} aria-label={'Bloom ' + (i + 1)} className={lit === i ? 'lit' : ''} onClick={() => tap(i)}>
+            <Gem glyph={v} />
           </button>
         ))}
       </div>
@@ -223,7 +210,9 @@ function Rally({ hit, round }: { hit: () => void; round: number }) {
       <div className="rally-star" ref={star}>
         <Star size={31} fill="#ffde6b" />
       </div>
-      <i style={{ left: 50 + (slot - 1) * 32 + '%' }}>🚀</i>
+      <i style={{ left: 50 + (slot - 1) * 32 + '%' }}>
+        <Gem glyph="🚀" />
+      </i>
       <div className="steer">
         <button onClick={() => slide(-1)} aria-label="Steer left">
           <ArrowLeft />

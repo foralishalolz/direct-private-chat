@@ -1,3 +1,4 @@
+import { Gem } from './GlassEmoji';
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
 import { Check, ChevronRight, Gift, LockKeyhole } from 'lucide-react';
 import { dayMs, type Pet } from '@/lib/model';
@@ -77,11 +78,7 @@ function StarHunt({ pet, close }: { pet: Pet; close: () => void }) {
           ) : (
             <div className="chase-note">
               <h2>
-                {status === 'finished'
-                  ? score === 12
-                    ? 'All stars caught!'
-                    : score + ' stars caught'
-                  : 'Star Chase'}
+                {status === 'finished' ? (score === 12 ? 'All stars caught!' : score + ' stars caught') : 'Star Chase'}
               </h2>
               <p>
                 {status === 'finished'
@@ -105,8 +102,7 @@ function StarHunt({ pet, close }: { pet: Pet; close: () => void }) {
           </button>
         )}
         <p className="helper">
-          Beat today’s best to grow {pet.name} and earn a coin for each new star. You can each earn up to 12
-          per day.
+          Beat today’s best to grow {pet.name} and earn a coin for each new star. You can each earn up to 12 per day.
         </p>
       </div>
     </Sheet>
@@ -177,7 +173,7 @@ export function PetQuests({ pet }: { pet: Pet }) {
         <div className="daily-road">
           {gifts.map((n, i) => (
             <span key={n} className={i < cleared ? 'collected' : !today && i === cleared ? 'available' : ''}>
-              <i>{i < cleared ? <Check size={18} strokeWidth={3} /> : i === 6 ? '🎁' : '🪙'}</i>
+              <i>{i < cleared ? <Check size={18} strokeWidth={3} /> : <Gem glyph={i === 6 ? '🎁' : '🪙'} />}</i>
               <small>+{n}</small>
             </span>
           ))}
@@ -202,7 +198,9 @@ export function PetQuests({ pet }: { pet: Pet }) {
           <ChevronRight size={14} />
         </button>
         <button onClick={() => show('growth')}>
-          <span>🌱</span>
+          <span>
+            <Gem glyph="🌱" />
+          </span>
           <div>
             <b>Growth</b>
             <small>{pet.growth} points</small>
@@ -249,15 +247,10 @@ export function FetchToy({ pet, win }: { pet: Pet; win: () => void }) {
     }, 830);
   }
   return (
-    <button
-      ref={target}
-      className="fetch-target"
-      aria-label="Throw toy"
-      onClick={(e) => toss(e.clientX, e.clientY)}
-    >
+    <button ref={target} className="fetch-target" aria-label="Throw toy" onClick={(e) => toss(e.clientX, e.clientY)}>
       {run > 0 && (
         <span key={run} style={{ '--x': at[0] * 100 + '%', '--y': at[1] * 100 + '%' } as CSSProperties}>
-          {pet.species === 'kitten' ? '🧶' : pet.species === 'bunny' ? '🥕' : '🎾'}
+          <Gem glyph={pet.species === 'kitten' ? '🧶' : pet.species === 'bunny' ? '🥕' : '🎾'} />
         </span>
       )}
     </button>

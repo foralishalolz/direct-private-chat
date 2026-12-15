@@ -10,7 +10,7 @@ for name in ['src','public','supabase','scripts','tests']:
     for item in (root/name).rglob('*'):
         if item.is_symlink(): raise SystemExit('Linked files are not permitted.')
         f=item.relative_to(root).as_posix()
-        if not item.is_file() or f.startswith('public/downloads/') or '/__pycache__/' in f: continue
+        if not item.is_file() or f.startswith(('public/downloads/', 'public/emoji-art/')) or '/__pycache__/' in f: continue
         if item.suffix.lower() not in {'.mjs','.cjs','.js','.ts','.tsx','.json','.css','.sql','.md','.py','.txt','.png','.jpg','.svg','.webp','.mp3','.mp4','.woff2'}: raise SystemExit('Unrecognized file: '+f)
         if any(v.startswith('.') for v in item.relative_to(root).parts): raise SystemExit('Unexpected hidden file: '+f)
         files.add(f)

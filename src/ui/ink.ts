@@ -1,3 +1,20 @@
+import { isSticker } from '@/lib/stickers';
+import { appleEmoji, sprite, spritePage } from './GlassEmoji';
+const pages = new Map<string, HTMLImageElement>();
+function inkSprite(value: string) {
+  if (appleEmoji()) return;
+  const idx = sprite(value);
+  if (idx === undefined) return;
+  const url = spritePage(idx);
+  let img = pages.get(url);
+  if (!img) {
+    img = new Image();
+    pages.set(url, img);
+    img.onload = () => window.dispatchEvent(new Event('ink-art'));
+    img.src = url;
+  }
+  if (img.complete && img.naturalWidth) return { img, x: (idx % 8) * 96, y: Math.floor((idx % 64) / 8) * 96 };
+}
 import type { Stroke } from '@/lib/model';
 
 const star = 'M0 -17Q1 -1 14 0Q1 1 0 17Q-1 1 -14 0Q-1 -1 0 -17Z';
@@ -24,12 +41,7 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
     c.moveTo(x, y);
     if (pts.length === 1) c.lineTo(x + 0.1, y + 0.1);
     for (let i = 1; i < pts.length - 1; i++)
-      c.quadraticCurveTo(
-        pts[i][0],
-        pts[i][1],
-        (pts[i][0] + pts[i + 1][0]) / 2,
-        (pts[i][1] + pts[i + 1][1]) / 2,
-      );
+      c.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
     c.lineTo(ex, ey);
     c.stroke();
   };
@@ -162,6 +174,8 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
       break;
     }
     case 'Emoji': {
+      if (isSticker(s.stamp || '')) break;
+      const art = inkSprite(s.stamp || '❤️');
       const diameter = Math.max(29, size * 5);
       let prev = [-400, -400];
       c.font = `${diameter}px 'Apple Color Emoji','Segoe UI Emoji', 'Noto Color Emoji', sans-serif`;
@@ -169,7 +183,8 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
       c.textBaseline = 'middle';
       for (const [px, py] of pts) {
         if (Math.hypot(px - prev[0], py - prev[1]) < diameter * 0.95) continue;
-        c.fillText(s.stamp || '❤️', px, py);
+        if (art) c.drawImage(art.img, art.x, art.y, 96, 96, px - diameter / 2, py - diameter / 2, diameter, diameter);
+        else c.fillText(s.stamp || '❤️', px, py);
         prev = [px, py];
       }
       break;

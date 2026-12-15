@@ -1,3 +1,5 @@
+import emojiRegex from 'emoji-regex';
+import { isSticker } from '@/lib/stickers';
 import { z } from 'zod';
 import { themes, typefaces, brushNames, bubbleEffects, fonts, screenEffects } from '@/lib/model';
 import { HttpError } from './access';
@@ -23,13 +25,20 @@ const sid = z.string().regex(/^[a-zA-Z0-9_-]{1,72}$/),
   id = z.uuid();
 const short = z.string().trim().min(1).max(160),
   text = z.string().trim().min(1).max(5000);
+const singleEmoji = new RegExp('^(?:' + emojiRegex().source + ')$');
+const stamp = z
+  .string()
+  .max(48)
+  .refine((s) => isSticker(s) || singleEmoji.test(s));
 const message = z
   .object({
     id,
     at: z.number(),
     by: z.string(),
     text,
-    kind: z.enum(['photo', 'once', 'audio', 'poll', 'post', 'request', 'pulse', 'invite', 'game', 'sketch']).optional(),
+    kind: z
+      .enum(['photo', 'once', 'audio', 'poll', 'post', 'request', 'pulse', 'invite', 'game', 'sticker', 'sketch'])
+      .optional(),
     url: z.union([source, sid, z.string().regex(/^[A-Za-z -]{3,48}$/)]).optional(),
     duration: z.number().min(0).max(2000).optional(),
     reply: id.optional(),
@@ -37,11 +46,15 @@ const message = z
     fx: z.enum([...bubbleEffects, ...screenEffects]).optional(),
     style: z.enum(fonts).optional(),
     font: z.enum(typefaces).optional(),
+    sticker: z.string().refine(isSticker).optional(),
+    mini: z.boolean().optional(),
     onceType: z.enum(['text', 'photo', 'voice']).optional(),
     captionUrl: source.optional(),
   })
   .refine((m) => {
     if ((m.onceType || m.captionUrl) && m.kind !== 'once') return false;
+    if (m.kind === 'sticker') return !!m.sticker && !m.url && !m.fx;
+    if (m.sticker || m.mini !== undefined) return false;
     if (m.kind === 'poll') return !!m.options;
     if (m.kind === 'audio' || m.kind === 'photo' || m.kind === 'once') return source.safeParse(m.url).success;
     return true;
@@ -50,7 +63,7 @@ export const stroke = z.object({
   id,
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   tool: z.enum(brushNames),
-  stamp: z.string().max(24).optional(),
+  stamp: stamp.optional(),
   mirror: z.boolean().optional(),
   opacity: z.number().min(0.1).max(1).optional(),
   size: z.number().min(1).max(48),
@@ -133,7 +146,20 @@ export const actionSchema = z.union([
   z.object({ op: z.literal('send'), message }),
   z.object({ op: z.enum(['read', 'typing', 'leave', 'beat', 'miss', 'clearInk', 'clear']) }),
   z.object({ op: z.literal('edit'), id, text }),
-  z.object({ op: z.literal('react'), id, text: z.string().max(24) }),
+  z.object({ op: z.literal('react'), id, text: z.union([stamp, z.literal(''), z.literal('HAHA')]) }),
+  z.object({
+    op: z.literal('decorate'),
+    id,
+    mark: z.object({
+      id,
+      stamp,
+      x: z.number().min(0).max(1),
+      y: z.number().min(0).max(1),
+      angle: z.number().min(-180).max(180),
+      size: z.number().min(20).max(68),
+    }),
+  }),
+  z.object({ op: z.literal('peel'), id, markId: id }),
   z.object({ op: z.literal('vote'), id, choice: z.number().int().min(0).max(5) }),
   z.object({ op: z.enum(['open', 'undo', 'removeStroke', 'decline']), id }),
   z.object({ op: z.enum(['couple', 'vanish']), on: z.boolean() }),
