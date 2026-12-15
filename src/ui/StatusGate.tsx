@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Shield, AlertTriangle, Megaphone, Wrench, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 
 type StatusMode = 'online' | 'maintenance' | 'announcement' | 'restricted';
@@ -49,12 +50,18 @@ const modeConfig: Record<StatusMode, {
 };
 
 export default function StatusGate() {
+  const pathname = usePathname();
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  // Don't show on admin panel
+  const isAdmin = pathname?.startsWith('/admin');
+
   useEffect(() => {
+    if (isAdmin) return;
+
     const checkStatus = async () => {
       try {
         const res = await fetch('/api/status', { cache: 'no-store' });
@@ -72,10 +79,10 @@ export default function StatusGate() {
     checkStatus();
     const interval = setInterval(checkStatus, 60000); // Check every minute
     return () => clearInterval(interval);
-  }, []);
+  }, [isAdmin]);
 
-  // Don't show anything while loading or if dismissed
-  if (loading || !status || dismissed) return null;
+  // Don't show on admin panel or while loading
+  if (isAdmin || loading || !status || dismissed) return null;
 
   // If online mode, check if there's an announcement to show as a banner
   if (status.mode === 'online') {
