@@ -1,3 +1,4 @@
+import { track } from './range';
 import { Bin } from '@/ui/icons';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import {
@@ -40,6 +41,7 @@ import { brushSender, watchInk, type BrushFrame } from './stream';
 import { paint } from './ink';
 import './draw.css';
 
+import { Droplets, Wind, PenTool, SprayCan, Paintbrush, Gem, Flame, Ellipsis, Sparkle, Equal } from 'lucide-react';
 const icons = [
   PenLine,
   Sun,
@@ -57,6 +59,16 @@ const icons = [
   Square,
   Smile,
   Eraser,
+  Droplets,
+  Wind,
+  PenTool,
+  SprayCan,
+  Paintbrush,
+  Gem,
+  Flame,
+  Ellipsis,
+  Sparkle,
+  Equal,
 ] as const satisfies readonly (typeof PenLine)[] & { length: typeof brushNames.length };
 const colors = ['#19191d', '#ffffff', '#ff3360', '#ff8f00', '#ffe31c', '#23cb62', '#00c4e8', '#007aff', '#ad4dfc'];
 const stamps = ['❤️', '✨', '💋', '🥹', '😂', '🫶', '🔥', '🌸', '🦋', '🍒'];
@@ -258,7 +270,7 @@ export function Drawing({ id, active, close, join }: Props) {
       size,
       mirror,
       opacity,
-      filled: tool === 'Heart' || tool === 'Star' ? !filled : filled,
+      filled: tool === 'Heart' || tool === 'Star' || tool === 'Sparkle' ? !filled : filled,
       stamp: tool === 'Emoji' ? stamp : undefined,
       points: [pos(e)],
     };
@@ -276,7 +288,7 @@ export function Drawing({ id, active, close, join }: Props) {
     const v = pos(e),
       last = s.points.at(-1)!;
     if (v[0] === last[0] && v[1] === last[1]) return;
-    if (['Circle', 'Box', 'Line', 'Arrow', 'Heart', 'Star'].includes(s.tool)) s.points[1] = v;
+    if (['Circle', 'Box', 'Line', 'Arrow', 'Heart', 'Star', 'Sparkle'].includes(s.tool)) s.points[1] = v;
     else s.points.push(v);
     schedule();
     send.current?.(true, s);
@@ -296,8 +308,8 @@ export function Drawing({ id, active, close, join }: Props) {
     buzz();
   }
   const preview = active || !hidden;
-  const fillable = ['Pen', 'Circle', 'Box', 'Heart', 'Star'].includes(tool);
-  const solid = tool === 'Heart' || tool === 'Star' ? !filled : filled;
+  const fillable = ['Pen', 'Circle', 'Box', 'Heart', 'Star', 'Sparkle'].includes(tool);
+  const solid = tool === 'Heart' || tool === 'Star' || tool === 'Sparkle' ? !filled : filled;
   return (
     <div
       className={
@@ -469,6 +481,7 @@ export function Drawing({ id, active, close, join }: Props) {
                 Opacity
                 <input
                   type="range"
+                  style={track(Math.round(opacity * 100), 10, 100)}
                   aria-label="Opacity"
                   min={10}
                   max={100}
@@ -481,9 +494,10 @@ export function Drawing({ id, active, close, join }: Props) {
               <strong>{tool === 'Emoji' ? (isSticker(stamp) ? 'Tap to stamp' : 'Emoji trail') : tool}</strong>
               <input
                 type="range"
+                style={track(size, 1, 32)}
                 aria-label="Brush width"
                 min={1}
-                max={18}
+                max={32}
                 value={size}
                 onChange={(e) => resize(+e.target.value)}
               />

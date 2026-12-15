@@ -1,17 +1,17 @@
 {
   "name": "bitchat",
-  "release": "2.39.0",
+  "release": "2.40.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
-    "Instants",
-    "Profile banners",
-    "Banner privacy",
-    "Doodles and coloring",
-    "Photo editor",
-    "Live Draw",
-    "Password controls"
+    "Opt-in Live Mode",
+    "Group chats and polls",
+    "Friend requests",
+    "Desktop Instants",
+    "Camera light and timer",
+    "New fonts and brushes",
+    "Faster messages"
   ]
 }

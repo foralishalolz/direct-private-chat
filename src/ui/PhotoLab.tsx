@@ -1,3 +1,4 @@
+import { track } from './range';
 import { useState, useRef, useEffect, useLayoutEffect, useMemo, type PointerEvent } from 'react';
 import {
   RotateCw,
@@ -48,7 +49,29 @@ const stamps = [
   '🐱',
   '🍓',
 ];
-const brushes = ['Pen', 'Glow', 'Marker', 'Rainbow', 'Pencil', 'Glitter', 'Heart', 'Star', 'Arrow', 'Circle', 'Eraser'];
+const brushes = [
+  'Watercolor',
+  'Airbrush',
+  'Calligraphy',
+  'Spray',
+  'Crayon',
+  'Pearl',
+  'Fire',
+  'Dots',
+  'Sparkle',
+  'Double',
+  'Pen',
+  'Glow',
+  'Marker',
+  'Rainbow',
+  'Pencil',
+  'Glitter',
+  'Heart',
+  'Star',
+  'Arrow',
+  'Circle',
+  'Eraser',
+];
 const swatches = [
   '#17151b',
   '#ffffff',
@@ -100,6 +123,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
     [pos, place] = useState([0.5, 0.84]),
     [textSize, font] = useState(24),
     [ink, letter] = useState(page ? '#17151b' : '#ffffff');
+  const [opacity, fade] = useState(100);
   const [brush, tool] = useState('Pen'),
     [color, tint] = useState('#ff346b'),
     [size, width] = useState(4),
@@ -244,6 +268,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
     const sticker = tab === 'Stickers';
     current.current = {
       id: uid(),
+      opacity: sticker ? 1 : opacity / 100,
       tool: sticker ? 'Emoji' : brush,
       stamp: sticker ? stamp : undefined,
       color,
@@ -261,7 +286,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
     const s = current.current;
     if (!s) return;
     if (s.tool === 'Emoji') s.points = [point(e)];
-    else if (['Arrow', 'Heart', 'Star', 'Circle'].includes(s.tool)) s.points[1] = point(e);
+    else if (['Arrow', 'Heart', 'Star', 'Circle', 'Sparkle'].includes(s.tool)) s.points[1] = point(e);
     else if (s.points.length < 1800) s.points.push(point(e));
     if (!frame.current)
       frame.current = requestAnimationFrame(() => {
@@ -410,7 +435,14 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
             </div>
             <label>
               Brightness
-              <input type="range" min="40" max="160" value={light} onChange={(e) => adjust(+e.target.value)} />
+              <input
+                type="range"
+                style={track(light, 40, 160)}
+                min="40"
+                max="160"
+                value={light}
+                onChange={(e) => adjust(+e.target.value)}
+              />
             </label>
           </>
         )}
@@ -425,7 +457,14 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
             />
             <label>
               Text size
-              <input type="range" min="12" max="72" value={textSize} onChange={(e) => font(+e.target.value)} />
+              <input
+                type="range"
+                style={track(textSize, 12, 72)}
+                min="12"
+                max="72"
+                value={textSize}
+                onChange={(e) => font(+e.target.value)}
+              />
             </label>
           </>
         )}
@@ -440,7 +479,14 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
             </div>
             <label>
               Sticker size
-              <input type="range" min="7" max="48" value={scale} onChange={(e) => stretch(+e.target.value)} />
+              <input
+                type="range"
+                style={track(scale, 7, 48)}
+                min="7"
+                max="48"
+                value={scale}
+                onChange={(e) => stretch(+e.target.value)}
+              />
             </label>
           </>
         )}
@@ -456,7 +502,25 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
             </div>
             <label>
               Width
-              <input type="range" min="1" max="25" value={size} onChange={(e) => width(+e.target.value)} />
+              <input
+                type="range"
+                style={track(size, 1, 25)}
+                min="1"
+                max="25"
+                value={size}
+                onChange={(e) => width(+e.target.value)}
+              />
+            </label>
+            <label>
+              Opacity
+              <input
+                type="range"
+                style={track(opacity, 10, 100)}
+                min="10"
+                max="100"
+                value={opacity}
+                onChange={(e) => fade(+e.target.value)}
+              />
             </label>
           </>
         )}

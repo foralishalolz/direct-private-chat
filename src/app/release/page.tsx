@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.39.0 · BkCho release guide',
+  title: 'bitchat 2.40.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,11 +46,11 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.39.0 <span>BkCho</span>
+            bitchat 2.40.0 <span>BkCho</span>
           </h1>
           <p>
-            Tap the camera for a one-view Instant. Try the drawing tools in Photos and add music or a cover under Edit
-            Profile → Banners.
+            Start a group in Messages. In a direct chat, tap the radio icon to invite someone to Live Mode or tap the
+            camera for a one-view Instant.
           </p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">

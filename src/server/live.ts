@@ -1,6 +1,6 @@
 import { customStamp, isPack } from '@/lib/stickers';
 import { protectProfiles } from './visibility';
-import { feed, followList } from './social';
+import { feed, friendshipList } from './social';
 import { randomInt } from 'node:crypto';
 import { changeBoard } from '@/lib/board';
 import type { ArenaAction } from '@/lib/match';
@@ -11,7 +11,7 @@ import { real, blankRoom, dayMs, emptyLive, type Boot, type Live, type Person } 
 import { apply, type Action } from '@/lib/room';
 import { HttpError, lock, self, assertScope, type Account } from './access';
 import { seedDesk } from '@/lib/seed';
-import { refresh } from './events';
+import { emit, refresh } from './events';
 
 export async function bootstrap(a: Account): Promise<Boot> {
   const now = Date.now(),
@@ -22,7 +22,16 @@ export async function bootstrap(a: Account): Promise<Boot> {
   const desk = a.desk.palette === 'violet' ? a.desk : { ...a.desk, dark: true, palette: 'violet' as const };
   desk.moments = [];
   desk.rooms = {};
-  return { user: self(a), desk, live: await sync(a) };
+  const live = await sync(a);
+  // Send the visible window first. Preserve unread messages and actionable invitations.
+  for (const r of Object.values(live.rooms)) {
+    if (r.letters.length <= 48) continue;
+    const keep = r.letters.length - 36,
+      read = r.reads[a.id] || 0;
+    r.letters = r.letters.filter((m, i) => i >= keep || (m.by !== a.id && m.at > read) || m.kind === 'request');
+    live.partial = true;
+  }
+  return { user: self(a), desk, live };
 }
 
 const publicFields = {
@@ -36,6 +45,7 @@ const publicFields = {
 const unlocked = () => or(isNull(accounts.reason), lt(accounts.until, Date.now()));
 export async function search(a: Account, q: string) {
   const raw = q.trim().replace(/^@/, '');
+  if (!raw) return [];
   const term = '%' + raw.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
   const visible = sql`not (coalesce(${accounts.restriction}->'scopes','[]'::jsonb) ? 'Discovery' and coalesce((${accounts.restriction}->>'until')::bigint,9223372036854775807)>${Date.now()})`;
   const found = await db
@@ -47,9 +57,6 @@ export async function search(a: Account, q: string) {
         unlocked(),
         eq(accounts.banned, false),
         visible,
-        !raw
-          ? sql`exists(select from bkcho.edges e join bkcho.edges f on f.person=e.friend join bkcho.accounts mid on mid.id=e.friend where e.person=${a.id} and f.friend=${accounts.id} and not(mid.blocked ? ${a.id} or mid.blocked ? ${accounts.id}::text or ${accounts.blocked} ? mid.id::text) and not exists(select from bkcho.edges d where d.person=${a.id} and d.friend=${accounts.id}))`
-          : undefined,
         ne(accounts.id, a.id),
         sql`not (${accounts.blocked} ? ${a.id})`,
         a.blocked.length ? notInArray(accounts.id, a.blocked) : undefined,
@@ -65,7 +72,7 @@ export async function search(a: Account, q: string) {
 }
 export async function sync(a: Account): Promise<Live> {
   const now = Date.now();
-  const [list, incoming, posts, follows] = a.password
+  const [list, incoming, posts, friendships] = a.password
     ? await Promise.all([
         db
           .select()
@@ -77,7 +84,7 @@ export async function sync(a: Account): Promise<Live> {
           .where(and(eq(signals.to, a.id), gt(signals.at, now - 50000)))
           .orderBy(asc(signals.at)),
         feed(a),
-        followList(a),
+        friendshipList(a),
       ])
     : [[], [], [], []];
   const rooms: Live['rooms'] = {};
@@ -98,6 +105,7 @@ export async function sync(a: Account): Promise<Live> {
   const ids = [
     ...new Set([
       ...Object.keys(rooms),
+      ...friendships.filter((f) => f.accepted).map((f) => f.person.id),
       ...a.blocked,
       ...incoming.map((s) => s.from),
       ...a.desk.favorites.filter(real),
@@ -151,10 +159,10 @@ export async function sync(a: Account): Promise<Live> {
       profiles.push({ id, name, pic, username });
       available.add(id);
     }
-  await protectProfiles(a.id, [...profiles, ...follows.map((f) => f.person)]);
+  await protectProfiles(a.id, [...profiles, ...friendships.map((f) => f.person)]);
   return {
     rooms,
-    follows,
+    friendships,
     people: profiles,
     moments: posts.map((p) => p.post),
     signals: incoming.filter((s) => !a.blocked.includes(s.from) && available.has(s.from)),
@@ -198,6 +206,12 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
   if (['stroke', 'removeStroke', 'clearInk'].includes(action.op)) assertScope(a, 'Live Draw');
   if ((action.op === 'send' && action.message.kind === 'request') || (action.op === 'couple' && action.on))
     assertScope(a, 'Couple requests');
+  if (action.op === 'typing') {
+    if (a.desk.typing !== false) await emit(peer, { type: 'activity', kind: 'typing', by: a.id, at: Date.now() });
+    return;
+  }
+  let delivered: import('@/lib/model').Letter | undefined;
+  let readTime = 0;
   const [one, two] = [a.id, peer].sort();
   const decision = await db.transaction(async (tx) => {
     const stamp =
@@ -328,9 +342,17 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       if (!changeBoard(current.room, action, a.id, peer, now, () => randomInt(1, 7)))
         throw new HttpError('This turn has changed. Board refreshed.', 409);
     } else apply(current.room, action, a.id, peer, now, true);
+    if (action.op === 'send' && current.room.letters.at(-1)?.id === action.message.id)
+      delivered = current.room.letters.at(-1);
+    if (action.op === 'read') readTime = now;
     await tx.update(conversations).set({ room: current.room, changed: now }).where(where);
     if (action.op === 'arcade') return current.room.matches?.[action.game];
   });
-  if (action.op !== 'clear') await refresh(peer, a.id);
+  if (delivered && Buffer.byteLength(JSON.stringify(delivered)) < 6800)
+    await emit(peer, { type: 'message', by: a.id, message: delivered }).catch(() => refresh(peer, a.id));
+  else if (action.op === 'read') {
+    if (readTime && a.desk.receipts !== false)
+      await emit(peer, { type: 'activity', kind: 'read', by: a.id, at: readTime }).catch(() => undefined);
+  } else if (action.op !== 'clear') await refresh(peer, a.id);
   return decision;
 }

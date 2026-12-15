@@ -1,90 +1,109 @@
-import { useEffect, useState } from 'react';
-import { type Person } from '@/lib/model';
+import { useState } from 'react';
+import type { Person } from '@/lib/model';
 import { Sheet, Avatar, Empty } from './UI';
-import { Users } from 'lucide-react';
+import { Users, UserPlus, UserCheck, Clock3 } from 'lucide-react';
 import { request } from './api';
 import { useApp } from './store';
-type Friend = Person & { outgoing: boolean; accepted: boolean };
-function useFriends() {
-  const { poll, toast, error } = useApp(),
-    [items, set] = useState<Friend[]>([]),
-    [rev, bump] = useState(0);
-  useEffect(() => {
-    let active = true;
-    const load = () =>
-      void request<Friend[]>('social')
-        .then((v) => {
-          if (active) set(v);
-        })
-        .catch(() => {});
-    load();
-    const i = setInterval(load, 8000);
-    return () => {
-      active = false;
-      clearInterval(i);
-    };
-  }, [rev]);
-  async function action(op: string, peer: string) {
+
+export function FriendButton({
+  person,
+  compact = false,
+  decline = false,
+}: {
+  person: Person;
+  compact?: boolean;
+  decline?: boolean;
+}) {
+  const { friendships, user, joinFor, poll, toast, error } = useApp();
+  const [busy, set] = useState(false);
+  const f = friendships.find((v) => v.person.id === person.id);
+  const label = decline
+    ? 'Decline'
+    : !f
+      ? 'Add friend'
+      : f.accepted
+        ? 'Remove friend'
+        : f.outgoing
+          ? 'Cancel request'
+          : 'Accept request';
+  const action = async () => {
+    if (!user.registered) return joinFor(person.username);
+    if (f?.accepted && !window.confirm('Remove ' + person.name + ' from friends?')) return;
+    set(true);
+    const op = !f ? 'invite' : f.accepted || f.outgoing || decline ? 'remove' : 'accept';
     try {
-      await request('social', { op, peer });
-      bump((v) => v + 1);
-      void poll();
-      toast(op === 'invite' ? 'Request sent' : op === 'accept' ? 'You’re friends' : 'Removed');
+      await request('social', { op, peer: person.id });
+      toast(
+        op === 'invite'
+          ? 'Request sent'
+          : op === 'accept'
+            ? 'You’re friends'
+            : decline
+              ? 'Request declined'
+              : f?.accepted
+                ? 'Friend removed'
+                : 'Request cancelled',
+      );
     } catch (e) {
       error(e);
+    } finally {
+      await poll();
+      set(false);
     }
-  }
-  return { items, action };
-}
-export function FriendButton({ person }: { person: Person }) {
-  const { items, action } = useFriends(),
-    f = items.find((i) => i.id === person.id);
+  };
+  if (compact && f?.accepted) return null;
+  const Mark = !f ? UserPlus : f.outgoing ? Clock3 : UserCheck;
   return (
     <button
-      className="secondary friend-button"
-      onClick={() => void action(!f ? 'invite' : f.accepted || f.outgoing ? 'remove' : 'accept', person.id)}
+      className={compact ? 'soft-icon' : 'secondary friend-button'}
+      title={label}
+      aria-label={label}
+      disabled={busy}
+      onClick={action}
     >
-      {!f ? 'Add friend' : f.accepted ? 'Remove friend' : f.outgoing ? 'Cancel request' : 'Accept request'}
-      {person.privateAccount ? ' · Private' : ''}
+      {compact ? <Mark size={19} /> : label}
     </button>
   );
 }
-export function FriendList({ close, back }: { close: () => void; back: () => void }) {
-  const { items, action } = useFriends(),
-    { remember, open, find } = useApp();
+export function FriendsPanel({ pending = false, inspect }: { pending?: boolean; inspect: (p: Person) => void }) {
+  const { friendships } = useApp();
+  const list = friendships.filter((f) => pending !== f.accepted);
+  if (!list.length && !pending)
+    return <Empty icon={<Users />} text="No friends yet" />;
   return (
-    <Sheet title="Friends and requests" close={close} back={back}>
-      <p className="helper">
-        Accept a request or exchange messages both ways to become friends. Private accounts only receive chats
-        and calls from friends.
-      </p>
-      {items.map((p) => (
+    <>
+      {list.map(({ person: p, accepted, outgoing }) => (
         <div key={p.id} className="friend-row">
-          <button
-            onClick={() => {
-              remember([p]);
-              find(null);
-              close();
-              open(p.id);
-            }}
-          >
+          <button onClick={() => inspect(p)}>
             <Avatar person={p} size={38} />
             <span>
               {p.name}
-              <small>{p.accepted ? 'Friends' : p.outgoing ? 'Requested' : 'Friend request'}</small>
+              <small>{accepted ? '@' + p.username : outgoing ? 'Sent request' : 'Friend request'}</small>
             </span>
           </button>
-          {!p.outgoing && !p.accepted && (
-            <button className="blue" onClick={() => action('accept', p.id)}>
-              Accept
-            </button>
-          )}
-          <button onClick={() => action('remove', p.id)}>
-            {p.accepted ? 'Remove' : p.outgoing ? 'Cancel' : 'Decline'}
-          </button>
+          {!accepted && !outgoing && <FriendButton person={p} decline />}
+          <FriendButton person={p} />
         </div>
       ))}
-      {!items.length && <Empty icon={<Users />} text="No requests or friends yet" />}
+    </>
+  );
+}
+export function FriendList({ close, back }: { close: () => void; back: () => void }) {
+  const { remember, find, friendships } = useApp();
+  function inspect(p: Person) {
+    remember([p]);
+    close();
+    find({ title: 'Find People', profileId: p.id });
+  }
+  return (
+    <Sheet title="Friends and requests" close={close} back={back}>
+      <p className="helper">
+        Friendship starts when someone accepts a request. Private accounts only receive chats and calls from friends.
+      </p>
+      {friendships.some((f) => !f.accepted) && <h4>Requests</h4>}
+      <FriendsPanel pending inspect={inspect} />
+      <h4>Friends</h4>
+      <FriendsPanel inspect={inspect} />
     </Sheet>
   );
 }

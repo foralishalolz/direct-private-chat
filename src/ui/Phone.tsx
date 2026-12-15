@@ -92,16 +92,18 @@ function CallDetail({ id, close }: { id: string; close: () => void }) {
   );
 }
 function Recents() {
-  const { people, desk, find, startCall, update, toast, now, blockedIds } = useApp(),
+  const { people, rooms, desk, find, startCall, update, toast, now, blockedIds } = useApp(),
     [info, details] = useState(''),
     [missed, select] = useState(false);
-  const visible = desk.favorites.filter((k) => people[k] && !blockedIds.includes(k) && real(k));
+  const visible = desk.favorites.filter(
+    (k) =>
+      people[k] &&
+      (people[k].friend || rooms[k]?.letters.length || desk.calls.some((c) => c.person === k && c.seconds > 0)) &&
+      !blockedIds.includes(k) &&
+      real(k),
+  );
   const list = desk.calls.filter(
-    (c) =>
-      people[c.person] &&
-      !blockedIds.includes(c.person) &&
-      real(c.person) &&
-      (!missed || c.type === 'missed'),
+    (c) => people[c.person] && !blockedIds.includes(c.person) && real(c.person) && (!missed || c.type === 'missed'),
   );
   const pick = () =>
     find({
@@ -167,9 +169,7 @@ function Recents() {
           </button>
         </div>
       ))}
-      {!list.length && (
-        <Empty icon={<Clock size={43} />} text={missed ? 'No missed calls' : 'No recent calls'} />
-      )}
+      {!list.length && <Empty icon={<Clock size={43} />} text={missed ? 'No missed calls' : 'No recent calls'} />}
       {info && <CallDetail id={info} close={() => details('')} />}
     </>
   );

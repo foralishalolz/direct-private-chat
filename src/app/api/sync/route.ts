@@ -7,17 +7,7 @@ import { z } from 'zod';
 import { and, eq, lt } from 'drizzle-orm';
 import { db } from '@/db';
 import { conversations, moments, signals, callRecords } from '@/db/schema';
-import {
-  account,
-  check,
-  fail,
-  HttpError,
-  lock,
-  requireAccount,
-  self,
-  assertScope,
-  Reconnect,
-} from '@/server/access';
+import { account, check, fail, HttpError, lock, requireAccount, self, assertScope, Reconnect } from '@/server/access';
 import { actionSchema, postSchema, signalSchema, valid } from '@/server/validation';
 import { change, eligible, search, sync } from '@/server/live';
 import { refresh } from '@/server/events';
@@ -33,13 +23,29 @@ export async function GET(req: Request) {
     const q = new URL(req.url).searchParams.get('q');
     if (q !== null) return Response.json({ people: await search(a, q.slice(0, 60)) });
     // Only validate against this session's already-authorized snapshot. No private response is cached.
-    const snapshot = JSON.stringify({ live: await sync(a), owner: a.id, user: self(a) });
+    const live = await sync(a);
+    // Hash only the authorized representation, after privacy, expiry and clearing rules.
+    // Legacy clients get full snapshots. Current clients can reuse unchanged rooms in memory.
+    if (req.headers.has('x-room-versions')) {
+      const known = new Set((req.headers.get('x-room-versions') || '').slice(0, 3600).split(','));
+      const versions: Record<string, string> = {};
+      for (const [id, room] of Object.entries(live.rooms)) {
+        const token = createHash('sha256')
+          .update(a.id + id + JSON.stringify(room))
+          .digest('base64url')
+          .slice(0, 24);
+        versions[id] = token;
+        if (known.has(token)) delete live.rooms[id];
+      }
+      live.versions = versions;
+    }
+    const snapshot = JSON.stringify({ live, owner: a.id, user: self(a) });
     const etag = '"' + createHash('sha256').update(snapshot).digest('base64url') + '"';
     const headers = {
       'Cache-Control': 'private, no-store',
       'Content-Type': 'application/json',
       ETag: etag,
-      Vary: 'Cookie',
+      Vary: 'Cookie, X-Room-Versions',
     };
     if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers });
     return new Response(snapshot, { headers });
@@ -94,11 +100,7 @@ export async function POST(req: Request) {
       } else if (args.type === 'accept' || args.type === 'reject') {
         await db
           .update(callRecords)
-          .set(
-            args.type === 'accept'
-              ? { status: 'Accepted', answered: now }
-              : { status: 'Declined', ended: now },
-          )
+          .set(args.type === 'accept' ? { status: 'Accepted', answered: now } : { status: 'Declined', ended: now })
           .where(
             and(
               eq(callRecords.id, args.call),
@@ -143,8 +145,7 @@ export async function POST(req: Request) {
           throw new HttpError('This moment has expired.', 404);
         const p = row.post;
         if (row.owner !== a.id) {
-          if (body.change === 'delete' || body.change === 'highlight')
-            throw new HttpError('Unavailable.', 403);
+          if (body.change === 'delete' || body.change === 'highlight') throw new HttpError('Unavailable.', 403);
           const member = (await feed(a, id)).length;
           if (!member) throw new HttpError('Unavailable.', 403);
         }

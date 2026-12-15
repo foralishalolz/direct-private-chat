@@ -41,7 +41,7 @@ export async function visibleProfiles(viewer: string, ids: string[]) {
  when 'everyone' then true
  when 'contacts' then e.friend is not null
  when 'partner' then exists(select 1 from bkcho.conversations c where c.a=least(p.id,$1) and c.b=greatest(p.id,$1) and c.room->'bond'->>'active'='true')
- when 'account' then coalesce(p.desk->>'privateAccount','false')!='true' or e.friend is not null or exists(select 1 from bkcho.follows f where f.target=p.id and f.follower=$1 and f.accepted)
+ when 'account' then coalesce(p.desk->>'privateAccount','false')!='true' or e.friend is not null
  else false end end as allowed,
  case when p.id=$1 then p.pic
  when p.banned or p.blocked ? $1::uuid::text or v.blocked ? p.id::text then ''

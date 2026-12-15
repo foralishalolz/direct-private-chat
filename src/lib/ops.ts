@@ -55,6 +55,7 @@ export type Dashboard = {
   threads: Conversation[];
   posts: Moment[];
   calls: RecordOfCall[];
+  status: { mode: string; title: string | null; message: string | null; updatedAt: number };
 };
 export type Evidence = Pick<Letter, 'id' | 'by' | 'text' | 'kind' | 'at' | 'edited'>;
 export const blankOps = (): Dashboard => ({
@@ -64,6 +65,7 @@ export const blankOps = (): Dashboard => ({
   threads: [],
   posts: [],
   calls: [],
+  status: { mode: 'online', title: null, message: null, updatedAt: Date.now() },
 });
 export const accountStatus = (u: Profile, now: number) =>
   u.banned

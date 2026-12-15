@@ -493,10 +493,10 @@ export function Search({
   );
 }
 export function usePeople(q: string, all = false) {
-  const { directory, remember } = useApp();
+  const { directory, remember, rooms, desk } = useApp();
   const found = useEffectEvent(remember);
   useEffect(() => {
-    if (!q.trim() && !all) return;
+    if (!q.trim().replace(/^@/, '')) return;
     let on = true;
     const t = setTimeout(() => {
       request<{ people: Person[] }>('sync?q=' + encodeURIComponent(q.trim()))
@@ -513,7 +513,14 @@ export function usePeople(q: string, all = false) {
   const term = q.trim().toLowerCase().replace(/^@/, '');
   const rank = (p: Person) =>
     p.username.toLowerCase() === term ? 0 : p.name.toLowerCase() === term ? 1 : real(p.id) ? 2 : 3;
-  return directory.filter((p) => match(p, q)).sort((a, b) => rank(a) - rank(b));
+  return directory
+    .filter((p) =>
+      term
+        ? match(p, q)
+        : all &&
+          (p.friend || rooms[p.id]?.letters.length || desk.calls.some((c) => c.person === p.id && c.seconds > 0)),
+    )
+    .sort((a, b) => rank(a) - rank(b));
 }
 export function PersonRow({
   p,

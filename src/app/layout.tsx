@@ -1,3 +1,11 @@
+import '@fontsource/pacifico/latin-400.css';
+import '@fontsource/space-grotesk/latin-500.css';
+import '@fontsource/bebas-neue/latin-400.css';
+import '@fontsource/caveat/latin-600.css';
+import '@fontsource/fredoka/latin-500.css';
+import '@fontsource/orbitron/latin-600.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import '@fontsource/courgette/latin-400.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@fontsource-variable/inter/opsz.css';
@@ -7,6 +15,7 @@ import '@fontsource/dancing-script/latin-600.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/archivo-black/latin-400.css';
 import './globals.css';
+import StatusGate from '@/ui/StatusGate';
 
 export const metadata: Metadata = {
   title: 'bitchat',
@@ -24,7 +33,10 @@ export const viewport: Viewport = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <StatusGate />
+        {children}
+      </body>
     </html>
   );
 }

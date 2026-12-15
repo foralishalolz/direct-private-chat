@@ -136,5 +136,5 @@ export function temporaryDashboard(now = Date.now()): Dashboard {
     ended: now - (i + 1) * 22 * minute + (i + 1) * minute,
     status,
   }));
-  return { users, history, posts, reports, threads, calls };
+  return { users, history, posts, reports, threads, calls, status: { mode: 'online', title: null, message: null, updatedAt: now } };
 }

@@ -17,7 +17,7 @@ export function MatchRows({
   space?: () => void;
   jump?: boolean;
 }) {
-  const { room, people, act, send, open, user, buzz, toast, allowed } = useApp();
+  const { setOpenSpace, room, people, act, send, open, user, buzz, toast, allowed } = useApp();
   const [disconnect, confirm] = useState(false),
     r = room(id),
     p = people[id],
@@ -44,6 +44,7 @@ export function MatchRows({
               space ||
               (() => {
                 close();
+                setOpenSpace(id);
                 open(id);
               })
             }
@@ -136,11 +137,7 @@ export function Report({
         </div>
         <div className="grouped">
           {['Spam', 'Impersonation', 'Harassment', 'Unsafe content', 'Other'].map((v) => (
-            <Row
-              key={v}
-              onClick={() => set(v)}
-              end={category === v ? <Check className="blue" size={18} /> : <span />}
-            >
+            <Row key={v} onClick={() => set(v)} end={category === v ? <Check className="blue" size={18} /> : <span />}>
               {v}
             </Row>
           ))}
@@ -246,8 +243,8 @@ export function DeleteAccount({ close, back }: { close: () => void; back?: () =>
         </div>
         <h2>{user.registered ? `Delete @${user.username}?` : 'Delete this guest account?'}</h2>
         <p>
-          This permanently removes your profile, photos, Moments, calls, and conversations for both
-          participants, including shared pets and games. This can’t be undone.
+          This permanently removes your profile, photos, Moments, calls, and conversations for both participants,
+          including shared pets and games. This can’t be undone.
         </p>
         {user.registered && (
           <input

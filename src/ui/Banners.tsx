@@ -1,3 +1,4 @@
+import { track } from './range';
 import { useState, useEffect, useRef } from 'react';
 import {
   Check,
@@ -62,9 +63,7 @@ export function BannerPrivacy({ back, close }: Page) {
     [saving, wait] = useState(false),
     [issue, fail] = useState('');
   const descriptions = {
-    account: desk.privateAccount
-      ? 'Private account · Your contacts and approved followers.'
-      : 'Public account · Everyone on BitChat.',
+    account: desk.privateAccount ? 'Private account · Your friends.' : 'Public account · Everyone on BitChat.',
     everyone: 'Everyone signed in, even if your account is private.',
     contacts: 'Only your BitChat friends.',
     partner: 'Only your current Love Space partner.',
@@ -338,6 +337,7 @@ function BannerForm({
                         {label}
                         <input
                           type="range"
+                          style={track(value, min, max)}
                           value={value}
                           min={min}
                           max={max}
@@ -383,6 +383,7 @@ function BannerForm({
                     Start at {start}s
                     <input
                       type="range"
+                      style={track(start, 0, Math.floor(audio.duration - 30))}
                       min={0}
                       max={Math.floor(audio.duration - 30)}
                       value={start}

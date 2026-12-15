@@ -8,7 +8,7 @@ import { copySticker } from './sticker-upload';
 import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
 import { Report } from './Safety';
 import { Flag, Sticker, BookmarkPlus } from 'lucide-react';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { memo, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Check, ChevronRight, Copy, Heart, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import { clock, dayLabel, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
 import { useApp } from './store';
@@ -391,199 +391,209 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
     </>
   );
 }
-export function Bubble({
-  quoted,
-  m,
-  tail,
-  start,
-  receipt,
-  actions,
-  reply,
-  replay,
-  space,
-  removed,
-}: {
-  m: Letter;
-  quoted?: Letter;
-  tail: boolean;
-  start: boolean;
-  receipt: boolean;
-  actions: () => void;
-  reply: () => void;
-  replay: () => void;
-  space: (page?: string) => void;
-  removed: boolean;
-}) {
-  const { room, chatId, people, user, buzz } = useApp();
-  const r = room(chatId),
-    mine = m.by === user.id,
-    group = !!people[chatId].members,
-    author = people[m.by];
-  const [x, shift] = useState(0),
-    init = useRef({ x: 0, y: 0 }),
-    timer = useRef<ReturnType<typeof setTimeout> | null>(null),
-    cancel = useRef(false),
-    lastTap = useRef(0);
-  const isEmoji = m.kind === 'sticker' || (!m.kind && m.fx !== 'Invisible Ink' && isLargeEmoji(m.text));
-  const photo = m.kind === 'photo',
-    reactions = Object.values(m.reactions || {}),
-    read = r.reads[chatId],
-    parent = m.reply ? quoted || r.letters.find((a) => a.id === m.reply) : undefined;
-  function stop() {
-    if (timer.current) clearTimeout(timer.current);
-  }
-  function down(e: PointerEvent) {
-    if (!e.isPrimary || e.button !== 0) return;
-    init.current = { x: e.clientX, y: e.clientY };
-    cancel.current = false;
-    timer.current = setTimeout(() => {
-      buzz(18);
-      cancel.current = true;
-      actions();
-    }, 380);
-  }
-  function move(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || !e.buttons || cancel.current) return;
-    const dx = e.clientX - init.current.x,
-      dy = e.clientY - init.current.y;
-    if (Math.abs(dx) > 6 || Math.abs(dy) > 7) stop();
-    if (Math.abs(dx) > 8 && Math.abs(dy) < Math.abs(dx) * 0.8) {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      shift(Math.max(-84, Math.min(78, dx * 0.73)));
+export const Bubble = memo(
+  function Bubble({
+    quoted,
+    m,
+    tail,
+    start,
+    receipt,
+    actions,
+    reply,
+    replay,
+    space,
+    removed,
+  }: {
+    m: Letter;
+    quoted?: Letter;
+    tail: boolean;
+    start: boolean;
+    receipt: boolean;
+    actions: () => void;
+    reply: () => void;
+    replay: () => void;
+    space: (page?: string) => void;
+    removed: boolean;
+  }) {
+    const { room, chatId, people, user, buzz } = useApp();
+    const r = room(chatId),
+      mine = m.by === user.id,
+      group = !!people[chatId].members,
+      author = people[m.by];
+    const [x, shift] = useState(0),
+      init = useRef({ x: 0, y: 0 }),
+      timer = useRef<ReturnType<typeof setTimeout> | null>(null),
+      cancel = useRef(false),
+      lastTap = useRef(0);
+    const isEmoji = m.kind === 'sticker' || (!m.kind && m.fx !== 'Invisible Ink' && isLargeEmoji(m.text));
+    const photo = m.kind === 'photo',
+      reactions = Object.values(m.reactions || {}),
+      read = r.reads[chatId],
+      parent = m.reply ? quoted || r.letters.find((a) => a.id === m.reply) : undefined;
+    function stop() {
+      if (timer.current) clearTimeout(timer.current);
     }
-  }
-  function up(e: PointerEvent) {
-    stop();
-    if (x > 39) {
-      reply();
-      buzz();
-      cancel.current = true;
+    function down(e: PointerEvent) {
+      if (!e.isPrimary || e.button !== 0) return;
+      init.current = { x: e.clientX, y: e.clientY };
+      cancel.current = false;
+      timer.current = setTimeout(() => {
+        buzz(18);
+        cancel.current = true;
+        actions();
+      }, 380);
     }
-    if (x < -8) cancel.current = true;
-    shift(0);
-    if (e.pointerType !== 'mouse' && !cancel.current && !(e.target as Element).closest('button,a')) {
-      if (Date.now() - lastTap.current < 320) reply();
-      lastTap.current = Date.now();
-    }
-  }
-  useEffect(() => () => stop(), []);
-  return (
-    <div
-      className={
-        'letter ' +
-        (mine ? 'sent' : 'received') +
-        (start ? ' start' : '') +
-        (group && !mine ? ' group-letter' : '') +
-        (removed ? ' puff' : '') +
-        (reactions.length ? ' reacted' : '')
+    function move(e: PointerEvent<HTMLDivElement>) {
+      if (!e.isPrimary || !e.buttons || cancel.current) return;
+      const dx = e.clientX - init.current.x,
+        dy = e.clientY - init.current.y;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 7) stop();
+      if (Math.abs(dx) > 8 && Math.abs(dy) < Math.abs(dx) * 0.8) {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        shift(Math.max(-84, Math.min(78, dx * 0.73)));
       }
-      id={'letter-' + m.id}
-    >
-      {group && !mine && author && start && <small className="byline">{author.name}</small>}
+    }
+    function up(e: PointerEvent) {
+      stop();
+      if (x > 39) {
+        reply();
+        buzz();
+        cancel.current = true;
+      }
+      if (x < -8) cancel.current = true;
+      shift(0);
+      if (e.pointerType !== 'mouse' && !cancel.current && !(e.target as Element).closest('button,a')) {
+        if (Date.now() - lastTap.current < 320) reply();
+        lastTap.current = Date.now();
+      }
+    }
+    useEffect(() => () => stop(), []);
+    return (
       <div
-        className="letter-line"
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={() => {
-          stop();
-          shift(0);
-        }}
-        onPointerLeave={stop}
-        onDoubleClick={reply}
-        onClickCapture={(e) => {
-          if (cancel.current) {
-            e.stopPropagation();
-            e.preventDefault();
-          }
-        }}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          stop();
-          actions();
-        }}
-        style={{ transform: x ? `translateX(${x}px)` : undefined, transition: x ? 'none' : undefined }}
+        className={
+          'letter ' +
+          (mine ? 'sent' : 'received') +
+          (start ? ' start' : '') +
+          (group && !mine ? ' group-letter' : '') +
+          (removed ? ' puff' : '') +
+          (reactions.length ? ' reacted' : '')
+        }
+        id={'letter-' + m.id}
       >
-        {x < 0 && (
-          <time aria-hidden="true" className="swipe-time" style={{ opacity: Math.min(1, -x / 62) }}>
-            {clock(m.at)}
-          </time>
-        )}
-        {x > 0 && (
-          <i className="swipe-reply" style={{ opacity: x / 45 }}>
-            <Reply size={19} />
-          </i>
-        )}
-        {group && !mine && tail && author && <Avatar person={author} size={28} />}
+        {group && !mine && author && start && <small className="byline">{author.name}</small>}
         <div
-          onClick={(e) => {
-            if (cancel.current || m.fx === 'Invisible Ink' || (e.target as Element).closest('button')) return;
-            const node =
-              (e.target as Element).closest<HTMLElement>('.message-art') ||
-              (e.target as Element).closest<HTMLElement>('.liquid-gem');
-            if (node) {
-              const video = node.querySelector('video');
-              if (video && (node.closest('.reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-                video.loop = false;
-                if (video.paused) void video.play().catch(() => {});
-                else video.pause();
-              } else burst(node);
+          className="letter-line"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={() => {
+            stop();
+            shift(0);
+          }}
+          onPointerLeave={stop}
+          onDoubleClick={reply}
+          onClickCapture={(e) => {
+            if (cancel.current) {
+              e.stopPropagation();
+              e.preventDefault();
             }
           }}
-          title={new Date(m.at).toLocaleString()}
-          className={`msg-bubble ${mine ? 'mine' : 'from'} ${tail ? 'tail' : ''} ${isEmoji ? 'big-emoji' : ''} ${photo ? 'photo-bubble' : ''} ${m.kind || ''} ${cssName(m.fx)}`}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            stop();
+            actions();
+          }}
+          style={{ transform: x ? `translateX(${x}px)` : undefined, transition: x ? 'none' : undefined }}
         >
-          {parent && (
-            <button
-              className="quote"
-              onClick={() => {
-                const el = document.getElementById('letter-' + parent.id);
-                el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                el?.animate([{ opacity: 0.35 }, { opacity: 1 }], 600);
-              }}
-            >
-              <b>{parent.by === user.id ? 'You' : people[parent.by]?.name}</b>
-              <RichEmoji text={preview(parent)} />
-            </button>
+          {x < 0 && (
+            <time aria-hidden="true" className="swipe-time" style={{ opacity: Math.min(1, -x / 62) }}>
+              {clock(m.at)}
+            </time>
           )}
-          <Content m={m} space={space} />
-          {!!m.decorations?.length && <Decorations marks={m.decorations} />}
-          {(m.kind === 'photo' || m.kind === 'audio') && m.fx === 'Invisible Ink' && <InvisibleInk />}
-          <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
-            {clock(m.at)}
-          </time>
-          {!!reactions.length && (
-            <button className="reactions" onClick={actions}>
-              {reactions.slice(-3).map((v, i) => (
-                <span key={i + v} className={v === 'HAHA' ? 'haha' : ''}>
-                  <Stamp value={v} />
-                </span>
-              ))}
-            </button>
+          {x > 0 && (
+            <i className="swipe-reply" style={{ opacity: x / 45 }}>
+              <Reply size={19} />
+            </i>
           )}
+          {group && !mine && tail && author && <Avatar person={author} size={28} />}
+          <div
+            onClick={(e) => {
+              if (cancel.current || m.fx === 'Invisible Ink' || (e.target as Element).closest('button')) return;
+              const node =
+                (e.target as Element).closest<HTMLElement>('.message-art') ||
+                (e.target as Element).closest<HTMLElement>('.liquid-gem');
+              if (node) {
+                const video = node.querySelector('video');
+                if (video && (node.closest('.reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                  video.loop = false;
+                  if (video.paused) void video.play().catch(() => {});
+                  else video.pause();
+                } else burst(node);
+              }
+            }}
+            title={new Date(m.at).toLocaleString()}
+            className={`msg-bubble ${mine ? 'mine' : 'from'} ${tail ? 'tail' : ''} ${isEmoji ? 'big-emoji' : ''} ${photo ? 'photo-bubble' : ''} ${m.kind || ''} ${cssName(m.fx)}`}
+          >
+            {parent && (
+              <button
+                className="quote"
+                onClick={() => {
+                  const el = document.getElementById('letter-' + parent.id);
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  el?.animate([{ opacity: 0.35 }, { opacity: 1 }], 600);
+                }}
+              >
+                <b>{parent.by === user.id ? 'You' : people[parent.by]?.name}</b>
+                <RichEmoji text={preview(parent)} />
+              </button>
+            )}
+            <Content m={m} space={space} />
+            {!!m.decorations?.length && <Decorations marks={m.decorations} />}
+            {(m.kind === 'photo' || m.kind === 'audio') && m.fx === 'Invisible Ink' && <InvisibleInk />}
+            <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
+              {clock(m.at)}
+            </time>
+            {!!reactions.length && (
+              <button className="reactions" onClick={actions}>
+                {reactions.slice(-3).map((v, i) => (
+                  <span key={i + v} className={v === 'HAHA' ? 'haha' : ''}>
+                    <Stamp value={v} />
+                  </span>
+                ))}
+              </button>
+            )}
+          </div>
         </div>
+        {(m.edited || receipt) && (
+          <small className="receipt" suppressHydrationWarning>
+            {m.edited && (receipt ? 'Edited · ' : 'Edited')}
+            {receipt &&
+              (read >= m.at ? (
+                <>
+                  <b>Read</b> {clock(read)}
+                </>
+              ) : (
+                <b>Sent</b>
+              ))}
+          </small>
+        )}
+        {m.fx && screenEffects.includes(m.fx) && (
+          <button className="replay" onClick={replay}>
+            <RotateCcw size={12} strokeWidth={2.6} /> Replay
+          </button>
+        )}
       </div>
-      {(m.edited || receipt) && (
-        <small className="receipt" suppressHydrationWarning>
-          {m.edited && (receipt ? 'Edited · ' : 'Edited')}
-          {receipt &&
-            (read >= m.at ? (
-              <>
-                <b>Read</b> {clock(read)}
-              </>
-            ) : (
-              <b>Sent</b>
-            ))}
-        </small>
-      )}
-      {m.fx && screenEffects.includes(m.fx) && (
-        <button className="replay" onClick={replay}>
-          <RotateCcw size={12} strokeWidth={2.6} /> Replay
-        </button>
-      )}
-    </div>
-  );
-}
+    );
+    // Only draft state changes while typing. Actions for this message use stable setters.
+  },
+  (a, b) =>
+    a.m === b.m &&
+    a.quoted === b.quoted &&
+    a.tail === b.tail &&
+    a.start === b.start &&
+    a.receipt === b.receipt &&
+    a.removed === b.removed,
+);
 
 export function Tapbacks({
   m,

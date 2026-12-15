@@ -9,15 +9,11 @@ import { upload } from './api';
 
 const fields = {
   name: ['Name', 40, 'This is how people see you in chats and search.'],
-  username: [
-    'Username',
-    24,
-    'Use 3 to 24 letters, numbers, periods or underscores. Your username is also your sign-in name and profile link.',
-  ],
-  pronouns: ['Pronouns', 35, 'Optional. Shown beside your name on your profile.'],
-  bio: ['Bio', 140, 'A few words about you.'],
-  banner: ['Banner', 70, 'Pin a short line above your profile links.'],
-  links: ['Links', 280, 'Add up to three public links. Use a full web address.'],
+  username: ['Username', 24, ''],
+  pronouns: ['Pronouns', 35, ''],
+  bio: ['Bio', 140, ''],
+  banner: ['Banner', 70, ''],
+  links: ['Links', 280, ''],
   picture: ['Profile photo', 0, ''],
   avatar: ['Create avatar', 0, ''],
 } as const;

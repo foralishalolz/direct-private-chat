@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, SwitchCamera, Video, Mic, MicOff, RotateCcw, Send, Square } from 'lucide-react';
+import {
+  Zap,
+  ZapOff,
+  Grid3X3,
+  Timer,
+  Camera,
+  SwitchCamera,
+  Video,
+  Mic,
+  MicOff,
+  RotateCcw,
+  Send,
+  Square,
+} from 'lucide-react';
 import { firstName } from '@/lib/model';
 import { Sheet } from './UI';
 import { useApp } from './store';
@@ -33,6 +46,14 @@ export default function Instant({
     [busy, wait] = useState(false),
     [retry, reset] = useState(0),
     [pending, save] = useState<Shot>();
+  const [device, pickDevice] = useState(''),
+    [devices, listDevices] = useState<MediaDeviceInfo[]>([]),
+    [current, using] = useState('');
+  const [torch, capable] = useState(false),
+    [flash, light] = useState(false),
+    [grid, guide] = useState(false),
+    [delay, timer] = useState(0),
+    [count, countdown] = useState(0);
   const camera = useRef<HTMLVideoElement>(null),
     recorder = useRef<MediaRecorder | null>(null);
   const cancelled = useRef(false);
@@ -65,7 +86,7 @@ export default function Instant({
         if (!navigator.mediaDevices?.getUserMedia) throw Error();
         const got = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { ideal: front ? 'user' : 'environment' },
+            ...(device ? { deviceId: { exact: device } } : { facingMode: { ideal: front ? 'user' : 'environment' } }),
             width: { ideal: 1280 },
             height: { ideal: 1280 },
             frameRate: { ideal: 24 },
@@ -79,8 +100,28 @@ export default function Instant({
         stream = got;
         el.srcObject = got;
         await el.play();
-        if (!dead) enable(true);
-      } catch {
+        if (dead) return;
+        const track = got.getVideoTracks()[0];
+        using(track.getSettings().deviceId || '');
+        capable(!!(track.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean })?.torch);
+        enable(true);
+        if (navigator.mediaDevices.enumerateDevices)
+          void navigator.mediaDevices
+            .enumerateDevices()
+            .then((all) => {
+              if (!dead) listDevices(all.filter((d) => d.kind === 'videoinput' && d.deviceId));
+            })
+            .catch(() => {});
+      } catch (e) {
+        stop(stream);
+        if (!dead && e instanceof DOMException && e.name === 'NotFoundError') {
+          fail('No camera found. Connect a webcam and try again.');
+          return;
+        }
+        if (!dead && e instanceof DOMException && e.name === 'NotReadableError') {
+          fail('Camera in use. Close other camera apps and retry.');
+          return;
+        }
         if (!dead)
           fail(
             audio
@@ -102,7 +143,29 @@ export default function Instant({
       stop(stream);
       el.srcObject = null;
     };
-  }, [front, audio, retry, pending]);
+  }, [front, audio, retry, pending, device]);
+  async function toggleFlash() {
+    const track = (camera.current?.srcObject as MediaStream | null)?.getVideoTracks()[0];
+    if (!track) return;
+    if (torch) {
+      try {
+        await track.applyConstraints({ advanced: [{ torch: !flash } as MediaTrackConstraintSet] });
+      } catch {
+        capable(false);
+      }
+    }
+    if (track.readyState === 'live') light(!flash);
+  }
+  useEffect(() => {
+    if (!count) return;
+    const t = setTimeout(() => {
+      countdown(count - 1);
+      if (count === 1) snap();
+    }, 1000);
+    return () => clearTimeout(t);
+    // The timer runs independently of other camera state updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count]);
   useEffect(() => {
     if (!recording) return;
     const start = performance.now();
@@ -116,6 +179,9 @@ export default function Instant({
     };
   }, [recording]);
   function restart() {
+    countdown(0);
+    light(false);
+    capable(false);
     enable(false);
     fail('');
     save(undefined);
@@ -167,9 +233,9 @@ export default function Instant({
     }
     try {
       const mimeType = [
-        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        audio ? 'video/webm;codecs=vp8,opus' : 'video/webm;codecs=vp8',
+        audio ? 'video/mp4;codecs=avc1.42E01E,mp4a.40.2' : 'video/mp4;codecs=avc1.42E01E',
         'video/mp4',
-        'video/webm;codecs=vp8,opus',
         'video/webm',
       ].find((m) => MediaRecorder.isTypeSupported(m));
       if (!mimeType) throw Error();
@@ -194,7 +260,8 @@ export default function Instant({
         }
         void deliver({ file: new Blob(data, { type: mimeType.split(';')[0] }), kind: 'instantVideo' });
       };
-      r.start(500);
+      fail('');
+      r.start(300);
       recorder.current = r;
       elapsed(0);
       record(true);
@@ -221,7 +288,9 @@ export default function Instant({
         cancelled.current = true;
       }}
     >
-      <div className="instant-view">
+      <div className={'instant-view' + (flash && !torch ? ' screen-light' : '')}>
+        {grid && <span className="instant-grid" aria-hidden />}
+        {!!count && <strong className="instant-count">{count}</strong>}
         <video
           muted
           playsInline
@@ -244,7 +313,12 @@ export default function Instant({
                     Retry send
                   </button>
                 )}
-                <button onClick={restart}>
+                <button
+                  onClick={() => {
+                    pickDevice('');
+                    restart();
+                  }}
+                >
                   <RotateCcw size={17} />
                   {pending ? 'Retake' : 'Try again'}
                 </button>
@@ -253,17 +327,59 @@ export default function Instant({
           </div>
         )}
       </div>
+      {ready && !pending && (
+        <div className="instant-tools">
+          <button aria-label={torch ? 'Flash' : 'Screen light'} aria-pressed={flash} onClick={toggleFlash}>
+            {flash ? <Zap size={18} /> : <ZapOff size={18} />}
+            {torch ? 'Flash' : 'Screen light'}
+          </button>
+          <button aria-label="Grid" aria-pressed={grid} onClick={() => guide(!grid)}>
+            <Grid3X3 size={17} />
+            Grid
+          </button>
+          <button
+            aria-label="Timer"
+            aria-pressed={!!delay}
+            onClick={() => timer(delay === 0 ? 3 : delay === 3 ? 5 : 0)}
+            disabled={!!count || recording}
+          >
+            <Timer size={18} />
+            {delay ? delay + 's' : 'Off'}
+          </button>
+          {!!devices.length && (
+            <select
+              title="Camera"
+              aria-label="Camera source"
+              value={current}
+              disabled={!!count || recording}
+              onChange={(e) => {
+                pickDevice(e.target.value);
+                flip(!/back|rear|environment/i.test(devices.find((d) => d.deviceId === e.target.value)?.label || ''));
+                restart();
+              }}
+            >
+              {devices.map((d, i) => (
+                <option key={d.deviceId} value={d.deviceId}>
+                  {d.label || 'Webcam ' + (i + 1)}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
       <div className="instant-controls">
         <div className="instant-modes">
           {(['photo', 'video'] as const).map((m) => (
             <button
               key={m}
               aria-pressed={mode === m}
-              disabled={recording || !!pending || (m === 'video' && !canRecord)}
+              disabled={!!count || recording || !!pending || (m === 'video' && !canRecord)}
               onClick={() => {
                 if (mode !== m) {
                   choose(m);
-                  restart();
+                  // Keep the live feed and torch stable when audio requirements stay unchanged.
+                  if (sound || !ready) restart();
+                  else fail('');
                 }
               }}
             >
@@ -275,7 +391,7 @@ export default function Instant({
           {video ? (
             <button
               aria-label={audio ? 'Mute microphone' : 'Enable microphone'}
-              disabled={recording || !!pending}
+              disabled={!!count || recording || !!pending}
               aria-pressed={audio}
               onClick={() => {
                 mic(!sound);
@@ -289,16 +405,28 @@ export default function Instant({
           )}
           <button
             className={'shutter ' + (video ? 'movie ' : '') + (recording ? 'rolling' : '')}
-            aria-label={recording ? 'Stop and send video' : video ? 'Record video' : 'Take and send photo'}
-            onClick={snap}
+            aria-label={
+              count
+                ? 'Cancel timer'
+                : recording
+                  ? 'Stop and send video'
+                  : video
+                    ? 'Record video'
+                    : 'Take and send photo'
+            }
+            onClick={() => (count ? countdown(0) : delay && !recording ? countdown(delay) : snap())}
             disabled={!ready || !!pending}
           >
             {icon}
           </button>
           <button
             aria-label="Switch camera"
-            disabled={recording || !!pending}
+            disabled={!!count || recording || !!pending}
             onClick={() => {
+              if (devices.length > 1) {
+                const next = devices[(devices.findIndex((d) => d.deviceId === current) + 1) % devices.length];
+                pickDevice(next.deviceId);
+              } else pickDevice('');
               flip(!front);
               restart();
             }}

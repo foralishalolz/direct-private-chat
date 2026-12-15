@@ -1,7 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
-import { accounts, reports, sessions } from '@/db/schema';
+import { accounts, appStatus, reports, sessions } from '@/db/schema';
 import { attempt, check, fail, HttpError, log, opsHost, same, signIn, signOut } from '@/server/access';
 import { valid } from '@/server/validation';
 import { scopes } from '@/lib/model';
@@ -41,6 +41,17 @@ export async function POST(req: Request) {
       await log('Staff signed out', 'Operator');
       await signOut(true);
       return Response.json({ ok: true });
+    }
+    if (b.op === 'setStatus') {
+      const mode = valid(z.enum(['online', 'maintenance', 'announcement', 'restricted']), b.mode);
+      const title = b.title ? valid(z.string().trim().max(100), b.title) : null;
+      const message = b.message ? valid(z.string().trim().max(500), b.message) : null;
+      await db
+        .update(appStatus)
+        .set({ mode, title, message, updatedAt: Date.now() })
+        .where(eq(appStatus.id, 1));
+      await log('App status changed', 'Operator', undefined, `${mode}${title ? ': ' + title : ''}`);
+      return Response.json({ ok: true }, options);
     }
     const id = valid(z.uuid(), b.id);
     if (b.op === 'inspect') {

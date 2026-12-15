@@ -998,3 +998,175 @@
     min-width: 0;
   }
 }
+
+/* App Status Panel */
+.oa-status-panel {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.oa-status-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: #201725;
+  border-radius: 12px;
+  border: 1px solid #33283a;
+}
+
+.oa-status-current small {
+  color: #ad9db8;
+  font-size: 12px;
+}
+
+.oa-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.oa-status-badge-online {
+  background: rgba(54, 214, 154, 0.15);
+  color: #36d69a;
+}
+
+.oa-status-badge-maintenance {
+  background: rgba(255, 207, 125, 0.15);
+  color: #ffcf7d;
+}
+
+.oa-status-badge-announcement {
+  background: rgba(193, 111, 244, 0.15);
+  color: #c16ff4;
+}
+
+.oa-status-badge-restricted {
+  background: rgba(255, 147, 162, 0.15);
+  color: #ff93a2;
+}
+
+.oa-status-form {
+  background: #201725;
+  border-radius: 12px;
+  border: 1px solid #33283a;
+  padding: 20px;
+}
+
+.oa-status-form h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 16px;
+  color: #f9f5fb;
+}
+
+.oa-status-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.oa-status-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  background: #1b1221;
+  border: 2px solid #33283a;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #f9f5fb;
+}
+
+.oa-status-mode-btn span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.oa-status-mode-btn small {
+  font-size: 11px;
+  color: #ad9db8;
+}
+
+.oa-status-mode-btn:hover {
+  border-color: #a140dd;
+  background: #2e2235;
+}
+
+.oa-status-mode-btn.active {
+  border-color: #c16ff4;
+  background: rgba(193, 111, 244, 0.1);
+}
+
+.oa-status-mode-btn.active.oa-status-mode-maintenance {
+  border-color: #ffcf7d;
+  background: rgba(255, 207, 125, 0.1);
+}
+
+.oa-status-mode-btn.active.oa-status-mode-announcement {
+  border-color: #c16ff4;
+  background: rgba(193, 111, 244, 0.1);
+}
+
+.oa-status-mode-btn.active.oa-status-mode-restricted {
+  border-color: #ff93a2;
+  background: rgba(255, 147, 162, 0.1);
+}
+
+.oa-status-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.oa-status-field span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ad9db8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.oa-status-field input,
+.oa-status-field textarea {
+  padding: 10px 14px;
+  background: #1b1221;
+  border: 1px solid #33283a;
+  border-radius: 8px;
+  color: #f9f5fb;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.oa-status-field input:focus,
+.oa-status-field textarea:focus {
+  outline: none;
+  border-color: #c16ff4;
+}
+
+.oa-status-apply {
+  width: 100%;
+  justify-content: center;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  background: linear-gradient(140deg, #bf68f4, #983ad9);
+  border: none;
+  color: white;
+}
+
+.oa-status-apply:hover:not(:disabled) {
+  background: linear-gradient(140deg, #c16ff4, #a140dd);
+}

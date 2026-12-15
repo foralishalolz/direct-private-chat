@@ -107,8 +107,7 @@ export function Private({ peer, close }: { peer: string; close: () => void }) {
         <LockKeyhole size={32} />
         <strong>{people[peer]?.name}</strong>
         <p className="helper">
-          Both people must open this chat and enter the same secret phrase. Messages are encrypted on this
-          device, relayed live and cleared when you leave or hide the app. No history or offline delivery.
+          Both people must enter the same secret phrase. Messages are live-only with no history.
         </p>
         {problem && <p role="alert">{problem}</p>}
         {!key ? (

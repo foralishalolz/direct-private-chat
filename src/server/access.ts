@@ -152,9 +152,14 @@ export function self(a: Account): Self {
   };
 }
 export async function account(allowLocked = false) {
-  const s = await session();
-  if (!s?.account) return;
-  const [a] = await db.select().from(accounts).where(eq(accounts.id, s.account));
+  const raw = (await cookies()).get(key())?.value;
+  if (!raw) return;
+  const [row] = await db
+    .select({ account: accounts })
+    .from(sessions)
+    .innerJoin(accounts, eq(sessions.account, accounts.id))
+    .where(and(eq(sessions.hash, digest(raw)), eq(sessions.staff, false), gt(sessions.expires, Date.now())));
+  const a = row?.account;
   if (!a?.password) return;
   if (a && !allowLocked && lock(a)) throw new HttpError('Account suspended.', 403);
   return a;

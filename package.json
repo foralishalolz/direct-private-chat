@@ -23,10 +23,18 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource/archivo-black": "5.3.1",
+    "@fontsource/bebas-neue": "5.3.1",
+    "@fontsource/caveat": "5.3.1",
+    "@fontsource/courgette": "5.3.1",
     "@fontsource/dancing-script": "5.3.1",
+    "@fontsource/fredoka": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/noto-color-emoji": "^5.3.4",
     "@fontsource/nunito": "5.3.1",
+    "@fontsource/orbitron": "5.3.1",
+    "@fontsource/pacifico": "5.3.1",
     "@fontsource/playfair-display": "5.3.1",
+    "@fontsource/space-grotesk": "5.3.1",
     "@lobehub/fluent-emoji-3d": "1.1.0",
     "@mediapipe/selfie_segmentation": "0.1.1675465747",
     "@unicode/unicode-17.0.0": "2.1.1",
@@ -64,7 +72,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.39.0",
+  "version": "2.40.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

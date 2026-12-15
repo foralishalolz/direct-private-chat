@@ -198,8 +198,8 @@ try {
   await later(async () => !(await letters())[1].reactions[a.id]);
   assert.equal((await b.c.get(asset(flower.id))).status(), 404);
   console.log('Graphemes, custom reaction visibility, user-specific decorations and removal passed');
-  await click(p, 'Add');
-  await click(p, 'Stickers');
+  await open();
+  await choose(p, 'Stickers');
   await p
     .getByLabel('Upload sticker', { exact: true })
     .setInputFiles({ name: 'Loop.webm', mimeType: 'video/webm', buffer: movie });

@@ -78,6 +78,8 @@ try {
     c = await create('Mira Kim');
   await message(a, b, 'Here for you');
   await message(b, a, 'Thanks!');
+  await post(a.c, 'social', { op: 'invite', peer: b.id });
+  await post(b.c, 'social', { op: 'accept', peer: a.id });
   const png = await readFile('public/app-192.png');
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -261,7 +263,20 @@ try {
   await click(dialog(r), 'Close');
   await click(p, 'Add');
   await click(p, 'Live Draw');
-  assert.equal(await p.locator('.ink-brushes button[aria-label]').count(), 16);
+  assert.equal(await p.locator('.ink-brushes button[aria-label]').count(), 26);
+  for (const name of [
+    'Watercolor',
+    'Airbrush',
+    'Spray',
+    'Crayon',
+    'Pearl',
+    'Double',
+    'Fire',
+    'Calligraphy',
+    'Dots',
+    'Sparkle',
+  ])
+    await p.getByTitle(name, { exact: true }).waitFor({ state: 'attached' });
   await click(p, 'Paper');
   await click(p, 'Fill shape');
   await click(p, 'Brush opacity');

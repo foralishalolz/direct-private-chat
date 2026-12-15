@@ -1,4 +1,5 @@
 import { RichEmoji } from './GlassEmoji';
+import GroupChats from './Groups';
 import { Results, Groups } from './History';
 import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
@@ -18,7 +19,7 @@ import { type Folder, type Person, preview, stamp, firstName } from '@/lib/model
 import { useApp } from './store';
 import { Avatar, Circle, Confirm, Dots, Empty, PersonRow, Row, Search, Sheet, usePeople } from './UI';
 import { Icon } from './icons';
-import { FollowButton } from './Follows';
+import { FriendButton } from './Friends';
 import { ProfileLink } from './Discover';
 
 const filters: Folder[] = ['Messages', 'Unknown Senders', 'Spam', 'Archived'];
@@ -105,7 +106,7 @@ function Conversation({
     r = room(id),
     m = r.letters[r.letters.length - 1] || {
       id: '',
-      text: r.bond.active ? 'Love Space' : 'Live drawing',
+      text: r.bond.active ? 'Connected' : 'Live drawing',
       at: r.bond.togetherSince || r.reads[id] || now,
       by: id,
       kind: undefined,
@@ -228,7 +229,7 @@ function Conversation({
 }
 export default function Inbox() {
   const [notifications, setNotifications] = useState(false);
-  const { hasAlerts, showDiscovery, followRequests } = useApp();
+  const { hasAlerts, showDiscovery, friendRequests } = useApp();
   const { desk, rooms, people, open, pref, erase, find, buzz, user, setRegister } = useApp();
   const [history, archiveGroups] = useState(false);
   const [share, link] = useState(false);
@@ -379,7 +380,7 @@ export default function Inbox() {
               >
                 <Icon name="addPerson" size={19} />
                 <span>Find People</span>
-                {followRequests > 0 && <i>{followRequests}</i>}
+                {friendRequests > 0 && <i>{friendRequests}</i>}
               </button>
             )}
           </div>
@@ -387,6 +388,7 @@ export default function Inbox() {
         </div>
         {query && <Results query={query} close={() => setQ('')} />}
 
+        {filter === 'Messages' && <GroupChats query={query} />}
         {!!pins.length && (
           <div className="pinned-grid">
             {pins.map((id) => (
@@ -425,7 +427,7 @@ export default function Inbox() {
                   }
                   trailing={
                     <>
-                      {!p.members && <FollowButton person={p} />}
+                      {!p.members && <FriendButton compact person={p} />}
                       <button className="soft-icon" aria-label={'Message ' + p.name} onClick={() => open(p.id)}>
                         <Icon name="Messages" size={19} />
                       </button>
@@ -461,14 +463,7 @@ export default function Inbox() {
             !results.length && (
               <Empty
                 icon={query ? <Icon name="search" size={44} /> : <InboxIcon size={47} />}
-                text={query ? 'No results' : filter === 'Messages' ? 'No messages' : 'No conversations here'}
-                detail={
-                  query
-                    ? 'Try another name or username.'
-                    : desk.history
-                      ? 'Open Filter messages to see earlier groups.'
-                      : undefined
-                }
+                text={query ? 'No results' : filter === 'Messages' ? 'No direct messages' : 'No conversations here'}
               />
             )
           )}

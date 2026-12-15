@@ -1,3 +1,6 @@
+import { db } from '@/db';
+import { sessions } from '@/db/schema';
+import { and, eq, gt } from 'drizzle-orm';
 import { customStamp } from '@/lib/stickers';
 import { z } from 'zod';
 import { check, fail, HttpError, requireAccount, assertScope, session } from '@/server/access';
@@ -9,6 +12,16 @@ import type { StreamEvent } from '@/lib/model';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
+const draft = z.object({
+  peer: z.uuid(),
+  sid: z.uuid(),
+  kind: z.enum(['offer', 'accept', 'data', 'end', 'ping']),
+  seq: z.number().int().nonnegative(),
+  payload: z
+    .string()
+    .max(6900)
+    .regex(/^[A-Za-z0-9+/=]*$/),
+});
 const frame = z.object({
   peer: z.uuid(),
   active: z.boolean(),
@@ -27,9 +40,16 @@ export async function POST(req: Request) {
   try {
     check(req, 12000);
     const a = await requireAccount();
-    assertScope(a, 'Live Draw');
+    const body = await req.json();
     assertScope(a, 'Messages');
-    const data = valid(frame, await req.json());
+    if (body.op === 'draft') {
+      const { peer, ...packet } = valid(draft, body);
+      await eligible(a, peer);
+      await emit(peer, { type: 'draft', by: a.id, ...packet });
+      return Response.json({ ok: true });
+    }
+    assertScope(a, 'Live Draw');
+    const data = valid(frame, body);
     await eligible(a, data.peer);
     const path = data.stroke;
     // A custom asset is visible to this peer only after the stroke commits.
@@ -61,6 +81,17 @@ export async function GET(req: Request) {
     check(req);
     const a = await requireAccount();
     if (!a.password) throw new HttpError('Sign in to connect.', 403);
+    // The shared PostgreSQL listener may run in a different request context.
+    // Bind each connection to the browser session captured when opening the stream.
+    const identity = await session();
+    if (!identity || identity.account !== a.id) throw new HttpError('Sign in to connect.', 403);
+    async function validConnection() {
+      const rows = await db
+        .select({ owner: sessions.account })
+        .from(sessions)
+        .where(and(eq(sessions.hash, identity!.hash), eq(sessions.staff, false), gt(sessions.expires, Date.now())));
+      return rows[0]?.owner === a.id;
+    }
     const encoder = new TextEncoder();
     let dispose = () => {};
     const stream = new ReadableStream<Uint8Array>({
@@ -91,6 +122,15 @@ export async function GET(req: Request) {
             close();
             return;
           }
+          if (e.type === 'message' || e.type === 'draft') {
+            void validConnection()
+              .then((s) => {
+                if (s) write('data: ' + JSON.stringify(e));
+                else close();
+              })
+              .catch(close);
+            return;
+          }
           write('data: ' + JSON.stringify(e));
           if (e.type === 'access' || (e.type === 'gone' && e.by === a.id)) close();
         };
@@ -104,7 +144,7 @@ export async function GET(req: Request) {
           write('retry: 1250\n: live');
           ping = setInterval(async () => {
             try {
-              if ((await session())?.account !== a.id) {
+              if (!(await validConnection())) {
                 close();
                 return;
               }
