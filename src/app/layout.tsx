@@ -7,6 +7,7 @@ import '@fontsource/dancing-script/latin-600.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/archivo-black/latin-400.css';
 import './globals.css';
+import StatusGate from '@/ui/StatusGate';
 
 export const metadata: Metadata = {
   title: 'bitchat',
@@ -24,7 +25,10 @@ export const viewport: Viewport = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <StatusGate />
+        {children}
+      </body>
     </html>
   );
 }

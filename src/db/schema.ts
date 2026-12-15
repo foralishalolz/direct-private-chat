@@ -7,6 +7,7 @@ import {
   pgSchema,
   type PgTableFn,
   primaryKey,
+  smallint,
   text,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -173,3 +174,11 @@ export const subscriptions = pgTable(
   },
   (t) => [index('push_owner').on(t.owner), index('push_device').on(t.device)],
 );
+
+export const appStatus = pgTable('app_status', {
+  id: smallint('id').primaryKey().default(1),
+  mode: text('mode').notNull().default('online'),
+  title: text('title'),
+  message: text('message'),
+  updatedAt: ms('updated_at').notNull(),
+});

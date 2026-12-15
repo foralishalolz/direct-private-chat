@@ -15,13 +15,18 @@ import {
   KeyRound,
   LockKeyhole,
   LogOut,
+  Megaphone,
   MessageCircle,
   Phone,
+  Radio,
   RefreshCw,
   Search,
   ShieldCheck,
   ShieldQuestion,
   Users,
+  Wifi,
+  WifiOff,
+  Wrench,
   X,
 } from 'lucide-react';
 import { dayMs, duration, type Lock } from '@/lib/model';
@@ -39,6 +44,7 @@ const sections = [
   ['Calls', Phone],
   ['Access log', Activity],
   ['Audit trail', ClipboardList],
+  ['App Status', Radio],
 ] as const;
 type Section = (typeof sections)[number][0];
 const filters: Record<Section, string[]> = {
@@ -50,6 +56,7 @@ const filters: Record<Section, string[]> = {
   Calls: ['All', 'Accepted', 'Ended', 'Missed', 'Declined'],
   'Access log': ['All', 'Successful', 'Failed', 'Blocked', 'Devices'],
   'Audit trail': ['All', 'Reviews', 'Decisions', 'Staff'],
+  'App Status': ['All'],
 };
 const emptyMessages: Record<Section, string> = {
   Accounts: 'No matching accounts',
@@ -60,6 +67,7 @@ const emptyMessages: Record<Section, string> = {
   Calls: 'No matching calls',
   'Access log': 'No matching sign-in events',
   'Audit trail': 'No matching audit events',
+  'App Status': 'No status updates',
 };
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
@@ -100,10 +108,18 @@ export default function Console({
     [sample, display] = useState<Lock | null>(null),
     [tick, at] = useState(initialTime),
     [limit, more] = useState(50);
+  const [statusMode, setStatusMode] = useState(data.status?.mode || 'online'),
+    [statusTitle, setStatusTitle] = useState(data.status?.title || ''),
+    [statusMessage, setStatusMessage] = useState(data.status?.message || '');
   async function load() {
     try {
       const next = await request<Dashboard>('ops');
       set(next);
+      if (next.status) {
+        setStatusMode(next.status.mode);
+        setStatusTitle(next.status.title || '');
+        setStatusMessage(next.status.message || '');
+      }
       at(Date.now());
       fail('');
     } catch (e) {
@@ -149,6 +165,13 @@ export default function Console({
         set(blankOps());
         grant(false);
         pass('');
+        return;
+      }
+      if (op === 'setStatus') {
+        await request('ops', { op: 'setStatus', ...fields });
+        await load();
+        show(null);
+        flash(label);
         return;
       }
       await load();
@@ -231,7 +254,7 @@ export default function Console({
     };
     return !!patterns[filter]?.test(l.event);
   });
-  const resultCount = {
+  const resultCount = section === 'App Status' ? 0 : {
     Accounts: profiles,
     Appeals: profiles,
     Reports: flags,
@@ -240,7 +263,7 @@ export default function Console({
     Calls: calls,
     'Access log': logs,
     'Audit trail': logs,
-  }[section].length;
+  }[section as Exclude<Section, 'App Status'>].length;
   const stats = [
     {
       title: 'Accounts',
@@ -369,7 +392,9 @@ export default function Console({
                               ? 'Review requests for restored access.'
                               : section === 'Access log'
                                 ? 'Sign-ins, attempts and device activity.'
-                                : 'Staff actions and moderation history.'}
+                                : section === 'App Status'
+                                  ? 'Control maintenance mode and app-wide announcements.'
+                                  : 'Staff actions and moderation history.'}
                 </p>
               </div>
               <button className="oa-btn" disabled={busy} onClick={() => void load()}>
@@ -554,6 +579,99 @@ export default function Console({
                       </div>
                     </button>
                   ))}
+                </div>
+              ) : section === 'App Status' ? (
+                <div className="oa-status-panel">
+                  <div className="oa-status-current">
+                    <div className={`oa-status-badge oa-status-badge-${data.status?.mode || 'online'}`}>
+                      {data.status?.mode === 'online' && <Wifi size={16} />}
+                      {data.status?.mode === 'maintenance' && <Wrench size={16} />}
+                      {data.status?.mode === 'announcement' && <Megaphone size={16} />}
+                      {data.status?.mode === 'restricted' && <ShieldCheck size={16} />}
+                      <span>{data.status?.mode || 'online'}</span>
+                    </div>
+                    {data.status?.updatedAt && (
+                      <small>Updated {stamp(data.status.updatedAt)}</small>
+                    )}
+                  </div>
+                  
+                  <div className="oa-status-form">
+                    <h3>Change Status</h3>
+                    <div className="oa-status-modes">
+                      <button
+                        type="button"
+                        className={`oa-status-mode-btn ${statusMode === 'online' ? 'active' : ''}`}
+                        onClick={() => setStatusMode('online')}
+                      >
+                        <Wifi size={20} />
+                        <span>Online</span>
+                        <small>Normal operation</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={`oa-status-mode-btn oa-status-mode-maintenance ${statusMode === 'maintenance' ? 'active' : ''}`}
+                        onClick={() => setStatusMode('maintenance')}
+                      >
+                        <Wrench size={20} />
+                        <span>Maintenance</span>
+                        <small>Full screen overlay</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={`oa-status-mode-btn oa-status-mode-announcement ${statusMode === 'announcement' ? 'active' : ''}`}
+                        onClick={() => setStatusMode('announcement')}
+                      >
+                        <Megaphone size={20} />
+                        <span>Announcement</span>
+                        <small>Banner or overlay</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={`oa-status-mode-btn oa-status-mode-restricted ${statusMode === 'restricted' ? 'active' : ''}`}
+                        onClick={() => setStatusMode('restricted')}
+                      >
+                        <WifiOff size={20} />
+                        <span>Restricted</span>
+                        <small>Block all access</small>
+                      </button>
+                    </div>
+                    
+                    <label className="oa-status-field">
+                      <span>Title (optional)</span>
+                      <input
+                        type="text"
+                        value={statusTitle}
+                        onChange={(e) => setStatusTitle(e.target.value)}
+                        placeholder="Custom title for the status message"
+                        maxLength={100}
+                      />
+                    </label>
+                    
+                    <label className="oa-status-field">
+                      <span>Message (optional)</span>
+                      <textarea
+                        value={statusMessage}
+                        onChange={(e) => setStatusMessage(e.target.value)}
+                        placeholder="Custom message to display to users"
+                        maxLength={500}
+                        rows={3}
+                      />
+                    </label>
+                    
+                    <button
+                      className="oa-btn oa-status-apply"
+                      disabled={busy}
+                      onClick={() => {
+                        void run('setStatus', {
+                          mode: statusMode,
+                          title: statusTitle || undefined,
+                          message: statusMessage || undefined,
+                        }, 'Status updated');
+                      }}
+                    >
+                      Apply Status
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <LogTable logs={logs.slice(0, limit)} open={(id) => show({ kind: 'event', id })} />

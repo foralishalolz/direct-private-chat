@@ -1,6 +1,6 @@
 import { and, eq, desc, gt, or, count, max, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { accounts, audit, callRecords, conversations, moments, reports, sessions } from '@/db/schema';
+import { accounts, appStatus, audit, callRecords, conversations, moments, reports, sessions } from '@/db/schema';
 import { dayMs, preview, type Letter } from '@/lib/model';
 import type { Dashboard, Evidence } from '@/lib/ops';
 import { HttpError, log, opsHost, session } from './access';
@@ -12,7 +12,7 @@ export async function authorize() {
 }
 export async function overview(): Promise<Dashboard> {
   const now = Date.now();
-  const [rows, history, active, flags, threads, posts, calls] = await Promise.all([
+  const [rows, history, active, flags, threads, posts, calls, status] = await Promise.all([
     db
       .select({
         id: accounts.id,
@@ -56,6 +56,7 @@ export async function overview(): Promise<Dashboard> {
       .orderBy(desc(moments.created))
       .limit(1000),
     db.select().from(callRecords).orderBy(desc(callRecords.started)).limit(1000),
+    db.select().from(appStatus).then((rows) => rows[0] || { mode: 'online', title: null, message: null, updatedAt: now }),
   ]);
   const live = new Map(active.map((s) => [s.id, s]));
   return {
@@ -71,6 +72,7 @@ export async function overview(): Promise<Dashboard> {
     calls: calls.map((c) =>
       c.status === 'Ringing' && now - c.started > 42000 ? { ...c, status: 'Missed' } : c,
     ),
+    status: { mode: status.mode, title: status.title, message: status.message, updatedAt: Number(status.updatedAt) },
   };
 }
 const allowed = (l: Letter, cutoff: number) => !l.ephemeral && l.at > cutoff && l.kind !== 'once';
