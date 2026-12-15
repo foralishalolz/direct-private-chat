@@ -1012,13 +1012,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  background: var(--oa-surface);
+  background: #201725;
   border-radius: 12px;
-  border: 1px solid var(--oa-border);
+  border: 1px solid #33283a;
 }
 
 .oa-status-current small {
-  color: var(--oa-muted);
+  color: #ad9db8;
   font-size: 12px;
 }
 
@@ -1034,29 +1034,29 @@
 }
 
 .oa-status-badge-online {
-  background: rgba(34, 197, 94, 0.15);
-  color: #22c55e;
+  background: rgba(54, 214, 154, 0.15);
+  color: #36d69a;
 }
 
 .oa-status-badge-maintenance {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
+  background: rgba(255, 207, 125, 0.15);
+  color: #ffcf7d;
 }
 
 .oa-status-badge-announcement {
-  background: rgba(59, 130, 246, 0.15);
-  color: #3b82f6;
+  background: rgba(193, 111, 244, 0.15);
+  color: #c16ff4;
 }
 
 .oa-status-badge-restricted {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  background: rgba(255, 147, 162, 0.15);
+  color: #ff93a2;
 }
 
 .oa-status-form {
-  background: var(--oa-surface);
+  background: #201725;
   border-radius: 12px;
-  border: 1px solid var(--oa-border);
+  border: 1px solid #33283a;
   padding: 20px;
 }
 
@@ -1064,7 +1064,7 @@
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 16px;
-  color: var(--oa-text);
+  color: #f9f5fb;
 }
 
 .oa-status-modes {
@@ -1080,12 +1080,12 @@
   align-items: center;
   gap: 6px;
   padding: 16px 12px;
-  background: var(--oa-bg);
-  border: 2px solid var(--oa-border);
+  background: #1b1221;
+  border: 2px solid #33283a;
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
-  color: var(--oa-text);
+  color: #f9f5fb;
 }
 
 .oa-status-mode-btn span {
@@ -1095,32 +1095,32 @@
 
 .oa-status-mode-btn small {
   font-size: 11px;
-  color: var(--oa-muted);
+  color: #ad9db8;
 }
 
 .oa-status-mode-btn:hover {
-  border-color: var(--oa-border-hover);
-  background: var(--oa-surface-hover);
+  border-color: #a140dd;
+  background: #2e2235;
 }
 
 .oa-status-mode-btn.active {
-  border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.08);
+  border-color: #c16ff4;
+  background: rgba(193, 111, 244, 0.1);
 }
 
 .oa-status-mode-btn.active.oa-status-mode-maintenance {
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.08);
+  border-color: #ffcf7d;
+  background: rgba(255, 207, 125, 0.1);
 }
 
 .oa-status-mode-btn.active.oa-status-mode-announcement {
-  border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.08);
+  border-color: #c16ff4;
+  background: rgba(193, 111, 244, 0.1);
 }
 
 .oa-status-mode-btn.active.oa-status-mode-restricted {
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.08);
+  border-color: #ff93a2;
+  background: rgba(255, 147, 162, 0.1);
 }
 
 .oa-status-field {
@@ -1133,7 +1133,7 @@
 .oa-status-field span {
   font-size: 12px;
   font-weight: 600;
-  color: var(--oa-muted);
+  color: #ad9db8;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -1141,10 +1141,10 @@
 .oa-status-field input,
 .oa-status-field textarea {
   padding: 10px 14px;
-  background: var(--oa-bg);
-  border: 1px solid var(--oa-border);
+  background: #1b1221;
+  border: 1px solid #33283a;
   border-radius: 8px;
-  color: var(--oa-text);
+  color: #f9f5fb;
   font-size: 14px;
   font-family: inherit;
   resize: vertical;
@@ -1153,7 +1153,7 @@
 .oa-status-field input:focus,
 .oa-status-field textarea:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: #c16ff4;
 }
 
 .oa-status-apply {
@@ -1162,11 +1162,11 @@
   padding: 12px;
   font-size: 14px;
   font-weight: 600;
-  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  background: linear-gradient(140deg, #bf68f4, #983ad9);
   border: none;
   color: white;
 }
 
 .oa-status-apply:hover:not(:disabled) {
-  opacity: 0.9;
+  background: linear-gradient(140deg, #c16ff4, #a140dd);
 }

@@ -20,29 +20,29 @@ const modeConfig: Record<StatusMode, {
 }> = {
   online: {
     icon: Wifi,
-    gradient: 'from-green-500/20 to-emerald-500/20',
-    bgPattern: 'radial-gradient(circle at 20% 50%, rgba(34, 197, 94, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 40%)',
+    gradient: 'from-purple-500/20 to-violet-500/20',
+    bgPattern: 'radial-gradient(circle at 20% 50%, rgba(193, 111, 244, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(161, 64, 221, 0.08) 0%, transparent 40%)',
     defaultTitle: 'All systems operational',
     defaultMessage: 'Everything is running smoothly.',
   },
   maintenance: {
     icon: Wrench,
-    gradient: 'from-orange-500/20 to-amber-500/20',
-    bgPattern: 'radial-gradient(circle at 30% 40%, rgba(249, 115, 22, 0.12) 0%, transparent 50%), radial-gradient(circle at 70% 70%, rgba(245, 158, 11, 0.1) 0%, transparent 40%)',
+    gradient: 'from-purple-500/20 to-pink-500/20',
+    bgPattern: 'radial-gradient(circle at 30% 40%, rgba(193, 111, 244, 0.12) 0%, transparent 50%), radial-gradient(circle at 70% 70%, rgba(161, 64, 221, 0.1) 0%, transparent 40%)',
     defaultTitle: 'Under Maintenance',
     defaultMessage: "We're performing scheduled maintenance to improve your experience. We'll be back shortly.",
   },
   announcement: {
     icon: Megaphone,
-    gradient: 'from-blue-500/20 to-cyan-500/20',
-    bgPattern: 'radial-gradient(circle at 25% 45%, rgba(59, 130, 246, 0.1) 0%, transparent 50%), radial-gradient(circle at 75% 55%, rgba(6, 182, 212, 0.08) 0%, transparent 40%)',
+    gradient: 'from-purple-500/20 to-violet-500/20',
+    bgPattern: 'radial-gradient(circle at 25% 45%, rgba(193, 111, 244, 0.1) 0%, transparent 50%), radial-gradient(circle at 75% 55%, rgba(161, 64, 221, 0.08) 0%, transparent 40%)',
     defaultTitle: 'Important Announcement',
     defaultMessage: 'Please read this important message from the team.',
   },
   restricted: {
     icon: Shield,
-    gradient: 'from-red-500/20 to-rose-500/20',
-    bgPattern: 'radial-gradient(circle at 35% 35%, rgba(239, 68, 68, 0.12) 0%, transparent 50%), radial-gradient(circle at 65% 65%, rgba(244, 63, 94, 0.1) 0%, transparent 40%)',
+    gradient: 'from-purple-500/20 to-rose-500/20',
+    bgPattern: 'radial-gradient(circle at 35% 35%, rgba(193, 111, 244, 0.12) 0%, transparent 50%), radial-gradient(circle at 65% 65%, rgba(255, 147, 162, 0.1) 0%, transparent 40%)',
     defaultTitle: 'Service Unavailable',
     defaultMessage: 'Access is currently restricted. Please try again later.',
   },
@@ -171,19 +171,24 @@ function StatusOverlay({ status }: { status: AppStatus }) {
           border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
+        .status-gate-icon-online {
+          color: #c16ff4;
+          box-shadow: 0 0 40px rgba(193, 111, 244, 0.2);
+        }
+
         .status-gate-icon-maintenance {
-          color: #f59e0b;
-          box-shadow: 0 0 40px rgba(245, 158, 11, 0.2);
+          color: #a140dd;
+          box-shadow: 0 0 40px rgba(161, 64, 221, 0.2);
         }
 
         .status-gate-icon-announcement {
-          color: #3b82f6;
-          box-shadow: 0 0 40px rgba(59, 130, 246, 0.2);
+          color: #bf68f4;
+          box-shadow: 0 0 40px rgba(191, 104, 244, 0.2);
         }
 
         .status-gate-icon-restricted {
-          color: #ef4444;
-          box-shadow: 0 0 40px rgba(239, 68, 68, 0.2);
+          color: #ff93a2;
+          box-shadow: 0 0 40px rgba(255, 147, 162, 0.2);
         }
 
         .status-gate-title {
@@ -207,12 +212,12 @@ function StatusOverlay({ status }: { status: AppStatus }) {
           justify-content: center;
           gap: 10px;
           padding: 12px 20px;
-          background: rgba(245, 158, 11, 0.1);
-          border: 1px solid rgba(245, 158, 11, 0.2);
+          background: rgba(161, 64, 221, 0.15);
+          border: 1px solid rgba(193, 111, 244, 0.3);
           border-radius: 100px;
           margin: 0 auto 24px;
           width: fit-content;
-          color: #f59e0b;
+          color: #c16ff4;
           font-size: 13px;
           font-weight: 500;
         }
@@ -220,7 +225,7 @@ function StatusOverlay({ status }: { status: AppStatus }) {
         .status-gate-pulse-dot {
           width: 8px;
           height: 8px;
-          background: #f59e0b;
+          background: #c16ff4;
           border-radius: 50%;
           animation: pulse-glow 2s ease-in-out infinite;
         }
@@ -236,12 +241,12 @@ function StatusOverlay({ status }: { status: AppStatus }) {
           justify-content: center;
           gap: 8px;
           padding: 12px 20px;
-          background: rgba(239, 68, 68, 0.1);
-          border: 1px solid rgba(239, 68, 68, 0.2);
+          background: rgba(255, 147, 162, 0.15);
+          border: 1px solid rgba(255, 147, 162, 0.3);
           border-radius: 100px;
           margin: 0 auto 24px;
           width: fit-content;
-          color: #ef4444;
+          color: #ff93a2;
           font-size: 13px;
           font-weight: 500;
         }
@@ -303,7 +308,7 @@ function AnnouncementBanner({ status, onDismiss }: { status: AppStatus; onDismis
           right: 0;
           z-index: 9999;
           padding: 12px 16px;
-          background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(6, 182, 212, 0.95));
+          background: linear-gradient(135deg, rgba(191, 104, 244, 0.95), rgba(152, 58, 217, 0.95));
           backdrop-filter: blur(12px);
           border-bottom: 1px solid rgba(255, 255, 255, 0.1);
           animation: slide-down 0.3s ease-out;
