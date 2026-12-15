@@ -1,3 +1,4 @@
+import { track } from './range';
 import { useState, useRef, type PointerEvent } from 'react';
 import { Shuffle, Check, Trash2, Move, RotateCw, Scaling } from 'lucide-react';
 import { uid, preview, type Letter, type Decoration } from '@/lib/model';
@@ -135,6 +136,7 @@ export function Decorate({ m, close }: { m: Letter; close: () => void }) {
             <Scaling size={16} />
             <input
               type="range"
+              style={track(draft.size, 20, 68)}
               aria-label="Sticker size"
               min={20}
               max={68}
@@ -146,6 +148,7 @@ export function Decorate({ m, close }: { m: Letter; close: () => void }) {
             <RotateCw size={16} />
             <input
               type="range"
+              style={track(draft.angle, -180, 180)}
               aria-label="Rotation"
               min={-180}
               max={180}

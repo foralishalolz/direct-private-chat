@@ -51,6 +51,94 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
     c.stroke();
   };
   switch (kind) {
+    case 'Watercolor':
+    case 'Airbrush': {
+      const air = kind === 'Airbrush';
+      const opacity = c.globalAlpha;
+      for (let j = 6; j > 0; j--) {
+        c.globalAlpha = opacity * (air ? 0.04 + 0.12 * (1 - j / 6) : 0.091);
+        c.lineWidth = size * (air ? 0.75 * j : 2.2 + 0.22 * j);
+        c.save();
+        if (!air) c.translate(size * 0.18 * Math.sin(j), size * 0.18 * Math.cos(j * 3));
+        path();
+        c.restore();
+      }
+      break;
+    }
+    case 'Calligraphy': {
+      const dx = 0.78 * size,
+        dy = -0.52 * size;
+      c.beginPath();
+      for (const [px, py] of pts) c.lineTo(px + dx, py + dy);
+      for (let i = pts.length - 1; i >= 0; i--) c.lineTo(pts[i][0] - dx, pts[i][1] - dy);
+      c.closePath();
+      c.fill();
+      c.lineWidth = Math.max(0.65, size * 0.2);
+      c.stroke();
+      break;
+    }
+    case 'Double':
+      for (const dir of [-1, 1]) {
+        c.save();
+        c.translate(dir * size * 0.5, dir * size * 0.5);
+        c.lineWidth = size * 0.46;
+        path();
+        c.restore();
+      }
+      break;
+    case 'Pearl':
+    case 'Fire': {
+      const fire = kind === 'Fire';
+      c.lineWidth = size * 1.9;
+      c.strokeStyle = fire ? '#ff441a' : s.color;
+      c.shadowBlur = fire ? 12 : 3;
+      c.shadowColor = c.strokeStyle;
+      path();
+      c.shadowBlur = 0;
+      c.lineWidth = size * 1.2;
+      c.strokeStyle = fire ? '#ffc020' : '#ffffff80';
+      path();
+      c.translate(0, -size * 0.25);
+      c.lineWidth = size * 0.38;
+      c.strokeStyle = fire ? '#fffdb9' : '#ffffffe8';
+      path();
+      break;
+    }
+    case 'Spray':
+    case 'Crayon':
+    case 'Dots': {
+      const dot = kind === 'Dots',
+        wax = kind === 'Crayon';
+      c.globalAlpha *= dot ? 1 : wax ? 0.48 : 0.65;
+      const step = Math.max(w / 550, size * (dot ? 1.8 : 0.24));
+      let remaining = 0,
+        k = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const [a, b] = pts[Math.max(i - 1, 0)],
+          [u, v] = pts[i];
+        const len = Math.hypot(u - a, v - b);
+        for (; remaining <= len; remaining += step) {
+          const t = remaining / (len || 1),
+            px = a + t * (u - a),
+            py = b + t * (v - b);
+          for (let n = 0; n < (dot ? 1 : 11); n++) {
+            const r = dot ? 0 : size * (wax ? 0.9 : 2.5) * Math.sqrt(rand(++k));
+            const theta = rand(k + 91) * Math.PI * 2;
+            c.beginPath();
+            c.arc(
+              px + r * Math.sin(theta),
+              py + r * Math.cos(theta),
+              dot ? size * 0.51 : Math.max(w / 1100, size * (wax ? 0.11 : 0.055)),
+              0,
+              2 * Math.PI,
+            );
+            c.fill();
+          }
+        }
+        remaining -= len;
+      }
+      break;
+    }
     case 'Eraser':
       c.globalAlpha = 1;
       c.globalCompositeOperation = 'destination-out';

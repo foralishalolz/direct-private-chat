@@ -25,7 +25,7 @@ import { guest, seedDesk } from '@/lib/seed';
 import { request, ApiError, lostAuth } from './api';
 import { alerts } from '@/lib/alerts';
 import type { ArenaTarget, ArenaAction } from '@/lib/match';
-import { receiveInk, clearInkState } from './stream';
+import { storeInvite, receiveInk, clearInkState } from './stream';
 
 export const tabs = ['Messages', 'Moments', 'Phone', 'Profile'] as const;
 export type Tab = (typeof tabs)[number];
@@ -36,7 +36,7 @@ export type Finder = {
   allowGroups?: boolean;
   query?: string;
   profileId?: string;
-  section?: 'People' | 'Follows' | 'Requests';
+  section?: 'People' | 'Friends' | 'Requests';
   mode?: 'message' | 'call' | 'both' | 'select';
 };
 export type CallState = { id: string; sid: string; incoming: boolean; mini?: boolean; additional?: string };
@@ -59,6 +59,7 @@ function tone(note: number) {
 }
 const room0 = blankRoom();
 export function useController(instant: number, initial?: Boot) {
+  const [openSpace, setOpenSpace] = useState('');
   const [focusMessage, focusOn] = useState(''),
     [banner, setBanner] = useState<{ id: string; name: string; label: string; key: string } | null>(null);
   const [now, setNow] = useState(instant);
@@ -98,6 +99,8 @@ export function useController(instant: number, initial?: Boot) {
   const [brushTarget, setBrushTarget] = useState('');
   const [streaming, setStreaming] = useState(false);
   const tag = useRef('');
+  const polling = useRef(false);
+  const typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const connected = useRef(false),
     pendingSync = useRef(false),
     removed = useRef(new Set<string>());
@@ -146,14 +149,14 @@ export function useController(instant: number, initial?: Boot) {
     .filter((p) => !blockedIds.includes(p.by) && (p.highlighted || p.at > now - dayMs))
     .sort((a, b) => b.at - a.at);
   const notices = alerts(desk, rooms, user.id, false, new Set(directory.map((v) => v.id)));
-  const follows = (live.follows || []).filter((f) => !blockedIds.includes(f.person.id));
-  const followRequests = follows.filter((f) => !f.outgoing && !f.accepted).length;
+  const friendships = (live.friendships || []).filter((f) => !blockedIds.includes(f.person.id));
+  const friendRequests = friendships.filter((f) => !f.outgoing && !f.accepted).length;
   const showDiscovery =
     !!desk.welcomeUntil &&
     now < desk.welcomeUntil &&
     !desk.history &&
     !Object.keys(live.rooms).length &&
-    !follows.some((f) => f.accepted) &&
+    !friendships.some((f) => f.accepted) &&
     !desk.calls.length;
   const finishWelcome = useEffectEvent(() =>
     update((d) => {
@@ -164,7 +167,7 @@ export function useController(instant: number, initial?: Boot) {
     if (desk.welcomeUntil && !showDiscovery && !state.lock && user.registered) finishWelcome();
   }, [desk.welcomeUntil, showDiscovery, state.lock, user.registered]);
   const hasAlerts =
-    followRequests > 0 ||
+    friendRequests > 0 ||
     notices.some((n) => n.at > (desk.alertReadAt || 0) && (n.category !== 'Messages' || unread(n.peer) > 0));
   function set(next: Boot) {
     latest.current = next;
@@ -293,15 +296,23 @@ export function useController(instant: number, initial?: Boot) {
       document.hidden
     )
       return;
-    if (busy.current) {
+    if (busy.current || polling.current) {
       pendingSync.current = true;
       return;
     }
+    polling.current = true;
+    pendingSync.current = false;
     const run = ++sequence.current;
     try {
       const response = await fetch('/api/sync', {
         cache: 'no-store',
-        headers: tag.current ? { 'If-None-Match': tag.current } : {},
+        signal: AbortSignal.timeout(12000),
+        headers: {
+          ...(tag.current ? { 'If-None-Match': tag.current } : {}),
+          'X-Room-Versions': Object.values(latest.current.live.versions || {})
+            .slice(0, 128)
+            .join(','),
+        },
       });
       if (response.status === 304 || sequence.current !== run || busy.current) return;
       const result = (await response.json()) as Pick<Boot, 'live' | 'lock'> & {
@@ -324,6 +335,16 @@ export function useController(instant: number, initial?: Boot) {
       if (latest.current.lock || result.owner !== latest.current.user.id) {
         expire();
         return;
+      }
+      for (const [id, version] of Object.entries(result.live.versions || {})) {
+        if (result.live.rooms[id]) continue;
+        const current = latest.current.live;
+        if (!current.rooms[id] || version !== current.versions?.[id]) {
+          tag.current = '';
+          pendingSync.current = true;
+          return;
+        }
+        result.live.rooms[id] = current.rooms[id];
       }
       for (const [id, r] of Object.entries(result.live.rooms)) {
         const prev = latest.current.live.rooms[id],
@@ -366,6 +387,9 @@ export function useController(instant: number, initial?: Boot) {
       setNow(Date.now());
     } catch {
       /* Offline: preserve the current UI. The next stream refresh reconciles it. */
+    } finally {
+      polling.current = false;
+      if (!busy.current && pendingSync.current) void poll();
     }
   }
   async function arena(id: string, action: ArenaAction) {
@@ -391,6 +415,7 @@ export function useController(instant: number, initial?: Boot) {
         set(
           produce(latest.current, (s) => {
             const r = (s.live.rooms[id] ??= blankRoom());
+            if (s.live.versions) delete s.live.versions[id];
             r.matches ??= {};
             r.matches[action.game] = match;
           }),
@@ -430,6 +455,15 @@ export function useController(instant: number, initial?: Boot) {
         return;
       if (action.op === 'couple' && action.on && !allowed('Couple requests')) return;
     }
+    if (action.op === 'typing') {
+      if (latest.current.desk.typing !== false) void request('sync', { op: 'room', peer: id, action }).catch(() => {});
+      return;
+    }
+    if (action.op === 'leave' && !latest.current.live.rooms[id]?.vanish) return;
+    if (action.op === 'read') {
+      const r = latest.current.live.rooms[id];
+      if (!r || (r.letters.at(-1)?.at || 0) <= (r.reads[latest.current.user.id] || 0)) return;
+    }
     const network = real(id),
       t = Date.now();
     const edit = (d: Pick<Desk, 'rooms'>) => {
@@ -439,6 +473,7 @@ export function useController(instant: number, initial?: Boot) {
     if (network) {
       set(
         produce(latest.current, (s) => {
+          if (s.live.versions) delete s.live.versions[id];
           edit(s.live);
         }),
       );
@@ -524,6 +559,7 @@ export function useController(instant: number, initial?: Boot) {
       set(
         produce(latest.current, (s) => {
           delete s.live.rooms[id];
+          if (s.live.versions) delete s.live.versions[id];
         }),
       );
     if (active.current === id) back();
@@ -548,6 +584,7 @@ export function useController(instant: number, initial?: Boot) {
     if (real(id)) {
       set(
         produce(latest.current, (s) => {
+          if (s.live.versions) delete s.live.versions[id];
           edit(s.live);
         }),
       );
@@ -607,6 +644,7 @@ export function useController(instant: number, initial?: Boot) {
     if (result.user && !result.user.registered) ready.current = false;
     if (result.desk || result.lock) {
       clearInkState();
+      setOpenSpace('');
       setBanner(null);
       find(null);
       focusOn('');
@@ -640,7 +678,7 @@ export function useController(instant: number, initial?: Boot) {
     if (next && ['register', 'login'].includes(body.op) && !result.lock)
       find({ title: 'Find People', mode: 'both', query: next });
     else find(null);
-    if (latest.current.user.registered) void poll();
+    if (latest.current.user.registered && !result.desk) void poll();
   }
   async function block(id: string, on: boolean) {
     tag.current = '';
@@ -653,7 +691,10 @@ export function useController(instant: number, initial?: Boot) {
       set(
         produce(latest.current, (s) => {
           s.user.blocked = [...blocks];
-          if (on) delete s.live.rooms[id];
+          if (on) {
+            delete s.live.rooms[id];
+            if (s.live.versions) delete s.live.versions[id];
+          }
         }),
       );
     } else
@@ -683,8 +724,78 @@ export function useController(instant: number, initial?: Boot) {
   const incoming = useEffectEvent((event: StreamEvent) => {
     if (switching.current) return;
     const id = event.by;
-    if (event.type === 'sealed' || event.type === 'notes') {
+    if (
+      event.type === 'draft' &&
+      id !== active.current &&
+      !blockedIds.includes(id) &&
+      !document.hidden &&
+      people[id] &&
+      !desk.prefs[id]?.muted &&
+      !inCall.current
+    ) {
+      storeInvite(event);
+      if (event.kind === 'offer' && desk.notices?.Messages !== false && desk.banners !== false)
+        setBanner({ id, key: event.sid, name: people[id].name, label: 'Invited you to Live Mode' });
+      if (event.kind === 'end') setBanner((old) => (old?.key === event.sid ? null : old));
+      return;
+    }
+    if (event.type === 'group' || event.type === 'draft' || event.type === 'sealed' || event.type === 'notes') {
       if (!blockedIds.includes(id)) window.dispatchEvent(new CustomEvent('bc:' + event.type, { detail: event }));
+      return;
+    }
+    if (event.type === 'activity') {
+      if (blockedIds.includes(id) || !latest.current.live.rooms[id]) return;
+      const typing = event.kind === 'typing';
+      if (typing) {
+        clearTimeout(typingTimers.current.get(id));
+        typingTimers.current.set(
+          id,
+          setTimeout(() => {
+            typingTimers.current.delete(id);
+            setNow(Date.now());
+          }, 4100),
+        );
+      }
+      set(
+        produce(latest.current, (s) => {
+          const room = s.live.rooms[id];
+          if (typing) room.typing[id] = Date.now() + 4000;
+          else room.reads[id] = Math.max(room.reads[id] || 0, event.at);
+        }),
+      );
+      return;
+    }
+    if (event.type === 'message') {
+      if (blockedIds.includes(id) || removed.current.has(id)) return;
+      const m = event.message,
+        r = latest.current.live.rooms[id],
+        p = people[id];
+      if (!p || !r) {
+        void poll();
+        return;
+      }
+      if (m.by !== id || r.letters.some((l) => l.id === m.id) || m.at <= (desk.prefs[id]?.cleared || 0)) return;
+      // Invalidate an older snapshot so it cannot overwrite an already delivered letter.
+      sequence.current++;
+      tag.current = '';
+      set(
+        produce(latest.current, (s) => {
+          if (s.live.versions) delete s.live.versions[id];
+          const target = s.live.rooms[id];
+          if ((target.letters.at(-1)?.at || 0) > m.at) {
+            const i = target.letters.findIndex((v) => v.at > m.at);
+            target.letters.splice(i, 0, m);
+          } else target.letters.push(m);
+          target.typing[id] = 0;
+        }),
+      );
+      notify(
+        id,
+        p.name,
+        m,
+        ['invite', 'game', 'pulse', 'request', 'affection'].includes(m.kind || '') ? 'Together' : 'Messages',
+      );
+      setNow(Date.now());
       return;
     }
     if (event.type === 'ink') {
@@ -722,6 +833,11 @@ export function useController(instant: number, initial?: Boot) {
     if (event.type === 'access') changeCall(null);
   });
   const tickPoll = useEffectEvent(poll);
+  useEffect(() => {
+    if (!live.partial) return;
+    const t = setTimeout(() => void tickPoll(), 60);
+    return () => clearTimeout(t);
+  }, [live.partial, user.id]);
   function expire() {
     if (switching.current || paused.current) return;
     tag.current = '';
@@ -774,10 +890,12 @@ export function useController(instant: number, initial?: Boot) {
     if (!user.registered || hold || typeof EventSource === 'undefined') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stream = new EventSource('/api/live');
+    let opened = false;
     stream.onopen = () => {
       connected.current = true;
       setStreaming(true);
-      void tickPoll();
+      if (opened) void tickPoll();
+      opened = true;
     };
     stream.onerror = () => {
       connected.current = false;
@@ -786,7 +904,7 @@ export function useController(instant: number, initial?: Boot) {
     stream.onmessage = (e) => {
       const event = JSON.parse(e.data) as StreamEvent;
       incoming(event);
-      if (event.type === 'ink' || event.type === 'sealed' || event.type === 'notes') return;
+      if (!['refresh', 'gone', 'access', 'flush'].includes(event.type)) return;
       clearTimeout(timer);
       timer = setTimeout(() => void tickPoll(), 16);
     };
@@ -872,7 +990,7 @@ export function useController(instant: number, initial?: Boot) {
               : 15000,
         );
     }
-    timer = setTimeout(run, 1100);
+    timer = setTimeout(run, 2100);
     const tick = setInterval(() => {
       if (!document.hidden) setNow(Date.now());
     }, 6000);
@@ -912,10 +1030,12 @@ export function useController(instant: number, initial?: Boot) {
     user,
     now,
     hasAlerts,
-    follows,
-    followRequests,
+    friendships,
+    friendRequests,
     showDiscovery,
     notices,
+    openSpace,
+    setOpenSpace,
     focusMessage,
     focusOn,
     banner,

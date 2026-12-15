@@ -191,7 +191,7 @@ export default function Notifications({
   back?: () => void;
   initialSettings?: boolean;
 }) {
-  const { desk, notices, open, update, now, people, showGames, find, followRequests } = useApp();
+  const { desk, notices, open, update, now, people, showGames, find, friendRequests } = useApp();
   const [prefs, settings] = useState(initialSettings);
   const [lastSeen, mark] = useState(desk.alertReadAt || 0);
   const [clearing, clear] = useState(false);
@@ -230,7 +230,7 @@ export default function Notifications({
         </span>
         <Icon name="right" size={14} />
       </button>
-      {followRequests > 0 && (
+      {friendRequests > 0 && (
         <button
           className="grouped setup-push"
           onClick={() => {
@@ -242,8 +242,8 @@ export default function Notifications({
             <Icon name="addPerson" size={21} />
           </span>
           <span>
-            <strong>Follow requests</strong>
-            <small>{followRequests} pending</small>
+            <strong>Friend requests</strong>
+            <small>{friendRequests} pending</small>
           </span>
           <Icon name="right" size={14} />
         </button>
@@ -313,7 +313,7 @@ export default function Notifications({
           );
         })}
       </div>
-      {!notices.length && !followRequests && <Empty text="You’re all caught up" icon={<AlertIcon size={44} />} />}
+      {!notices.length && !friendRequests && <Empty text="You’re all caught up" icon={<AlertIcon size={44} />} />}
     </Sheet>
   );
 }

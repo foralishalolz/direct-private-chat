@@ -23,7 +23,8 @@ export async function removeAccount(a: Account, input: unknown) {
       .from(conversations)
       .where(or(eq(conversations.a, a.id), eq(conversations.b, a.id)));
     const related = await tx.execute(
-      sql`select case when follower=${a.id} then target else follower end as peer from bkcho.follows where ${a.id} in (follower,target)`,
+      sql`select case when sender=${a.id} then recipient else sender end as peer from bkcho.friends where ${a.id} in(sender,recipient)
+      union select case when follower=${a.id} then target else follower end as peer from bkcho.follows where ${a.id} in (follower,target)`,
     );
     const touched = await tx
       .select()
@@ -57,6 +58,12 @@ export async function removeAccount(a: Account, input: unknown) {
       .where(eq(audit.account, a.id));
     await tx.delete(media).where(eq(media.peer, a.id));
     // Foreign keys remove the user's sessions, owned media and moments, rooms, call rows and live signals.
+    await tx.execute(sql`update bkcho.chat_members set role='owner' where (gid,person) in
+      (select distinct on (m.gid) m.gid,m.person from bkcho.chat_members m join bkcho.chat_members o on m.gid=o.gid
+       where o.person=${a.id} and o.role='owner' and m.role in ('admin','member') order by m.gid,m.role,m.joined)`);
+    await tx.execute(
+      sql`delete from bkcho.chat_groups g where exists(select from bkcho.chat_members m where m.gid=g.id and m.person=${a.id} and m.role='owner') and not exists(select from bkcho.chat_members m where m.gid=g.id and m.person<>${a.id} and m.role='owner')`,
+    );
     await tx.delete(accounts).where(eq(accounts.id, a.id));
     return [...new Set([...ids.map((c) => (c.a === a.id ? c.b : c.a)), ...related.rows.map((r) => r.peer as string)])];
   });

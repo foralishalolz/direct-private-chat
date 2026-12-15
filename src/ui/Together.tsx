@@ -1,3 +1,4 @@
+import { track } from './range';
 import { Gem } from './GlassEmoji';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { ExternalLink, Heart, Music2, Pause, Play, Plus, Send, Volume2, VolumeX } from 'lucide-react';
@@ -236,6 +237,7 @@ export default function Together({ close }: { close: () => void }) {
             <input
               aria-label="Seek"
               type="range"
+              style={track(pos, 0, len || 1)}
               min={0}
               step={0.1}
               max={len || 1}

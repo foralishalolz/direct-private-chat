@@ -23,7 +23,7 @@ import { EmojiText } from './Bubbles';
 
 const policies = {
   everyone: ['Everyone', Globe, 'Anyone signed in, except blocked accounts.'],
-  contacts: ['My contacts', Users, 'Your BitChat friends, including people you’ve exchanged messages with.'],
+  contacts: ['My contacts', Users, 'People whose friend requests you’ve accepted, or who accepted yours.'],
   except: ['My contacts except…', UserRoundMinus, 'Hide your photo from the contacts you select.'],
   partner: ['My partner', Heart, 'Only your active Love Space partner. Without a match, only you can see it.'],
   chosen: ['Only share with…', UserRoundCheck, 'Choose specific accounts, even if you aren’t friends.'],
@@ -32,7 +32,7 @@ const policies = {
 export const audienceName = (mode?: PhotoPolicy['mode']) => policies[mode || 'everyone'][0];
 type Page = { close: () => void; back: () => void };
 export function Audience({ close, back, circle = false }: Page & { circle?: boolean }) {
-  const { user, auth, toast, directory, follows } = useApp();
+  const { user, auth, toast, directory, friendships } = useApp();
   const [mode, select] = useState<PhotoPolicy['mode']>(user.photoPolicy?.mode || 'everyone');
   const [ids, pick] = useState(circle ? user.closeFriends || [] : user.photoPolicy?.ids || []);
   const [q, search] = useState(''),
@@ -73,7 +73,9 @@ export function Audience({ close, back, circle = false }: Page & { circle?: bool
     };
   }, [onlyFriends, q]);
   const all = [
-    ...new Map([...directory, ...follows.map((f) => f.person), ...found, ...contacts].map((p) => [p.id, p])).values(),
+    ...new Map(
+      [...directory, ...friendships.map((f) => f.person), ...found, ...contacts].map((p) => [p.id, p]),
+    ).values(),
   ];
   const people = all
     .filter((p) => !p.members && p.id !== user.id && (!onlyFriends || p.friend) && match(p, q))
@@ -292,7 +294,7 @@ export function MessageDefaults({ close, back }: Page) {
   );
 }
 export function Activity({ close, back, archive = false }: Page & { archive?: boolean }) {
-  const { desk, rooms, people, posts, user, pref, open, showPost, follows } = useApp();
+  const { desk, rooms, people, posts, user, pref, open, showPost, friendships } = useApp();
   const archived = Object.keys(rooms).filter((k) => desk.prefs[k]?.folder === 'Archived' && people[k]);
   const saved = posts.filter((p) => desk.saved.includes(p.id)),
     liked = posts.filter((p) => p.hearts.includes(user.id)),
@@ -329,11 +331,11 @@ export function Activity({ close, back, archive = false }: Page & { archive?: bo
             <Row icon={<MessageCircle />} end={String(Object.keys(rooms).length)}>
               Conversations
             </Row>
-            <Row icon={<Users />} end={String(follows.filter((f) => f.accepted && !f.outgoing).length)}>
-              Followers
+            <Row icon={<Users />} end={String(friendships.filter((f) => f.accepted).length)}>
+              Friends
             </Row>
-            <Row icon={<UserRoundCheck />} end={String(follows.filter((f) => f.accepted && f.outgoing).length)}>
-              Following
+            <Row icon={<UserRoundCheck />} end={String(friendships.filter((f) => !f.accepted && !f.outgoing).length)}>
+              Friend requests
             </Row>
             <Row icon={<Phone />} end={String(desk.calls.length)}>
               Recent calls

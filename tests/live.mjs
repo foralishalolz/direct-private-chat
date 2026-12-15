@@ -44,7 +44,7 @@ try {
   await a.button('Send Love Space Request').click();
   await b.page.locator('.convo-inner', { hasText: a.user.name }).first().click();
   await b.button('Accept').click();
-  await a.button('Open Love Space').waitFor();
+  await a.page.locator('.request-card').waitFor({ state: 'hidden' });
   await a.button('Add').click();
   await a.button('Live Draw').click();
   await a.page.getByTitle('Rainbow', { exact: true }).click();
@@ -65,8 +65,7 @@ try {
   );
   for (const c of [a, b]) {
     await c.button('Done').click();
-    await c.button('Add').click();
-    await c.button('Chat options').click();
+    await c.button('Contact Info').click();
     await c.button('Love Space').click();
     await c.button('Our Pet').click();
   }
@@ -86,7 +85,10 @@ try {
   await b.button('Contact Info').click();
   await b.button('Unmatch').click();
   await b.page.locator('.confirm .red').click();
-  await a.button('Open Love Space').waitFor({ state: 'hidden' });
+  await a.page.waitForFunction(
+    async (id) => !(await (await fetch('/api/sync')).json()).live.rooms[id].bond.active,
+    b.user.id,
+  );
   console.log('Passed account discovery, consent, simultaneous preview strokes, co-care, and unmatching.');
 } finally {
   try {

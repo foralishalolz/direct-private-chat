@@ -22,6 +22,9 @@ async function install() {
   if (!process.env.DATABASE_URL || new URL(process.env.DATABASE_URL).port === '6543')
     throw Error('Use a direct or session-mode PostgreSQL connection.');
   const script = await readFile(resolve('supabase/migrations/20261213064503_bkcho_232_isolated_schema.sql'), 'utf8');
+  const status=(await readFile(resolve('supabase/migrations/20261215120000_app_status.sql'),'utf8')).split('-- Grant access')[0];
+  const groups = await readFile(resolve('supabase/migrations/20261215141500_group_chats.sql'), 'utf8');
+  const explicit = await readFile(resolve('supabase/migrations/20261215141600_explicit_friendships.sql'), 'utf8');
   const banners = await readFile(resolve('supabase/migrations/20261215052000_profile_banners.sql'), 'utf8');
   const stickers = await readFile(resolve('supabase/migrations/20261215045000_stickers.sql'), 'utf8');
   const follows = await readFile(resolve('supabase/migrations/20261214221500_follow_requests.sql'), 'utf8');
@@ -40,6 +43,9 @@ async function install() {
       await tx.execute(sql.raw(follows));
       await tx.execute(sql.raw(stickers));
       await tx.execute(sql.raw(banners));
+    await tx.execute(sql.raw(status));
+    await tx.execute(sql.raw(groups));
+    await tx.execute(sql.raw(explicit));
       console.log('Checked existing BkCho tables, access controls and indexes.');
       return;
     }
@@ -55,10 +61,13 @@ async function install() {
     await tx.execute(sql.raw(follows));
     await tx.execute(sql.raw(stickers));
     await tx.execute(sql.raw(banners));
+    await tx.execute(sql.raw(status));
+    await tx.execute(sql.raw(groups));
+    await tx.execute(sql.raw(explicit));
     const result = await tx.execute(sql`select table_name from information_schema.tables where table_schema='bkcho'`);
     if (!tables.every((k) => result.rows.some((r) => r.table_name === k)))
       throw Error('Installation incomplete. Rolled back.');
-    console.log('Installed bitchat 2.39 in bkcho.');
+    console.log('Installed bitchat 2.40 in bkcho.');
   });
 }
 install()

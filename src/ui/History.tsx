@@ -1,5 +1,5 @@
 import { RichEmoji } from './GlassEmoji';
-import { useState, useEffect, useRef, useLayoutEffect, type RefObject } from 'react';
+import { useMemo, useState, useEffect, useRef, useLayoutEffect, type RefObject } from 'react';
 import { Sheet } from './UI';
 import { Users } from 'lucide-react';
 import { request } from './api';
@@ -20,15 +20,15 @@ export function useScrollback(
   const [old, append] = useState<Item[]>([]),
     [loading, wait] = useState(false),
     [more, allow] = useState(true),
-    [limit, expand] = useState(100);
+    [limit, expand] = useState(36);
   const busy = useRef(false),
     anchor = useRef(0),
     jump = useRef(''),
     cursor = useRef(''),
     alive = useRef(true);
-  const index = live.findIndex((m) => m.id === target);
+  const index = target ? live.findIndex((m) => m.id === target) : -1;
   const recent = live.slice(-limit),
-    keys = new Set(live.map((m) => m.id)),
+    keys = useMemo(() => new Set(live.map((m) => m.id)), [live]),
     hidden = new Set(desk.hidden?.[chatId]);
   const past = old
     .filter((i) => !keys.has(i.id) && !hidden.has(i.id))

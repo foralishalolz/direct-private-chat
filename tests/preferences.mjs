@@ -79,6 +79,8 @@ try {
     c = await create('Mira Kim');
   await message(a, b, 'Here for you');
   await message(b, a, 'Thanks!');
+  await post(a.c, 'social', { op: 'invite', peer: b.id });
+  await post(b.c, 'social', { op: 'accept', peer: a.id });
   const png = await readFile('public/app-192.png');
   const { url } = await post(a.c, 'media?share', png, 200, { 'Content-Type': 'image/png' });
   await post(a.c, 'session', { op: 'edit', profile: { ...a.boot.user, pic: url } });
@@ -115,8 +117,7 @@ try {
   await policy('chosen', [c.id]);
   await check(c, true);
   await check(b, false);
-  await post(b.c, 'social', { op: 'follow', peer: a.id });
-  assert.equal((await get(b.c)).live.follows[0].person.pic, '');
+  assert.equal((await get(b.c)).live.friendships[0].person.pic, '');
   await policy('none');
   await check(c, false);
   await check(b, false);
@@ -144,7 +145,7 @@ try {
   assert.equal((await c.c.get(photo.url)).status(), 404);
   await message(b, a, 'Meet me at the cafe');
   console.log(
-    'Passed server photo filtering, direct URLs, active partner changes, stale saves, friend lists, follows and Close Friends visibility.',
+    'Passed server photo filtering, direct URLs, active partner changes, stale saves, friend lists and Close Friends visibility.',
   );
   const asset = await post(a.c, 'media?peer=' + b.id, png, 200, { 'Content-Type': 'image/png' });
   const caption = await post(a.c, 'media?peer=' + b.id + '&once', Buffer.from('A secret caption'), 200, {

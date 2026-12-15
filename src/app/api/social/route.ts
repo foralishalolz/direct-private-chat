@@ -1,10 +1,11 @@
 import { protectProfiles } from '@/server/visibility';
-import { pool } from '@/db';
+import { pool, db } from '@/db';
 import { requireAccount, fail, check, HttpError, assertScope } from '@/server/access';
 import { emit, refresh } from '@/server/events';
 import { eligible } from '@/server/live';
-import { changeFollow, followOps } from '@/server/social';
+
 import { valid } from '@/server/validation';
+import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 export async function GET(req: Request) {
   try {
@@ -31,35 +32,49 @@ export async function POST(req: Request) {
       await pool.query('update bkcho.accounts set active_ms=$2, activity=$3 where id=$1', [a.id, Date.now(), activity]);
     } else {
       const peer = valid(z.uuid(), b.peer);
-      const follow = followOps.safeParse(b.op);
-      if (follow.success) {
-        await changeFollow(a, peer, follow.data);
-        await Promise.all([refresh(peer, a.id), refresh(a.id, peer)]);
-      } else if (b.op === 'sealed') {
+      if (b.op === 'sealed') {
         assertScope(a, 'Messages');
         await eligible(a, peer);
         const packet = valid(z.string().regex(/^[A-Za-z0-9+/=]{40,6100}$/), b.packet);
         await emit(peer, { type: 'sealed', by: a.id, packet });
       } else if (b.op === 'invite' || b.op === 'accept' || b.op === 'remove') {
-        assertScope(a, 'Messages');
-        const row = await pool.query(
-          'select id from bkcho.accounts where id=$1 and username is not null and not banned and not blocked ? $2::text',
-          [peer, a.id],
-        );
-        if (!row.rowCount || peer === a.id || a.blocked.includes(peer)) throw new HttpError('User unavailable');
-        if (b.op === 'invite')
-          await pool.query('insert into bkcho.friends(sender,recipient) values($1,$2) on conflict do nothing', [
-            a.id,
-            peer,
-          ]);
-        else if (b.op === 'accept')
-          await pool.query('update bkcho.friends set accepted=true where sender=$1 and recipient=$2', [peer, a.id]);
-        else
-          await pool.query(
-            'delete from bkcho.friends where (sender=$1 and recipient=$2) or (sender=$2 and recipient=$1)',
-            [a.id, peer],
+        if (b.op !== 'remove') assertScope(a, 'Messages');
+        if (b.op === 'invite') assertScope(a, 'Discovery');
+        if (peer === a.id) throw new HttpError('Choose someone else.');
+        await db.transaction(async (tx) => {
+          const pair = await tx.execute(
+            sql`select id,blocked,username,banned,reason,until,restriction from bkcho.accounts where id in (${peer},${a.id}) order by id for update`,
           );
-        await refresh(peer, a.id);
+          const p = pair.rows.find((v) => v.id === peer),
+            me = pair.rows.find((v) => v.id === a.id);
+          if (
+            !p?.username ||
+            !me ||
+            p.banned ||
+            (p.reason && (!p.until || Number(p.until) > Date.now())) ||
+            (p.blocked as string[]).includes(a.id) ||
+            (me.blocked as string[]).includes(peer)
+          )
+            throw new HttpError('User unavailable', 403);
+          if (b.op === 'invite') {
+            const restriction = p.restriction as { scopes: string[]; until?: number } | undefined;
+            if (restriction?.scopes.includes('Discovery') && (!restriction.until || restriction.until > Date.now()))
+              throw new HttpError('User unavailable', 403);
+            const r = await tx.execute(
+              sql`insert into bkcho.friends(sender,recipient) values(${a.id},${peer}) on conflict do nothing`,
+            );
+            if (!r.rowCount) throw new HttpError('Check your current requests.', 409);
+          } else if (b.op === 'accept') {
+            const r = await tx.execute(
+              sql`update bkcho.friends set accepted=true where sender=${peer} and recipient=${a.id} and not accepted`,
+            );
+            if (!r.rowCount) throw new HttpError('Request unavailable.', 409);
+          } else
+            await tx.execute(
+              sql`delete from bkcho.friends where ${a.id} in(sender,recipient) and ${peer} in(sender,recipient)`,
+            );
+        });
+        await Promise.all([refresh(peer, a.id), refresh(a.id, peer)]);
       } else throw new HttpError('Invalid action');
     }
     return Response.json({ ok: true });

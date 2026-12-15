@@ -27,6 +27,7 @@ import './home.css';
 import './interactions.css';
 import './crystal.css';
 import './preferences.css';
+import './refresh.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {

@@ -616,13 +616,12 @@ export function CreateMoment({ close }: { close: () => void }) {
   );
 }
 export default function Moments() {
-  const { posts, now, find, people, user, follows } = useApp(),
+  const { posts, now, find, people, user, friendships } = useApp(),
     [add, create] = useState(false);
-  const following = new Set(follows.filter((f) => f.outgoing && f.accepted).map((f) => f.person.id));
+  const friends = new Set(friendships.filter((f) => f.accepted).map((f) => f.person.id));
   const feed = posts.filter(
     (p) =>
-      now - p.at < dayMs &&
-      (p.audience !== 'public' || p.by === user.id || people[p.by]?.friend || following.has(p.by)),
+      now - p.at < dayMs && (p.audience !== 'public' || p.by === user.id || people[p.by]?.friend || friends.has(p.by)),
   );
   return (
     <div className="moments-page full">

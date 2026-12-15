@@ -104,6 +104,16 @@ export const brushNames = [
   'Box',
   'Emoji',
   'Eraser',
+  'Watercolor',
+  'Airbrush',
+  'Calligraphy',
+  'Spray',
+  'Crayon',
+  'Pearl',
+  'Fire',
+  'Dots',
+  'Sparkle',
+  'Double',
 ] as const;
 export type Stroke = {
   id: string;
@@ -117,7 +127,19 @@ export type Stroke = {
   opacity?: number;
   filled?: boolean;
 };
+export type DraftFrame = {
+  type: 'draft';
+  by: string;
+  sid: string;
+  kind: 'offer' | 'accept' | 'data' | 'end' | 'ping';
+  seq: number;
+  payload: string;
+};
 export type StreamEvent =
+  | DraftFrame
+  | { type: 'group'; by: string; gid: string }
+  | { type: 'activity'; by: string; kind: 'read' | 'typing'; at: number }
+  | { type: 'message'; by: string; message: Letter }
   | { type: 'sealed'; by: string; packet: string }
   | { type: 'notes'; by: string }
   | { type: 'refresh' | 'access' | 'gone' | 'flush'; by: string }
@@ -291,24 +313,26 @@ export type Signal = {
   data: string;
   at: number;
 };
-export type Follow = { person: Person; outgoing: boolean; accepted: boolean };
-export type FollowOp = 'follow' | 'acceptFollow' | 'declineFollow' | 'cancelFollow' | 'unfollow' | 'removeFollower';
+export type Friendship = { person: Person; outgoing: boolean; accepted: boolean };
 export type Live = {
-  follows: Follow[];
+  partial?: boolean;
+  versions?: Record<string, string>;
+  friendships: Friendship[];
   people: Person[];
   rooms: Record<string, Room>;
   moments: Moment[];
   signals: Signal[];
 };
 export type Boot = { user: Self; desk: Desk; lock?: Lock; live: Live };
-export const emptyLive = (): Live => ({ follows: [], people: [], rooms: {}, moments: [], signals: [] });
+export const emptyLive = (): Live => ({ friendships: [], people: [], rooms: {}, moments: [], signals: [] });
 export const dayMs = 86400000;
 export const hasPhoto = (src?: string) => !!src && /^\/api\/media\/[a-f0-9-]{36}$/.test(src);
 export const firstName = (p: Person) => p.nick || (p.members ? p.name : p.name.split(' ')[0]);
 export const uid = () => crypto.randomUUID();
 export const real = (id: string) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
+const messageClock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 export function clock(at: number) {
-  return new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  return messageClock.format(at);
 }
 export function dayLabel(at: number, now: number) {
   const d = new Date(at),
@@ -380,7 +404,22 @@ export const themes = [
   'Graphite',
   'iOS Classic',
 ] as const;
-export const typefaces = ['Classic', 'Serif', 'Mono', 'Script', 'Rounded', 'Poster'] as const;
+export const typefaces = [
+  'Classic',
+  'Serif',
+  'Mono',
+  'Script',
+  'Rounded',
+  'Poster',
+  'Pacifico',
+  'Space',
+  'Condensed',
+  'Hand',
+  'Bubble',
+  'Orbit',
+  'Code',
+  'Letter',
+] as const;
 export const fonts = [
   'Normal',
   'Big',
@@ -407,6 +446,11 @@ export const fonts = [
   'Rainbow',
   'Echo',
   'Spark',
+  'Clean',
+  'Retro',
+  'Candy',
+  'Mark',
+  'Wave',
 ];
 export const bubbleEffects = ['Slam', 'Loud', 'Gentle', 'Invisible Ink'];
 export const screenEffects = [

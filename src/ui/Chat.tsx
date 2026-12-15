@@ -1,6 +1,7 @@
 import dynamic from 'next/dynamic';
 import { Camera } from 'lucide-react';
-import { RichEmoji, Gem } from './GlassEmoji';
+import { useLiveMode } from './LiveMode';
+import { RichEmoji } from './GlassEmoji';
 import { upload } from './api';
 import { Delivery } from './Delivery';
 import { ThemePicker, Wallpaper, effectiveLook } from './Wallpaper';
@@ -10,30 +11,8 @@ import { Private } from './Private';
 import { Selection, Saved } from './Select';
 import { CalendarClock, Gift, BookOpen, Bookmark, ListChecks, LockKeyhole, CheckCircle2 } from 'lucide-react';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  ChartNoAxesColumn,
-  CircleDashed,
-  Image as Picture,
-  Palette,
-  PenLine,
-  Sparkles,
-  Sticker,
-  Keyboard,
-  WandSparkles,
-  X,
-} from 'lucide-react';
-import {
-  firstName,
-  fonts,
-  typefaces,
-  preview,
-  real,
-  screenEffects,
-  themes,
-  uid,
-  type Draft,
-  type Letter,
-} from '@/lib/model';
+import { ChartNoAxesColumn, CircleDashed, Image as Picture, Palette, PenLine, Keyboard, X } from 'lucide-react';
+import { fonts, typefaces, preview, real, screenEffects, themes, uid, type Draft, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Icon } from './icons';
 import { Avatar, Circle, Dots, Row, HoldSend, Sheet } from './UI';
@@ -49,7 +28,6 @@ import './chat.css';
 const Instant = dynamic(() => import('./Instant'));
 type Panel =
   | 'Instants'
-  | 'Stickers'
   | 'Delivery'
   | 'Menu'
   | 'capsule'
@@ -68,55 +46,7 @@ type Panel =
   | '';
 const drafts = new Map<string, string>();
 const typeTime = () => performance.now();
-function MatchCelebration({ open }: { open: () => void }) {
-  const { chatId: id, people, room, user } = useApp(),
-    bond = room(id).bond;
-  const [active, reveal] = useState(false);
-  const since = bond.togetherSince;
-  useEffect(() => {
-    if (!since || !bond.active || Date.now() - since > 3500) return;
-    const begin = setTimeout(() => reveal(true), 75),
-      end = setTimeout(() => reveal(false), 3350);
-    return () => {
-      clearTimeout(begin);
-      clearTimeout(end);
-    };
-  }, [bond.active, since]);
-  if (!active || !bond.active) return null;
-  return (
-    <div className="match-celebration" aria-live="polite">
-      <button
-        onClick={() => {
-          reveal(false);
-          open();
-        }}
-      >
-        <span>
-          <Avatar person={user} size={31} />
-          <Avatar person={people[id]} size={31} />
-        </span>
-        <div>
-          <b>You’re matched!</b>
-          <small>Open Love Space</small>
-        </div>
-        <Icon name="right" size={15} />
-      </button>
-      {Array.from({ length: 11 }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            left: 4 + i * 9 + '%',
-            fontSize: 14 + ((i * 11) % 19),
-            animationDelay: ((i * 37) % 61) / 74 + 's',
-          }}
-        >
-          <Gem glyph={i % 3 === 0 ? '✨' : i % 3 === 1 ? '💖' : '💕'} />
-        </i>
-      ))}
-    </div>
-  );
-}
-function ChatHeader({ info, space }: { info: () => void; space: () => void }) {
+function ChatHeader({ info, live }: { info: () => void; live: ReactNode }) {
   const [query, change] = useState(''),
     [searching, toggle] = useState(false);
   const field = useRef<HTMLInputElement>(null);
@@ -142,7 +72,7 @@ function ChatHeader({ info, space }: { info: () => void; space: () => void }) {
               minute: '2-digit',
             })
           : '@' + p.username;
-  const { bond } = room(id);
+
   return (
     <header className={'chat-header compact' + (searching ? ' thread-search-active' : '')}>
       <div className="header-leading">
@@ -150,6 +80,7 @@ function ChatHeader({ info, space }: { info: () => void; space: () => void }) {
           <Icon name="back" size={23} />
           {unreadTotal > 0 && <b>{unreadTotal > 999 ? '999+' : unreadTotal}</b>}
         </Circle>
+        {!searching && live}
       </div>
       <div className="identity">
         <button className="chat-person glass-title" onClick={info} aria-label="Contact Info" title={activity}>
@@ -165,13 +96,6 @@ function ChatHeader({ info, space }: { info: () => void; space: () => void }) {
             {activity}
           </small>
         </button>
-        {bond.active && (
-          <button className="bond-pill glass" aria-label="Love Space details" onClick={space}>
-            <Icon name="heart" size={13} />
-            Love Space
-            <Icon name="right" size={11} />
-          </button>
-        )}
       </div>
       <div className="header-actions">
         <label className="thread-lookup glass">
@@ -227,7 +151,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     allowed,
     restricted,
   } = useApp();
-  const { showGames, focusMessage } = useApp();
+  const { focusMessage, closing, call, openSpace, setOpenSpace } = useApp();
   const r = room(id),
     pref = desk.prefs[id],
     look = effectiveLook(pref, r.bond),
@@ -277,6 +201,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     reply = m.find((l) => l.id === replyId),
     edit = m.find((l) => l.id === editId),
     chosen = m.find((l) => l.id === target);
+  const messageById = new Map(m.map((v) => [v.id, v]));
   const selfLast = m.findLast((l) => l.by === user.id);
   const lastEffect = useRef(last?.id);
   const close = () => show('');
@@ -284,14 +209,35 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     setPage(initial);
     show('Couple');
   }
+  useEffect(() => {
+    if (openSpace !== id) return;
+    const t = setTimeout(() => {
+      setOpenSpace('');
+      show('Couple');
+    }, 0);
+    return () => clearTimeout(t);
+  }, [id, openSpace, setOpenSpace]);
   function focus() {
     requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
   }
+  const live = useLiveMode(
+    id,
+    !!draft || !!attachment || !!edit,
+    !!edit ||
+      !!attachment ||
+      recording ||
+      closing ||
+      !!call ||
+      restricted('Messages') ||
+      panel === 'Private' ||
+      panel === 'Delivery',
+  );
   function text(v: string) {
     setDraft(v);
-    if (r.vanish || !v) drafts.delete(draftKey);
+    if (live.active) live.share(v);
+    if (live.active || r.vanish || !v) drafts.delete(draftKey);
     else drafts.set(draftKey, v);
-    if (v && real(id) && typeTime() - lastType.current > 2400) {
+    if (!live.active && v && real(id) && typeTime() - lastType.current > 2400) {
       lastType.current = typeTime();
       act(id, { op: 'typing' });
     }
@@ -455,10 +401,9 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   }, [last?.id, typing, r.bond.active, r.vanish]);
 
   return (
-    <div className={`chat full crystal scene-${index} ${r.vanish ? 'vanish' : ''} ${r.bond.active ? 'bonded' : ''} `}>
+    <div className={`chat full crystal scene-${index} ${r.vanish ? 'vanish' : ''} `}>
       <Wallpaper look={r.vanish ? { theme: themes[7] } : look} />
-      <MatchCelebration open={() => space()} />
-      <ChatHeader space={() => space()} info={() => show('Info')} />
+      <ChatHeader live={live.button} info={() => show('Info')} />
       {selected && <Selection messages={m.filter((l) => selected.includes(l.id))} close={() => select(null)} />}
       <div
         ref={list}
@@ -506,12 +451,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 {stamp && <Timestamp at={l.at} />}
                 <Bubble
                   m={l}
-                  quoted={l.reply ? m.find((x) => x.id === l.reply) : undefined}
+                  quoted={l.reply ? messageById.get(l.reply) : undefined}
                   tail={!next || next.by !== l.by || next.at - l.at > 3600000}
                   start={stamp || prev?.by !== l.by}
                   receipt={selfLast?.id === l.id}
                   actions={() => {
-                    if (selected) return;
                     if (!r.letters.some((x) => x.id === l.id)) {
                       select([l.id]);
                       return;
@@ -527,30 +471,14 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               </div>
             );
           })}
-          {!m.length && r.bond.active ? (
-            <div className="intro-person match-intro">
-              <div>
-                <Avatar person={user} size={68} />
-                <Avatar person={people[id]} size={68} />
-                <i>
-                  <Icon name="heart" size={17} />
-                </i>
-              </div>
-              <h2>You & {firstName(people[id])}</h2>
-              <button onClick={() => space()}>
-                Open Love Space <Icon name="right" size={14} />
-              </button>
+          {!m.length && (
+            <div className="intro-person">
+              <Avatar person={people[id]} size={74} />
+              <h3>{people[id].name}</h3>
+              <p>@{people[id].username}</p>
             </div>
-          ) : (
-            !m.length && (
-              <div className="intro-person">
-                <Avatar person={people[id]} size={74} />
-                <h3>{people[id].name}</h3>
-                <p>@{people[id].username}</p>
-              </div>
-            )
           )}
-          {typing && (
+          {typing && !live.active && (
             <div className="typing-bubble">
               <Dots />
             </div>
@@ -564,6 +492,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         </div>
       </div>
       <div className="composer-wrap">
+        {live.bar}
         {jump && (
           <Circle label="Latest messages" className="jump" onClick={() => scroll(true)}>
             <Icon name="back" size={18} />
@@ -780,9 +709,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             <Row icon={<Palette />} onClick={chooseTheme}>
               Chat theme & wallpaper
             </Row>
-            <Row icon={<Icon name="heart" />} onClick={() => (r.bond.active ? space() : show('Info'))}>
-              Love Space
-            </Row>
+
             <Row icon={<Gift />} onClick={() => show('capsule')}>
               Time capsule
             </Row>
@@ -863,89 +790,15 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           />
         </Sheet>
       )}
-      {panel === 'Stickers' && (
-        <Sheet title="Stickers" className="stamp-sheet" close={close}>
-          <EmojiBoard
-            picking
-            initial="sticker"
-            close={close}
-            insert={(key) => {
-              insertEmoji(key);
-              close();
-            }}
-            select={sendSticker}
-          />
-        </Sheet>
-      )}
       {panel === 'Poll' && <PollForm close={close} save={message} />}
       {panel === 'Add' && (
         <Sheet title="Add to Chat" className="chat-add" close={close}>
           <div className="grouped add-tools">
-            <Row icon={<ListChecks />} onClick={() => show('Menu')}>
-              Chat options
-            </Row>
-            {r.bond.active && (
-              <Row icon={<Icon className="heart-symbol" name="heart" />} onClick={() => space('Make Love')}>
-                Make Love
-              </Row>
-            )}
-            {!people[id].members && (
-              <Row
-                icon={<Icon name="playpad" />}
-                onClick={() => {
-                  close();
-                  showGames({ peer: id });
-                }}
-              >
-                Play Together
-              </Row>
-            )}
-            <Row icon={<CalendarClock />} onClick={() => show('later')}>
-              Send later
-            </Row>
-            {!edit && !attachment && (
-              <Row icon={<Sticker />} onClick={() => show('Stickers')}>
-                Stickers
-              </Row>
-            )}
-            {real(id) && !edit && !attachment && (
-              <Row
-                icon={<Camera />}
-                onClick={() => {
-                  if (allowed('Messages')) show('Instants');
-                }}
-              >
-                Instants
-              </Row>
-            )}
             <Row icon={<Picture />} onClick={() => show('Photos')}>
               Photos
             </Row>
-            {!draft.trim() && !attachment && (
-              <Row
-                icon={<Icon name="wave" />}
-                onClick={() => {
-                  close();
-                  record(true);
-                }}
-              >
-                Voice Note
-              </Row>
-            )}
             <Row icon={<ChartNoAxesColumn />} onClick={() => show('Poll')}>
               Poll
-            </Row>
-            <Row icon={<Sparkles />} onClick={() => show('Effects')}>
-              Send with Effect
-            </Row>
-            <Row
-              icon={<WandSparkles />}
-              onClick={() => {
-                close();
-                format(true);
-              }}
-            >
-              Text Effects
             </Row>
             <Row
               icon={<PenLine />}
@@ -956,17 +809,8 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             >
               Live Draw
             </Row>
-            <Row icon={<Palette />} onClick={chooseTheme}>
-              Chat Themes
-            </Row>
-            <Row
-              icon={<CircleDashed />}
-              onClick={() => {
-                act(id, { op: 'vanish', on: !r.vanish });
-                close();
-              }}
-            >
-              {r.vanish ? 'Turn Off Vanish Mode' : 'Vanish Mode'}
+            <Row icon={<ListChecks />} onClick={() => show('Menu')}>
+              Chat options
             </Row>
           </div>
         </Sheet>

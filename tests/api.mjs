@@ -43,7 +43,15 @@ try {
   const sync = async (c) => (await (await c.get('/api/sync')).json()).live;
   assert.equal((await sync(b)).rooms[one.id].letters[0].text, 'hello');
   assert.deepEqual((await sync(other)).rooms, {});
+  const delta = async (version = '') =>
+    (await (await b.get('/api/sync', { headers: { 'X-Room-Versions': version } })).json()).live;
+  const version = (await delta()).versions[one.id];
+  assert(version);
+  const cached = await delta(version);
+  assert(!cached.rooms[one.id]);
+  assert.equal(cached.versions[one.id], version);
   await room({ op: 'edit', id: letter.id, text: 'edited' });
+  assert.equal((await delta(version)).rooms[one.id].letters[0].text, 'edited');
   assert.equal((await sync(b)).rooms[one.id].letters[0].text, 'edited');
   const pic = await readFile('public/app-192.png'),
     png = { 'Content-Type': 'image/png' };
@@ -58,13 +66,7 @@ try {
   const part = 'media?peer=' + two.id + '&total=' + audio.length;
   const { id } = await post(a, part + '&offset=0', audio.subarray(0, 4096), 200, audioType);
   const next = part + '&offset=4096&upload=' + id;
-  await post(
-    b,
-    'media?total=' + audio.length + '&offset=4096&upload=' + id,
-    audio.subarray(4096),
-    409,
-    audioType,
-  );
+  await post(b, 'media?total=' + audio.length + '&offset=4096&upload=' + id, audio.subarray(4096), 409, audioType);
   await post(a, next, audio.subarray(4096), 200, audioType);
   const src = '/api/media/' + id;
   await room({ op: 'send', message: msg('Note', { kind: 'audio', url: src, duration: 11 }) });
@@ -78,6 +80,8 @@ try {
     peer: one.id,
     action: { op: 'send', message: { ...msg('reply'), by: two.id } },
   });
+  await post(a, 'social', { op: 'invite', peer: two.id });
+  await post(b, 'social', { op: 'accept', peer: one.id });
   const moment = { id: randomUUID(), pic: photo.url, text: 'Test', story: false, place: '' };
   await post(b, 'sync', { op: 'publish', post: moment }, 400);
   await post(a, 'sync', { op: 'publish', post: moment });
@@ -123,8 +127,7 @@ try {
   );
 } finally {
   try {
-    for (const c of created)
-      await post(c, 'session', { op: 'deleteAccount', confirmation: 'DELETE', password });
+    for (const c of created) await post(c, 'session', { op: 'deleteAccount', confirmation: 'DELETE', password });
   } finally {
     await Promise.all([a, b, other, staff].map((c) => c.dispose()));
   }

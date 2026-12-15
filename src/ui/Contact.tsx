@@ -1,7 +1,7 @@
 import { RichEmoji } from './GlassEmoji';
 import { ProfileExtras } from './ProfileEditor';
 import { hasPhoto } from '@/lib/model';
-import { FollowButton } from './Follows';
+
 import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useState } from 'react';
@@ -81,7 +81,6 @@ export function Contact({
           <ProfileExtras person={p} />
         </div>
         <div className="connection-buttons">
-          <FollowButton person={p} wide />
           <FriendButton person={p} />
         </div>
         <div className="contact-actions">

@@ -1,8 +1,8 @@
 import { RichEmoji } from './GlassEmoji';
 import { ProfileExtras } from './ProfileEditor';
 import { hasPhoto } from '@/lib/model';
-import { FollowButton, FollowList } from './Follows';
-import { FriendButton, FriendList } from './Friends';
+
+import { FriendButton, FriendsPanel } from './Friends';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, Copy, Heart, Link2, SearchIcon, Share, UserRoundPlus, UsersRound, X } from 'lucide-react';
 import { firstName, match, real, type Person } from '@/lib/model';
@@ -135,7 +135,6 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
           </button>
         </div>
         <div className="connection-buttons">
-          <FollowButton person={p} wide />
           <FriendButton person={p} />
         </div>
         {needsAccount ? (
@@ -158,12 +157,12 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
     </Sheet>
   );
 }
-const modes = ['People', 'Follows', 'Requests'] as const;
+const modes = ['People', 'Friends', 'Requests'] as const;
 export default function Discover() {
   const {
     finder,
-    follows,
-    followRequests,
+    friendships,
+    friendRequests,
     showDiscovery,
     find,
     user,
@@ -187,11 +186,11 @@ export default function Discover() {
     [link, share] = useState(false),
     [network, results] = useState<Person[]>([]),
     [status, setStatus] = useState('loading');
-  const [friends, showFriends] = useState(false);
+
   const [reload, refresh] = useState(0);
   const term = q.trim().toLowerCase().replace(/^@/, '');
   useEffect(() => {
-    if (mode !== 'People' || selected || (!term && !showDiscovery)) return;
+    if (mode !== 'People' || selected || !term) return;
     const abort = new AbortController();
     const t = setTimeout(
       () => {
@@ -225,10 +224,15 @@ export default function Discover() {
     return message && people[id] ? [{ p: people[id], message }] : [];
   });
   const recent = (desk.recents || [])
-    .filter((k) => real(k) && !blockedIds.includes(k))
+    .filter(
+      (k) =>
+        real(k) &&
+        !blockedIds.includes(k) &&
+        (people[k]?.friend || rooms[k]?.letters.length || desk.calls.some((c) => c.person === k && c.seconds)),
+    )
     .map((id) => network.find((p) => p.id === id) || people[id])
     .filter((v): v is Person => !!v);
-  const matches = (!term && !showDiscovery ? [] : network).filter(
+  const matches = (!term ? [] : network).filter(
     (p) => !blockedIds.includes(p.id) && match(p, term) && (term || !recent.some((k) => k.id === p.id)),
   );
   const close = () => find(null);
@@ -260,7 +264,7 @@ export default function Discover() {
             <small>@{p.username}</small>
           </span>
         </button>
-        <FollowButton person={p} />
+        <FriendButton compact person={p} />
         <button
           className="soft-icon"
           title={'Message ' + p.name}
@@ -319,8 +323,8 @@ export default function Discover() {
             }
           }}
         />
-        {pending.length + followRequests > 0 && (
-          <span className="request-count">{pending.length + followRequests}</span>
+        {pending.length + friendRequests > 0 && (
+          <span className="request-count">{pending.length + friendRequests}</span>
         )}
       </div>
       {mode === 'People' ? (
@@ -346,15 +350,9 @@ export default function Discover() {
               Couldn’t refresh accounts. Retry
             </button>
           )}
-          {!term && (
-            <button className="history-open" onClick={() => showFriends(true)}>
-              Friends and requests
-            </button>
-          )}
-          {friends && <FriendList close={() => showFriends(false)} back={() => showFriends(false)} />}
           {matches.length > 0 && (
             <>
-              <h4>{term ? 'On bitchat' : 'Friends of friends'}</h4>
+              <h4>On bitchat</h4>
               <div className="person-list">{matches.map((p) => row(p))}</div>
             </>
           )}
@@ -375,14 +373,14 @@ export default function Discover() {
               <div className="person-list">{recent.map((p) => row(p, true))}</div>
             </>
           )}
-          {!term && !showDiscovery && !recent.length && (
+          {!term && !recent.length && (
             <Empty
               icon={<SearchIcon size={39} />}
               text="Search by name or @username"
-              detail="Tap Follow to send a request."
+              detail="Tap Add friend to send a request."
             />
           )}
-          {(!!term || showDiscovery) &&
+          {!!term &&
             !matches.length &&
             (term || !recent.length) &&
             (status === 'loading' ? (
@@ -398,18 +396,15 @@ export default function Discover() {
               />
             ))}
         </>
-      ) : mode === 'Follows' ? (
+      ) : mode === 'Friends' ? (
         <>
-          <FollowList pending={false} inspect={(p) => choose(p, 'contact')} />
-          {!follows.some((f) => f.accepted) && (
-            <Empty icon={<UsersRound size={43} />} text="No follows yet" detail="Search for someone and tap Follow." />
-          )}
+          <FriendsPanel inspect={(p) => choose(p, 'contact')} />
         </>
       ) : (
         <div className="pending-list">
-          <FollowList pending inspect={(p) => choose(p, 'contact')} />
+          <FriendsPanel pending inspect={(p) => choose(p, 'contact')} />
           {!!pending.length && <h4>Love Space requests</h4>}
-          {!pending.length && !follows.some((f) => !f.accepted) && (
+          {!pending.length && !friendships.some((f) => !f.accepted) && (
             <Empty icon={<UsersRound size={43} />} text="No pending requests" />
           )}
           {pending.map(({ p, message: m }) => (

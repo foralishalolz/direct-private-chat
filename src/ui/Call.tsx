@@ -1,3 +1,4 @@
+import { track } from './range';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import {
   AlarmClock,
@@ -131,9 +132,7 @@ export default function Call({ call }: { call: CallState }) {
   }
   function audioMenu() {
     options(true);
-    document
-      .querySelectorAll<HTMLAudioElement>('audio[autoplay]')
-      .forEach((a) => void a.play().catch(() => {}));
+    document.querySelectorAll<HTMLAudioElement>('audio[autoplay]').forEach((a) => void a.play().catch(() => {}));
     navigator.mediaDevices
       ?.enumerateDevices()
       .then((list) => setSinks(list.filter((v) => v.kind === 'audiooutput')))
@@ -216,9 +215,7 @@ export default function Call({ call }: { call: CallState }) {
   return (
     <>
       <VoiceLink {...link} status={setStatus} peer={call.id} sid={call.sid} incoming={call.incoming} />
-      {second && (
-        <VoiceLink {...link} status={secondStatus} peer={second.id} sid={otherSid} incoming={false} />
-      )}
+      {second && <VoiceLink {...link} status={secondStatus} peer={second.id} sid={otherSid} incoming={false} />}
       {call.mini ? (
         <div className="mini-call">
           <button onClick={() => mini(false)}>
@@ -350,13 +347,11 @@ export default function Call({ call }: { call: CallState }) {
           {quick === 'Message' ? (
             <>
               <div className="grouped">
-                {['Can I call you later?', 'I’m on my way.', 'Can’t talk right now. Everything okay?'].map(
-                  (v) => (
-                    <Row key={v} onClick={() => replyInstead(v)}>
-                      {v}
-                    </Row>
-                  ),
-                )}
+                {['Can I call you later?', 'I’m on my way.', 'Can’t talk right now. Everything okay?'].map((v) => (
+                  <Row key={v} onClick={() => replyInstead(v)}>
+                    {v}
+                  </Row>
+                ))}
               </div>
               <form
                 className="quick-reply-call"
@@ -397,6 +392,7 @@ export default function Call({ call }: { call: CallState }) {
                 <input
                   aria-label="Call volume"
                   type="range"
+                  style={track(volume, 0, 1)}
                   value={volume}
                   min={0}
                   max={1}
@@ -407,11 +403,7 @@ export default function Call({ call }: { call: CallState }) {
             >
               Volume
             </Row>
-            <Row
-              icon={<Speaker />}
-              end={output ? null : <Check className="blue" />}
-              onClick={() => route('')}
-            >
+            <Row icon={<Speaker />} end={output ? null : <Check className="blue" />} onClick={() => route('')}>
               Device audio
             </Row>
             {sinks

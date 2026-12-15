@@ -1,8 +1,12 @@
-# Deploying bitchat 2.39.0
+# Deploying bitchat 2.40.0
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
 ## Database and credentials
+
+For 2.40, keep previous schema migrations and apply the group and explicit friendship migrations in order. The installer also creates the app status row on a fresh database. The group tables belong in the private bkcho schema with row level security and no direct client grants. The friendship migration disables automatic conversion of mutual conversations into friendships. It preserves existing relationships. The legacy follow table remains for backwards compatibility and account cleanup.
+
+Use npm run test:follows on a disposable local database for explicit request handling, Live Mode, camera behaviour, group permissions and long-room startup. Keep the session-mode listener enabled for transient draft frames. Each app worker shares one listener. Projected message delivery depends on the network between clients, server and database.
 
 For 2.39 apply supabase/migrations/20261215052000_profile_banners.sql as the bkcho owner after the earlier migrations and before switching traffic. It creates private banner storage and extends the scheduled expiry function. Include banner_media in backups. Keep the portrait assets build step and the same-origin WebAssembly permission for optional local portrait blur. Run npm run test:creative only on disposable loopback data.
 

@@ -1,3 +1,4 @@
+import { track } from './range';
 import { useState, type CSSProperties } from 'react';
 import { Check, Heart, ImagePlus, SlidersHorizontal, UsersRound } from 'lucide-react';
 import { themes, hasPhoto, type Appearance, type Bond, type Preference } from '@/lib/model';
@@ -132,6 +133,7 @@ export function ThemePicker({ back, close }: { back: () => void; close: () => vo
               <input
                 aria-label="Pattern intensity"
                 type="range"
+                style={track(look.strength ?? 44, 0, 100)}
                 min={0}
                 max={100}
                 value={look.strength ?? 44}

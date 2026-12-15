@@ -48,13 +48,15 @@ try {
   await post(a.c, 'social', { op: 'presence', activity: 'Playing' });
   await message(a, b, 'Hey there');
   await message(b, a, 'Hello');
+  await post(a.c, 'social', { op: 'invite', peer: b.id });
+  await post(b.c, 'social', { op: 'accept', peer: a.id });
   assert.equal((await get(b.c)).live.people.find((i) => i.id === a.id)?.activity, 'Playing');
   await post(c.c, 'session', { op: 'save', owner: c.id, desk: { ...c.boot.desk, privateAccount: true } });
   await message(a, c, 'Private message', 403);
   await post(a.c, 'social', { op: 'invite', peer: c.id });
   assert((await get(c.c, 'social')).some((f) => f.id === a.id && !f.accepted));
   await post(c.c, 'social', { op: 'accept', peer: a.id });
-  assert((await get(b.c, 'sync?q=')).people.some((f) => f.id === c.id));
+  assert.deepEqual((await get(b.c, 'sync?q=')).people, []);
   const photo = await post(b.c, 'media?share', await readFile('public/app-192.png'), 200, {
     'Content-Type': 'image/png',
   });
@@ -70,7 +72,7 @@ try {
   assert(!(await get(c.c)).live.moments.some((p) => p.id === m.id));
   await post(b.c, 'sync', { op: 'publish', post: { ...m, id: randomUUID(), audience: 'mutual' } });
   assert((await get(c.c)).live.moments.some((p) => p.text === 'test'));
-  console.log('Presence, private accounts, friends, mutual-only suggestions and Moments passed');
+  console.log('Presence, private accounts, friends, empty search privacy and Moments passed');
   const n = await post(a.c, 'plans', { kind: 'live', body: '☐ travel', peer: b.id });
   await post(b.c, 'plans', { ...n, kind: 'live', peer: a.id, body: '☑ travel' });
   await post(a.c, 'plans', { ...n, kind: 'live', peer: b.id, body: 'stale' }, 409);
