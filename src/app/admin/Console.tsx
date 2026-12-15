@@ -457,10 +457,103 @@ export default function Console({
                   {resultCount} {resultCount === 1 ? 'record' : 'records'}
                 </span>
               </div>
-              {!resultCount ? (
+              {!resultCount && section !== 'App Status' ? (
                 <div className="oa-empty">
                   <Search size={28} />
                   <h3>{emptyMessages[section]}</h3>
+                </div>
+              ) : section === 'App Status' ? (
+                <div className="oa-status-panel">
+                  <div className="oa-status-current">
+                    <div className={`oa-status-badge oa-status-badge-${data.status?.mode || 'online'}`}>
+                      {data.status?.mode === 'online' && <Wifi size={16} />}
+                      {data.status?.mode === 'maintenance' && <Wrench size={16} />}
+                      {data.status?.mode === 'announcement' && <Megaphone size={16} />}
+                      {data.status?.mode === 'restricted' && <ShieldCheck size={16} />}
+                      <span>{data.status?.mode || 'online'}</span>
+                    </div>
+                    {data.status?.updatedAt && (
+                      <small>Updated {stamp(data.status.updatedAt)}</small>
+                    )}
+                  </div>
+                  
+                  <div className="oa-status-form">
+                    <h3>Change Status</h3>
+                    <div className="oa-status-modes">
+                      <button
+                        type="button"
+                        className={`oa-status-mode-btn ${statusMode === 'online' ? 'active' : ''}`}
+                        onClick={() => setStatusMode('online')}
+                      >
+                        <Wifi size={20} />
+                        <span>Online</span>
+                        <small>Normal operation</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={`oa-status-mode-btn oa-status-mode-maintenance ${statusMode === 'maintenance' ? 'active' : ''}`}
+                        onClick={() => setStatusMode('maintenance')}
+                      >
+                        <Wrench size={20} />
+                        <span>Maintenance</span>
+                        <small>Full screen overlay</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={`oa-status-mode-btn oa-status-mode-announcement ${statusMode === 'announcement' ? 'active' : ''}`}
+                        onClick={() => setStatusMode('announcement')}
+                      >
+                        <Megaphone size={20} />
+                        <span>Announcement</span>
+                        <small>Banner or overlay</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={`oa-status-mode-btn oa-status-mode-restricted ${statusMode === 'restricted' ? 'active' : ''}`}
+                        onClick={() => setStatusMode('restricted')}
+                      >
+                        <WifiOff size={20} />
+                        <span>Restricted</span>
+                        <small>Block all access</small>
+                      </button>
+                    </div>
+                    
+                    <label className="oa-status-field">
+                      <span>Title (optional)</span>
+                      <input
+                        type="text"
+                        value={statusTitle}
+                        onChange={(e) => setStatusTitle(e.target.value)}
+                        placeholder="Custom title for the status message"
+                        maxLength={100}
+                      />
+                    </label>
+                    
+                    <label className="oa-status-field">
+                      <span>Message (optional)</span>
+                      <textarea
+                        value={statusMessage}
+                        onChange={(e) => setStatusMessage(e.target.value)}
+                        placeholder="Custom message to display to users"
+                        maxLength={500}
+                        rows={3}
+                      />
+                    </label>
+                    
+                    <button
+                      className="oa-btn oa-status-apply"
+                      disabled={busy}
+                      onClick={() => {
+                        void run('setStatus', {
+                          mode: statusMode,
+                          title: statusTitle || undefined,
+                          message: statusMessage || undefined,
+                        }, 'Status updated');
+                      }}
+                    >
+                      Apply Status
+                    </button>
+                  </div>
                 </div>
               ) : section === 'Accounts' || section === 'Appeals' ? (
                 <Table
@@ -579,99 +672,6 @@ export default function Console({
                       </div>
                     </button>
                   ))}
-                </div>
-              ) : section === 'App Status' ? (
-                <div className="oa-status-panel">
-                  <div className="oa-status-current">
-                    <div className={`oa-status-badge oa-status-badge-${data.status?.mode || 'online'}`}>
-                      {data.status?.mode === 'online' && <Wifi size={16} />}
-                      {data.status?.mode === 'maintenance' && <Wrench size={16} />}
-                      {data.status?.mode === 'announcement' && <Megaphone size={16} />}
-                      {data.status?.mode === 'restricted' && <ShieldCheck size={16} />}
-                      <span>{data.status?.mode || 'online'}</span>
-                    </div>
-                    {data.status?.updatedAt && (
-                      <small>Updated {stamp(data.status.updatedAt)}</small>
-                    )}
-                  </div>
-                  
-                  <div className="oa-status-form">
-                    <h3>Change Status</h3>
-                    <div className="oa-status-modes">
-                      <button
-                        type="button"
-                        className={`oa-status-mode-btn ${statusMode === 'online' ? 'active' : ''}`}
-                        onClick={() => setStatusMode('online')}
-                      >
-                        <Wifi size={20} />
-                        <span>Online</span>
-                        <small>Normal operation</small>
-                      </button>
-                      <button
-                        type="button"
-                        className={`oa-status-mode-btn oa-status-mode-maintenance ${statusMode === 'maintenance' ? 'active' : ''}`}
-                        onClick={() => setStatusMode('maintenance')}
-                      >
-                        <Wrench size={20} />
-                        <span>Maintenance</span>
-                        <small>Full screen overlay</small>
-                      </button>
-                      <button
-                        type="button"
-                        className={`oa-status-mode-btn oa-status-mode-announcement ${statusMode === 'announcement' ? 'active' : ''}`}
-                        onClick={() => setStatusMode('announcement')}
-                      >
-                        <Megaphone size={20} />
-                        <span>Announcement</span>
-                        <small>Banner or overlay</small>
-                      </button>
-                      <button
-                        type="button"
-                        className={`oa-status-mode-btn oa-status-mode-restricted ${statusMode === 'restricted' ? 'active' : ''}`}
-                        onClick={() => setStatusMode('restricted')}
-                      >
-                        <WifiOff size={20} />
-                        <span>Restricted</span>
-                        <small>Block all access</small>
-                      </button>
-                    </div>
-                    
-                    <label className="oa-status-field">
-                      <span>Title (optional)</span>
-                      <input
-                        type="text"
-                        value={statusTitle}
-                        onChange={(e) => setStatusTitle(e.target.value)}
-                        placeholder="Custom title for the status message"
-                        maxLength={100}
-                      />
-                    </label>
-                    
-                    <label className="oa-status-field">
-                      <span>Message (optional)</span>
-                      <textarea
-                        value={statusMessage}
-                        onChange={(e) => setStatusMessage(e.target.value)}
-                        placeholder="Custom message to display to users"
-                        maxLength={500}
-                        rows={3}
-                      />
-                    </label>
-                    
-                    <button
-                      className="oa-btn oa-status-apply"
-                      disabled={busy}
-                      onClick={() => {
-                        void run('setStatus', {
-                          mode: statusMode,
-                          title: statusTitle || undefined,
-                          message: statusMessage || undefined,
-                        }, 'Status updated');
-                      }}
-                    >
-                      Apply Status
-                    </button>
-                  </div>
                 </div>
               ) : (
                 <LogTable logs={logs.slice(0, limit)} open={(id) => show({ kind: 'event', id })} />
