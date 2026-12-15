@@ -2,6 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@fontsource-variable/inter/opsz.css';
 import '@fontsource/noto-color-emoji';
+import '@fontsource/playfair-display/latin-500.css';
+import '@fontsource/dancing-script/latin-600.css';
+import '@fontsource/nunito/latin-700.css';
+import '@fontsource/archivo-black/latin-400.css';
 import './globals.css';
 
 export const metadata: Metadata = {

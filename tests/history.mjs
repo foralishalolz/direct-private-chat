@@ -79,7 +79,7 @@ try {
     await thread.getByText('history 1', { exact: true }).waitFor();
     await thread.evaluate((el) => (el.scrollTop = 0));
     await thread.getByText('history 50', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Search conversation' }).click();
+    await page.getByRole('searchbox', { name: 'Search conversation' }).click();
     await page.getByPlaceholder('Search messages').fill('history 117');
     await page.locator('.search-hits button').first().click();
     await thread.getByText('history 117', { exact: true }).waitFor();
@@ -91,9 +91,7 @@ try {
   } finally {
     await browser.close();
   }
-  console.log(
-    'Restore replay, identity, per-user clearing, pagination, private group UI and isolation passed.',
-  );
+  console.log('Restore replay, identity, per-user clearing, pagination, private group UI and isolation passed.');
 } finally {
   server.close();
   await Promise.all(sessions.map((c) => c.dispose()));

@@ -4,17 +4,9 @@ import { FileAudio, Pause, Play, X } from 'lucide-react';
 import { duration, type Draft } from '@/lib/model';
 import { upload } from './api';
 import { useApp } from './store';
-import { SendButton } from './UI';
+import { HoldSend } from './UI';
 
-export function Waveform({
-  ratio = 0,
-  playing = false,
-  n = 41,
-}: {
-  ratio?: number;
-  playing?: boolean;
-  n?: number;
-}) {
+export function Waveform({ ratio = 0, playing = false, n = 41 }: { ratio?: number; playing?: boolean; n?: number }) {
   return (
     <span className={'waveform ' + (playing ? 'running' : '')}>
       {Array.from({ length: n }, (_, i) => (
@@ -120,7 +112,7 @@ export function RecordNote({
   close,
 }: {
   peer: string;
-  send: (d: Draft) => void;
+  send: (d: Draft, options: boolean) => void;
   close: () => void;
 }) {
   const { toast } = useApp(),
@@ -129,12 +121,13 @@ export function RecordNote({
   const recorder = useRef<MediaRecorder | null>(null),
     file = useRef<HTMLInputElement>(null),
     start = useRef(0),
-    save = useRef(false);
+    save = useRef(false),
+    showOptions = useRef(false);
   async function attach(blob: Blob, len: number) {
     setStatus('uploading');
     try {
       const url = await upload(blob, peer);
-      send({ kind: 'audio', url, duration: len, text: 'Voice message' });
+      send({ kind: 'audio', url, duration: len, text: 'Voice message' }, showOptions.current);
       close();
     } catch (e) {
       toast((e as Error).message);
@@ -180,6 +173,7 @@ export function RecordNote({
           setSeconds(s);
           if (s >= 120 && r.state === 'recording') {
             save.current = true;
+            showOptions.current = true;
             r.stop();
           }
         }, 200);
@@ -198,12 +192,7 @@ export function RecordNote({
   }, []);
   return (
     <div className="record-note glass">
-      <button
-        aria-label="Cancel recording"
-        disabled={status === 'uploading'}
-        onClick={close}
-        className="danger"
-      >
+      <button aria-label="Cancel recording" disabled={status === 'uploading'} onClick={close} className="danger">
         {status === 'recording' ? <Bin size={21} /> : <X />}
       </button>
       {status === 'file' ? (
@@ -220,6 +209,7 @@ export function RecordNote({
               const a = new Audio(url);
               a.onloadedmetadata = () => {
                 URL.revokeObjectURL(url);
+                showOptions.current = true;
                 void attach(f, Number.isFinite(a.duration) ? Math.ceil(a.duration) : 0);
               };
               a.onerror = () => {
@@ -236,15 +226,23 @@ export function RecordNote({
       ) : (
         <>
           <Waveform playing={status === 'recording'} n={38} />
-          <b>
-            {status === 'recording' ? duration(seconds) : status === 'waiting' ? 'Connecting…' : 'Sending…'}
-          </b>
-          <SendButton
+          <b>{status === 'recording' ? duration(seconds) : status === 'waiting' ? 'Connecting…' : 'Uploading…'}</b>
+          <HoldSend
             label="Send voice note"
             disabled={status !== 'recording'}
-            onClick={() => {
-              save.current = true;
-              recorder.current?.stop();
+            send={() => {
+              if (recorder.current?.state === 'recording') {
+                save.current = true;
+                showOptions.current = false;
+                recorder.current.stop();
+              }
+            }}
+            options={() => {
+              if (recorder.current?.state === 'recording') {
+                save.current = true;
+                showOptions.current = true;
+                recorder.current.stop();
+              }
             }}
           />
         </>

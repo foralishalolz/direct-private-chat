@@ -1,5 +1,8 @@
 import type { Match, GameKey } from './match';
+export type Details = { pronouns: string; links: string[]; banner: string };
+export type PhotoPolicy = { mode: 'everyone' | 'contacts' | 'except' | 'partner' | 'chosen' | 'none'; ids: string[] };
 export type Person = {
+  details?: Details;
   activeMs?: number;
   activity?: string;
   privateAccount?: boolean;
@@ -16,6 +19,8 @@ export const scopes = ['Messages', 'Calls', 'Moments', 'Live Draw', 'Couple requ
 export type Scope = (typeof scopes)[number];
 export type Restriction = { scopes: Scope[]; reason: string; until: number | null };
 export type Self = Person & {
+  photoPolicy?: PhotoPolicy;
+  closeFriends?: string[];
   registered: boolean;
   bio: string;
   restriction?: Restriction;
@@ -54,6 +59,9 @@ export type Letter = {
   reactions?: Record<string, string>;
   fx?: string;
   style?: string;
+  font?: string;
+  onceType?: 'voice' | 'text' | 'photo';
+  captionUrl?: string;
   ephemeral?: boolean;
   edited?: boolean;
   opened?: boolean;
@@ -189,7 +197,7 @@ export type Preference = {
   cleared?: number;
 };
 export type Moment = {
-  audience?: 'friends' | 'mutual' | 'public';
+  audience?: 'friends' | 'mutual' | 'public' | 'close';
   id: string;
   by: string;
   at: number;
@@ -211,6 +219,12 @@ export type HistoryItem = {
   seconds: number;
 };
 export type Desk = {
+  details?: Details;
+  photoPolicy?: PhotoPolicy;
+  closeFriends?: string[];
+  defaultEffect?: string;
+  defaultFont?: string;
+  defaultStyle?: string;
   welcomeUntil?: number;
   palette?: 'violet';
   privateAccount?: boolean;
@@ -296,7 +310,14 @@ export function preview(m?: Letter) {
   if (!m) return '';
   if (m.ephemeral) return 'Vanish mode';
   if (m.fx === 'Invisible Ink') return 'Invisible Ink';
-  if (m.kind === 'once') return m.opened ? 'Opened' : 'View once photo';
+  if (m.kind === 'once')
+    return m.opened
+      ? 'Opened'
+      : m.onceType === 'voice'
+        ? 'Listen once'
+        : m.onceType === 'text'
+          ? 'View once message'
+          : 'View once photo';
   if (m.kind === 'audio') return `Voice message · ${duration(m.duration || 0)}`;
   if (m.kind === 'photo') return 'Photo';
   if (m.kind === 'match') return '🎮 ' + m.text;
@@ -335,6 +356,7 @@ export const themes = [
   'Graphite',
   'iOS Classic',
 ] as const;
+export const typefaces = ['Classic', 'Serif', 'Mono', 'Script', 'Rounded', 'Poster'] as const;
 export const fonts = [
   'Normal',
   'Big',
@@ -353,6 +375,10 @@ export const fonts = [
   'Float',
   'Bold',
   'Underline',
+  'Strike',
+  'Outline',
+  'Shadow',
+  'Spaced',
   'Italic',
   'Rainbow',
   'Echo',

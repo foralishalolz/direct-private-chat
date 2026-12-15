@@ -1,6 +1,7 @@
+import { upload } from './api';
 import { Delivery } from './Delivery';
 import { ThemePicker, Wallpaper, effectiveLook } from './Wallpaper';
-import { FindText, useScrollback } from './History';
+import { Results, useScrollback } from './History';
 import { Notebook } from './Notebook';
 import { Private } from './Private';
 import { Selection, Saved } from './Select';
@@ -17,10 +18,21 @@ import {
   WandSparkles,
   X,
 } from 'lucide-react';
-import { firstName, fonts, preview, real, screenEffects, themes, uid, type Draft, type Letter } from '@/lib/model';
+import {
+  firstName,
+  fonts,
+  typefaces,
+  preview,
+  real,
+  screenEffects,
+  themes,
+  uid,
+  type Draft,
+  type Letter,
+} from '@/lib/model';
 import { useApp } from './store';
 import { Icon } from './icons';
-import { Avatar, Circle, Dots, Row, SendButton, Sheet } from './UI';
+import { Avatar, Circle, Dots, Row, HoldSend, Sheet } from './UI';
 import { EmojiBoard } from './EmojiBoard';
 import { Drawing } from './Draw';
 import { PhotoGrid } from './Photos';
@@ -33,7 +45,6 @@ import './chat.css';
 type Panel =
   | 'Delivery'
   | 'Menu'
-  | 'Search'
   | 'capsule'
   | 'live'
   | 'later'
@@ -98,17 +109,15 @@ function MatchCelebration({ open }: { open: () => void }) {
     </div>
   );
 }
-function ChatHeader({
-  info,
-  search,
-  menu,
-  space,
-}: {
-  info: () => void;
-  search: () => void;
-  menu: () => void;
-  space: () => void;
-}) {
+function ChatHeader({ info, space }: { info: () => void; space: () => void }) {
+  const [query, change] = useState(''),
+    [searching, toggle] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  function stop() {
+    change('');
+    field.current?.blur();
+    toggle(false);
+  }
   const { back, chatId: id, people, startCall, room, now, unreadTotal } = useApp(),
     p = people[id];
   const online = p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000;
@@ -128,14 +137,11 @@ function ChatHeader({
           : '@' + p.username;
   const { bond } = room(id);
   return (
-    <header className="chat-header compact">
+    <header className={'chat-header compact' + (searching ? ' thread-search-active' : '')}>
       <div className="header-leading">
-        <Circle className="nav-back" label="Back" onClick={back}>
+        <Circle className="nav-back" label="Back" onClick={searching ? stop : back}>
           <Icon name="back" size={23} />
           {unreadTotal > 0 && <b>{unreadTotal > 999 ? '999+' : unreadTotal}</b>}
-        </Circle>
-        <Circle className="nav-lookup" label="Search conversation" onClick={search}>
-          <Icon name="search" size={20} />
         </Circle>
       </div>
       <div className="identity">
@@ -162,13 +168,40 @@ function ChatHeader({
         )}
       </div>
       <div className="header-actions">
-        <Circle label="Chat options" onClick={menu}>
-          <Icon name="more" size={21} />
-        </Circle>
+        <label className="thread-lookup glass">
+          <Icon name="search" size={19} />
+          <input
+            enterKeyHint="search"
+            ref={field}
+            type="search"
+            placeholder={searching ? 'Search messages' : 'Search'}
+            aria-label="Search conversation"
+            value={query}
+            onChange={(e) => change(e.target.value)}
+            onFocus={() => toggle(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') stop();
+            }}
+          />
+        </label>
+        {searching && (
+          <Circle label="Close search" onClick={stop}>
+            <X size={18} />
+          </Circle>
+        )}
         <Circle label="Voice Call" onClick={() => startCall(id)}>
           <Icon name="Phone" size={19} />
         </Circle>
       </div>
+      {searching && (
+        <div className="thread-results glass scroll">
+          {query.trim() ? (
+            <Results query={query} peer={id} close={stop} />
+          ) : (
+            <p className="helper">Search this conversation</p>
+          )}
+        </div>
+      )}
     </header>
   );
 }
@@ -193,7 +226,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     pref = desk.prefs[id],
     look = effectiveLook(pref, r.bond),
     index = r.vanish ? 7 : themes.findIndex((k) => k === look.theme);
-  const [attachment, attach] = useState<{ url: string; once: boolean }>();
+  const [attachment, attach] = useState<{ url: string; once: boolean; voice?: number }>();
   const [themeOrigin, rememberThemeOrigin] = useState<Panel>('Info');
   function chooseTheme() {
     rememberThemeOrigin(panel);
@@ -205,8 +238,12 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   const drawing = brushTarget === id && (!real(id) || (!restricted('Live Draw') && !restricted('Messages')));
   const draw = (on: boolean) => setBrushTarget(on ? id : '');
   const [formatting, format] = useState(false),
-    [style, setStyle] = useState('Normal'),
+    [customStyle, setStyle] = useState<string>(),
+    [customFont, setFont] = useState<string>(),
+    [typeTab, typeMode] = useState(false),
     [recording, record] = useState(false);
+  const style = customStyle || desk.defaultStyle || 'Normal',
+    font = customFont || desk.defaultFont || 'Classic';
   const draftKey = user.id + ':' + id;
   const [draft, setDraft] = useState(() => (r.vanish ? '' : drafts.get(draftKey) || '')),
     [replyId, setReply] = useState(''),
@@ -218,9 +255,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   const input = useRef<HTMLTextAreaElement>(null),
     list = useRef<HTMLDivElement>(null),
     bottom = useRef(true),
-    lastType = useRef(-2500),
-    hold = useRef<ReturnType<typeof setTimeout> | null>(null),
-    held = useRef(false);
+    lastType = useRef(-2500);
   const [selected, select] = useState<string[] | null>(null);
   const {
     letters: m,
@@ -284,33 +319,77 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     close();
     if (screenEffects.includes(letter.fx || '')) playEffect(letter);
   }
+  function resetComposer() {
+    setReply('');
+    setStyle(undefined);
+    setFont(undefined);
+    emoji(false);
+    format(false);
+    text('');
+    attach(undefined);
+    close();
+  }
   function submit(fx?: string) {
     if ((!draft.trim() && !attachment) || (real(id) && !allowed('Messages'))) return;
-    emoji(false);
     if (edit) {
       act(id, { op: 'edit', id: edit.id, text: draft.trim() });
       setEdit('');
-      format(false);
     } else {
-      if (attachment) {
-        message({ url: attachment.url, kind: attachment.once ? 'once' : 'photo', text: 'Photo' });
-        attach(undefined);
+      if (attachment?.once) {
+        void submitOnce().catch((e) => toast(e.message));
+        return;
       }
-      if (draft.trim()) message({ text: draft.trim(), fx, style });
+      if (attachment) {
+        const voice = attachment.voice != null;
+        message({
+          url: attachment.url,
+          kind: voice ? 'audio' : 'photo',
+          duration: attachment.voice,
+          text: voice ? 'Voice message' : 'Photo',
+          fx: !draft.trim() ? fx : undefined,
+        });
+      }
+      if (draft.trim()) message({ text: draft.trim(), fx, style, font });
     }
-    setStyle('Normal');
-    text('');
-    close();
+    resetComposer();
     focus();
+  }
+  const { toast } = useApp();
+  const sendingOnce = useRef(false);
+  async function submitOnce() {
+    if (sendingOnce.current || !allowed('Messages')) return;
+    sendingOnce.current = true;
+    try {
+      const payload = draft.trim()
+        ? await upload(new Blob([draft.trim()], { type: 'text/plain' }), id, true)
+        : undefined;
+      const onceType = attachment ? (attachment.voice != null ? 'voice' : 'photo') : 'text';
+      message({
+        kind: 'once',
+        onceType,
+        text: onceType === 'voice' ? 'Listen once' : onceType === 'text' ? 'View once message' : 'View once photo',
+        url: attachment?.url || payload,
+        captionUrl: attachment ? payload : undefined,
+        duration: attachment?.voice,
+        font,
+        style,
+      });
+      resetComposer();
+    } finally {
+      sendingOnce.current = false;
+    }
+  }
+  function options() {
+    emoji(false);
+    format(false);
+    input.current?.blur();
+    show('Delivery');
   }
   function respond(l: Letter) {
     setTarget('');
     setReply(l.id);
     setEdit('');
     focus();
-  }
-  function stopHold() {
-    if (hold.current) clearTimeout(hold.current);
   }
   function undo(l: Letter) {
     setTarget('');
@@ -346,7 +425,6 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     ob.observe(list.current!);
     return () => {
       ob.disconnect();
-      stopHold();
     };
   }, []);
   const onLastMessage = useEffectEvent(() => {
@@ -369,12 +447,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     <div className={`chat full crystal scene-${index} ${r.vanish ? 'vanish' : ''} ${r.bond.active ? 'bonded' : ''} `}>
       <Wallpaper look={r.vanish ? { theme: themes[7] } : look} />
       <MatchCelebration open={() => space()} />
-      <ChatHeader
-        space={() => space()}
-        info={() => show('Info')}
-        search={() => show('Search')}
-        menu={() => show('Menu')}
-      />
+      <ChatHeader space={() => space()} info={() => show('Info')} />
       {selected && <Selection messages={m.filter((l) => selected.includes(l.id))} close={() => select(null)} />}
       <div
         ref={list}
@@ -509,15 +582,31 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         )}
         {attachment && (
           <div className="attached-photo glass">
-            {attachment.once ? <LockKeyhole size={22} /> : <img alt="Selected photo" src={attachment.url} />}
-            <span>{attachment.once ? 'View once' : 'Photo'}</span>
+            {attachment.voice != null ? (
+              <Icon name="wave" />
+            ) : attachment.once ? (
+              <LockKeyhole size={22} />
+            ) : (
+              <img alt="Selected photo" src={attachment.url} />
+            )}
+            <span>{attachment.voice != null ? 'Voice note' : attachment.once ? 'View once' : 'Photo'}</span>
             <button aria-label="Remove attachment" onClick={() => attach(undefined)}>
               <X size={19} />
             </button>
           </div>
         )}
         {recording ? (
-          <RecordNote peer={id} send={message} close={() => record(false)} />
+          <RecordNote
+            peer={id}
+            send={(note, choose) => {
+              if (!choose) message(note);
+              else {
+                attach({ url: note.url!, once: false, voice: note.duration ?? 0 });
+                options();
+              }
+            }}
+            close={() => record(false)}
+          />
         ) : (
           <div className="composer">
             <Circle
@@ -536,7 +625,9 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               <textarea
                 ref={input}
                 rows={1}
-                placeholder={attachment ? 'Add a caption' : 'bitchat'}
+                className={'face-' + cssName(font)}
+                readOnly={attachment?.voice != null}
+                placeholder={attachment?.voice != null ? 'Voice note' : attachment ? 'Add a caption' : 'bitchat'}
                 aria-label="bitchat"
                 onFocus={() => emoji(false)}
                 maxLength={5000}
@@ -555,7 +646,8 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 }}
               />
               <button
-                className={'format-a ' + (style !== 'Normal' || formatting ? 'selected' : '')}
+                className={'format-a ' + (style !== 'Normal' || font !== 'Classic' || formatting ? 'selected' : '')}
+                disabled={attachment?.voice != null}
                 aria-label="Text effects"
                 onClick={() => {
                   emoji(false);
@@ -567,6 +659,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               </button>
               <button
                 className={'emoji-toggle ' + (emojis ? 'selected' : '')}
+                disabled={attachment?.voice != null}
                 aria-label={emojis ? 'Keyboard' : 'Emoji'}
                 onClick={() => {
                   format(false);
@@ -582,37 +675,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 {emojis ? <Keyboard size={21} /> : <Icon name="smile" size={22} />}
               </button>
               {draft.trim() || attachment ? (
-                <SendButton
-                  className="chat-send"
-                  onPointerDown={() => {
-                    held.current = false;
-                    if (!edit && draft.trim())
-                      hold.current = setTimeout(() => {
-                        held.current = true;
-                        buzz(20);
-                        show('Effects');
-                      }, 400);
-                  }}
-                  onPointerCancel={stopHold}
-                  onPointerLeave={stopHold}
-                  onPointerUp={stopHold}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    stopHold();
-                    if (!edit) show('Delivery');
-                  }}
-                  onClick={() => {
-                    if (!held.current) {
-                      if (edit) submit();
-                      else {
-                        emoji(false);
-                        format(false);
-                        show('Delivery');
-                      }
-                    }
-                    held.current = false;
-                  }}
-                />
+                <HoldSend send={() => submit()} options={edit ? undefined : options} />
               ) : (
                 <button
                   className="audio-icon"
@@ -628,20 +691,27 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             </div>
           </div>
         )}
-        {emojis && !recording && <EmojiBoard close={() => emoji(false)} insert={insertEmoji} />}
+        {emojis && !recording && attachment?.voice == null && (
+          <EmojiBoard close={() => emoji(false)} insert={insertEmoji} />
+        )}
         {formatting && (
-          <div className="format-tray">
-            {fonts.map((f) => (
+          <div className="format-tray" key={typeTab ? 'font' : 'style'}>
+            <button className="style-option face-toggle" onClick={() => typeMode(!typeTab)}>
+              <span aria-hidden="true">{typeTab ? '✦' : 'Tt'}</span>
+              {typeTab ? 'Styles' : 'Fonts'}
+            </button>
+            {(typeTab ? typefaces : fonts).map((f) => (
               <button
                 key={f}
-                aria-pressed={style === f}
+                aria-pressed={(typeTab ? font : style) === f}
                 onClick={() => {
-                  setStyle(f);
+                  if (typeTab) setFont(f);
+                  else setStyle(f);
                   buzz();
                 }}
                 className="style-option"
               >
-                <span aria-hidden="true" className={'format-' + cssName(f)}>
+                <span aria-hidden="true" className={(typeTab ? 'face-' : 'format-') + cssName(f)}>
                   Aa
                 </span>
                 {f}
@@ -654,22 +724,19 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         <Delivery
           draft={draft}
           style={style}
+          font={font}
+          fx={draft.trim() ? desk.defaultEffect : undefined}
+          once={submitOnce}
           attachment={attachment}
           reply={reply?.id}
           now={() => submit()}
           close={close}
           effects={() => show('Effects')}
-          done={() => {
-            close();
-            setReply('');
-            setStyle('Normal');
-            text('');
-            attach(undefined);
-          }}
+          done={resetComposer}
         />
       )}
       <Drawing id={id} active={drawing} join={enableDraw} close={() => draw(false)} />
-      {panel === 'Search' && <FindText peer={id} close={close} />}
+
       {panel === 'Saved' && <Saved close={close} />}
       {panel === 'Private' && <Private peer={id} close={close} />}
       {(panel === 'note' || panel === 'later' || panel === 'capsule' || panel === 'live') && (
@@ -723,7 +790,9 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           </div>
         </Sheet>
       )}
-      {panel === 'Info' && <Contact close={close} theme={chooseTheme} space={() => space()} />}
+      {panel === 'Info' && (
+        <Contact options={() => show('Menu')} close={close} theme={chooseTheme} space={() => space()} />
+      )}
       {panel === 'Themes' && <ThemePicker close={close} back={() => show(themeOrigin)} />}
       {panel === 'Couple' && r.bond.active && couple(page, close)}
       {panel === 'Photos' && (
@@ -744,6 +813,9 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
       {panel === 'Add' && (
         <Sheet title="Add to Chat" className="chat-add" close={close}>
           <div className="grouped add-tools">
+            <Row icon={<ListChecks />} onClick={() => show('Menu')}>
+              Chat options
+            </Row>
             {r.bond.active && (
               <Row icon={<Icon className="heart-symbol" name="heart" />} onClick={() => space('Make Love')}>
                 Make Love
@@ -766,15 +838,17 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             <Row icon={<Picture />} onClick={() => show('Photos')}>
               Photos
             </Row>
-            <Row
-              icon={<Icon name="wave" />}
-              onClick={() => {
-                close();
-                record(true);
-              }}
-            >
-              Voice Note
-            </Row>
+            {!draft.trim() && !attachment && (
+              <Row
+                icon={<Icon name="wave" />}
+                onClick={() => {
+                  close();
+                  record(true);
+                }}
+              >
+                Voice Note
+              </Row>
+            )}
             <Row icon={<ChartNoAxesColumn />} onClick={() => show('Poll')}>
               Poll
             </Row>
@@ -814,7 +888,14 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           </div>
         </Sheet>
       )}
-      {panel === 'Effects' && <EffectPicker text={draft} edit={text} send={submit} close={close} />}
+      {panel === 'Effects' && (
+        <EffectPicker
+          text={draft || (attachment?.voice != null ? 'Voice note' : attachment ? 'Photo' : '')}
+          edit={text}
+          send={submit}
+          close={close}
+        />
+      )}
       {chosen && (
         <Tapbacks
           m={chosen}

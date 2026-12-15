@@ -1,3 +1,4 @@
+import { protectProfiles } from './visibility';
 import { feed, followList } from './social';
 import { randomInt } from 'node:crypto';
 import { changeBoard } from '@/lib/board';
@@ -26,7 +27,7 @@ export async function bootstrap(a: Account): Promise<Boot> {
 const publicFields = {
   id: accounts.id,
   name: accounts.name,
-  pic: accounts.pic,
+  pic: sql<string>`''`,
   username: accounts.username,
   bio: accounts.bio,
   privateAccount: sql<boolean>`coalesce(${accounts.desk}->>'privateAccount'='true',false)`,
@@ -36,7 +37,7 @@ export async function search(a: Account, q: string) {
   const raw = q.trim().replace(/^@/, '');
   const term = '%' + raw.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
   const visible = sql`not (coalesce(${accounts.restriction}->'scopes','[]'::jsonb) ? 'Discovery' and coalesce((${accounts.restriction}->>'until')::bigint,9223372036854775807)>${Date.now()})`;
-  return db
+  const found = await db
     .select(publicFields)
     .from(accounts)
     .where(
@@ -59,6 +60,7 @@ export async function search(a: Account, q: string) {
       asc(accounts.name),
     )
     .limit(50);
+  return protectProfiles(a.id, found);
 }
 export async function sync(a: Account): Promise<Live> {
   const now = Date.now();
@@ -148,6 +150,7 @@ export async function sync(a: Account): Promise<Live> {
       profiles.push({ id, name, pic, username });
       available.add(id);
     }
+  await protectProfiles(a.id, [...profiles, ...follows.map((f) => f.person)]);
   return {
     rooms,
     follows,
@@ -203,6 +206,24 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         .values({ a: one, b: two, room: blankRoom(), changed: Date.now() })
         .onConflictDoNothing();
     const [current] = await tx.select().from(conversations).where(where).for('update');
+    if (action.op === 'send' && action.message.kind === 'once') {
+      const m = action.message;
+      const type = m.onceType ?? 'photo';
+      if (m.captionUrl && type !== 'photo') throw new HttpError('Choose a photo for this caption.');
+      // A long press can change a previously uploaded draft to one-view.
+      // Only an unused upload owned by this sender and addressed to this chat qualifies.
+      for (const url of [m.url, m.captionUrl].filter(Boolean) as string[]) {
+        const key = url.slice('/api/media/'.length);
+        const mime = url === m.captionUrl || type === 'text' ? 'text/plain' : type === 'voice' ? 'audio/%' : 'image/%';
+        if (!real(key) || current?.room.letters.some((l) => l.url === url || l.captionUrl === url))
+          throw new HttpError('Upload unavailable.');
+        const row =
+          await tx.execute(sql`update bkcho.media set once=true where id=${key} and owner=${a.id} and peer=${peer} and not share and not claimed and mime like ${mime}
+         and not exists(select 1 from bkcho.plans where image=${key}) returning id`);
+        if (!row.rowCount) throw new HttpError('Upload unavailable.');
+      }
+      m.text = type === 'voice' ? 'Listen once' : type === 'text' ? 'View once message' : 'View once photo';
+    }
     if (action.op === 'appearance') {
       if (!current?.room.bond.active) throw new HttpError('Match in Love Space to share a theme.', 403);
       const url = action.look.wallpaper;

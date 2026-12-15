@@ -65,6 +65,7 @@ try {
   );
   for (const c of [a, b]) {
     await c.button('Done').click();
+    await c.button('Add').click();
     await c.button('Chat options').click();
     await c.button('Love Space').click();
     await c.button('Our Pet').click();
@@ -90,8 +91,7 @@ try {
   try {
     for (const a of accounts) {
       const current = await a.post({ op: 'start' });
-      if (current.user.id === a.user.id)
-        await a.post({ op: 'deleteAccount', confirmation: 'DELETE', password });
+      if (current.user.id === a.user.id) await a.post({ op: 'deleteAccount', confirmation: 'DELETE', password });
     }
   } finally {
     await browser.close();

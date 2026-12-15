@@ -101,6 +101,72 @@ export function Switch({ label, on, toggle }: { label: string; on: boolean; togg
     </button>
   );
 }
+export function HoldSend({
+  send,
+  options,
+  label = 'Send',
+  disabled = false,
+}: {
+  send: () => void;
+  options?: () => void;
+  label?: string;
+  disabled?: boolean;
+}) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handled = useRef(false);
+  const { buzz } = useApp();
+  function cancel() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  }
+  useEffect(() => cancel, []);
+  function menu() {
+    cancel();
+    if (!options || handled.current || disabled) return;
+    handled.current = true;
+    buzz(18);
+    options();
+  }
+  return (
+    <SendButton
+      label={label}
+      className="chat-send"
+      disabled={disabled}
+      title={options ? 'Tap to send · Hold for options' : label}
+      aria-haspopup={options ? 'dialog' : undefined}
+      onPointerDown={(e) => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        cancel();
+        handled.current = false;
+        if (options) timer.current = setTimeout(menu, 440);
+      }}
+      onPointerUp={cancel}
+      onPointerCancel={cancel}
+      onPointerLeave={cancel}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        if (e.nativeEvent instanceof MouseEvent && e.nativeEvent.button === 2) handled.current = false;
+        menu();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') handled.current = false;
+        if (
+          options &&
+          ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu' || (e.key === 'Enter' && e.altKey))
+        ) {
+          e.preventDefault();
+          handled.current = false;
+          menu();
+        }
+      }}
+      onClick={() => {
+        cancel();
+        if (!handled.current) send();
+        handled.current = false;
+      }}
+    />
+  );
+}
 export function SendButton({
   label = 'Send',
   className = '',

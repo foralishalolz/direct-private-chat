@@ -51,6 +51,8 @@ export async function POST(req: Request) {
               id,
               by: owner,
               style: plan.options?.style,
+              font: plan.options?.font,
+              fx: plan.options?.fx,
               reply: plan.options?.reply,
               text: [intro, body].filter(Boolean).join('\n'),
               at: now,
@@ -70,10 +72,11 @@ export async function POST(req: Request) {
             message: {
               id: crypto.randomUUID(),
               by: owner,
-              kind: 'photo',
+              kind: plan.options?.voice != null ? 'audio' : 'photo',
+              duration: plan.options?.voice,
               reply: body ? undefined : plan.options?.reply,
               url: '/api/media/' + image,
-              text: 'Photo',
+              text: plan.options?.voice != null ? 'Voice message' : 'Photo',
               at: now,
             },
           },
@@ -99,14 +102,10 @@ export async function POST(req: Request) {
   } finally {
     client.release();
   }
-  await Promise.allSettled(
-    delivered.flatMap(({ owner, peer }) => [refresh(peer, owner), refresh(owner, peer)]),
-  );
+  await Promise.allSettled(delivered.flatMap(({ owner, peer }) => [refresh(peer, owner), refresh(owner, peer)]));
   after(async () => {
     await Promise.allSettled(
-      delivered.map(({ owner, peer }) =>
-        notifyDevices(peer, { kind: 'message', category: 'Messages', from: owner }),
-      ),
+      delivered.map(({ owner, peer }) => notifyDevices(peer, { kind: 'message', category: 'Messages', from: owner })),
     );
   });
   return Response.json({ sent: delivered.length });

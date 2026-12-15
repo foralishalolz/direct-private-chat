@@ -126,7 +126,7 @@ try {
   await shot(web, 'glassAlert');
   await web.locator('.alert-x').click();
   await web.locator('.composer textarea').fill('See you on Friday');
-  await click(web, 'Send');
+  await web.getByRole('button', { name: 'Send', exact: true }).click({ delay: 570 });
   await shot(web, 'glassSend');
   await click(web, 'Send later');
   await click(web, 'In 1 hour');
@@ -137,6 +137,7 @@ try {
   assert.equal(plan.body, 'See you on Friday');
   assert(plan.due > Date.now() + 3450000);
   assert(!(await get(b.c)).live.rooms[a.id].letters.some((m) => m.text === plan.body));
+  await click(web, 'Add');
   await click(web, 'Chat options');
   await click(web, 'Chat theme & wallpaper');
   await web.getByRole('dialog').getByRole('button', { name: 'Back', exact: true }).click();
@@ -148,6 +149,7 @@ try {
   await click(web, 'Apply for both');
   await other.locator('.crystal.scene-10').waitFor();
   await shot(other, 'glassLove');
+  await click(other, 'Add');
   await click(other, 'Chat options');
   await click(other, 'Chat theme & wallpaper');
   await click(other, 'Chalkboard');
@@ -155,6 +157,7 @@ try {
   await click(other, 'Apply for both');
   await web.locator('.crystal.scene-8').waitFor();
   await shot(other, 'glassMath');
+  await click(other, 'Add');
   await click(other, 'Chat options');
   await shot(other, 'iosMenu');
   await click(other, 'Chat theme & wallpaper');

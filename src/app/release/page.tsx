@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.36.0 · BkCho release guide',
+  title: 'bitchat 2.37.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,9 +46,9 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.36.0 <span>BkCho</span>
+            bitchat 2.37.0 <span>BkCho</span>
           </h1>
-          <p>Purple and black, follow requests and an inbox that keeps search close.</p>
+          <p>Tap to send. Hold for options. Choose your own fonts, effects and profile photo audience.</p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">
               <Download size={18} /> Download source ZIP
@@ -60,9 +60,9 @@ export default function ReleasePage() {
           <div>
             <b>Returning members</b>
             <p>
-              Sign in using your original username and password. Scroll up to read older conversations or
-              search for a message. If you also registered the same handle in the newer app, use the .new
-              suffix for that separate account.
+              Sign in using your original username and password. Scroll up to read older conversations or search for a
+              message. If you also registered the same handle in the newer app, use the .new suffix for that separate
+              account.
             </p>
           </div>
         </aside>
@@ -87,8 +87,8 @@ export default function ReleasePage() {
           ))}
         </div>
         <footer>
-          See <b>DEPLOYMENT.md</b> in the release for the full environment checklist, hosting limits and
-          rollback procedure.
+          See <b>DEPLOYMENT.md</b> in the release for the full environment checklist, hosting limits and rollback
+          procedure.
         </footer>
       </div>
     </main>

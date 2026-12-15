@@ -1,3 +1,6 @@
+import { ProfileEditor, ProfileExtras } from './ProfileEditor';
+import { MessageDefaults, Audience, Activity, Summary, audienceName } from './Preferences';
+import { Archive, History, Image as ImageIcon, Type } from 'lucide-react';
 import { clearPictures } from './cache';
 import { FriendList } from './Friends';
 import { Notebook } from './Notebook';
@@ -31,25 +34,20 @@ import { useApp } from './store';
 import { Avatar, Circle, Empty, Row, Search, Segments, Sheet, Switch } from './UI';
 
 import { CreateMoment } from './Moments';
-import { PhotoGrid } from './Photos';
 
-export function Identity({ mode = 'register', close }: { mode?: 'register' | 'login' | 'edit'; close: () => void }) {
+export function Identity({ mode = 'register', close }: { mode?: 'register' | 'login'; close: () => void }) {
   const { user, auth, toast, noCookie } = useApp(),
     [view, show] = useState(mode),
-    [name, setName] = useState(mode === 'edit' ? user.name : ''),
-    [handle, setHandle] = useState(mode === 'edit' ? user.username : ''),
+    [name, setName] = useState(''),
+    [handle, setHandle] = useState(''),
     [pass, setPass] = useState(''),
-    [pic, pick] = useState(hasPhoto(user.pic) ? user.pic : ''),
-    [bio, setBio] = useState(user.bio),
-    [change, choose] = useState(false),
     [loading, wait] = useState(false),
     [error, fail] = useState('');
-  const edit = view === 'edit',
-    login = view === 'login';
+  const login = view === 'login';
   async function submit() {
     if (loading) return;
     const username = handle.trim().replace(/^@/, '').toLowerCase();
-    if ((!edit || user.registered) && !/^[a-z0-9_][a-z0-9_.]{2,23}$/.test(username)) {
+    if (!/^[a-z0-9_][a-z0-9_.]{2,23}$/.test(username)) {
       fail('Choose a username of 3 to 24 letters, digits, periods or underscores.');
       return;
     }
@@ -65,48 +63,21 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
         profile: {
           name: name.trim(),
           username: username || user.username,
-          pic,
-          bio,
+          pic: '',
+          bio: user.bio,
         },
         username,
         password: pass,
       });
       close();
-      toast(edit ? 'Profile updated' : login ? 'Signed in' : 'Account created');
+      toast(login ? 'Signed in' : 'Account created');
     } catch (e) {
       fail((e as Error).message);
       wait(false);
     }
   }
-  if (change)
-    return (
-      <Sheet title="Profile Photo" back={() => choose(false)} close={close}>
-        {pic && (
-          <button
-            className="secondary danger"
-            onClick={() => {
-              pick('');
-              choose(false);
-            }}
-          >
-            Remove profile photo
-          </button>
-        )}
-        <PhotoGrid
-          share
-          choose={(src) => {
-            pick(src);
-            choose(false);
-          }}
-        />
-      </Sheet>
-    );
   return (
-    <Sheet
-      title={edit ? 'Edit Profile' : login ? 'Sign In' : 'Create Account'}
-      close={close}
-      className="identity-sheet"
-    >
+    <Sheet title={login ? 'Sign In' : 'Create Account'} close={close} className="identity-sheet">
       <form
         className="form-block"
         onSubmit={(e) => {
@@ -116,19 +87,6 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
       >
         {!login ? (
           <>
-            {edit && (
-              <button
-                type="button"
-                className="photo-edit"
-                aria-label="Change profile photo"
-                onClick={() => choose(true)}
-              >
-                <Avatar person={{ ...user, name: name || user.name, pic }} size={88} />
-                <span>
-                  <Pencil size={16} />
-                </span>
-              </button>
-            )}
             <label>
               Name
               <input
@@ -143,7 +101,7 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
         ) : (
           <h1>bitchat</h1>
         )}
-        {(!edit || user.registered) && (
+        {
           <label>
             Username
             <input
@@ -157,13 +115,8 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
               onChange={(e) => setHandle(e.target.value)}
             />
           </label>
-        )}
-        {edit ? (
-          <label>
-            Bio
-            <textarea value={bio} rows={2} maxLength={140} onChange={(e) => setBio(e.target.value)} />
-          </label>
-        ) : (
+        }
+        {
           <label>
             Password
             <input
@@ -176,7 +129,7 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
               onChange={(e) => setPass(e.target.value)}
             />
           </label>
-        )}
+        }
         {login && (
           <p className="helper">
             Use your original username and password for earlier chats. If you registered the same name again, add .new
@@ -189,16 +142,16 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
             {error}
           </p>
         )}
-        {!edit && !login && (
+        {!login && (
           <p className="helper">
-            Your name, photo and username are visible in people search. Messages are private to participants. Staff can
-            review chats for moderation, and access is logged.
+            Your name and username appear in search. You can limit photo visibility in Settings. Messages are private to
+            participants. Staff can review chats for moderation, and access is logged.
           </p>
         )}
         <button className="primary" disabled={loading}>
-          {loading ? 'Saving…' : edit ? 'Save' : login ? 'Sign In' : 'Create Account'}
+          {loading ? 'Saving…' : login ? 'Sign In' : 'Create Account'}
         </button>
-        {!edit && (
+        {
           <button
             type="button"
             className="blue auth-switch"
@@ -210,12 +163,12 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
           >
             {login ? 'Create an account' : 'Already a member? Sign in'}
           </button>
-        )}
+        }
       </form>
     </Sheet>
   );
 }
-function Settings({ close, identity }: { close: () => void; identity: (v: 'edit') => void }) {
+function Settings({ close }: { close: () => void }) {
   const { desk, update, user, auth, error, toast } = useApp();
   const [extra, change] = useState(''),
     [q, search] = useState(''),
@@ -225,6 +178,12 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
     change('');
     report('');
   };
+  if (extra === 'edit') return <ProfileEditor close={back} />;
+  if (extra === 'photoPrivacy' || extra === 'circle')
+    return <Audience back={back} close={close} circle={extra === 'circle'} />;
+  if (extra === 'defaults') return <MessageDefaults back={back} close={close} />;
+  if (extra === 'activity' || extra === 'archive')
+    return <Activity back={back} close={close} archive={extra === 'archive'} />;
   if (extra === 'alerts') return <Notifications close={close} back={back} initialSettings />;
   if (extra === 'delete') return <DeleteAccount close={close} back={back} />;
   if (extra === 'block') return <Blocked close={close} back={back} />;
@@ -298,13 +257,28 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
       ],
     ],
     [
-      'Notifications and privacy',
+      'How you use BitChat',
       [
+        ['Message defaults', Type, 'defaults'],
+        ['Archive', Archive, 'archive'],
+        ['Your activity', History, 'activity'],
         ['Notifications', AlertIcon, 'alerts'],
+      ],
+    ],
+    [
+      'Who can see your content',
+      [
+        ['Profile photo privacy', ImageIcon, 'photoPrivacy'],
+        ['Close Friends', Star, 'circle'],
         ['Blocked accounts', Ban, 'block'],
         ['Friends and requests', Users, 'friends'],
         ['Private account', LockKeyhole, 'privateAccount'],
         ['Activity status', CircleUserRound, 'presence'],
+      ],
+    ],
+    [
+      'Messages and interactions',
+      [
         ['In-app banners', AlertIcon, 'banners'],
         ['Banner previews', AlertIcon, 'previews'],
         ['Message sounds', Vibrate, 'sounds'],
@@ -333,18 +307,33 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
   const groups = sections
     .map(([title, rows]) => ({
       title,
-      rows: rows.filter(([label]) => (title + ' ' + label).toLowerCase().includes(match)),
+      rows: rows.filter(([label, , field]) =>
+        (
+          title +
+          ' ' +
+          label +
+          (field === 'defaults'
+            ? ' default effects fonts text styles'
+            : field === 'photoPrivacy'
+              ? ' picture profile picture visibility audience dp contacts partner'
+              : field === 'privateAccount'
+                ? ' account privacy'
+                : '')
+        )
+          .toLowerCase()
+          .includes(match),
+      ),
     }))
     .filter((g) => g.rows.length);
   return (
-    <Sheet title="Settings and activity" close={close} className="activity-settings">
+    <Sheet title="Settings and activity" large close={close} back={close} className="glass-page activity-settings">
       <Search value={q} onChange={search} placeholder="Search settings" />
       {!match && (
-        <button className="settings-user" onClick={() => identity('edit')}>
+        <button className="settings-user" onClick={() => change('edit')}>
           <Avatar person={user} size={48} />
           <span>
             <b>{user.name}</b>
-            <small>@{user.username}</small>
+            <small>@{user.username} · Edit profile</small>
           </span>
           <Pencil size={18} />
         </button>
@@ -371,7 +360,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
                     key={field}
                     icon={
                       <span className="setting-glyph" data-icon={field}>
-                        <I size={18} />
+                        <I size={22} />
                       </span>
                     }
                     end={
@@ -392,10 +381,21 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
               return (
                 <Row
                   key={field}
+                  end={
+                    field === 'photoPrivacy' ? (
+                      <Summary text={audienceName(user.photoPolicy?.mode)} />
+                    ) : field === 'circle' ? (
+                      <Summary text={String(user.closeFriends?.length || 0)} />
+                    ) : field === 'block' ? (
+                      <Summary text={String(user.blocked?.length || 0)} />
+                    ) : field === 'defaults' ? (
+                      <Summary text={desk.defaultEffect || desk.defaultStyle || 'Automatic'} />
+                    ) : undefined
+                  }
                   danger={field === 'delete' || field === 'logout'}
                   icon={
                     <span className="setting-glyph" data-icon={field}>
-                      <I size={18} />
+                      <I size={22} />
                     </span>
                   }
                   onClick={() =>
@@ -404,7 +404,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
                           .then(() => toast('Local photos cleared'))
                           .catch(error)
                       : field === 'edit'
-                        ? identity('edit')
+                        ? change('edit')
                         : field === 'logout'
                           ? void auth({ op: 'logout' }).then(close).catch(error)
                           : change(field)
@@ -418,7 +418,7 @@ function Settings({ close, identity }: { close: () => void; identity: (v: 'edit'
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.36.0</p>
+      <p className="helper edition">bitchat 2.37.0</p>
     </Sheet>
   );
 }
@@ -457,6 +457,7 @@ export default function Profile() {
           <h2>{user.name}</h2>
           <p>{user.registered ? '@' + user.username : 'Guest'}</p>
           {user.bio && <span>{user.bio}</span>}
+          <ProfileExtras person={user} />
         </div>
         {user.restriction && (
           <div className="limit-notice">
@@ -549,8 +550,9 @@ export default function Profile() {
             ))}
         {!items.length && section === 'Saved' && <Empty icon={<Bookmark size={34} />} text="No saved moments" />}
       </div>
-      {modal === 'settings' && <Settings close={close} identity={set} />}
-      {modal && modal !== 'settings' && modal !== 'create' && <Identity mode={modal} close={close} />}
+      {modal === 'settings' && <Settings close={close} />}
+      {modal === 'edit' && <ProfileEditor close={close} />}
+      {(modal === 'login' || modal === 'register') && <Identity mode={modal} close={close} />}
       {modal === 'create' && (
         <CreateMoment
           close={() => {

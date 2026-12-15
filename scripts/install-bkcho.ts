@@ -52,7 +52,7 @@ async function install() {
     const result = await tx.execute(sql`select table_name from information_schema.tables where table_schema='bkcho'`);
     if (!tables.every((k) => result.rows.some((r) => r.table_name === k)))
       throw Error('Installation incomplete. Rolled back.');
-    console.log('Installed bitchat 2.36 in bkcho.');
+    console.log('Installed bitchat 2.37 in bkcho.');
   });
 }
 install()

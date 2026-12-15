@@ -21,10 +21,10 @@ export function Timestamp({ at }: { at: number }) {
     </div>
   );
 }
-function EmojiText({ text, style }: { text: string; style?: string }) {
+export function EmojiText({ text, style, font }: { text: string; style?: string; font?: string }) {
   const animated = text.length < 240 && ['Ripple', 'Explode', 'Bloom'].includes(style || '');
   return (
-    <span className={'typed-text format-' + cssName(style)}>
+    <span className={'typed-text format-' + cssName(style) + ' face-' + cssName(font)}>
       {animated
         ? [...text].map((c, i) => (
             <span key={i} style={{ animationDelay: `${Math.min(i, 48) * 0.042}s` }}>
@@ -66,29 +66,102 @@ function Poll({ m }: { m: Letter }) {
     </div>
   );
 }
+function ListenOnce({ url, close }: { url: string; close: () => void }) {
+  const player = useRef<HTMLAudioElement>(null);
+  const [playing, play] = useState(false);
+  const { toast } = useApp();
+  return (
+    <div className="listen-single">
+      <audio
+        src={url}
+        ref={player}
+        autoPlay
+        playsInline
+        onPlay={() => play(true)}
+        onPause={() => play(false)}
+        onEnded={close}
+        onError={() => toast('Recording unavailable.')}
+      />
+      <button
+        className="primary"
+        onClick={() => {
+          const audio = player.current;
+          if (!audio) return;
+          if (!audio.paused) audio.pause();
+          else void audio.play().catch(() => toast('Recording unavailable.'));
+        }}
+      >
+        <Icon name="wave" size={21} />
+        {playing ? 'Pause' : 'Play voice note'}
+      </button>
+    </div>
+  );
+}
+function OpenOnce({ m }: { m: Letter }) {
+  const { user, act, chatId, toast } = useApp();
+  const [loading, wait] = useState(false),
+    [value, set] = useState<{ content: string; text: string }>();
+  const voice = m.onceType === 'voice',
+    plain = m.onceType === 'text';
+  useEffect(() => {
+    if (!value) return;
+    const close = () => set(undefined);
+    window.addEventListener('blur', close);
+    document.addEventListener('visibilitychange', close);
+    return () => {
+      if (value.content) URL.revokeObjectURL(value.content);
+      window.removeEventListener('blur', close);
+      document.removeEventListener('visibilitychange', close);
+    };
+  }, [value]);
+  async function open() {
+    if (!m.url || loading || m.opened || value) return;
+    if (real(chatId) && user.id === m.by) return toast('Only the recipient can open this.');
+    wait(true);
+    try {
+      const r = await fetch(m.url, { cache: 'no-store' });
+      if (!r.ok) {
+        if (r.status === 410) act(chatId, { op: 'open', id: m.id });
+        throw Error();
+      }
+      const content = await r.blob();
+      let text = plain ? await content.text() : '';
+      if (m.captionUrl) {
+        const caption = await fetch(m.captionUrl, { cache: 'no-store' });
+        if (caption.ok) text = await caption.text();
+      }
+      set({ content: plain ? '' : URL.createObjectURL(content), text });
+      act(chatId, { op: 'open', id: m.id });
+    } catch {
+      toast('This message is no longer available.');
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <>
+      <button className="once-photo" disabled={m.opened || loading} onClick={() => void open()}>
+        <span>①</span> {m.opened ? 'Opened' : loading ? 'Opening…' : voice ? 'Voice note' : plain ? 'Message' : 'Photo'}
+      </button>
+      {value && (
+        <Sheet large title={voice ? 'Listen once' : 'View once'} close={() => set(undefined)} className="single-view">
+          <div className="single-content" onContextMenu={(e) => e.preventDefault()}>
+            {voice ? (
+              <ListenOnce url={value.content} close={() => set(undefined)} />
+            ) : !plain ? (
+              <img alt="View once" draggable={false} src={value.content} />
+            ) : null}
+            {value.text && <EmojiText text={value.text} style={m.style} font={m.font} />}
+            <small>This disappears when you leave.</small>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
 function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
   const { chatId, room, act, user, posts, people, showPost, showPhoto, toast, showGames, now, send, buzz } = useApp();
   const bond = room(chatId).bond;
-  const [loading, setLoading] = useState(false);
-  async function openOnce() {
-    if (!m.url || loading || m.opened) return;
-    if (real(chatId) && user.id === m.by) {
-      toast('Only the recipient can open this photo.');
-      return;
-    }
-    setLoading(true);
-    try {
-      const source = await fetch(m.url);
-      if (!source.ok) throw Error();
-      const url = URL.createObjectURL(await source.blob());
-      showPhoto({ url, once: true });
-      act(chatId, { op: 'open', id: m.id });
-    } catch {
-      toast('This photo is no longer available.');
-    } finally {
-      setLoading(false);
-    }
-  }
   if (m.kind === 'photo')
     return (
       <button
@@ -100,12 +173,7 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
       </button>
     );
   if (m.kind === 'audio') return <Player src={m.url!} seconds={m.duration || 0} />;
-  if (m.kind === 'once')
-    return (
-      <button className="once-photo" disabled={m.opened || loading} onClick={openOnce}>
-        <span>①</span> {m.opened ? 'Opened' : loading ? 'Opening…' : 'Photo'}
-      </button>
-    );
+  if (m.kind === 'once') return <OpenOnce m={m} />;
   if (m.kind === 'poll') return <Poll m={m} />;
   if (m.kind === 'post') {
     const post = posts.find((p) => p.id === m.url),
@@ -237,7 +305,7 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
     );
   return (
     <>
-      <EmojiText text={m.text} style={m.style} />
+      <EmojiText text={m.text} style={m.style} font={m.font} />
       {m.fx === 'Invisible Ink' && <InvisibleInk />}
     </>
   );
@@ -384,6 +452,7 @@ export function Bubble({
             </button>
           )}
           <Content m={m} space={space} />
+          {(m.kind === 'photo' || m.kind === 'audio') && m.fx === 'Invisible Ink' && <InvisibleInk />}
           <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
             {clock(m.at)}
           </time>

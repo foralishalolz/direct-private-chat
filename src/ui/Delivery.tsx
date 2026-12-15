@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from './icons';
-import { CalendarClock, Sparkles, Clock3 } from 'lucide-react';
+import { CalendarClock, Sparkles, Clock3, CircleDashed, Mic } from 'lucide-react';
 import { Sheet, Row } from './UI';
 import { request } from './api';
 import { useApp } from './store';
@@ -12,13 +12,19 @@ export function Delivery({
   attachment,
   style,
   reply,
+  font,
+  fx,
+  once,
   close,
   now,
   effects,
   done,
 }: {
   draft: string;
-  attachment?: { url: string; once: boolean };
+  attachment?: { url: string; once: boolean; voice?: number };
+  font: string;
+  fx?: string;
+  once: () => Promise<void>;
   style: string;
   reply?: string;
   close: () => void;
@@ -27,6 +33,7 @@ export function Delivery({
   done: () => void;
 }) {
   const { chatId, room, people, error, toast, allowed } = useApp();
+  const voice = attachment?.voice != null;
   const [when, choose] = useState(''),
     [busy, wait] = useState(false);
   const [scheduled, schedule] = useState(false),
@@ -53,7 +60,7 @@ export function Delivery({
         peer: chatId,
         due,
         image: attachment?.url.split('/').at(-1),
-        options: { style, reply },
+        options: { style, reply, font, fx: fx === 'None' ? undefined : fx, voice: attachment?.voice },
       });
       done();
       toast(
@@ -87,15 +94,20 @@ export function Delivery({
       }
     >
       <div className="delivery-preview">
-        {attachment && !attachment.once && <img alt="Selected attachment" src={attachment.url} />}
+        {voice ? <Mic /> : attachment && !attachment.once && <img alt="Selected attachment" src={attachment.url} />}
         <span>
           <small>To {people[chatId].name}</small>
-          <strong>{draft.trim() || (attachment?.once ? 'View once photo' : 'Photo')}</strong>
+          <strong>{voice ? 'Voice note' : draft.trim() || (attachment?.once ? 'View once photo' : 'Photo')}</strong>
         </span>
       </div>
       {!scheduled ? (
-        <div className="grouped">
-          <Row onClick={now} icon={<Icon name="arrowUp" size={20} />}>
+        <div className="grouped" inert={busy}>
+          <Row
+            onClick={() => {
+              if (!busy) now();
+            }}
+            icon={<Icon name="arrowUp" size={20} />}
+          >
             Send now
           </Row>
           {canSchedule && (
@@ -109,8 +121,31 @@ export function Delivery({
               Send later
             </Row>
           )}
-          {draft.trim() && (
-            <Row onClick={effects} icon={<Sparkles size={19} />}>
+          {!attachment?.once && (
+            <Row
+              icon={<CircleDashed />}
+              onClick={async () => {
+                if (busy) return;
+                wait(true);
+                try {
+                  await once();
+                } catch (e) {
+                  error(e);
+                } finally {
+                  wait(false);
+                }
+              }}
+            >
+              {busy ? 'Preparing…' : voice ? 'Listen once' : 'View once'}
+            </Row>
+          )}
+          {!attachment?.once && (
+            <Row
+              onClick={() => {
+                if (!busy) effects();
+              }}
+              icon={<Sparkles size={19} />}
+            >
               Send with effect
             </Row>
           )}
@@ -148,8 +183,8 @@ export function Delivery({
             </button>
           </div>
           <p className="helper">
-            {Intl.DateTimeFormat().resolvedOptions().timeZone} · Delivery runs every minute. Manage scheduled
-            messages under Send later in Chat options.
+            {Intl.DateTimeFormat().resolvedOptions().timeZone} · Delivery runs every minute. Manage scheduled messages
+            under Send later in Chat options.
           </p>
           <button disabled={!canSchedule || busy} type="submit" className="primary">
             <CalendarClock size={18} />

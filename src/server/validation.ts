@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { themes, brushNames, bubbleEffects, fonts, screenEffects } from '@/lib/model';
+import { themes, typefaces, brushNames, bubbleEffects, fonts, screenEffects } from '@/lib/model';
 import { HttpError } from './access';
 
 export function valid<T>(s: z.ZodType<T>, input: unknown) {
@@ -7,9 +7,7 @@ export function valid<T>(s: z.ZodType<T>, input: unknown) {
   if (!v.success) throw new HttpError('Please check your entry.');
   return v.data;
 }
-export const source = z
-  .string()
-  .regex(/^\/(?:media\/[a-zA-Z0-9_-]+\.(?:webp|jpg|mp3|mp4)|api\/media\/[a-f0-9-]{36})$/);
+export const source = z.string().regex(/^\/(?:media\/[a-zA-Z0-9_-]+\.(?:webp|jpg|mp3|mp4)|api\/media\/[a-f0-9-]{36})$/);
 export const handle = z
   .string()
   .trim()
@@ -31,17 +29,19 @@ const message = z
     at: z.number(),
     by: z.string(),
     text,
-    kind: z
-      .enum(['photo', 'once', 'audio', 'poll', 'post', 'request', 'pulse', 'invite', 'game', 'sketch'])
-      .optional(),
+    kind: z.enum(['photo', 'once', 'audio', 'poll', 'post', 'request', 'pulse', 'invite', 'game', 'sketch']).optional(),
     url: z.union([source, sid, z.string().regex(/^[A-Za-z -]{3,48}$/)]).optional(),
     duration: z.number().min(0).max(2000).optional(),
     reply: id.optional(),
     options: z.array(short).min(2).max(6).optional(),
     fx: z.enum([...bubbleEffects, ...screenEffects]).optional(),
     style: z.enum(fonts).optional(),
+    font: z.enum(typefaces).optional(),
+    onceType: z.enum(['text', 'photo', 'voice']).optional(),
+    captionUrl: source.optional(),
   })
   .refine((m) => {
+    if ((m.onceType || m.captionUrl) && m.kind !== 'once') return false;
     if (m.kind === 'poll') return !!m.options;
     if (m.kind === 'audio' || m.kind === 'photo' || m.kind === 'once') return source.safeParse(m.url).success;
     return true;
@@ -160,7 +160,7 @@ export const actionSchema = z.union([
   }),
 ]);
 export const postSchema = z.object({
-  audience: z.enum(['friends', 'mutual', 'public']).optional(),
+  audience: z.enum(['friends', 'mutual', 'public', 'close']).optional(),
   id,
   pic: source.refine((v) => v.startsWith('/api/media/')),
   text: z.string().max(1000),
@@ -179,12 +179,7 @@ export const signalSchema = z
     if (type !== 'answer' && type !== 'offer') return data === '';
     try {
       const d = JSON.parse(data);
-      return (
-        d.type === type &&
-        typeof d.sdp === 'string' &&
-        /^m=audio /m.test(d.sdp) &&
-        !/^m=(?!audio )/m.test(d.sdp)
-      );
+      return d.type === type && typeof d.sdp === 'string' && /^m=audio /m.test(d.sdp) && !/^m=(?!audio )/m.test(d.sdp);
     } catch {
       return false;
     }

@@ -1,3 +1,4 @@
+import { protectProfiles } from '@/server/visibility';
 import { pool } from '@/db';
 import { requireAccount, fail, check, HttpError, assertScope } from '@/server/access';
 import { emit, refresh } from '@/server/events';
@@ -10,10 +11,12 @@ export async function GET(req: Request) {
     check(req);
     const a = await requireAccount();
     const result = await pool.query(
-      `select p.id,p.name,p.username,p.pic,f.accepted, f.sender=$1 outgoing from bkcho.friends f join bkcho.accounts p on p.id=case when sender=$1 then recipient else sender end where $1 in(sender,recipient) and not p.blocked ? $1::uuid::text and not p.id=any($2::uuid[])`,
+      `select p.id,p.name,p.username,'' as pic,f.accepted, f.sender=$1 outgoing from bkcho.friends f join bkcho.accounts p on p.id=case when sender=$1 then recipient else sender end where $1 in(sender,recipient) and not p.blocked ? $1::uuid::text and not p.id=any($2::uuid[])`,
       [a.id, a.blocked],
     );
-    return Response.json(result.rows, { headers: { 'Cache-Control': 'private, no-store' } });
+    return Response.json(await protectProfiles(a.id, result.rows), {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
   } catch (e) {
     return fail(e);
   }

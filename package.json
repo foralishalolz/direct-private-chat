@@ -11,6 +11,7 @@
     "db:install": "node --import tsx scripts/install-bkcho.ts",
     "test:browser": "node tests/smoke.mjs && node tests/live.mjs && node tests/arcade.mjs && node tests/reconnect.mjs && node tests/push.mjs",
     "test:follows": "node tests/follows.mjs",
+    "test:preferences": "node tests/preferences.mjs",
     "test:crystal": "node tests/crystal.mjs",
     "test:voice": "node tests/voice.cjs",
     "test:tools": "node tests/tools.mjs",
@@ -19,7 +20,11 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/archivo-black": "5.3.1",
+    "@fontsource/dancing-script": "5.3.1",
     "@fontsource/noto-color-emoji": "^5.3.4",
+    "@fontsource/nunito": "5.3.1",
+    "@fontsource/playfair-display": "5.3.1",
     "chess.js": "^1.4.0",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",
@@ -51,7 +56,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.36.0",
+  "version": "2.37.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

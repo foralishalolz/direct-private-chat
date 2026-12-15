@@ -1,4 +1,4 @@
-import { fonts } from '@/lib/model';
+import { fonts, typefaces, screenEffects, bubbleEffects } from '@/lib/model';
 import { pool } from '@/db';
 import { check, fail, requireAccount, HttpError, assertScope } from '@/server/access';
 import { eligible } from '@/server/live';
@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     check(req);
     const a = await requireAccount();
     const r = await pool.query(
-      `select n.id,n.owner,n.peer,n.kind,n.body,n.version,n.due::float8,n.changed::float8,n.image from bkcho.plans n where owner=$1 or (peer=$1 and kind='live' and not owner=any($2::uuid[]) and not exists(select from bkcho.accounts where id=n.owner and blocked ? $1::uuid::text)) order by changed desc limit 200`,
+      `select n.id,n.owner,n.peer,n.kind,n.body,n.version,n.due::float8,n.changed::float8,n.image,n.options->'voice' as voice from bkcho.plans n where owner=$1 or (peer=$1 and kind='live' and not owner=any($2::uuid[]) and not exists(select from bkcho.accounts where id=n.owner and blocked ? $1::uuid::text)) order by changed desc limit 200`,
       [a.id, a.blocked],
     );
     return Response.json(r.rows, { headers: { 'Cache-Control': 'private, no-store' } });
@@ -24,10 +24,10 @@ export async function POST(req: Request) {
     const a = await requireAccount(),
       b = await req.json();
     if (b.op === 'delete') {
-      const result = await pool.query(
-        'delete from bkcho.plans where id=$1 and owner=$2 returning peer,kind',
-        [valid(z.uuid(), b.id), a.id],
-      );
+      const result = await pool.query('delete from bkcho.plans where id=$1 and owner=$2 returning peer,kind', [
+        valid(z.uuid(), b.id),
+        a.id,
+      ]);
       const x = result.rows[0];
       if (x?.kind === 'live') await emit(x.peer, { type: 'notes', by: a.id });
       return Response.json({ ok: true });
@@ -36,7 +36,16 @@ export async function POST(req: Request) {
     const body = valid(z.string().max(kind === 'later' ? 5000 : 4900), b.body).trim();
     const options =
       kind === 'later'
-        ? valid(z.object({ reply: z.uuid().optional(), style: z.enum(fonts).optional() }), b.options ?? {})
+        ? valid(
+            z.object({
+              reply: z.uuid().optional(),
+              style: z.enum(fonts).optional(),
+              font: z.enum(typefaces).optional(),
+              fx: z.enum([...bubbleEffects, ...screenEffects]).optional(),
+              voice: z.number().min(0).max(2000).optional(),
+            }),
+            b.options ?? {},
+          )
         : null;
     const peer = kind === 'note' ? null : valid(z.uuid(), b.peer);
     const timed = kind === 'later' || kind === 'capsule';
@@ -55,13 +64,14 @@ export async function POST(req: Request) {
         )
       : null;
     const image = timed && b.image ? valid(z.uuid(), b.image) : null;
+    if (options?.voice != null && (!image || body)) throw new HttpError('Choose a voice note.');
     if (!image && !body) throw new HttpError('Add a photo or write something first.');
     if (image) {
       const result = await pool.query(
-        `select id from bkcho.media where id=$1 and owner=$2 and peer=$3 and not share and not once and mime like 'image/%' and created>$4`,
-        [image, a.id, peer, Date.now() - 86400000],
+        `select id from bkcho.media where id=$1 and owner=$2 and peer=$3 and not share and not once and mime like $5 and created>$4`,
+        [image, a.id, peer, Date.now() - 86400000, options?.voice != null ? 'audio/%' : 'image/%'],
       );
-      if (!result.rowCount) throw new HttpError('Choose an available image.');
+      if (!result.rowCount) throw new HttpError('Choose an available attachment.');
     }
     const result =
       b.id && !timed
@@ -73,8 +83,7 @@ export async function POST(req: Request) {
             `insert into bkcho.plans(owner,peer,kind,body,image,due,changed,options) values($1,$2,$3,$4,$5,$6,$7,$8) returning id,version`,
             [a.id, peer, kind, body, image, due, Date.now(), options],
           );
-    if (!result.rowCount)
-      throw new HttpError('This note changed. Reopen the latest version before saving.', 409);
+    if (!result.rowCount) throw new HttpError('This note changed. Reopen the latest version before saving.', 409);
     if (kind === 'live' && peer) await emit(peer, { type: 'notes', by: a.id });
     return Response.json(result.rows[0]);
   } catch (e) {

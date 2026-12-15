@@ -9,7 +9,7 @@ export async function GET() {
       sql`select 1 from bkcho.accounts a, bkcho.app_sessions s, bkcho.conversations c, bkcho.history h, bkcho.follows f where false`,
     );
     return Response.json(
-      { ok: true, release: '2.36.0', revision: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) },
+      { ok: true, release: '2.37.0', revision: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch {

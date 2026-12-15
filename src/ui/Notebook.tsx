@@ -13,12 +13,13 @@ type Plan = {
   body: string;
   due?: number;
   image?: string;
+  voice?: number;
   kind: Kind;
   changed: number;
 };
 const titles = { note: 'Journal', live: 'Live notes', capsule: 'Time capsule', later: 'Send later' };
 export function Notebook({ initial, peer, close }: { initial: Kind; peer?: string; close: () => void }) {
-  const { user, people, directory, toast, error, send } = useApp();
+  const { user, people, directory, toast, error, send, desk } = useApp();
   const [kind, mode] = useState(initial),
     [recipient, pick] = useState(peer || ''),
     [body, write] = useState(''),
@@ -55,13 +56,20 @@ export function Notebook({ initial, peer, close }: { initial: Kind; peer?: strin
   );
   async function save() {
     if (busy) return;
-    if (timed && (!date || new Date(date).getTime() <= Date.now()))
-      return toast('Choose a future date and time');
+    if (timed && (!date || new Date(date).getTime() <= Date.now())) return toast('Choose a future date and time');
     wait(true);
     try {
       await request('plans', {
         kind,
         peer: recipient,
+        options:
+          kind === 'later' && body.trim()
+            ? {
+                font: desk.defaultFont,
+                style: desk.defaultStyle,
+                fx: desk.defaultEffect === 'None' ? undefined : desk.defaultEffect,
+              }
+            : undefined,
         body,
         due: timed ? new Date(date).getTime() : undefined,
         image: image.split('/').at(-1),
@@ -141,9 +149,7 @@ export function Notebook({ initial, peer, close }: { initial: Kind; peer?: strin
               live: 'Both of you can edit. Saved changes appear live.',
               later: 'Delivered within a minute of your chosen local time, even if you’re offline.',
               capsule:
-                'A surprise for ' +
-                (people[recipient]?.name || 'a friend') +
-                '. Sealed until the time you choose.',
+                'A surprise for ' + (people[recipient]?.name || 'a friend') + '. Sealed until the time you choose.',
             }[kind]
           }
         </p>
@@ -167,12 +173,7 @@ export function Notebook({ initial, peer, close }: { initial: Kind; peer?: strin
         </div>
         {image && <img className="tiny-photo" src={image} alt="Attachment" />}
         {timed && (
-          <input
-            type="datetime-local"
-            aria-label="Delivery time"
-            value={date}
-            onChange={(e) => when(e.target.value)}
-          />
+          <input type="datetime-local" aria-label="Delivery time" value={date} onChange={(e) => when(e.target.value)} />
         )}
         {editing && list.some((i) => i.id === editing.id && i.version !== editing.version) && (
           <p className="helper danger">A newer version is below. Copy any changes before reopening it.</p>
@@ -211,7 +212,7 @@ export function Notebook({ initial, peer, close }: { initial: Kind; peer?: strin
             </small>
             <p>
               {i.body}
-              {i.image ? ' 📷' : ''}
+              {i.voice != null ? ' Voice note' : i.image ? ' 📷' : ''}
             </p>
             {!i.due &&
               i.body.split('\n').map((line, j) =>

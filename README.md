@@ -1,19 +1,26 @@
-# bitchat 2.36.0 · BkCho
+# bitchat 2.37.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Older group conversations stay read-only.
 
 ## What’s new
+
+- Search this conversation directly beside the Call button. Use Profile → Settings → Message defaults to preview and save a font, text style and bubble or screen effect. Tap Aa for a one-message override. Only regular chat texts inherit the defaults.
+- Edit Profile includes individual editors for the name, username, pronouns, bio, banner and up to three web links. Use the picture controls for a photo or initials avatar. Profile images retain the same 24-hour lifetime as other uploaded photos.
+- Profile photo privacy applies to other users in search, chat, friend and follower lists, live drawing and direct media reads. Everyone is the existing default. Contacts are accepted BitChat friends, including two-way conversations. Partner visibility checks for an active match. Custom viewers can include non-friends. Changing visibility cannot recall copies someone already saved or override separate posts. Existing authorized moderation access remains in place.
+- Choose a Close Friends list in Settings, then select that audience for a story or Moment. Only selected, current friends can view it. Archive shows archived conversations. Your activity shows recent interactions, saved Moments and likes.
+- One-time text, photo captions and voice recordings use recipient-only media. The server releases each attachment once, clears its bytes and keeps content out of message previews. One-time content can still be captured by a recipient. It is not end-to-end encrypted.
+
 
 - Tap Follow beside a search result to request a one-way follow. Tap Requested to cancel. Open Notifications or Profile → People → Requests to accept or decline. Use Profile → People → Follows to remove a follower or unfollow someone.
 - Following adds that person’s public stories to your Moments feed. Following someone never makes them follow you back or gives access to friends-only content, private chats or Love Space. Blocking clears follows and requests in both directions.
 
 - Tap the compose icon to open New Message. Pinned chats show profile pictures, unread previews and story rings when available.
 - On screens at least 900 pixels wide, the inbox and current thread share the screen. Pinned chats remain at the top. People without a profile photo have initials.
-- Tap the purple send button to send now, choose a local date and time, or add an effect. Desktop Enter sends immediately and Shift+Enter adds a line. View-once and vanishing photos are immediate only.
+- Tap the purple send button to send text, a photo or a recorded voice note immediately. Press and hold for delivery options, including scheduling, view once or listen once, and effects. On desktop you can also right-click or use Alt+Enter on the send button. Desktop Enter sends immediately and Shift+Enter adds a line. View-once and vanishing photos are immediate only.
 - Open Chat options → Chat theme & wallpaper for a preview. Matched partners can choose Apply for both. A personal override stays local to the account for that conversation.
 - In-app banners use the sender’s profile, a preview setting and an optional original chime. Browser audio may require a tap first.
 
-- The iOS Classic theme uses violet and charcoal message bubbles, a centered contact photo and a glass toolbar. The default appearance is purple and black. Both modes keep purple accents. Profile → Dark Mode changes the appearance without replacing custom chat wallpapers. Drag a message left or hold it to check the time. Search opens the original message. Double-tap or swipe to reply. Use the three dots for selection, saved messages, scheduling, private chat, notes and Love Space.
+- The iOS Classic theme uses violet and charcoal message bubbles, a centered contact photo and a glass toolbar. The default appearance is purple and black. Both modes keep purple accents. Profile → Dark Mode changes the appearance without replacing custom chat wallpapers. Drag a message left or hold it to check the time. Search opens the original message. Double-tap or swipe to reply. Tap the contact’s name or +, then Chat options, for selection, saved messages, scheduling, private chat, notes and Love Space.
 - Existing two-way conversations and mutually accepted requests establish friendships. Suggestions require a shared friend. Private accounts require a friendship before new messages. Visibility starts at friends for new Moments. Public accounts can include mutual friends and make individual stories public.
 - Private chat requires both people online with the same unique passphrase. Exchange a long random phrase outside the app. Web Crypto derives a key using PBKDF2-SHA256 with 600,000 iterations and the ordered account IDs. AES-GCM protects individual live messages with independent 96-bit nonces. Leaving or hiding the app clears the local view. The service can see routing metadata. This feature has no offline history, forward secrecy or screenshot prevention.
 - Quick notes and shared checklists sync on save. Scheduled messages and surprise capsules stay with the sender until delivery. A server job checks due items each minute.

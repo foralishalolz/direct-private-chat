@@ -48,11 +48,7 @@ export function check(req: Request, max = 1400000) {
     throw new HttpError('Invalid origin.', 403);
   if (req.headers.get('sec-fetch-site') === 'cross-site') throw new HttpError('Not allowed.', 403);
   if (Number(req.headers.get('content-length') || 0) > max) throw new HttpError('File too large.', 413);
-  if (
-    req.method === 'POST' &&
-    !req.headers.get('content-type')?.startsWith('application/json') &&
-    max <= 1400000
-  )
+  if (req.method === 'POST' && !req.headers.get('content-type')?.startsWith('application/json') && max <= 1400000)
     throw new HttpError('Invalid request.', 415);
 }
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -93,9 +89,7 @@ export async function signIn(id?: string) {
     token = randomBytes(32).toString('hex');
   const lifetime = (staff ? 0.5 : 45) * dayMs;
   await db.delete(sessions).where(lt(sessions.expires, Date.now()));
-  await db
-    .insert(sessions)
-    .values({ hash: digest(token), account: id, staff, expires: Date.now() + lifetime });
+  await db.insert(sessions).values({ hash: digest(token), account: id, staff, expires: Date.now() + lifetime });
   jar.set(key(staff), token, { ...(await cookieOptions()), maxAge: lifetime / 1000 });
 }
 // Renew only an existing, valid consumer session, never expired or revoked sessions.
@@ -134,19 +128,19 @@ export function lock(a: Account): Lock | undefined {
     };
 }
 export function limit(a: Pick<Account, 'restriction'>): Restriction | undefined {
-  return a.restriction && (!a.restriction.until || a.restriction.until > Date.now())
-    ? a.restriction
-    : undefined;
+  return a.restriction && (!a.restriction.until || a.restriction.until > Date.now()) ? a.restriction : undefined;
 }
 export function assertScope(a: Pick<Account, 'restriction'>, scope: Scope) {
-  if (limit(a)?.scopes.includes(scope))
-    throw new HttpError(`${scope} restricted. Check Profile for details.`, 403);
+  if (limit(a)?.scopes.includes(scope)) throw new HttpError(`${scope} restricted. Check Profile for details.`, 403);
 }
 export function self(a: Account): Self {
   return {
     id: a.id,
     name: a.name,
     pic: a.pic,
+    details: a.desk.details,
+    photoPolicy: a.desk.photoPolicy,
+    closeFriends: a.desk.closeFriends,
     username: a.username || '',
     registered: !!a.password,
     bio: a.bio,

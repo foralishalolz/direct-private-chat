@@ -1,3 +1,6 @@
+import { detailsSchema, photoSchema, circleSchema, protectProfiles } from '@/server/visibility';
+import { pool } from '@/db';
+import { fonts, typefaces, bubbleEffects, screenEffects } from '@/lib/model';
 import { verifyPublicImage } from '@/server/images';
 import { db } from '@/db';
 import { accounts, sessions } from '@/db/schema';
@@ -111,6 +114,47 @@ export async function POST(req: Request) {
       return Response.json({ ok: true });
     }
     if (lock(a)) throw new HttpError('Account suspended.', 403);
+    if (body.op === 'messageDefaults') {
+      const v = valid(
+        z.object({
+          font: z.enum(typefaces),
+          style: z.enum(fonts),
+          fx: z.enum(['None', 'Automatic', ...bubbleEffects, ...screenEffects]),
+        }),
+        body.value,
+      );
+      const defaults = {
+        defaultFont: v.font,
+        defaultStyle: v.style,
+        defaultEffect: v.fx === 'Automatic' ? undefined : v.fx,
+      };
+      await db
+        .update(accounts)
+        .set({ desk: sql`(${accounts.desk} - 'defaultEffect') || ${JSON.stringify(defaults)}::jsonb` })
+        .where(eq(accounts.id, a.id));
+      return Response.json({ defaults });
+    }
+    if (body.op === 'audienceList') {
+      const data = await pool.query(
+        `select p.id,p.name,p.username,'' as pic,e.friend is not null as friend from bkcho.accounts p
+       left join bkcho.edges e on e.person=$1 and e.friend=p.id
+       where (e.friend is not null or p.id=any($2::uuid[])) and p.id<>$1 and not p.banned and not p.blocked ? $1::uuid::text and not p.id=any($3::uuid[]) and p.username is not null order by p.name`,
+        [a.id, [...(a.desk.photoPolicy?.ids ?? []), ...(a.desk.closeFriends ?? [])], a.blocked],
+      );
+      return Response.json(await protectProfiles(a.id, data.rows), {
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+    }
+    if (body.op === 'photoPolicy' || body.op === 'closeFriends') {
+      const field = body.op === 'photoPolicy' ? 'photoPolicy' : 'closeFriends';
+      const value = field === 'photoPolicy' ? valid(photoSchema, body.value) : valid(circleSchema, body.value);
+      const [result] = await db
+        .update(accounts)
+        .set({ desk: sql`${accounts.desk} || ${JSON.stringify({ [field]: value })}::jsonb` })
+        .where(eq(accounts.id, a.id))
+        .returning();
+      return Response.json({ user: self(result) });
+    }
     if (body.op === 'save') {
       if (body.owner !== a.id) throw new HttpError('Session changed. Reload this tab.', 409);
       const d = body.desk as Desk;
@@ -145,7 +189,19 @@ export async function POST(req: Request) {
       d.history = a.desk.history;
       // A client can finish onboarding, but cannot restart or extend it.
       d.welcomeUntil = d.welcomeUntil ? a.desk.welcomeUntil : undefined;
-      await db.update(accounts).set({ desk: d }).where(eq(accounts.id, a.id));
+      // Independent edits and privacy changes must survive a stale tab's general save.
+      delete d.details;
+      delete d.photoPolicy;
+      delete d.closeFriends;
+      delete d.defaultFont;
+      delete d.defaultStyle;
+      delete d.defaultEffect;
+      await db
+        .update(accounts)
+        .set({
+          desk: sql`${JSON.stringify(d)}::jsonb || jsonb_strip_nulls(jsonb_build_object('defaultStyle',${accounts.desk}->'defaultStyle','defaultFont',${accounts.desk}->'defaultFont','defaultEffect',${accounts.desk}->'defaultEffect','details',${accounts.desk}->'details','photoPolicy',${accounts.desk}->'photoPolicy','closeFriends',${accounts.desk}->'closeFriends'))`,
+        })
+        .where(eq(accounts.id, a.id));
       return Response.json({ ok: true });
     }
     if (body.op === 'password') {
@@ -174,7 +230,12 @@ export async function POST(req: Request) {
     if (body.op === 'edit') {
       const data = valid(profile, body.profile);
       if (data.pic && data.pic !== a.pic) await verifyPublicImage(a.id, data.pic);
-      const [result] = await db.update(accounts).set(data).where(eq(accounts.id, a.id)).returning();
+      const details = valid(detailsSchema.optional(), body.details);
+      const [result] = await db
+        .update(accounts)
+        .set({ ...data, ...(details ? { desk: sql`${accounts.desk} || ${JSON.stringify({ details })}::jsonb` } : {}) })
+        .where(eq(accounts.id, a.id))
+        .returning();
       return Response.json({ user: self(result) });
     }
     throw new HttpError('Invalid request.');

@@ -458,7 +458,15 @@ export function useController(instant: number, initial?: Boot) {
       id: uid(),
       at: Date.now(),
       by: latest.current.user.id,
-      fx: draft.fx || (!draft.kind ? trigger(draft.text) : undefined),
+      font: draft.font ?? (!draft.kind ? latest.current.desk.defaultFont : undefined),
+      style: draft.style ?? (!draft.kind ? latest.current.desk.defaultStyle : undefined),
+      fx:
+        draft.fx ||
+        (!draft.kind
+          ? latest.current.desk.defaultEffect === 'None'
+            ? undefined
+            : latest.current.desk.defaultEffect || trigger(draft.text)
+          : undefined),
     };
     act(id, { op: 'send', message: m });
     if (latest.current.desk.sounds !== false) tone(440);
@@ -578,7 +586,7 @@ export function useController(instant: number, initial?: Boot) {
     switching.current = true;
     tag.current = '';
     sequence.current++;
-    let result: Boot;
+    let result: Boot & { defaults?: Pick<Desk, 'defaultFont' | 'defaultStyle' | 'defaultEffect'> };
     try {
       result = await request<Boot>('session', body);
       if (['login', 'register', 'logout', 'deleteAccount'].includes(body.op)) {
@@ -591,6 +599,10 @@ export function useController(instant: number, initial?: Boot) {
       }
     } finally {
       switching.current = false;
+    }
+    if (result.defaults) {
+      set({ ...latest.current, desk: { ...latest.current.desk, defaultEffect: undefined, ...result.defaults } });
+      return;
     }
     if (result.user && !result.user.registered) ready.current = false;
     if (result.desk || result.lock) {

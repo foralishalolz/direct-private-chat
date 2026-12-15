@@ -130,10 +130,12 @@ try {
   await first.locator('.emoji-keys button').first().click();
   await click(first, 'Close emoji');
   await first.locator('.composer textarea').fill('');
+  await click(first, 'Add');
   await click(first, 'Chat options');
   await click(first, 'Select messages');
   await first.getByText('Hello', { exact: true }).click();
   await click(first, 'Save');
+  await click(first, 'Add');
   await click(first, 'Chat options');
   await click(first, 'Saved messages');
   await first.getByRole('dialog').getByText('Hello').waitFor();
@@ -141,6 +143,7 @@ try {
   await first.waitForTimeout(450);
   await Promise.all(
     pages.map(async (p) => {
+      await click(p, 'Add');
       await click(p, 'Chat options');
       await click(p, 'Private chat');
       await p.getByPlaceholder(/Shared passphrase/).fill(pass);
@@ -166,7 +169,7 @@ try {
   await first.getByPlaceholder('Add text to photo').fill('Photo check');
   await click(first, 'Use photo');
   await click(first, 'Send');
-  await click(first, 'Send now');
+  assert.equal(await first.locator('.delivery-sheet').count(), 0);
   const fresh = pages[1].locator('.picture-cache img').last();
   await fresh.waitFor({ timeout: 16000 });
   const live = (await get(b.c)).live.rooms[a.id].letters.findLast((m) => m.kind === 'photo');

@@ -1,3 +1,4 @@
+import { ProfileExtras } from './ProfileEditor';
 import { hasPhoto } from '@/lib/model';
 import { FollowButton, FollowList } from './Follows';
 import { FriendButton, FriendList } from './Friends';
@@ -82,12 +83,13 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
     <Sheet title="Profile" back={back} close={close}>
       <div className="found-card">
         <div className="contact-hero">
-          <button onClick={() => hasPhoto(p.pic) && showPhoto({ url: p.pic })}>
+          <button onClick={() => hasPhoto(p.pic) && showPhoto({ url: p.pic, temporary: true })}>
             <Avatar person={p} size={100} />
           </button>
           <h2>{p.name}</h2>
           <p>@{p.username}</p>
           {!!p.bio && <span>{p.bio}</span>}
+          <ProfileExtras person={p} />
         </div>
         <div className="contact-actions">
           <button

@@ -1,4 +1,4 @@
-# Deploying bitchat 2.36.0
+# Deploying bitchat 2.37.0
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
@@ -16,7 +16,7 @@ For a new origin generate keys once with node scripts/setup-push.mjs followed by
 
 ## Verification and rollback
 
-Run npm test, npm run typecheck, npm run lint and npm run build. Start the local production server with npm start. Use a disposable local database for npm run test:api, npm run test:browser, npm run test:crystal, npm run test:follows and npm run test:voice. Install Chromium with npx playwright install chromium or set CHROMIUM_PATH. Browser tests include simulated push delivery. Call signaling tests do not measure audio quality. Check microphone and push delivery on physical devices before relying on them.
+Run npm test, npm run typecheck, npm run lint and npm run build. Start the local production server with npm start. Use a disposable local database for npm run test:api, npm run test:browser, npm run test:crystal, npm run test:follows, npm run test:preferences and npm run test:voice. Install Chromium with npx playwright install chromium or set CHROMIUM_PATH. Browser tests include simulated push delivery. Call signaling tests do not measure audio quality. Check microphone and push delivery on physical devices before relying on them.
 
 After deploying, check /api/health, /release, /admin and the main app on the production domain. Confirm the stylesheet is served as CSS and verify session persistence after reloading. For rollback, restore the prior Vercel production deployment and its original framework settings. Preserve both database schemas. The preceding Git commit retains the old application.
 

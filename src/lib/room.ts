@@ -1,15 +1,6 @@
 import { connect, type ConnectionCommand } from './connection';
 import { complete, play, type PlayAction } from './play';
-import {
-  blankRoom,
-  dayMs,
-  type Bond,
-  type Goal,
-  type Letter,
-  type Party,
-  type Room,
-  type Stroke,
-} from './model';
+import { blankRoom, dayMs, type Bond, type Goal, type Letter, type Party, type Room, type Stroke } from './model';
 
 export type Action =
   | ConnectionCommand
@@ -99,6 +90,7 @@ export function apply(room: Room, action: Action, by: string, peer: string, now:
       if (m?.kind === 'once' && (!network || m.by !== by)) {
         m.opened = true;
         delete m.url;
+        delete m.captionUrl;
       }
       return;
     case 'vote':

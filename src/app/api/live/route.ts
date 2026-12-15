@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { check, fail, HttpError, requireAccount, assertScope, session } from '@/server/access';
+import { visibleProfiles } from '@/server/visibility';
 import { eligible } from '@/server/live';
 import { emit, subscribe } from '@/server/events';
 import { stroke, valid } from '@/server/validation';
@@ -36,7 +37,14 @@ export async function POST(req: Request) {
       by: a.id,
       active: data.active,
       seq: data.seq,
-      person: !path ? { id: a.id, username: a.username!, name: a.name, pic: a.pic } : undefined,
+      person: !path
+        ? {
+            id: a.id,
+            username: a.username!,
+            name: a.name,
+            pic: (await visibleProfiles(data.peer, [a.id])).get(a.id)?.pic || '',
+          }
+        : undefined,
       stroke: path ? { ...path, by: a.id } : undefined,
     });
     return Response.json({ ok: true });

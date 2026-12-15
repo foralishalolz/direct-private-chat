@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useLayoutEffect, type RefObject } from 'react';
-import { Search, Sheet } from './UI';
+import { Sheet } from './UI';
 import { Users } from 'lucide-react';
 import { request } from './api';
 import { useApp } from './store';
@@ -223,7 +223,7 @@ export function Results({ query, peer, close }: { query: string; peer?: string; 
     peer && id !== peer
       ? []
       : r.letters
-          .filter((m) => !m.ephemeral && m.fx !== 'Invisible Ink' && hit(m.text))
+          .filter((m) => !m.ephemeral && m.kind !== 'once' && m.fx !== 'Invisible Ink' && hit(m.text))
           .map((m) => ({
             id: m.id,
             peer: id,
@@ -236,9 +236,7 @@ export function Results({ query, peer, close }: { query: string; peer?: string; 
   const keys = new Set(active.map((m) => m.id));
   const items = [
     ...active,
-    ...old.filter(
-      (m) => hit(m.body) && !keys.has(m.id) && !(m.peer && desk.hidden?.[m.peer]?.includes(m.id)),
-    ),
+    ...old.filter((m) => hit(m.body) && !keys.has(m.id) && !(m.peer && desk.hidden?.[m.peer]?.includes(m.id))),
   ]
     .sort((a, b) => b.stamp - a.stamp)
     .slice(0, 70);
@@ -265,14 +263,5 @@ export function Results({ query, peer, close }: { query: string; peer?: string; 
       {peer && !items.length && <p className="helper">No matching messages</p>}
       {group && <Group group={group} around={group.id} close={() => pick(undefined)} />}
     </div>
-  );
-}
-export function FindText({ peer, close }: { peer: string; close: () => void }) {
-  const [q, set] = useState('');
-  return (
-    <Sheet title="Search conversation" close={close}>
-      <Search value={q} onChange={set} placeholder="Search messages" />
-      <Results query={q} peer={peer} close={close} />
-    </Sheet>
   );
 }

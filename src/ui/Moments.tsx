@@ -370,13 +370,15 @@ function Card({ p }: { p: Moment }) {
       <div className="post-head">
         <button
           aria-label={owner.name}
-          onClick={() => (ring ? showStory(p.id) : hasPhoto(owner.pic) && showPhoto({ url: owner.pic }))}
+          onClick={() =>
+            ring ? showStory(p.id) : hasPhoto(owner.pic) && showPhoto({ url: owner.pic, temporary: true })
+          }
         >
           <Avatar person={owner} size={35} ring={ring ? (desk.seen.includes(p.id) ? 'seen' : 'story') : ''} />
         </button>
         <button
           className="post-name"
-          onClick={() => (mine ? hasPhoto(owner.pic) && showPhoto({ url: owner.pic }) : open(p.by))}
+          onClick={() => (mine ? hasPhoto(owner.pic) && showPhoto({ url: owner.pic, temporary: true }) : open(p.by))}
         >
           <b>{owner.username}</b>
           <small>{p.place || ago(p.at, now)}</small>
@@ -445,7 +447,7 @@ function Card({ p }: { p: Moment }) {
               icon={<ImageIcon />}
               onClick={() => {
                 setMenu(false);
-                hasPhoto(p.pic) && showPhoto({ url: p.pic });
+                hasPhoto(p.pic) && showPhoto({ url: p.pic, temporary: true });
               }}
             >
               View Photo
@@ -532,7 +534,7 @@ export function PostViewer() {
   );
 }
 export function CreateMoment({ close }: { close: () => void }) {
-  const [audience, setAudience] = useState<'friends' | 'mutual' | 'public'>('friends');
+  const [audience, setAudience] = useState<'friends' | 'mutual' | 'public' | 'close'>('friends');
   const { publish, user, error, toast, desk } = useApp(),
     [pic, choose] = useState(''),
     [text, set] = useState(''),
@@ -585,6 +587,9 @@ export function CreateMoment({ close }: { close: () => void }) {
                   onChange={(e) => setAudience(e.target.value as typeof audience)}
                 >
                   <option value="friends">Friends</option>
+                  <option value="close" disabled={!user.closeFriends?.length}>
+                    Close Friends
+                  </option>
                   {!desk.privateAccount && <option value="mutual">Friends of friends</option>}
                   {story && !desk.privateAccount && <option value="public">Public story</option>}
                 </select>

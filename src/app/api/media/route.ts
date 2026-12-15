@@ -14,9 +14,8 @@ export async function POST(req: Request) {
       peer = query.get('peer');
     const mime = req.headers.get('content-type')?.split(';')[0] || '';
     if (
-      !/^(image\/(jpeg|png|webp)|audio\/(mpeg|ogg|webm|mp4|wav|x-m4a)|video\/(mp4|webm|quicktime))$/.test(
-        mime,
-      )
+      !(mime === 'text/plain' && query.has('once') && peer && real(peer) && !query.has('total')) &&
+      !/^(image\/(jpeg|png|webp)|audio\/(mpeg|ogg|webm|mp4|wav|x-m4a)|video\/(mp4|webm|quicktime))$/.test(mime)
     )
       throw new HttpError('Unsupported media format.');
     if (peer && real(peer)) {
@@ -24,6 +23,8 @@ export async function POST(req: Request) {
       await eligible(a, peer);
     }
     const bytes = Buffer.from(await req.arrayBuffer());
+    if (mime === 'text/plain' && (bytes.length > 20000 || bytes.toString().length > 5000))
+      throw new HttpError('Message too long.');
     if (!bytes.length || bytes.length > maxSize) throw new HttpError('Choose a file smaller than 20 MB.');
     if (query.has('share') && (peer || query.has('once') || !mime.startsWith('image/')))
       throw new HttpError('Invalid public image.');
@@ -45,9 +46,7 @@ export async function POST(req: Request) {
       const pending = 'partial:' + total + ':' + mime;
       const nextMime = end === total ? mime : pending;
       if (!upload) {
-        await db
-          .delete(media)
-          .where(and(like(media.mime, 'partial:%'), lt(media.created, Date.now() - 3600000)));
+        await db.delete(media).where(and(like(media.mime, 'partial:%'), lt(media.created, Date.now() - 3600000)));
         const [part] = await db
           .insert(media)
           .values({

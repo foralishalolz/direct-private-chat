@@ -1,9 +1,9 @@
 {
   "name": "bitchat",
-  "release": "2.36.0",
+  "release": "2.37.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
-  "highlights": ["Purple and black", "Follow requests", "People search", "Send later", "Shared wallpapers", "Live notifications"]
+  "highlights": ["Tap to send", "Hold for options", "Message defaults", "Profile photo privacy", "Close Friends", "Edit profile"]
 }

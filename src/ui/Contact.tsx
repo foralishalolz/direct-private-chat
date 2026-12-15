@@ -1,3 +1,4 @@
+import { ProfileExtras } from './ProfileEditor';
 import { hasPhoto } from '@/lib/model';
 import { FollowButton } from './Follows';
 import { FriendButton } from './Friends';
@@ -11,7 +12,17 @@ import { Icon } from './icons';
 import { MatchRows, SafetyRows } from './Safety';
 import { effectiveLook } from './Wallpaper';
 
-export function Contact({ close, theme, space }: { close: () => void; theme: () => void; space: () => void }) {
+export function Contact({
+  close,
+  theme,
+  space,
+  options,
+}: {
+  options: () => void;
+  close: () => void;
+  theme: () => void;
+  space: () => void;
+}) {
   const {
     people,
     chatId: id,
@@ -53,12 +64,16 @@ export function Contact({ close, theme, space }: { close: () => void; theme: () 
       <div className="contact-info">
         <div className="contact-hero">
           <button
-            onClick={() => (post ? showStory(post.id) : !p.members && hasPhoto(p.pic) && showPhoto({ url: p.pic }))}
+            onClick={() =>
+              post ? showStory(post.id) : !p.members && hasPhoto(p.pic) && showPhoto({ url: p.pic, temporary: true })
+            }
           >
             <Avatar person={p} size={96} ring={post ? 'story' : ''} />
           </button>
           <h2>{p.name}</h2>
           <p>{p.members ? p.members.length + 1 + ' members' : '@' + p.username}</p>
+          {p.bio && <span>{p.bio}</span>}
+          <ProfileExtras person={p} />
         </div>
         <div className="connection-buttons">
           <FollowButton person={p} wide />
@@ -95,6 +110,11 @@ export function Contact({ close, theme, space }: { close: () => void; theme: () 
             <Palette size={23} />
             Themes
           </button>
+        </div>
+        <div className="grouped">
+          <Row icon={<Icon name="more" />} onClick={options}>
+            Chat options
+          </Row>
         </div>
         {p.members && (
           <div className="grouped">

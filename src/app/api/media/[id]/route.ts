@@ -1,3 +1,4 @@
+import { visibleProfiles } from '@/server/visibility';
 import { feed } from '@/server/social';
 import { db } from '@/db';
 import { accounts, conversations, media, moments } from '@/db/schema';
@@ -23,7 +24,8 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
         .select({ pic: accounts.pic, blocked: accounts.blocked })
         .from(accounts)
         .where(eq(accounts.id, m.owner));
-      if (!owner || owner.blocked.includes(a.id) || a.blocked.includes(m.owner))
+      if (!owner || owner.blocked.includes(a.id) || a.blocked.includes(m.owner)) throw new HttpError('Not found.', 404);
+      if (owner.pic === '/api/media/' + id && (await visibleProfiles(a.id, [m.owner])).get(m.owner)?.pic !== owner.pic)
         throw new HttpError('Not found.', 404);
       if (!m.share && owner.pic !== '/api/media/' + id) {
         const [one, two] = [m.owner, a.id].sort();
@@ -38,7 +40,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
           const included = letters.some(
             (l) =>
               l.by === m.owner &&
-              l.url === src &&
+              (l.url === src || l.captionUrl === src) &&
               l.at > (cleared?.[a.id] || 0) &&
               (!l.ephemeral || l.at > Date.now() - 86400000),
           );
@@ -67,7 +69,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       'Content-Security-Policy': "default-src 'none'",
     });
     if (m.once) {
-      if (m.peer && a.id !== m.peer) throw new HttpError('Only the recipient can open this photo.', 403);
+      if (m.peer && a.id !== m.peer) throw new HttpError('Only the recipient can open this.', 403);
       const [claimed] = await db
         .update(media)
         .set({ claimed: true, bytes: Buffer.alloc(0) })
