@@ -138,11 +138,13 @@ export default function Console({
     fail('');
     try {
       if (op === 'login') {
+        await request('ops', { op: 'login', password });
         pass('');
         grant(true);
         return;
       }
       if (op === 'logout') {
+        await request('ops', { op: 'logout' });
         show(null);
         set(blankOps());
         grant(false);
