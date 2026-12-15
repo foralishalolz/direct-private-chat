@@ -1,3 +1,5 @@
+import { validateBanners } from '@/server/banners';
+import { bannerModes } from '@/lib/model';
 import { detailsSchema, photoSchema, circleSchema, protectProfiles } from '@/server/visibility';
 import { pool } from '@/db';
 import { fonts, typefaces, bubbleEffects, screenEffects } from '@/lib/model';
@@ -145,6 +147,18 @@ export async function POST(req: Request) {
         headers: { 'Cache-Control': 'private, no-store' },
       });
     }
+    if (body.op === 'bannerPrivacy' || body.op === 'profileBanners') {
+      const values =
+        body.op === 'bannerPrivacy'
+          ? { bannerMode: valid(z.enum(bannerModes), body.mode) }
+          : { profileBanners: await validateBanners(a.id, body.cards) };
+      const [result] = await db
+        .update(accounts)
+        .set({ desk: sql`${accounts.desk} || ${JSON.stringify(values)}::jsonb` })
+        .where(eq(accounts.id, a.id))
+        .returning();
+      return Response.json({ user: self(result) });
+    }
     if (body.op === 'photoPolicy' || body.op === 'closeFriends') {
       const field = body.op === 'photoPolicy' ? 'photoPolicy' : 'closeFriends';
       const value = field === 'photoPolicy' ? valid(photoSchema, body.value) : valid(circleSchema, body.value);
@@ -191,6 +205,9 @@ export async function POST(req: Request) {
       d.welcomeUntil = d.welcomeUntil ? a.desk.welcomeUntil : undefined;
       // Independent edits and privacy changes must survive a stale tab's general save.
       delete d.details;
+      delete d.profileBanners;
+      delete d.passwordChangedAt;
+      delete d.bannerMode;
       delete d.photoPolicy;
       delete d.closeFriends;
       delete d.defaultFont;
@@ -199,7 +216,7 @@ export async function POST(req: Request) {
       await db
         .update(accounts)
         .set({
-          desk: sql`${JSON.stringify(d)}::jsonb || jsonb_strip_nulls(jsonb_build_object('defaultStyle',${accounts.desk}->'defaultStyle','defaultFont',${accounts.desk}->'defaultFont','defaultEffect',${accounts.desk}->'defaultEffect','details',${accounts.desk}->'details','photoPolicy',${accounts.desk}->'photoPolicy','closeFriends',${accounts.desk}->'closeFriends'))`,
+          desk: sql`${JSON.stringify(d)}::jsonb || jsonb_strip_nulls(jsonb_build_object('profileBanners',${accounts.desk}->'profileBanners','passwordChangedAt',${accounts.desk}->'passwordChangedAt','bannerMode',${accounts.desk}->'bannerMode','defaultStyle',${accounts.desk}->'defaultStyle','defaultFont',${accounts.desk}->'defaultFont','defaultEffect',${accounts.desk}->'defaultEffect','details',${accounts.desk}->'details','photoPolicy',${accounts.desk}->'photoPolicy','closeFriends',${accounts.desk}->'closeFriends'))`,
         })
         .where(eq(accounts.id, a.id));
       return Response.json({ ok: true });
@@ -217,7 +234,10 @@ export async function POST(req: Request) {
       await db.transaction(async (tx) => {
         const changed = await tx
           .update(accounts)
-          .set({ password })
+          .set({
+            password,
+            desk: sql`${accounts.desk} || jsonb_build_object('passwordChangedAt',${Date.now()}::bigint)`,
+          })
           .where(and(eq(accounts.id, a.id), eq(accounts.password, a.password!)))
           .returning({ id: accounts.id });
         if (!changed.length) throw new Reconnect();
@@ -225,7 +245,8 @@ export async function POST(req: Request) {
       });
       await signIn(a.id);
       await log('Changed password', a.username!, a.id);
-      return Response.json({ ok: true });
+      const [fresh] = await db.select().from(accounts).where(eq(accounts.id, a.id));
+      return Response.json({ ok: true, user: self(fresh) });
     }
     if (body.op === 'edit') {
       const data = valid(profile, body.profile);

@@ -2,6 +2,11 @@ import { Bin } from '@/ui/icons';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   ArrowUpRight,
+  PaintBucket,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
+  Layers,
   Brush,
   Check,
   Circle,
@@ -18,7 +23,7 @@ import {
   Rainbow,
   Redo2,
   Smile,
-  Sparkle,
+  Star,
   Sparkles,
   Square,
   Sun,
@@ -47,12 +52,12 @@ const icons = [
   Minus,
   ArrowUpRight,
   Heart,
-  Sparkle,
+  Star,
   Circle,
   Square,
   Smile,
   Eraser,
-];
+] as const satisfies readonly (typeof PenLine)[] & { length: typeof brushNames.length };
 const colors = ['#19191d', '#ffffff', '#ff3360', '#ff8f00', '#ffe31c', '#23cb62', '#00c4e8', '#007aff', '#ad4dfc'];
 const stamps = ['❤️', '✨', '💋', '🥹', '😂', '🫶', '🔥', '🌸', '🦋', '🍒'];
 type Props = { id: string; active: boolean; close: () => void; join: () => void };
@@ -82,6 +87,12 @@ export function Drawing({ id, active, close, join }: Props) {
     [offline, lost] = useState(false),
     [hidden, hide] = useState(false),
     [redo, redraw] = useState<Stroke[]>([]);
+  const [opacity, fade] = useState(1),
+    [filled, fill] = useState(false),
+    [paper, surface] = useState(false),
+    [compact, fold] = useState(false),
+    [settings, adjust] = useState(false);
+  const painted = useRef<string[]>([]);
   const [picker, openPicker] = useState(false);
   function selectStamp(value: string) {
     choose(value);
@@ -120,42 +131,58 @@ export function Drawing({ id, active, close, join }: Props) {
   function schedule() {
     if (!pending.current) pending.current = requestAnimationFrame(render);
   }
-  const rebuild = useEffectEvent(() => {
+  const rebuild = useEffectEvent((force = false) => {
     const el = canvas.current;
     if (!el) return;
     const w = el.clientWidth,
       h = el.clientHeight,
       dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (!w || !h) return;
+    if (!active && !remote && !strokes.length && !current.current && !peer.current) {
+      if (base.current) {
+        el.width = 1;
+        el.height = 1;
+        if (cursor.current) cursor.current.style.opacity = '0';
+        base.current = null;
+        painted.current = [];
+      }
+      return;
+    }
     const buf = (base.current ??= document.createElement('canvas'));
     for (const node of [el, buf]) {
       if (node.width !== Math.round(w * dpr) || node.height !== Math.round(h * dpr)) {
+        force = true;
         node.width = Math.round(w * dpr);
         node.height = Math.round(h * dpr);
       }
       node.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     const ctx = buf.getContext('2d')!;
-    ctx.clearRect(0, 0, w, h);
-    for (const s of strokes) {
-      if (s.id === peer.current?.id) peer.current = null;
-      paint(ctx, s, w, h);
-    }
+    // On append, paint only the new strokes. Resizes, erasure, undo and new art rebuild the buffer.
+    const ids = strokes.map((s) => s.id);
+    const append = !force && painted.current.every((id, i) => ids[i] === id);
+    if (!append) ctx.clearRect(0, 0, w, h);
+    if (peer.current && ids.includes(peer.current.id)) peer.current = null;
+    for (let i = append ? painted.current.length : 0; i < strokes.length; i++) paint(ctx, strokes[i], w, h);
+    painted.current = ids;
     schedule();
   });
   useLayoutEffect(() => {
     const element = canvas.current!;
     const ob = new ResizeObserver(() => rebuild());
-    const loaded = () => rebuild();
+    const loaded = () => rebuild(true);
     window.addEventListener('ink-art', loaded);
     ob.observe(element);
-    rebuild();
     return () => {
       window.removeEventListener('ink-art', loaded);
       ob.disconnect();
       cancelAnimationFrame(pending.current);
       pending.current = 0;
     };
-  }, [strokes]);
+  }, []);
+  useLayoutEffect(() => {
+    rebuild();
+  }, [strokes, active, remote]);
   const incoming = useEffectEvent((packet: BrushFrame) => {
     together(packet.active);
     if (peerTTL.current) clearTimeout(peerTTL.current);
@@ -211,7 +238,7 @@ export function Drawing({ id, active, close, join }: Props) {
       send.current = null;
     };
   }, [active, id, network]);
-  function pos(e: PointerEvent) {
+  function pos(e: { clientX: number; clientY: number }) {
     const r = canvas.current!.getBoundingClientRect();
     return [
       Math.min(1, Math.max(0, +((e.clientX - r.left) / r.width).toFixed(4))),
@@ -230,13 +257,15 @@ export function Drawing({ id, active, close, join }: Props) {
       color,
       size,
       mirror,
+      opacity,
+      filled: tool === 'Heart' || tool === 'Star' ? !filled : filled,
       stamp: tool === 'Emoji' ? stamp : undefined,
       points: [pos(e)],
     };
     if (!isSticker(current.current.stamp || '')) send.current?.(true, current.current);
     schedule();
   }
-  function move(e: PointerEvent<HTMLCanvasElement>) {
+  function move(e: { isPrimary: boolean; clientX: number; clientY: number }) {
     const s = current.current;
     if (!s || !e.isPrimary) return;
     if (isSticker(s.stamp || '')) {
@@ -247,13 +276,14 @@ export function Drawing({ id, active, close, join }: Props) {
     const v = pos(e),
       last = s.points.at(-1)!;
     if (v[0] === last[0] && v[1] === last[1]) return;
-    s.points.push(v);
+    if (['Circle', 'Box', 'Line', 'Arrow', 'Heart', 'Star'].includes(s.tool)) s.points[1] = v;
+    else s.points.push(v);
     schedule();
     send.current?.(true, s);
   }
   function finish(e: PointerEvent<HTMLCanvasElement>) {
     if (!e.isPrimary || !current.current) return;
-    move(e);
+    if (e.type !== 'pointercancel') move(e);
     const s = current.current;
     if (!isSticker(s.stamp || '')) send.current?.(true, s);
     act(id, { op: 'stroke', stroke: s });
@@ -266,14 +296,26 @@ export function Drawing({ id, active, close, join }: Props) {
     buzz();
   }
   const preview = active || !hidden;
+  const fillable = ['Pen', 'Circle', 'Box', 'Heart', 'Star'].includes(tool);
+  const solid = tool === 'Heart' || tool === 'Star' ? !filled : filled;
   return (
-    <div className={'draw ink-layer full ' + (active ? 'drawing' : '') + (hidden && !active ? ' ink-hidden' : '')}>
+    <div
+      className={
+        'draw ink-layer full ' +
+        (active ? 'drawing' + (paper ? ' ink-paper' : '') : '') +
+        (hidden && !active ? ' ink-hidden' : '')
+      }
+    >
       <canvas
         ref={canvas}
         aria-label="Drawing on conversation"
         className="full"
         onPointerDown={start}
-        onPointerMove={move}
+        onPointerMove={(e) => {
+          const batch = e.nativeEvent.getCoalescedEvents?.();
+          if (batch?.length) for (const event of batch) move(event);
+          else move(e);
+        }}
         onPointerUp={finish}
         onPointerCancel={finish}
       />
@@ -391,7 +433,50 @@ export function Drawing({ id, active, close, join }: Props) {
               </button>
             </div>
           )}
-          <div className="ink-tools glass">
+          <div className={'ink-tools glass' + (compact ? ' folded' : '')}>
+            <div className="ink-strip">
+              <button
+                aria-pressed={paper}
+                onClick={() => surface(!paper)}
+                title="Hide or show the chat behind your drawing"
+              >
+                <Layers size={16} />
+                {paper ? 'Chat' : 'Paper'}
+              </button>
+              {fillable && (
+                <button aria-pressed={solid} aria-label="Fill shape" onClick={() => fill(!filled)}>
+                  <PaintBucket size={16} />
+                  Fill
+                </button>
+              )}
+              <button
+                aria-label="Brush opacity"
+                aria-pressed={settings}
+                onClick={() => {
+                  fold(false);
+                  adjust(!settings);
+                }}
+              >
+                <SlidersHorizontal size={16} />
+                {Math.round(opacity * 100)}%
+              </button>
+              <button aria-label={compact ? 'Show tools' : 'Hide tools'} onClick={() => fold(!compact)}>
+                {compact ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              </button>
+            </div>
+            {settings && !compact && (
+              <label className="ink-opacity">
+                Opacity
+                <input
+                  type="range"
+                  aria-label="Opacity"
+                  min={10}
+                  max={100}
+                  value={Math.round(opacity * 100)}
+                  onChange={(e) => fade(+e.target.value / 100)}
+                />
+              </label>
+            )}
             <div className="tool-meta">
               <strong>{tool === 'Emoji' ? (isSticker(stamp) ? 'Tap to stamp' : 'Emoji trail') : tool}</strong>
               <input
@@ -417,6 +502,7 @@ export function Drawing({ id, active, close, join }: Props) {
                   aria-pressed={brushNames[i] === tool}
                   onClick={(e) => {
                     pick(brushNames[i]);
+                    fill(false);
                     e.currentTarget.scrollIntoView({
                       block: 'nearest',
                       inline: 'nearest',

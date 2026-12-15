@@ -6,10 +6,10 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     await db.execute(
-      sql`select 1 from bkcho.accounts a, bkcho.app_sessions s, bkcho.conversations c, bkcho.history h, bkcho.follows f, bkcho.stickers t where false`,
+      sql`select 1 from bkcho.accounts a, bkcho.app_sessions s, bkcho.conversations c, bkcho.history h, bkcho.follows f, bkcho.stickers t, bkcho.banner_media b where false`,
     );
     return Response.json(
-      { ok: true, release: '2.38.0', revision: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) },
+      { ok: true, release: '2.39.0', revision: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch {

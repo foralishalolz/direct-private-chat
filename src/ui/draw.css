@@ -326,3 +326,56 @@
     top: 7px;
   }
 }
+
+.ink-paper {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, #8c8c982e 1px, transparent 1.2px);
+  background-size: 19px 19px;
+}
+.ink-strip,
+.ink-opacity {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+.ink-strip button {
+  flex: 1;
+  gap: 5px;
+  background: #88889520;
+  border-radius: 20px;
+  height: 32px;
+  font-size: 12.5px;
+  font-weight: 590;
+}
+.ink-strip button:last-child {
+  flex: 0 0 32px;
+}
+.ink-opacity input {
+  flex: 1;
+  min-width: 0;
+}
+.ink-tools.folded {
+  padding: 7px 10px;
+}
+.ink-tools.folded .ink-strip {
+  margin-bottom: 0;
+}
+.ink-tools.folded > :not(.ink-strip) {
+  display: none;
+}
+@media (max-height: 510px) {
+  .drawing .ink-tools:not(.folded) {
+    max-height: 40dvh;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  .ink-tools .ink-strip {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 1;
+    border-radius: 20px;
+  }
+}

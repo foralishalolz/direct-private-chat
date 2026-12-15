@@ -48,7 +48,7 @@ const message = z
     font: z.enum(typefaces).optional(),
     sticker: z.string().refine(isSticker).optional(),
     mini: z.boolean().optional(),
-    onceType: z.enum(['text', 'photo', 'voice']).optional(),
+    onceType: z.enum(['text', 'photo', 'voice', 'instantPhoto', 'instantVideo']).optional(),
     captionUrl: source.optional(),
   })
   .refine((m) => {
@@ -65,6 +65,7 @@ export const stroke = z.object({
   tool: z.enum(brushNames),
   stamp: stamp.optional(),
   mirror: z.boolean().optional(),
+  filled: z.boolean().optional(),
   opacity: z.number().min(0.1).max(1).optional(),
   size: z.number().min(1).max(48),
   points: z

@@ -82,6 +82,7 @@ try {
     { polling: 260 },
   );
   await b.page.locator('.sheet-x').last().click();
+  await b.page.locator('.sheet-out').waitFor({ state: 'detached' });
   await b.button('Contact Info').click();
   await b.button('Unmatch').click();
   await b.page.locator('.confirm .red').click();

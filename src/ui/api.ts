@@ -26,9 +26,16 @@ export async function request<T>(route: string, body?: unknown, signal?: AbortSi
   }
   return data;
 }
-export async function upload(file: Blob, peer?: string, once = false, share = false) {
+export async function upload(
+  file: Blob,
+  peer?: string,
+  once = false,
+  share = false,
+  prepared = false,
+  instant = false,
+) {
   let content = file;
-  if (file.type.startsWith('image/')) {
+  if (!prepared && file.type.startsWith('image/')) {
     const image = await createImageBitmap(file);
     const canvas = document.createElement('canvas'),
       k = Math.min(1, (share ? 1500 : 1600) / Math.max(image.width, image.height));
@@ -43,6 +50,7 @@ export async function upload(file: Blob, peer?: string, once = false, share = fa
   if (content.size > 20 * 1024 * 1024) throw Error('Choose a file smaller than 20 MB.');
   const q = new URLSearchParams();
   if (peer) q.set('peer', peer);
+  if (instant) q.set('instant', '1');
   if (once) q.set('once', '1');
   if (share) q.set('share', '1');
   const partSize = 3 * 1024 * 1024;

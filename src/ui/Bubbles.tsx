@@ -9,7 +9,7 @@ import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
 import { Report } from './Safety';
 import { Flag, Sticker, BookmarkPlus } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Check, ChevronRight, Copy, Heart, Languages, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
+import { Check, ChevronRight, Copy, Heart, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import { clock, dayLabel, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Row, Sheet, useEscape } from './UI';
@@ -97,10 +97,49 @@ function ListenOnce({ url, close }: { url: string; close: () => void }) {
     </div>
   );
 }
+function WatchOnce({ url, close }: { url: string; close: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [paused, pause] = useState(true),
+    [failed, fail] = useState(false);
+  return (
+    <>
+      <video
+        playsInline
+        autoPlay
+        disablePictureInPicture
+        disableRemotePlayback
+        ref={ref}
+        src={url}
+        onPlaying={() => pause(false)}
+        onPause={() => pause(true)}
+        onEnded={close}
+        onError={() => fail(true)}
+      />
+      {failed ? (
+        <p role="alert">This browser couldn’t play this video.</p>
+      ) : (
+        <button
+          className="secondary"
+          onClick={() => {
+            const v = ref.current;
+            if (!v) return;
+            if (v.paused) void v.play().catch(() => fail(true));
+            else v.pause();
+          }}
+        >
+          {paused ? 'Play video' : 'Pause video'}
+        </button>
+      )}
+    </>
+  );
+}
 function OpenOnce({ m }: { m: Letter }) {
-  const { user, act, chatId, toast } = useApp();
+  const { user, act, chatId, toast, now } = useApp();
   const [loading, wait] = useState(false),
     [value, set] = useState<{ content: string; text: string }>();
+  const instant = m.onceType?.startsWith('instant'),
+    movie = m.onceType === 'instantVideo',
+    expired = instant && !m.opened && m.at <= now - 86400000;
   const voice = m.onceType === 'voice',
     plain = m.onceType === 'text';
   useEffect(() => {
@@ -130,6 +169,10 @@ function OpenOnce({ m }: { m: Letter }) {
         const caption = await fetch(m.captionUrl, { cache: 'no-store' });
         if (caption.ok) text = await caption.text();
       }
+      if (document.hidden) {
+        act(chatId, { op: 'open', id: m.id });
+        return;
+      }
       set({ content: plain ? '' : URL.createObjectURL(content), text });
       act(chatId, { op: 'open', id: m.id });
     } catch {
@@ -140,13 +183,35 @@ function OpenOnce({ m }: { m: Letter }) {
   }
   return (
     <>
-      <button className="once-photo" disabled={m.opened || loading} onClick={() => void open()}>
-        <span>①</span> {m.opened ? 'Opened' : loading ? 'Opening…' : voice ? 'Voice note' : plain ? 'Message' : 'Photo'}
+      <button className="once-photo" disabled={m.opened || loading || expired} onClick={() => void open()}>
+        <span className="one-mark">1</span>{' '}
+        {expired
+          ? 'Expired Instant'
+          : m.opened
+            ? instant
+              ? 'Opened Instant'
+              : 'Opened'
+            : loading
+              ? 'Opening…'
+              : instant
+                ? 'Instant'
+                : voice
+                  ? 'Voice note'
+                  : plain
+                    ? 'Message'
+                    : 'Photo'}
       </button>
       {value && (
-        <Sheet large title={voice ? 'Listen once' : 'View once'} close={() => set(undefined)} className="single-view">
+        <Sheet
+          large
+          title={instant ? 'Instant' : voice ? 'Listen once' : 'View once'}
+          close={() => set(undefined)}
+          className="single-view"
+        >
           <div className="single-content" onContextMenu={(e) => e.preventDefault()}>
-            {voice ? (
+            {movie ? (
+              <WatchOnce url={value.content} close={() => set(undefined)} />
+            ) : voice ? (
               <ListenOnce url={value.content} close={() => set(undefined)} />
             ) : !plain ? (
               <img alt="View once" draggable={false} src={value.content} />
@@ -520,108 +585,6 @@ export function Bubble({
   );
 }
 
-const phrases: Record<string, string> = {
-  hi: 'Hola',
-  hello: 'Hola',
-  hey: 'Hola',
-  'how are you': '¿Cómo estás?',
-  'good morning': 'Buenos días',
-  'good night': 'Buenas noches',
-  'miss you': 'Te extraño',
-  'i miss you': 'Te extraño',
-  'i love you': 'Te quiero',
-  'yes please': '¡Sí, por favor!',
-  coffee: '¿Café?',
-  'are we still on for tonight': '¿Seguimos en pie para esta noche?',
-  'found our new spot for sunsets': 'Encontré nuestro nuevo lugar para ver el atardecer',
-  'it’s even prettier in person': 'Es aún más bonito en persona',
-  'i’ll bring the snacks': 'Llevaré algo para picar',
-  'wow, take me there tonight': '¿Me llevas allí esta noche?',
-  thanks: 'Gracias',
-  'thank you': 'Gracias',
-  'happy birthday': 'Feliz cumpleaños',
-  congrats: 'Felicidades',
-  test: 'Prueba',
-  'hello world': 'Hola mundo',
-  'see you soon': 'Hasta pronto',
-  hola: 'Hello',
-  'te quiero': 'I love you',
-  gracias: 'Thank you',
-};
-function Translate({ text, close }: { text: string; close: () => void }) {
-  const key = text
-    .toLowerCase()
-    .replace(/[?!,\.\p{Extended_Pictographic}\uFE0F]/gu, '')
-    .trim();
-  const [lang, setLang] = useState(['hola', 'te quiero', 'gracias'].includes(key) ? 'en' : 'es'),
-    [output, setOut] = useState('');
-  useEffect(() => {
-    let on = true;
-    const T = (
-      window as unknown as {
-        Translator?: {
-          create: (o: {
-            sourceLanguage: string;
-            targetLanguage: string;
-          }) => Promise<{ translate: (s: string) => Promise<string> }>;
-        };
-      }
-    ).Translator;
-    if (phrases[key] && ['en', 'es'].includes(lang))
-      queueMicrotask(() => {
-        if (on) setOut(phrases[key]);
-      });
-    else if (T)
-      T.create({ sourceLanguage: lang === 'en' ? 'es' : 'en', targetLanguage: lang })
-        .then((t) => t.translate(text))
-        .then((v) => {
-          if (on) setOut(v);
-        })
-        .catch(() => {
-          if (on) setOut('-');
-        });
-    else
-      queueMicrotask(() => {
-        if (on) setOut('-');
-      });
-    return () => {
-      on = false;
-    };
-  }, [key, text, lang]);
-  return (
-    <Sheet title="Translate" close={close}>
-      <div className="translate grouped">
-        <p>{text}</p>
-        <select
-          aria-label="Translate to"
-          value={lang}
-          onChange={(e) => {
-            setOut('');
-            setLang(e.target.value);
-          }}
-        >
-          <option value="es">Spanish</option>
-          <option value="en">English</option>
-          <option value="fr">French</option>
-          <option value="de">German</option>
-          <option value="it">Italian</option>
-        </select>
-        {output === '-' ? (
-          <a
-            className="blue"
-            rel="noreferrer"
-            target="_blank"
-            href={`https://translate.google.com/?sl=auto&tl=${lang}&text=${encodeURIComponent(text)}&op=translate`}
-          >
-            Open in Google Translate ↗
-          </a>
-        ) : (
-          <p lang={lang}>{output || 'Translating…'}</p>
-        )}
-      </div>
-    </Sheet>
-  );
-}
 export function Tapbacks({
   m,
   close,
@@ -640,7 +603,6 @@ export function Tapbacks({
   const [decorate, place] = useState(false),
     [saving, wait] = useState(false);
   const [more, setMore] = useState(false),
-    [translate, showTranslate] = useState(false),
     [report, reporting] = useState(false);
   useEscape(close);
   function react(text: string) {
@@ -671,7 +633,6 @@ export function Tapbacks({
       </Sheet>
     );
   if (report) return <Report id={chatId} kind="Message" item={m.id} close={close} />;
-  if (translate) return <Translate text={m.text} close={close} />;
   return (
     <div
       data-layer
@@ -761,9 +722,6 @@ export function Tapbacks({
           <>
             <Row onClick={copy} end={<Copy size={18} />}>
               Copy
-            </Row>
-            <Row onClick={() => showTranslate(true)} end={<Languages size={20} />}>
-              Translate
             </Row>
             {mine && (
               <Row onClick={edit} end={<Pencil size={18} />}>

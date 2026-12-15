@@ -256,6 +256,8 @@ export function Sheet({
   back,
   className = '',
   large = false,
+  locked = false,
+  onDismiss,
 }: {
   title: string;
   close: () => void;
@@ -264,13 +266,20 @@ export function Sheet({
   back?: () => void;
   className?: string;
   large?: boolean;
+  locked?: boolean;
+  onDismiss?: () => void;
 }) {
   const [out, setOut] = useState(false),
     [drag, setDrag] = useState(0),
     start = useRef(0),
     root = useRef<HTMLDivElement>(null);
   function dismiss() {
-    if (out) return;
+    if (out || locked) return;
+    onDismiss?.();
+    if (root.current?.closest('.reduced') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      close();
+      return;
+    }
     setOut(true);
     setTimeout(close, 210);
   }
@@ -319,7 +328,7 @@ export function Sheet({
         <div
           className="sheet-head"
           onPointerDown={(e) => {
-            if ((e.target as Element).closest('button')) return;
+            if (locked || (e.target as Element).closest('button')) return;
             start.current = e.clientY;
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
@@ -340,7 +349,7 @@ export function Sheet({
           )}
           <h2>{title}</h2>
           {tools}
-          <button type="button" className="sheet-x" aria-label="Close" onClick={dismiss}>
+          <button type="button" className="sheet-x" aria-label="Close" disabled={locked} onClick={dismiss}>
             <X size={18} strokeWidth={2.7} />
           </button>
         </div>

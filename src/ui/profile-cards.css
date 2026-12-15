@@ -1,0 +1,361 @@
+.stage .glass-page.change-key .sheet-head h2 {
+  position: absolute;
+  top: 82px;
+  left: 21px;
+  font-size: clamp(23px, 6.7cqw, 29px);
+  padding-bottom: 6px;
+}
+.stage .glass-page.change-key .sheet-head {
+  height: 126px;
+}
+.key-form,
+.card-form {
+  display: grid;
+  gap: 13px;
+  padding: 2px 3px;
+}
+.key-form p,
+.key-form details,
+.card-form small {
+  font-size: 15px;
+  line-height: 1.42;
+  letter-spacing: -0.2px;
+}
+.key-form details:first-of-type {
+  margin-top: -10px;
+}
+.key-form details p {
+  color: var(--sub);
+  font-size: 14px;
+  margin: 8px 0;
+}
+.key-form summary {
+  color: var(--action);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+.key-form summary::-webkit-details-marker {
+  display: none;
+}
+.key-account,
+.key-input,
+.banner-setting,
+.cover-empty,
+.card-pick {
+  display: flex;
+  align-items: center;
+  border-radius: 19px;
+  background: var(--mist);
+  box-shadow: var(--control-rim);
+  gap: 13px;
+}
+.key-account {
+  padding: 14px 16px;
+  margin: 10px 0 5px;
+}
+.key-account > svg,
+.card-pick,
+.banner-setting > svg,
+.card-add button svg:first-child {
+  color: var(--action);
+}
+.key-account > div,
+.key-input label,
+.card-content > * > span,
+.card-policy button span {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.key-account > div > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.key-form small,
+.key-input label span,
+.device-hint,
+.card-form small,
+.card-content small,
+.card-policy button small {
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.key-input {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent);
+  position: relative;
+  transition:
+    box-shadow 0.22s ease,
+    background 0.22s;
+}
+.key-input:focus-within {
+  background: var(--field);
+  box-shadow:
+    inset 0 0 0 1.5px var(--action),
+    0 3px 21px #a922f614;
+}
+.key-input label {
+  padding: 26px 17px 9px;
+  min-height: 62px;
+}
+.key-input label span {
+  position: absolute;
+  top: 20px;
+  left: 17px;
+  transition: transform 0.22s var(--spring);
+  font-size: 16px;
+  transform-origin: left center;
+  pointer-events: none;
+}
+.key-input:is(:focus-within, .has-value) label span {
+  transform: translateY(-13px) scale(0.78);
+}
+.key-input input {
+  background: transparent;
+  width: 100%;
+  font-size: 16px;
+  outline: none;
+}
+.key-input button {
+  height: 48px;
+  width: 46px;
+  color: var(--sub);
+  margin-right: 5px;
+}
+.key-form .device-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  margin: 7px 0;
+}
+.silk-primary {
+  width: 100%;
+  min-height: 49px;
+  border-radius: 28px;
+  font-size: 16px;
+  font-weight: 660;
+  color: white;
+  background: linear-gradient(152deg, #be5bec, #9e31df 52%, #7914b9);
+  box-shadow:
+    inset 0 1px 2px #fff7,
+    0 5px 20px #8c35d02b;
+  transition:
+    scale 0.25s var(--spring),
+    opacity 0.25s;
+}
+.key-form > .silk-primary:disabled {
+  opacity: 0.62;
+}
+.stage .key-form p.danger,
+.card-form p.danger {
+  color: var(--red);
+}
+.stage .profile-cards {
+  width: min(86cqw, 430px);
+  max-width: 100%;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  justify-self: center;
+}
+.profile-extras:has(.profile-cards) {
+  width: 100%;
+  justify-content: center;
+}
+.profile-cards > * {
+  min-width: 0;
+}
+.stage .profile-cover,
+.cover-empty,
+.card-form canvas.profile-cover {
+  display: block;
+  position: static;
+  object-fit: cover;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/1;
+  border-radius: 17px;
+  box-shadow: inset 0 1px 1px #fff3;
+  max-width: none;
+}
+.cover-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--sub);
+  background: linear-gradient(140deg, #9e48fd23, #e768aa1d);
+}
+.card-content {
+  background: linear-gradient(130deg, #c560ef1c, #e763bb09), var(--field);
+  border-radius: 17px;
+  padding: 12px 14px;
+  box-shadow: inset 0 1px 1px #ffffff13;
+  font-size: 15px;
+  text-align: left;
+}
+.card-content.music {
+  background: linear-gradient(125deg, #b535d52a, #e44cae19), var(--field);
+}
+.stage .card-content > :is(div, a) {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--text);
+  min-width: 0;
+}
+.stage .card-content > * > span {
+  font-size: 15px;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  gap: 3px;
+  max-width: 100%;
+}
+.stage .card-content > * > svg {
+  color: var(--action);
+  flex: none;
+}
+.stage .card-content small {
+  font-size: 13px;
+}
+.stage .card-content audio,
+.card-form audio {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 10px auto 0;
+  min-width: 0;
+}
+.dark .card-content audio,
+.dark .card-form audio {
+  color-scheme: dark;
+}
+.card-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  margin: 9px 0;
+}
+.card-edit > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 80px;
+  gap: 4px;
+}
+.card-edit > div:last-child button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 5px;
+  border-radius: 20px;
+  font-size: 14px;
+  background: var(--field);
+}
+.card-policy button,
+.card-add button {
+  min-height: 56px;
+  width: 100%;
+  gap: 15px;
+  padding: 14px 16px;
+  justify-content: flex-start;
+  font-size: 16px;
+  font-weight: 560;
+}
+.card-policy button small {
+  font-weight: 430;
+}
+.card-policy button[aria-pressed='true'] > svg {
+  color: var(--action);
+}
+.card-policy button + button,
+.card-add button + button {
+  border-top: 1px solid var(--border);
+}
+.banner-setting {
+  width: 100%;
+  min-height: 57px;
+  gap: 8px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 580;
+  text-align: left;
+}
+.banner-setting span {
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 13px;
+  text-align: right;
+}
+.prompt-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.prompt-picks button,
+.card-pick {
+  min-height: 38px;
+  padding: 8px 13px;
+  background: var(--field);
+  border-radius: 24px;
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 550;
+}
+.prompt-picks button[aria-pressed='true'] {
+  background: var(--sent);
+  color: #fff;
+}
+.card-pick {
+  height: 47px;
+  color: var(--action);
+  font-size: 16px;
+}
+.cover-adjust {
+  display: grid;
+  gap: 6px;
+}
+.cover-adjust label,
+.card-form > label:not(.glass-field) {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--sub);
+}
+.cover-adjust input,
+.card-form input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--action);
+}
+.card-form .glass-field select {
+  font-size: 17px;
+  outline: 0;
+  color: var(--text);
+  background: var(--panel);
+}
+.card-form .glass-field input {
+  width: 100%;
+}
+@media (max-height: 670px) {
+  .stage .glass-page.change-key .sheet-head {
+    height: 72px;
+  }
+  .stage .glass-page.change-key .sheet-head h2 {
+    top: 27px;
+    left: 70px;
+    font-size: 21px;
+  }
+  .key-form {
+    gap: 10px;
+  }
+}

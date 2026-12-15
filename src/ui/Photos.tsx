@@ -1,4 +1,8 @@
-import { Editor } from './Picture';
+import './instant.css';
+import dynamic from 'next/dynamic';
+import type { PhotoSource } from './PhotoLab';
+import { Flower, Sunset, PenLine } from 'lucide-react';
+const Editor = dynamic(() => import('./PhotoLab'));
 import { localFile, forget } from './cache';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { Camera, ImagePlus, X, ZoomIn, ZoomOut } from 'lucide-react';
@@ -9,20 +13,21 @@ import { upload } from './api';
 export function PhotoGrid({
   peer,
   choose,
+  caption = '',
   canOnce = false,
   share = false,
 }: {
   peer?: string;
-  choose: (src: string, once: boolean) => void;
+  choose: (src: string, once: boolean, caption: string, send: boolean) => void | Promise<void>;
+  caption?: string;
   canOnce?: boolean;
   share?: boolean;
 }) {
   const [once, toggle] = useState(false),
     [busy, setBusy] = useState(false);
-  const { error } = useApp(),
-    file = useRef<HTMLInputElement>(null),
+  const file = useRef<HTMLInputElement>(null),
     camera = useRef<HTMLInputElement>(null);
-  const [editing, edit] = useState<File>();
+  const [editing, edit] = useState<PhotoSource>();
   function pick(f?: File) {
     if (f) {
       edit(f);
@@ -30,34 +35,35 @@ export function PhotoGrid({
       if (camera.current) camera.current.value = '';
     }
   }
-  async function save(f: Blob) {
-    if (!f) return;
-    edit(undefined);
+  async function save(f: Blob, one: boolean, text: string, send: boolean) {
     setBusy(true);
     try {
-      const src = await upload(f, peer, once, share);
-      choose(src, once);
-    } catch (e) {
-      error(e);
+      const src = await upload(f, peer, one, share, true);
+      await choose(src, one, text, send);
+      edit(undefined);
     } finally {
       setBusy(false);
     }
   }
   return (
     <>
-      {editing && <Editor file={editing} cancel={() => edit(undefined)} done={(v) => void save(v)} />}
+      {editing && (
+        <Editor
+          source={editing}
+          cancel={() => edit(undefined)}
+          done={save}
+          canOnce={canOnce}
+          initialOnce={once}
+          initialCaption={caption}
+        />
+      )}
       {canOnce && (
         <div className="once-row grouped">
-          <b>①</b>View Once <Switch label="View Once" on={once} toggle={() => toggle(!once)} />
+          <span className="one-mark">1</span>View Once{' '}
+          <Switch label="View Once" on={once} toggle={() => toggle(!once)} />
         </div>
       )}
-      <input
-        hidden
-        type="file"
-        ref={file}
-        accept="image/*"
-        onChange={(e) => void pick(e.target.files?.[0])}
-      />
+      <input hidden type="file" ref={file} accept="image/*" onChange={(e) => void pick(e.target.files?.[0])} />
       <input
         hidden
         type="file"
@@ -76,9 +82,26 @@ export function PhotoGrid({
           Camera
         </button>
       </div>
-      <p className="helper">
-        Choose a photo from your device to crop, adjust or add text. Uploaded images expire after 24 hours.
-      </p>
+      {canOnce && (
+        <>
+          <p className="helper">Doodle or color a page</p>
+          <div className="page-picks">
+            {(
+              [
+                ['Blank', PenLine],
+                ['Mandala', Flower],
+                ['Sunset', Sunset],
+              ] as const
+            ).map(([name, Icon]) => (
+              <button key={name} onClick={() => edit(name)}>
+                <Icon size={25} />
+                {name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="helper">Add stickers, text or a drawing. Uploaded photos expire after 24 hours.</p>
     </>
   );
 }
@@ -185,7 +208,7 @@ export function Lightbox() {
             )}
           </>
         )}
-        {once && <b>① View Once</b>}
+        {once && <b>View Once</b>}
         <Circle label="Zoom" onClick={toggle}>
           {zoom ? <ZoomOut /> : <ZoomIn />}
         </Circle>

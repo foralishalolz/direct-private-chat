@@ -15,3 +15,4 @@ public/downloads/*.zip
 public/downloads/*.sha256
 
 /public/emoji-art/
+/public/portrait-v1/

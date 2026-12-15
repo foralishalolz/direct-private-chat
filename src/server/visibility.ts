@@ -1,3 +1,4 @@
+import { cardsSchema } from './banners';
 import { pool } from '@/db';
 import type { Person } from '@/lib/model';
 import { z } from 'zod';
@@ -30,10 +31,18 @@ export const circleSchema = z.array(z.uuid()).max(500);
 // Every user-facing path that returns an avatar, including direct media reads,
 // consults this same policy. Never send the owner's audience lists to viewers.
 export async function visibleProfiles(viewer: string, ids: string[]) {
-  const profiles = new Map<string, Pick<Person, 'pic' | 'details'>>();
+  const profiles = new Map<string, Pick<Person, 'pic' | 'details' | 'profileBanners'>>();
   if (!ids.length) return profiles;
   const result = await pool.query(
-    `select p.id,p.desk->'details' as details,
+    `select p.id,p.desk->'details' as details,p.desk->'profileBanners' as cards,
+ case when p.id=$1 then true
+ when p.banned or p.blocked ? $1::uuid::text or v.blocked ? p.id::text then false
+ else case coalesce(p.desk->>'bannerMode','account')
+ when 'everyone' then true
+ when 'contacts' then e.friend is not null
+ when 'partner' then exists(select 1 from bkcho.conversations c where c.a=least(p.id,$1) and c.b=greatest(p.id,$1) and c.room->'bond'->>'active'='true')
+ when 'account' then coalesce(p.desk->>'privateAccount','false')!='true' or e.friend is not null or exists(select 1 from bkcho.follows f where f.target=p.id and f.follower=$1 and f.accepted)
+ else false end end as allowed,
  case when p.id=$1 then p.pic
  when p.banned or p.blocked ? $1::uuid::text or v.blocked ? p.id::text then ''
  when case coalesce(p.desk->'photoPolicy'->>'mode','everyone')
@@ -48,8 +57,15 @@ export async function visibleProfiles(viewer: string, ids: string[]) {
  where p.id=any($2::uuid[])`,
     [viewer, [...new Set(ids)]],
   );
-  for (const { id, pic, details } of result.rows)
-    profiles.set(id, { pic, details: details ? detailsSchema.safeParse(details).data : undefined });
+  for (const { id, pic, details, cards, allowed } of result.rows) {
+    const d = details ? detailsSchema.safeParse(details).data : undefined;
+    if (d && (!allowed || cards)) d.banner = '';
+    profiles.set(id, {
+      pic,
+      details: d,
+      profileBanners: allowed && cards ? cardsSchema.safeParse(cards).data : undefined,
+    });
+  }
   return profiles;
 }
 export async function protectProfiles<T extends { id: string; pic: string }>(viewer: string, people: T[]) {

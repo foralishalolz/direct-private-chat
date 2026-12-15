@@ -1,3 +1,5 @@
+import { ChangePassword } from './ChangePassword';
+import { BannerPrivacy, bannerLabels } from './Banners';
 import { RichEmoji } from './GlassEmoji';
 import { ProfileEditor, ProfileExtras } from './ProfileEditor';
 import { MessageDefaults, Audience, Activity, Summary, audienceName } from './Preferences';
@@ -172,12 +174,9 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
 function Settings({ close }: { close: () => void }) {
   const { desk, update, user, auth, error, toast } = useApp();
   const [extra, change] = useState(''),
-    [q, search] = useState(''),
-    [busy, wait] = useState(false),
-    [issue, report] = useState('');
+    [q, search] = useState('');
   const back = () => {
     change('');
-    report('');
   };
   if (extra === 'edit') return <ProfileEditor close={back} />;
   if (extra === 'photoPrivacy' || extra === 'circle')
@@ -189,64 +188,8 @@ function Settings({ close }: { close: () => void }) {
   if (extra === 'delete') return <DeleteAccount close={close} back={back} />;
   if (extra === 'block') return <Blocked close={close} back={back} />;
   if (extra === 'share') return <ProfileLink close={close} back={back} />;
-  if (extra === 'password')
-    return (
-      <Sheet title="Change password" close={close} back={back}>
-        <form
-          className="form-block"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy) return;
-            const d = new FormData(e.currentTarget);
-            if (d.get('next') !== d.get('confirm')) {
-              report('Passwords do not match.');
-              return;
-            }
-            wait(true);
-            report('');
-            try {
-              await auth({ op: 'password', current: d.get('current'), password: d.get('next') });
-              back();
-              toast('Password updated');
-            } catch (e) {
-              report((e as Error).message);
-            } finally {
-              wait(false);
-            }
-          }}
-        >
-          <label>
-            Current password
-            <input name="current" type="password" required maxLength={128} autoComplete="current-password" />
-          </label>
-          <label>
-            New password
-            <input
-              name="next"
-              type="password"
-              required
-              minLength={10}
-              maxLength={128}
-              autoComplete="new-password"
-              placeholder="At least 10 characters"
-            />
-          </label>
-          <label>
-            Confirm password
-            <input name="confirm" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
-          </label>
-          <p className="helper">Updating your password signs out your other bitchat sessions.</p>
-          {issue && (
-            <p className="helper danger" role="alert">
-              {issue}
-            </p>
-          )}
-          <button disabled={busy} className="primary">
-            Change password
-          </button>
-        </form>
-      </Sheet>
-    );
+  if (extra === 'password') return <ChangePassword close={close} back={back} />;
+  if (extra === 'bannerPrivacy') return <BannerPrivacy close={close} back={back} />;
   if (extra === 'friends') return <FriendList close={close} back={back} />;
   const sections = [
     [
@@ -270,6 +213,7 @@ function Settings({ close }: { close: () => void }) {
       'Who can see your content',
       [
         ['Profile photo privacy', ImageIcon, 'photoPrivacy'],
+        ['Profile banner privacy', ImageIcon, 'bannerPrivacy'],
         ['Close Friends', Star, 'circle'],
         ['Blocked accounts', Ban, 'block'],
         ['Friends and requests', Users, 'friends'],
@@ -383,7 +327,9 @@ function Settings({ close }: { close: () => void }) {
                 <Row
                   key={field}
                   end={
-                    field === 'photoPrivacy' ? (
+                    field === 'bannerPrivacy' ? (
+                      <Summary text={bannerLabels[user.bannerMode || 'account']} />
+                    ) : field === 'photoPrivacy' ? (
                       <Summary text={audienceName(user.photoPolicy?.mode)} />
                     ) : field === 'circle' ? (
                       <Summary text={String(user.closeFriends?.length || 0)} />
@@ -419,7 +365,7 @@ function Settings({ close }: { close: () => void }) {
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.38.0</p>
+      <p className="helper edition">bitchat 2.39.0</p>
     </Sheet>
   );
 }

@@ -1,3 +1,4 @@
+import { Banners, BannerList } from './Banners';
 import { useState } from 'react';
 import { Check, ChevronRight, Link2, Smile, AtSign, Flag, Plus, X, Camera, Trash2 } from 'lucide-react';
 import { hasPhoto, type Person } from '@/lib/model';
@@ -31,11 +32,11 @@ const colors = [
 ];
 export function ProfileExtras({ person }: { person: Person }) {
   const d = person.details;
-  if (!d) return null;
+  if (!d) return <BannerList person={person} />;
   return (
     <div className="profile-extras">
       {d.pronouns && <small>{d.pronouns}</small>}
-      {d.banner && <strong>{d.banner}</strong>}
+      <BannerList person={person} />
       {d.links.map((link) => (
         <a key={link} href={link} target="_blank" rel="noreferrer noopener">
           <Link2 size={16} />
@@ -142,6 +143,7 @@ export function ProfileEditor({ close }: { close: () => void }) {
     }
   }
   const back = () => edit();
+  if (field === 'banner') return <Banners back={back} close={close} />;
   if (field === 'picture')
     return (
       <Sheet title="Profile photo" back={back} close={back} className="glass-page picture-change">
@@ -316,8 +318,8 @@ export function ProfileEditor({ close }: { close: () => void }) {
         </button>
         <button onClick={() => edit('banner')}>
           <Flag />
-          <b>Banner</b>
-          <span>{d.banner || 'Add banner'}</span>
+          <b>Banners</b>
+          <span>{user.profileBanners?.length || (d.banner ? 1 : 'Add music, images and more')}</span>
           <ChevronRight />
         </button>
       </div>

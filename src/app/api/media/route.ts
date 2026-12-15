@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     const a = await requireAccount();
     const query = new URL(req.url).searchParams,
       peer = query.get('peer');
-    const mime = req.headers.get('content-type')?.split(';')[0] || '';
+    let mime = req.headers.get('content-type')?.split(';')[0] || '';
     if (
       !(mime === 'text/plain' && query.has('once') && peer && real(peer) && !query.has('total')) &&
       !/^(image\/(jpeg|png|webp)|audio\/(mpeg|ogg|webm|mp4|wav|x-m4a)|video\/(mp4|webm|quicktime))$/.test(mime)
@@ -23,6 +23,26 @@ export async function POST(req: Request) {
       await eligible(a, peer);
     }
     const bytes = Buffer.from(await req.arrayBuffer());
+    if (query.has('instant')) {
+      if (
+        !peer ||
+        !real(peer) ||
+        !query.has('once') ||
+        query.has('share') ||
+        !['image/jpeg', 'video/webm', 'video/mp4'].includes(mime)
+      )
+        throw new HttpError('Invalid Instant.');
+      if (
+        (!query.has('total') || !query.get('upload')) &&
+        !(mime === 'image/jpeg'
+          ? bytes[0] === 255 && bytes[1] === 216
+          : mime === 'video/mp4'
+            ? bytes.toString('ascii', 4, 8) === 'ftyp'
+            : bytes.subarray(0, 4).toString('hex') === '1a45dfa3')
+      )
+        throw new HttpError('Invalid capture.');
+      mime = 'instant:' + mime;
+    }
     if (mime === 'text/plain' && (bytes.length > 20000 || bytes.toString().length > 5000))
       throw new HttpError('Message too long.');
     if (!bytes.length || bytes.length > maxSize) throw new HttpError('Choose a file smaller than 20 MB.');
@@ -70,6 +90,9 @@ export async function POST(req: Request) {
             eq(media.id, upload),
             eq(media.owner, a.id),
             eq(media.mime, pending),
+            eq(media.once, query.has('once')),
+            eq(media.share, query.has('share')),
+            sql`${media.peer} is not distinct from ${peer && real(peer) ? peer : null}::uuid`,
             sql`octet_length(${media.bytes})=${offset}`,
           ),
         )

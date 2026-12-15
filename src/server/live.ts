@@ -239,15 +239,30 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       // Only an unused upload owned by this sender and addressed to this chat qualifies.
       for (const url of [m.url, m.captionUrl].filter(Boolean) as string[]) {
         const key = url.slice('/api/media/'.length);
-        const mime = url === m.captionUrl || type === 'text' ? 'text/plain' : type === 'voice' ? 'audio/%' : 'image/%';
+        const mime =
+          type === 'instantPhoto'
+            ? 'instant:image/jpeg'
+            : type === 'instantVideo'
+              ? 'instant:video/%'
+              : url === m.captionUrl || type === 'text'
+                ? 'text/plain'
+                : type === 'voice'
+                  ? 'audio/%'
+                  : 'image/%';
         if (!real(key) || current?.room.letters.some((l) => l.url === url || l.captionUrl === url))
           throw new HttpError('Upload unavailable.');
         const row =
-          await tx.execute(sql`update bkcho.media set once=true where id=${key} and owner=${a.id} and peer=${peer} and not share and not claimed and mime like ${mime}
+          await tx.execute(sql`update bkcho.media set once=true where id=${key} and owner=${a.id} and peer=${peer} and not share and not claimed and mime like ${mime} and (mime not like 'instant:%' or (once and created > ${Date.now() - dayMs}))
          and not exists(select 1 from bkcho.plans where image=${key}) returning id`);
         if (!row.rowCount) throw new HttpError('Upload unavailable.');
       }
-      m.text = type === 'voice' ? 'Listen once' : type === 'text' ? 'View once message' : 'View once photo';
+      m.text = type.startsWith('instant')
+        ? 'Instant'
+        : type === 'voice'
+          ? 'Listen once'
+          : type === 'text'
+            ? 'View once message'
+            : 'View once photo';
     }
     if (action.op === 'appearance') {
       if (!current?.room.bond.active) throw new HttpError('Match in Love Space to share a theme.', 403);

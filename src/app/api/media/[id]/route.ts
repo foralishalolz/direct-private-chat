@@ -14,7 +14,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
     const [m] = await db.select().from(media).where(eq(media.id, id));
     if (
       !m ||
-      (m.mime.startsWith('image/') && m.created <= Date.now() - 86400000) ||
+      ((m.mime.startsWith('image/') || m.mime.startsWith('instant:')) && m.created <= Date.now() - 86400000) ||
       m.mime.startsWith('partial:') ||
       (!m.share && m.peer !== a.id && m.owner !== a.id)
     )
@@ -40,6 +40,8 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
           const included = letters.some(
             (l) =>
               l.by === m.owner &&
+              (!m.mime.startsWith('instant:') ||
+                (l.kind === 'once' && l.onceType?.startsWith('instant') && !l.opened)) &&
               (l.url === src || l.captionUrl === src) &&
               l.at > (cleared?.[a.id] || 0) &&
               (!l.ephemeral || l.at > Date.now() - 86400000),
@@ -49,7 +51,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
             (bond.appearance?.wallpaper === src ||
               bond.party?.source === src ||
               bond.memories.some((v) => v.pic === src));
-          if (!included && !activity) throw new HttpError('Media no longer available.', 404);
+          if (!included && (!activity || m.once)) throw new HttpError('Media no longer available.', 404);
         }
       }
     }
@@ -62,7 +64,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       }
     }
     const headers = new Headers({
-      'Content-Type': m.mime,
+      'Content-Type': m.mime.replace(/^instant:/, ''),
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
       'Cross-Origin-Resource-Policy': 'same-origin',

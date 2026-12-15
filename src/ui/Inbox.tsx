@@ -230,6 +230,7 @@ export default function Inbox() {
   const [notifications, setNotifications] = useState(false);
   const { hasAlerts, showDiscovery, followRequests } = useApp();
   const { desk, rooms, people, open, pref, erase, find, buzz, user, setRegister } = useApp();
+  const [history, archiveGroups] = useState(false);
   const [share, link] = useState(false);
   const [filter, setFilter] = useState<Folder>('Messages'),
     [showFilters, toggleFilters] = useState(false),
@@ -333,6 +334,18 @@ export default function Inbox() {
                       {filter === f && <Check size={18} strokeWidth={3} />}
                     </button>
                   ))}
+                  {desk.history && (
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        toggleFilters(false);
+                        archiveGroups(true);
+                      }}
+                    >
+                      <Archive size={20} />
+                      Earlier groups
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -373,7 +386,7 @@ export default function Inbox() {
           <Search value={q} onChange={setQ} mic placeholder="Search chats or @username" />
         </div>
         {query && <Results query={query} close={() => setQ('')} />}
-        {desk.history && filter === 'Messages' && !query && <Groups />}
+
         {!!pins.length && (
           <div className="pinned-grid">
             {pins.map((id) => (
@@ -445,17 +458,34 @@ export default function Inbox() {
             </div>
           ) : (
             !ids.length &&
-            !desk.history &&
             !results.length && (
               <Empty
                 icon={query ? <Icon name="search" size={44} /> : <InboxIcon size={47} />}
                 text={query ? 'No results' : filter === 'Messages' ? 'No messages' : 'No conversations here'}
-                detail={query ? 'Try another name or username.' : undefined}
+                detail={
+                  query
+                    ? 'Try another name or username.'
+                    : desk.history
+                      ? 'Open Filter messages to see earlier groups.'
+                      : undefined
+                }
               />
             )
           )}
         </div>
       </div>
+      {history && (
+        <Sheet
+          title="Earlier groups"
+          large
+          back={() => archiveGroups(false)}
+          close={() => archiveGroups(false)}
+          className="glass-page"
+        >
+          <p className="setting-caption">Read-only conversations from your earlier account.</p>
+          <Groups />
+        </Sheet>
+      )}
       {notifications && <Notifications close={() => setNotifications(false)} />}
       {share && <ProfileLink close={() => link(false)} />}
       {selected && (

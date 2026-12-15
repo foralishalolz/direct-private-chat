@@ -1,9 +1,17 @@
 {
   "name": "bitchat",
-  "release": "2.38.0",
+  "release": "2.39.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
-  "highlights": ["Liquid emoji", "Love stickers", "Custom emoji", "Photo and video stickers", "Message decorations", "Live Draw stamps"]
+  "highlights": [
+    "Instants",
+    "Profile banners",
+    "Banner privacy",
+    "Doodles and coloring",
+    "Photo editor",
+    "Live Draw",
+    "Password controls"
+  ]
 }

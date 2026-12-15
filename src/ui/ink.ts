@@ -17,6 +17,7 @@ function inkSprite(value: string) {
 }
 import type { Stroke } from '@/lib/model';
 
+const burstStar = 'M0 -16L4 -5L15 -5L6 2L9 14L0 7L-9 14L-6 2L-15 -5L-4 -5Z';
 const star = 'M0 -17Q1 -1 14 0Q1 1 0 17Q-1 1 -14 0Q-1 -1 0 -17Z';
 const heart = 'M0 14C-28 -4 -10 -23 0 -9C10 -23 28 -4 0 14Z';
 function rand(n: number) {
@@ -43,6 +44,10 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
     for (let i = 1; i < pts.length - 1; i++)
       c.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
     c.lineTo(ex, ey);
+    if (s.filled && kind === 'Pen' && pts.length >= 3) {
+      c.closePath();
+      c.fill('evenodd');
+    }
     c.stroke();
   };
   switch (kind) {
@@ -88,7 +93,7 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
         const [a, b] = pts[i - 1],
           [p, q] = pts[i];
         const dist = Math.hypot(p - a, q - b),
-          count = Math.min(250, Math.max(2, Math.ceil(dist) * (kind === 'Pencil' ? 4 : 2)));
+          count = Math.min(120, Math.max(2, Math.ceil((dist * 400) / w) * (kind === 'Pencil' ? 3 : 2)));
         for (let j = 0; j < count; j++) {
           const xx = a + ((p - a) * j) / count,
             yy = b + ((q - b) * j) / count;
@@ -99,7 +104,7 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
           c.arc(
             xx + Math.sin(angle) * r,
             yy + Math.cos(angle) * r,
-            Math.max(0.46, rand(n) * size * granule),
+            Math.max((0.46 * w) / 400, rand(n) * size * granule),
             0,
             Math.PI * 2,
           );
@@ -155,12 +160,14 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
     case 'Circle':
       c.beginPath();
       c.ellipse((x + ex) / 2, (y + ey) / 2, Math.abs(ex - x) / 2, Math.abs(ey - y) / 2, 0, 0, Math.PI * 2);
-      c.stroke();
+      if (s.filled) c.fill();
+      else c.stroke();
       break;
     case 'Box':
       c.beginPath();
       c.roundRect(x, y, ex - x, ey - y, Math.min(12, size * 2));
-      c.stroke();
+      if (s.filled) c.fill();
+      else c.stroke();
       break;
     case 'Heart':
     case 'Star':
@@ -170,13 +177,17 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
         diameter = Math.max(6 * size, Math.hypot(dx, dy));
       c.translate(x + dx / 2, y + dy / 2);
       c.scale(diameter / 30, diameter / 30);
-      c.fill(new Path2D(kind === 'Heart' ? heart : star));
+      const shape = new Path2D(kind === 'Heart' ? heart : kind === 'Star' ? burstStar : star);
+      if (s.filled === false) {
+        c.lineWidth = Math.min(6, (size * 30) / diameter);
+        c.stroke(shape);
+      } else c.fill(shape);
       break;
     }
     case 'Emoji': {
       if (isSticker(s.stamp || '')) break;
       const art = inkSprite(s.stamp || '❤️');
-      const diameter = Math.max(29, size * 5);
+      const diameter = Math.max((29 * w) / 400, size * 5);
       let prev = [-400, -400];
       c.font = `${diameter}px 'Apple Color Emoji','Segoe UI Emoji', 'Noto Color Emoji', sans-serif`;
       c.textAlign = 'center';

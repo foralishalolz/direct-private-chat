@@ -175,18 +175,24 @@ function Group({ group, close, around }: { group: Thread; close: () => void; aro
   );
 }
 export function Groups() {
-  const [list, set] = useState<Thread[]>([]),
+  const [list, set] = useState<Thread[]>(),
+    [failed, fail] = useState(false),
     [group, pick] = useState<Thread>();
   useEffect(() => {
     const c = new AbortController();
     void request<Thread[]>('history', undefined, c.signal)
       .then((r) => set(r.filter((t) => !t.peer)))
-      .catch(() => {});
+      .catch(() => {
+        if (!c.signal.aborted) fail(true);
+      });
     return () => c.abort();
   }, []);
   return (
     <>
-      {list.map((t) => (
+      {(!list || !list.length) && (
+        <p className="helper">{failed ? 'Could not load chat history.' : list ? 'No earlier groups' : 'Loading…'}</p>
+      )}
+      {list?.map((t) => (
         <button key={t.thread} className="group-item" onClick={() => pick(t)}>
           <Users size={22} />
           <b>{t.title}</b>

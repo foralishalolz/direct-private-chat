@@ -71,9 +71,14 @@ try {
     });
     page.setDefaultTimeout(6500);
     await page.goto(baseURL);
+    assert.equal(await page.locator('.inbox .group-item').count(), 0);
+    await page.getByRole('button', { name: 'Filter messages' }).click();
+    await page.getByRole('menuitem', { name: 'Earlier groups' }).click();
     await page.getByText('Friends').click();
     await page.getByText('members only').waitFor();
     await page.keyboard.press('Escape');
+    await page.getByText('members only').waitFor({ state: 'detached' });
+    await page.getByRole('dialog', { name: 'Earlier groups' }).getByRole('button', { name: 'Back' }).click();
     await page.locator('.convo-inner').first().click();
     const thread = page.locator('.chat-scroll');
     await thread.getByText('history 1', { exact: true }).waitFor();

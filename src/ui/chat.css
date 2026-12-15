@@ -35,11 +35,7 @@
   --chat-safe: calc(147px + var(--top));
 }
 .chat-scroll {
-  mask-image: linear-gradient(
-    #0000 0%,
-    #0001 calc(var(--chat-safe) - 59px),
-    #000 calc(var(--chat-safe) - 3px)
-  );
+  mask-image: linear-gradient(#0000 0%, #0001 calc(var(--chat-safe) - 59px), #000 calc(var(--chat-safe) - 3px));
   min-height: 0;
   flex: 1;
   overflow-anchor: none;
@@ -64,12 +60,7 @@
   align-items: flex-start;
   height: calc(var(--chat-safe) + 5px);
   color: var(--tint);
-  background: linear-gradient(
-    180deg,
-    var(--faded),
-    color-mix(in srgb, var(--faded) 88%, transparent) 42%,
-    transparent
-  );
+  background: linear-gradient(180deg, var(--faded), color-mix(in srgb, var(--faded) 88%, transparent) 42%, transparent);
 }
 .chat-header button {
   pointer-events: auto;
@@ -184,8 +175,7 @@
 .wall-1 {
   background:
     radial-gradient(ellipse at 5% 9%, #ffcedc, transparent 59%),
-    radial-gradient(ellipse at 88% 80%, #dc749a, transparent 56%),
-    linear-gradient(#e799b6, #f3b2ba 50%, #efccd8);
+    radial-gradient(ellipse at 88% 80%, #dc749a, transparent 56%), linear-gradient(#e799b6, #f3b2ba 50%, #efccd8);
 }
 .wall-2 {
   background:
@@ -201,12 +191,7 @@
   position: absolute;
   inset: -90px;
   opacity: 0.4;
-  background: repeating-radial-gradient(
-    ellipse at 52% -20%,
-    transparent 0 27px,
-    #fff9 33px,
-    transparent 40px 65px
-  );
+  background: repeating-radial-gradient(ellipse at 52% -20%, transparent 0 27px, #fff9 33px, transparent 40px 65px);
   filter: blur(5px);
   animation: rays 8s infinite alternate ease-in-out;
 }
@@ -219,10 +204,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    radial-gradient(1px 1px at 7% 44%, white, transparent),
-    radial-gradient(1.5px 1.5px at 35% 76%, white, transparent),
-    radial-gradient(1px 1px at 91% 45%, white, transparent),
-    radial-gradient(1.3px 1.3px at 64% 4%, white, transparent);
+    radial-gradient(1px 1px at 7% 44%, white, transparent), radial-gradient(1.5px 1.5px at 35% 76%, white, transparent),
+    radial-gradient(1px 1px at 91% 45%, white, transparent), radial-gradient(1.3px 1.3px at 64% 4%, white, transparent);
   background-size: 107px 97px;
   animation: blink 1.9s alternate infinite;
 }
@@ -233,8 +216,7 @@
 }
 .wall-5 {
   background:
-    radial-gradient(ellipse at 82% 33%, #3ba384, transparent 56%),
-    linear-gradient(130deg, #0d3552, #332577 80%);
+    radial-gradient(ellipse at 82% 33%, #3ba384, transparent 56%), linear-gradient(130deg, #0d3552, #332577 80%);
 }
 .wall-5:before {
   content: '';
@@ -967,5 +949,85 @@
   }
   .chat .chat-tools {
     gap: 3px;
+  }
+}
+
+.compose-input .instant-quick {
+  color: var(--sub);
+  width: 34px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+}
+@container (max-width:355px) {
+  .compose-input .instant-quick {
+    width: 28px;
+  }
+}
+.page-picks {
+  display: flex;
+  gap: 9px;
+}
+.page-picks button {
+  display: flex;
+  flex: 1;
+  gap: 7px;
+  flex-direction: column;
+  background: var(--mist);
+  border-radius: 19px;
+  box-shadow: var(--control-rim);
+  font-size: 14px;
+  min-height: 80px;
+}
+.page-picks svg {
+  color: var(--action);
+}
+.stage
+  .app-canvas
+  :is(
+    .page-picks button,
+    .asset-buttons button,
+    .ink-tools button,
+    .instant-quick,
+    .sheet-x,
+    .sheet-back,
+    .circle,
+    .lab-modes button,
+    .key-input button,
+    .shutter,
+    .chat-add .action-row
+  ) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    scale 0.25s var(--spring),
+    background-color 0.16s,
+    opacity 0.2s,
+    box-shadow 0.2s;
+}
+.stage
+  .app-canvas
+  :is(
+    .page-picks button,
+    .asset-buttons button,
+    .ink-tools button,
+    .instant-quick,
+    .sheet-x,
+    .sheet-back,
+    .circle,
+    .lab-modes button,
+    .key-input button,
+    .shutter
+  ):active:not(:disabled) {
+  scale: 0.91;
+  transition-duration: 0.08s;
+}
+.stage .app-canvas .chat-add .action-row:active:not(:disabled) {
+  scale: 0.985;
+  background: var(--mist);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .app-canvas button:active:not(:disabled) {
+    scale: 1;
   }
 }

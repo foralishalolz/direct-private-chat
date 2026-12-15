@@ -1,3 +1,5 @@
+import dynamic from 'next/dynamic';
+import { Camera } from 'lucide-react';
 import { RichEmoji, Gem } from './GlassEmoji';
 import { upload } from './api';
 import { Delivery } from './Delivery';
@@ -44,7 +46,9 @@ import { Contact, PollForm } from './Contact';
 import { cssName, EffectPicker, ScreenEffect } from './Effects';
 import './chat.css';
 
+const Instant = dynamic(() => import('./Instant'));
 type Panel =
+  | 'Instants'
   | 'Stickers'
   | 'Delivery'
   | 'Menu'
@@ -164,8 +168,7 @@ function ChatHeader({ info, space }: { info: () => void; space: () => void }) {
         {bond.active && (
           <button className="bond-pill glass" aria-label="Love Space details" onClick={space}>
             <Icon name="heart" size={13} />
-            Level {1 + Math.floor(bond.xp / 100)} <i>·</i> {bond.xp % 100}% <i>·</i>
-            <Icon name="flame" className="streak-flame" size={14} /> {bond.streak}
+            Love Space
             <Icon name="right" size={11} />
           </button>
         )}
@@ -274,10 +277,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     reply = m.find((l) => l.id === replyId),
     edit = m.find((l) => l.id === editId),
     chosen = m.find((l) => l.id === target);
-  const selfLast = m
-    .slice()
-    .reverse()
-    .find((l) => l.by === user.id);
+  const selfLast = m.findLast((l) => l.by === user.id);
   const lastEffect = useRef(last?.id);
   const close = () => show('');
   function space(initial = '') {
@@ -658,6 +658,21 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                   }
                 }}
               />
+              {real(id) && !edit && !draft && !attachment && (
+                <button
+                  className="instant-quick"
+                  aria-label="Open Instants"
+                  onClick={() => {
+                    if (allowed('Messages')) {
+                      emoji(false);
+                      format(false);
+                      show('Instants');
+                    }
+                  }}
+                >
+                  <Camera size={21} />
+                </button>
+              )}
               <button
                 className={'format-a ' + (style !== 'Normal' || font !== 'Classic' || formatting ? 'selected' : '')}
                 disabled={attachment?.voice != null}
@@ -812,16 +827,38 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
       )}
       {panel === 'Themes' && <ThemePicker close={close} back={() => show(themeOrigin)} />}
       {panel === 'Couple' && r.bond.active && couple(page, close)}
+      {panel === 'Instants' && (
+        <Instant
+          peer={id}
+          close={close}
+          send={(url, onceType) => message({ kind: 'once', url, onceType, text: 'Instant' })}
+        />
+      )}
       {panel === 'Photos' && (
         <Sheet title="Photos" back={() => show('Add')} close={close}>
           <PhotoGrid
             peer={id}
             canOnce
-            choose={(url, once) => {
+            caption={draft}
+            choose={async (url, once, caption, now) => {
               setEdit('');
-              attach({ url, once });
-              close();
-              focus();
+              if (now) {
+                if (once) {
+                  const captionUrl = caption.trim()
+                    ? await upload(new Blob([caption.trim()], { type: 'text/plain' }), id, true)
+                    : undefined;
+                  message({ kind: 'once', onceType: 'photo', url, captionUrl, text: 'View once photo', font, style });
+                } else {
+                  message({ kind: 'photo', url, text: 'Photo' });
+                  if (caption.trim()) message({ text: caption.trim(), font, style });
+                }
+                resetComposer();
+              } else {
+                text(caption);
+                attach({ url, once });
+                close();
+                focus();
+              }
             }}
           />
         </Sheet>
@@ -869,6 +906,16 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             {!edit && !attachment && (
               <Row icon={<Sticker />} onClick={() => show('Stickers')}>
                 Stickers
+              </Row>
+            )}
+            {real(id) && !edit && !attachment && (
+              <Row
+                icon={<Camera />}
+                onClick={() => {
+                  if (allowed('Messages')) show('Instants');
+                }}
+              >
+                Instants
               </Row>
             )}
             <Row icon={<Picture />} onClick={() => show('Photos')}>

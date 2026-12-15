@@ -1,7 +1,18 @@
 import type { Match, GameKey } from './match';
 export type Details = { pronouns: string; links: string[]; banner: string };
 export type PhotoPolicy = { mode: 'everyone' | 'contacts' | 'except' | 'partner' | 'chosen' | 'none'; ids: string[] };
+export const bannerModes = ['account', 'everyone', 'contacts', 'partner', 'none'] as const;
+export type BannerMode = (typeof bannerModes)[number];
+export type ProfileBanner = {
+  id: string;
+  kind: 'image' | 'music' | 'social' | 'prompt';
+  title: string;
+  subtitle?: string;
+  url?: string;
+  asset?: string;
+};
 export type Person = {
+  profileBanners?: ProfileBanner[];
   details?: Details;
   activeMs?: number;
   activity?: string;
@@ -19,6 +30,8 @@ export const scopes = ['Messages', 'Calls', 'Moments', 'Live Draw', 'Couple requ
 export type Scope = (typeof scopes)[number];
 export type Restriction = { scopes: Scope[]; reason: string; until: number | null };
 export type Self = Person & {
+  bannerMode?: BannerMode;
+  passwordChangedAt?: number;
   photoPolicy?: PhotoPolicy;
   closeFriends?: string[];
   registered: boolean;
@@ -65,7 +78,7 @@ export type Letter = {
   fx?: string;
   style?: string;
   font?: string;
-  onceType?: 'voice' | 'text' | 'photo';
+  onceType?: 'voice' | 'text' | 'photo' | 'instantPhoto' | 'instantVideo';
   captionUrl?: string;
   ephemeral?: boolean;
   edited?: boolean;
@@ -102,6 +115,7 @@ export type Stroke = {
   stamp?: string;
   mirror?: boolean;
   opacity?: number;
+  filled?: boolean;
 };
 export type StreamEvent =
   | { type: 'sealed'; by: string; packet: string }
@@ -224,6 +238,9 @@ export type HistoryItem = {
   seconds: number;
 };
 export type Desk = {
+  profileBanners?: ProfileBanner[];
+  bannerMode?: BannerMode;
+  passwordChangedAt?: number;
   details?: Details;
   photoPolicy?: PhotoPolicy;
   closeFriends?: string[];
@@ -315,6 +332,7 @@ export function preview(m?: Letter) {
   if (!m) return '';
   if (m.ephemeral) return 'Vanish mode';
   if (m.fx === 'Invisible Ink') return 'Invisible Ink';
+  if (m.kind === 'once' && m.onceType?.startsWith('instant')) return m.opened ? 'Opened Instant' : 'Instant';
   if (m.kind === 'once')
     return m.opened
       ? 'Opened'
