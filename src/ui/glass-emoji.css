@@ -152,7 +152,7 @@ html:not(.native-apple) .liquid-gem.has-art::before {
   animation-delay: -0.8s;
 }
 .message-art {
-  font-size: clamp(108px, 34cqw, 168px);
+  font-size: clamp(136px, 44cqw, 216px);
   cursor: pointer;
   margin: 8px;
   animation: gem-in 0.5s var(--spring);
@@ -416,7 +416,7 @@ html:not(.native-apple) .liquid-gem.has-art::before {
 }
 .stamp-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px 3px;
   padding: 3px 0 9px;
 }
@@ -427,7 +427,7 @@ html:not(.native-apple) .liquid-gem.has-art::before {
   position: relative;
   aspect-ratio: 1;
   min-width: 0;
-  font-size: clamp(43px, 17cqw, 80px);
+  font-size: clamp(52px, 21cqw, 96px);
   border-radius: 20px;
   line-height: 1;
 }
@@ -704,7 +704,7 @@ html:not(.native-apple) .liquid-gem.has-art::before {
     padding-inline: 10px;
   }
   .stage .stamp-grid button {
-    font-size: clamp(38px, 16cqw, 55px);
+    font-size: clamp(46px, 20cqw, 70px);
   }
   .stage .mini-library .stamp-grid button {
     font-size: 11cqw;

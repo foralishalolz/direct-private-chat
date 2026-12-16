@@ -38,6 +38,7 @@
     "@lobehub/fluent-emoji-3d": "1.1.0",
     "@mediapipe/selfie_segmentation": "0.1.1675465747",
     "@unicode/unicode-17.0.0": "2.1.1",
+    "@zip.js/zip.js": "^2.27.0",
     "chess.js": "^1.4.0",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",

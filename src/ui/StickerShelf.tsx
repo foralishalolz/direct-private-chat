@@ -50,6 +50,27 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
     setDraft({ file, url: URL.createObjectURL(file) });
     rename(file.name.replace(/\.[^.]+$/, '').slice(0, 40));
   }
+  async function batch(files: File[]) {
+    setProgress(0);
+    warn('');
+    try {
+      const { importStickers } = await import('./sticker-batch');
+      const { saved, skipped } = await importStickers(files, setProgress);
+      setItems((prev) => [...saved, ...(prev || [])]);
+      search('');
+      edit(false);
+      const result = `${saved.length} stickers saved`;
+      toast(result);
+      if (skipped || !saved.length)
+        warn(
+          `${result} · ${skipped} skipped. Use PNG, JPEG, WebP or GIF up to 20 MB each (500 images / 512 MB per batch).`,
+        );
+    } catch {
+      warn('Could not import stickers. Try a smaller batch.');
+    } finally {
+      setProgress(undefined);
+    }
+  }
   async function save() {
     if (!draft || busy || !name.trim() || !loaded) return;
     try {
@@ -94,11 +115,14 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
       <input
         hidden
         type="file"
-        accept={stickerTypes.join(',')}
+        multiple={!mini}
+        accept={stickerTypes.join(',') + (mini ? '' : ',.zip')}
         aria-label={'Upload ' + noun}
         ref={input}
         onChange={(e) => {
-          preview(e.target.files?.[0]);
+          const files = Array.from(e.target.files || []);
+          if (!mini && (files.length > 1 || /\.zip$/i.test(files[0]?.name))) void batch(files);
+          else preview(files[0]);
           e.target.value = '';
         }}
       />
@@ -107,7 +131,12 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
           {error}
         </div>
       )}
-      {draft ? (
+      {busy && !draft ? (
+        <div className="stamp-confirm" role="status">
+          <b>Importing stickers · {progress}%</b>
+          <progress value={progress} max={100} />
+        </div>
+      ) : draft ? (
         <div className="stamp-editor">
           <div className="alpha-check">
             {draft.file.type.startsWith('video/') ? (
@@ -196,7 +225,7 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
             {!items && !error && <p>Loading…</p>}
             {!!mine?.length && (
               <>
-                <h4>{editing ? 'Choose an item to remove' : 'Saved'}</h4>
+                <h4>{editing ? 'Choose an item to remove' : mini ? 'Saved' : 'Saved · + Add images or ZIP'}</h4>
                 <div className="stamp-grid">
                   {mine.map((item) => (
                     <button
@@ -224,8 +253,10 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
               <button className="make-stamp" onClick={() => input.current?.click()}>
                 {mini ? <Smile /> : <Sticker />}
                 <span>
-                  <b>{mini ? 'Create an emoji' : 'Create a sticker'}</b>
-                  <small>Photo, transparent cutout or video · 20 MB</small>
+                  <b>{mini ? 'Create an emoji' : 'Add stickers'}</b>
+                  <small>
+                    {mini ? 'Photo, transparent cutout or video · 20 MB' : 'Images or ZIP · 20 MB per image'}
+                  </small>
                 </span>
                 <Upload size={18} />
               </button>

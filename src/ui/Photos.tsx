@@ -28,6 +28,30 @@ export function PhotoGrid({
   const file = useRef<HTMLInputElement>(null),
     camera = useRef<HTMLInputElement>(null);
   const [editing, edit] = useState<PhotoSource>();
+  const { toast } = useApp();
+  const [batch, select] = useState<File[]>([]);
+  const [completed, count] = useState(0);
+  async function sendBatch() {
+    setBusy(true);
+    count(0);
+    const urls: string[] = [];
+    try {
+      for (let i = 0; i < batch.length; i += 3) {
+        const results = await Promise.allSettled(batch.slice(i, i + 3).map((f) => upload(f, peer, once)));
+        for (const result of results) if (result.status === 'fulfilled') urls.push(result.value);
+        count(Math.min(i + 3, batch.length));
+      }
+      for (const [i, url] of urls.entries()) {
+        await choose(url, once, i === (once ? 0 : urls.length - 1) ? caption : '', true);
+      }
+      if (urls.length < batch.length) toast(`${batch.length - urls.length} photos could not be uploaded`);
+    } catch {
+      toast('Could not finish sending photos');
+    } finally {
+      setBusy(false);
+      select([]);
+    }
+  }
   function pick(f?: File) {
     if (f) {
       edit(f);
@@ -60,10 +84,22 @@ export function PhotoGrid({
       {canOnce && (
         <div className="once-row grouped">
           <span className="one-mark">1</span>View Once{' '}
-          <Switch label="View Once" on={once} toggle={() => toggle(!once)} />
+          <Switch label="View Once" on={once} toggle={() => !busy && toggle(!once)} />
         </div>
       )}
-      <input hidden type="file" ref={file} accept="image/*" onChange={(e) => void pick(e.target.files?.[0])} />
+      <input
+        hidden
+        type="file"
+        multiple={canOnce}
+        ref={file}
+        accept="image/*"
+        onChange={(e) => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = '';
+          if (files.length > 1) select(files);
+          else pick(files[0]);
+        }}
+      />
       <input
         hidden
         type="file"
@@ -72,17 +108,28 @@ export function PhotoGrid({
         capture="environment"
         onChange={(e) => void pick(e.target.files?.[0])}
       />
-      <div className="asset-buttons">
-        <button className="secondary" disabled={busy} onClick={() => file.current?.click()}>
-          <ImagePlus size={19} />
-          {busy ? 'Uploading…' : 'Photo Library'}
-        </button>
-        <button disabled={busy} className="secondary" onClick={() => camera.current?.click()}>
-          <Camera size={20} />
-          Camera
-        </button>
-      </div>
-      {canOnce && (
+      {batch.length > 0 ? (
+        <div className="asset-buttons">
+          <button className="secondary" disabled={busy} onClick={() => select([])}>
+            Cancel
+          </button>
+          <button className="secondary" disabled={busy} onClick={sendBatch}>
+            {busy ? `Uploading ${completed}/${batch.length}` : `Send ${batch.length} photos`}
+          </button>
+        </div>
+      ) : (
+        <div className="asset-buttons">
+          <button className="secondary" disabled={busy} onClick={() => file.current?.click()}>
+            <ImagePlus size={19} />
+            {busy ? 'Uploading…' : 'Photo Library'}
+          </button>
+          <button disabled={busy} className="secondary" onClick={() => camera.current?.click()}>
+            <Camera size={20} />
+            Camera
+          </button>
+        </div>
+      )}
+      {canOnce && !batch.length && (
         <>
           <p className="helper">Doodle or color a page</p>
           <div className="page-picks">
