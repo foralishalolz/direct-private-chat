@@ -266,7 +266,7 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
               <p>
                 {g
                   ? 'All available friends are already invited.'
-                  : 'Add a friend first. You can search by name or @username in Messages.'}
+                  : 'No friends to add.'}
               </p>
             )}
             {!g && (
@@ -461,7 +461,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           <Empty
             icon={<UsersRound />}
             text={q ? 'No results' : 'Start the conversation'}
-            detail={q ? 'Try a different word.' : g.description || 'Tap a message to react or reply.'}
+            detail={g.description}
           />
         )}
         {messages.map((p) => {

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Shield, AlertTriangle, Megaphone, Wrench, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Shield, AlertTriangle, Megaphone, Wrench, Wifi, WifiOff, RefreshCw, X } from 'lucide-react';
 
 type StatusMode = 'online' | 'maintenance' | 'announcement' | 'restricted';
 
@@ -91,16 +91,19 @@ export default function StatusGate() {
   }
 
   // For maintenance, announcement (without online mode), or restricted - show full overlay
-  return <StatusOverlay status={status} />;
+  return <StatusOverlay status={status} onDismiss={() => setDismissed(true)} />;
 }
 
-function StatusOverlay({ status }: { status: AppStatus }) {
+function StatusOverlay({ status, onDismiss }: { status: AppStatus; onDismiss: () => void }) {
   const config = modeConfig[status.mode];
   const Icon = config.icon;
 
   return (
     <div className="status-gate-overlay" style={{ background: config.bgPattern }}>
       <div className="status-gate-card">
+        <button className="status-gate-dismiss" onClick={onDismiss} aria-label="Dismiss">
+          <X size={18} />
+        </button>
         <div className={`status-gate-icon status-gate-icon-${status.mode}`}>
           <Icon size={48} strokeWidth={1.5} />
         </div>
@@ -127,18 +130,26 @@ function StatusOverlay({ status }: { status: AppStatus }) {
           </div>
         )}
 
-        <button
-          className="status-gate-refresh"
-          onClick={() => window.location.reload()}
-        >
-          <RefreshCw size={16} />
-          Check again
-        </button>
+        <div className="status-gate-actions">
+          <button
+            className="status-gate-dismiss-btn"
+            onClick={onDismiss}
+          >
+            Continue anyway
+          </button>
+          <button
+            className="status-gate-refresh"
+            onClick={() => window.location.reload()}
+          >
+            <RefreshCw size={16} />
+            Check again
+          </button>
+        </div>
 
         <div className="status-gate-footer">
           <span>bitchat</span>
           <span>·</span>
-          <span>Updated {new Date(status.updatedAt).toLocaleTimeString()}</span>
+          <span>{new Date(status.updatedAt).toLocaleTimeString()}</span>
         </div>
       </div>
 
@@ -164,6 +175,55 @@ function StatusOverlay({ status }: { status: AppStatus }) {
           border: 1px solid rgba(255, 255, 255, 0.08);
           border-radius: 24px;
           backdrop-filter: blur(20px);
+          position: relative;
+        }
+
+        .status-gate-dismiss {
+          position: absolute;
+          top: 16px;
+          right: 16px;
+          width: 32px;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 50%;
+          color: rgba(255, 255, 255, 0.5);
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .status-gate-dismiss:hover {
+          background: rgba(255, 255, 255, 0.12);
+          color: white;
+        }
+
+        .status-gate-actions {
+          display: flex;
+          gap: 10px;
+          justify-content: center;
+          margin-bottom: 32px;
+        }
+
+        .status-gate-dismiss-btn {
+          display: inline-flex;
+          align-items: center;
+          padding: 14px 24px;
+          background: linear-gradient(135deg, #bf68f4, #983ad9);
+          border: none;
+          border-radius: 12px;
+          color: white;
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .status-gate-dismiss-btn:hover {
+          opacity: 0.9;
+          transform: translateY(-1px);
         }
 
         .status-gate-icon {
@@ -271,7 +331,6 @@ function StatusOverlay({ status }: { status: AppStatus }) {
           font-weight: 500;
           cursor: pointer;
           transition: all 0.2s ease;
-          margin-bottom: 32px;
         }
 
         .status-gate-refresh:hover {

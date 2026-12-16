@@ -464,13 +464,6 @@ export default function Inbox() {
               <Empty
                 icon={query ? <Icon name="search" size={44} /> : <InboxIcon size={47} />}
                 text={query ? 'No results' : filter === 'Messages' ? 'No direct messages' : 'No conversations here'}
-                detail={
-                  query
-                    ? 'Try another name or username.'
-                    : desk.history
-                      ? 'Open Filter messages to see earlier groups.'
-                      : undefined
-                }
               />
             )
           )}

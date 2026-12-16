@@ -376,8 +376,7 @@ export default function Discover() {
           {!term && !recent.length && (
             <Empty
               icon={<SearchIcon size={39} />}
-              text="Search by name or @username"
-              detail="Tap Add friend to send a request."
+              text="Find people"
             />
           )}
           {!!term &&
@@ -386,13 +385,12 @@ export default function Discover() {
             (status === 'loading' ? (
               <div className="searching">
                 <i />
-                Searching bitchat…
+                Searching…
               </div>
             ) : (
               <Empty
                 icon={<SearchIcon size={39} />}
-                text={term ? 'No people found' : 'Invite someone to bitchat'}
-                detail={term ? 'Try a different name or username.' : 'Share your profile link to start a conversation.'}
+                text="No results"
               />
             ))}
         </>

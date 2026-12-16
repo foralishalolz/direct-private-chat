@@ -69,7 +69,7 @@ export function FriendsPanel({ pending = false, inspect }: { pending?: boolean; 
   const { friendships } = useApp();
   const list = friendships.filter((f) => pending !== f.accepted);
   if (!list.length && !pending)
-    return <Empty icon={<Users />} text="No friends yet" detail="Search for someone and tap Add friend." />;
+    return <Empty icon={<Users />} text="No friends yet" />;
   return (
     <>
       {list.map(({ person: p, accepted, outgoing }) => (
