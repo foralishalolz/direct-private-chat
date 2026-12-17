@@ -42,6 +42,8 @@ try {
   await a.page.getByPlaceholder('Search name or @username').fill('@' + b.user.username);
   await a.page.locator('.discovery-user .person-pick').first().click();
   await a.button('Send Love Space Request').click();
+  await b.button('Filter messages').click();
+  await b.page.getByRole('menuitemradio', { name: 'Spam' }).click();
   await b.page.locator('.convo-inner', { hasText: a.user.name }).first().click();
   await b.button('Accept').click();
   await a.page.locator('.request-card').waitFor({ state: 'hidden' });

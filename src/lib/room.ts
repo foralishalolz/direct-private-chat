@@ -74,7 +74,6 @@ export function apply(room: Room, action: Action, by: string, peer: string, now:
         msg.ephemeral = false;
       }
       room.letters.push(msg);
-      room.reads[by] = now;
       room.typing[by] = 0;
       if (b.active) award(1);
       return;

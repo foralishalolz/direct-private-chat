@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.40.0 · BkCho release guide',
+  title: 'bitchat 2.41.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,7 +46,7 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.40.0 <span>BkCho</span>
+            bitchat 2.41.0 <span>BkCho</span>
           </h1>
           <p>
             Start a group in Messages. In a direct chat, tap the radio icon to invite someone to Live Mode or tap the

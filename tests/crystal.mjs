@@ -56,6 +56,7 @@ try {
   await message(a, b, 'For you? Always 💜');
   await message(b, a, 'How about a movie on Friday night? I can get the tickets.');
   await message(a, b, 'I’ll bring the popcorn!');
+  await message(a, c, 'How are you?');
   await message(c, a, 'See you soon');
   await send(c, a, { op: 'appearance', look: { theme: 'Chalkboard' } }, 403);
   await send(a, b, {
@@ -90,10 +91,10 @@ try {
   assert.equal(a.boot.desk.dark, true);
   assert.equal(await web.locator('.find-cta,.welcome-inbox').count(), 0);
   assert.equal(await other.locator('.find-cta,.welcome-inbox').count(), 0);
-  await click(other, 'New Message');
-  await other.getByRole('dialog', { name: 'New Message' }).waitFor();
-  await click(other, 'Close');
-  await other.locator('.sheet-layer').waitFor({ state: 'hidden' });
+  assert.equal(await other.locator('.toolbar .compose').count(), 0);
+  await other.getByPlaceholder('Search chats and people').fill('Alex');
+  await other.locator('.convo-inner').first().waitFor();
+  await other.getByPlaceholder('Search chats and people').fill('');
   await shot(other, 'iosInbox');
   await web.locator('.pinned').first().click();
   await other.locator('.convo-inner').first().click();
@@ -186,6 +187,7 @@ try {
   await other.locator('.crystal.scene-16').waitFor();
   await other.setViewportSize({ width: 667, height: 320 });
   await shot(other, 'iosCompact');
+  await click(web, 'Show conversations');
   await web.locator('.convo-inner').first().click();
   await web.getByRole('button', { name: 'Contact Info' }).filter({ hasText: 'Max Miller' }).waitFor();
   for (const width of [320, 375, 430, 768, 900, 1080, 1920]) {

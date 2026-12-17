@@ -3,6 +3,7 @@ import { useEffectEvent, createContext, useContext, useEffect, useMemo, useRef, 
 import { produce } from 'immer';
 import {
   blankRoom,
+  folderFor,
   preview,
   dayMs,
   emptyLive,
@@ -23,6 +24,7 @@ import {
 import { apply, type Action } from '@/lib/room';
 import { guest, seedDesk } from '@/lib/seed';
 import { request, ApiError, lostAuth } from './api';
+import type { Group } from '@/lib/groups';
 import { alerts } from '@/lib/alerts';
 import type { ArenaTarget, ArenaAction } from '@/lib/match';
 import { storeInvite, receiveInk, clearInkState } from './stream';
@@ -82,6 +84,7 @@ export function useController(instant: number, initial?: Boot) {
   const [tab, tabTo] = useState<Tab>('Messages'),
     [chatId, setChatId] = useState(''),
     active = useRef('');
+  const [split, setSplit] = useState(false);
   const [closing, setClosing] = useState(false),
     backTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [toastText, setToast] = useState(''),
@@ -139,16 +142,24 @@ export function useController(instant: number, initial?: Boot) {
     }
   for (const k of blockedIds) delete rooms[k];
   const room = (id: string) => rooms[id] || room0;
+  const folder = (id: string) => folderFor(desk.prefs[id], rooms[id], user.id, people[id]?.friend);
+  const displayName = (id: string) => desk.prefs[id]?.nickname || people[id]?.nick || people[id]?.name || 'Contact';
   const unread = (id: string) =>
-    room(id).letters.filter((m) => m.at > (room(id).reads[user.id] || 0) && m.by !== user.id).length;
-  const unreadTotal = Object.keys(rooms).reduce(
-    (n, id) => n + (!desk.prefs[id]?.folder || desk.prefs[id].folder === 'Messages' ? unread(id) : 0),
-    0,
-  );
+    Math.max(
+      desk.prefs[id]?.unread ? 1 : 0,
+      room(id).letters.filter((m) => m.at > (room(id).reads[user.id] || 0) && m.by !== user.id).length,
+    );
+  const unreadTotal = Object.keys(rooms).reduce((n, id) => n + (folder(id) === 'Messages' ? unread(id) : 0), 0);
   const posts = [...live.moments]
     .filter((p) => !blockedIds.includes(p.by) && (p.highlighted || p.at > now - dayMs))
     .sort((a, b) => b.at - a.at);
-  const notices = alerts(desk, rooms, user.id, false, new Set(directory.map((v) => v.id)));
+  const notices = alerts(
+    desk,
+    rooms,
+    user.id,
+    false,
+    new Set(directory.filter((p) => folder(p.id) === 'Messages').map((v) => v.id)),
+  );
   const friendships = (live.friendships || []).filter((f) => !blockedIds.includes(f.person.id));
   const friendRequests = friendships.filter((f) => !f.outgoing && !f.accepted).length;
   const showDiscovery =
@@ -166,9 +177,41 @@ export function useController(instant: number, initial?: Boot) {
   useEffect(() => {
     if (desk.welcomeUntil && !showDiscovery && !state.lock && user.registered) finishWelcome();
   }, [desk.welcomeUntil, showDiscovery, state.lock, user.registered]);
-  const hasAlerts =
-    friendRequests > 0 ||
-    notices.some((n) => n.at > (desk.alertReadAt || 0) && (n.category !== 'Messages' || unread(n.peer) > 0));
+  const [groupData, setGroups] = useState<{ owner: string; groups: Group[] }>({ owner: '', groups: [] });
+  const groups = groupData.owner === user.id ? groupData.groups : [];
+  const groupAlerts = groups.filter((g) => g.role === 'invited' || (!g.muted && g.unread > 0));
+  const groupUnread = groupAlerts.reduce((n, g) => n + (g.role === 'invited' ? 1 : g.unread), 0);
+  useEffect(() => {
+    if (!user.registered || state.lock || expired) return;
+    let seq = 0;
+    const load = async () => {
+      if (document.hidden) return;
+      const run = ++seq;
+      try {
+        const v = await request<{ groups: Group[] }>('groups');
+        if (seq === run) setGroups({ owner: user.id, groups: v.groups });
+      } catch {
+        /* Preserve visible groups until reconnect. */
+      }
+    };
+    void load();
+    const t = setInterval(load, streaming ? 24000 : 3500);
+    window.addEventListener('bc:group', load);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      seq++;
+      clearInterval(t);
+      window.removeEventListener('bc:group', load);
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, [user.id, user.registered, streaming, expired, state.lock]);
+  const seenKeys = new Set(desk.seenAlerts || []);
+  const newNotice = (n: (typeof notices)[number]) =>
+    n.at > (desk.alertReadAt || 0) &&
+    !seenKeys.has(n.key) &&
+    (n.category !== 'Messages' || n.at > (room(n.peer).reads[user.id] || 0));
+  const alertCount = groupAlerts.length + friendRequests + notices.filter(newNotice).length;
+  const hasAlerts = alertCount > 0;
   function set(next: Boot) {
     latest.current = next;
     setState(next);
@@ -272,10 +315,10 @@ export function useController(instant: number, initial?: Boot) {
     if (active.current === id || config?.muted || (config?.folder && config.folder !== 'Messages') || inCall.current)
       return;
     buzz(22);
-    if (latest.current.desk.banners !== false)
+    if (latest.current.desk.banners !== false && !document.querySelector('.peek-sheet,.notice-sheet'))
       setBanner({
         id,
-        name,
+        name: config?.nickname || name,
         key: last.id,
         label:
           category === 'Games'
@@ -357,7 +400,7 @@ export function useController(instant: number, initial?: Boot) {
           Date.now() - last.at < 15000
         ) {
           const sender = result.live.people.find((p) => p.id === id);
-          if (sender)
+          if (sender && folderFor(latest.current.desk.prefs[id], r, result.owner, sender.friend) === 'Messages')
             notify(
               id,
               sender.name,
@@ -425,13 +468,30 @@ export function useController(instant: number, initial?: Boot) {
       void poll();
     }
   }
-  function push(body: unknown) {
+  function push(body: unknown, sent?: { peer: string; id: string; ids?: string[] }) {
     tag.current = '';
     sequence.current++;
     busy.current++;
     queue.current = queue.current.then(async () => {
       try {
-        await request('sync', body);
+        const response = await request<{ at?: number; times?: number[] }>('sync', body, AbortSignal.timeout(15000));
+        if (sent && response.at) {
+          set(
+            produce(latest.current, (s) => {
+              const letters = s.live.rooms[sent.peer]?.letters;
+              if (!letters) return;
+              const times = new Map((sent.ids || [sent.id]).map((id, i) => [id, response.times?.[i] || response.at!]));
+              for (const letter of letters) {
+                const at = times.get(letter.id);
+                if (at && letter.by === s.user.id) {
+                  letter.at = at;
+                  delete letter.sending;
+                }
+              }
+              letters.sort((a, b) => Number(!!a.sending) - Number(!!b.sending) || a.at - b.at);
+            }),
+          );
+        }
       } catch (e) {
         pendingSync.current = true;
         error(e);
@@ -444,6 +504,52 @@ export function useController(instant: number, initial?: Boot) {
       }
     });
     return queue.current;
+  }
+  // Receipts bypass the media/action queue. Collapse each burst to one
+  // acknowledgement per peer. A read also implies successful delivery.
+  const acknowledgements = useRef(new Map<string, string>());
+  function receipt(peer: string, m: Letter, read: boolean) {
+    const owner = latest.current.user.id,
+      key = owner + peer,
+      r = latest.current.live.rooms[peer];
+    if (!r || m.by !== peer || (r.reads[owner] || 0) >= m.at || (!read && (r.delivered?.[owner] || 0) >= m.at)) return;
+    const state = acknowledgements.current.get(key);
+    if (state === m.id + 'r' || (!read && state === m.id + 'd')) return;
+    const token = m.id + (read ? 'r' : 'd');
+    acknowledgements.current.set(key, token);
+    void request('sync', { op: 'receipt', peer, id: m.id, read }, AbortSignal.timeout(8000))
+      .then(() => {
+        if (latest.current.user.id !== owner) return;
+        set(
+          produce(latest.current, (s) => {
+            const room = s.live.rooms[peer];
+            if (!room) return;
+            (room.delivered ??= {})[owner] = Math.max(room.delivered?.[owner] || 0, m.at);
+            if (read) room.reads[owner] = Math.max(room.reads[owner] || 0, m.at);
+          }),
+        );
+      })
+      .catch(() => {
+        if (acknowledgements.current.get(key) === token) acknowledgements.current.delete(key);
+        if (latest.current.user.id === owner) tag.current = '';
+      });
+  }
+  const deliverNew = useEffectEvent(() => {
+    for (const [id, r] of Object.entries(latest.current.live.rooms)) {
+      if (blockedIds.includes(id)) continue;
+      const m = r.letters.findLast((l) => l.by === id);
+      if (m) receipt(id, m, false);
+    }
+  });
+  useEffect(() => {
+    if (!user.registered || state.lock || expired) return;
+    const t = setTimeout(deliverNew, 55);
+    return () => clearTimeout(t);
+  }, [live.rooms, user.id, user.registered, state.lock, expired]);
+  function markRead(id: string) {
+    pref(id, { unread: false });
+    const m = latest.current.live.rooms[id]?.letters.findLast((l) => l.by === id);
+    if (m) receipt(id, m, true);
   }
   function act(id: string, action: Action, actor = latest.current.user.id) {
     if (!real(id)) return;
@@ -461,14 +567,19 @@ export function useController(instant: number, initial?: Boot) {
     }
     if (action.op === 'leave' && !latest.current.live.rooms[id]?.vanish) return;
     if (action.op === 'read') {
-      const r = latest.current.live.rooms[id];
-      if (!r || (r.letters.at(-1)?.at || 0) <= (r.reads[latest.current.user.id] || 0)) return;
+      if (document.hidden || active.current !== id || document.querySelector('[data-layer]')) return;
+      const r = latest.current.live.rooms[id],
+        m = r?.letters.findLast((l) => l.by === id);
+      if (m) receipt(id, m, true);
+      return;
     }
     const network = real(id),
       t = Date.now();
     const edit = (d: Pick<Desk, 'rooms'>) => {
       const r = (d.rooms[id] ??= blankRoom());
       apply(r, action, actor, actor === id ? latest.current.user.id : id, t, network);
+      if (action.op === 'send' && network && r.letters.at(-1)?.id === action.message.id)
+        r.letters.at(-1)!.sending = true;
     };
     if (network) {
       set(
@@ -483,9 +594,50 @@ export function useController(instant: number, initial?: Boot) {
         )
       )
         pendingSync.current = true;
-      void push({ op: 'room', peer: id, action });
+      void push(
+        { op: 'room', peer: id, action },
+        action.op === 'send' ? { peer: id, id: action.message.id } : undefined,
+      );
+      if (action.op === 'send' && latest.current.desk.prefs[id]?.folder === 'Unknown Senders')
+        pref(id, { folder: 'Messages' });
     } else update(edit);
-    if (action.op === 'send' || action.op === 'read') setNow(t);
+    if (action.op === 'send') setNow(t);
+  }
+  function sendStickers(peer: string, tokens: string[], reply?: string) {
+    if (!tokens.length || !allowed('Messages')) return;
+    const owner = latest.current.user.id,
+      at = Date.now();
+    const items = tokens.map((sticker) => ({ id: uid(), sticker }));
+    set(
+      produce(latest.current, (s) => {
+        if (s.live.versions) delete s.live.versions[peer];
+        const r = (s.live.rooms[peer] ??= blankRoom());
+        for (const [i, item] of items.entries()) {
+          apply(
+            r,
+            {
+              op: 'send',
+              message: {
+                ...item,
+                at,
+                by: owner,
+                kind: 'sticker',
+                text: 'Sticker',
+                reply: i === 0 ? reply : undefined,
+                sending: true,
+              },
+            },
+            owner,
+            peer,
+            at + i,
+            true,
+          );
+        }
+      }),
+    );
+    void push({ op: 'stickers', peer, reply, items }, { peer, id: items[0].id, ids: items.map((m) => m.id) });
+    if (latest.current.desk.sounds !== false) tone(440);
+    buzz();
   }
   function send(id: string, draft: Draft, _auto = true) {
     const m: Letter = {
@@ -509,6 +661,7 @@ export function useController(instant: number, initial?: Boot) {
     return m;
   }
   function open(id: string, letter?: string) {
+    setBanner(null);
     focusOn(letter || '');
     if (blockedIds.includes(id)) {
       toast('Unblock this person first.');
@@ -531,7 +684,7 @@ export function useController(instant: number, initial?: Boot) {
     find(null);
     showStory('');
     showPost('');
-    act(id, { op: 'read' });
+    if (latest.current.desk.prefs[id]?.unread) pref(id, { unread: false });
   }
   function back() {
     const id = active.current;
@@ -743,9 +896,24 @@ export function useController(instant: number, initial?: Boot) {
       if (!blockedIds.includes(id)) window.dispatchEvent(new CustomEvent('bc:' + event.type, { detail: event }));
       return;
     }
+    if (event.type === 'selfRead') {
+      const owner = latest.current.user.id;
+      if (!latest.current.live.rooms[id]) return;
+      set(
+        produce(latest.current, (s) => {
+          const r = s.live.rooms[id];
+          r.reads[owner] = Math.max(r.reads[owner] || 0, event.at);
+        }),
+      );
+      return;
+    }
     if (event.type === 'activity') {
       if (blockedIds.includes(id) || !latest.current.live.rooms[id]) return;
       const typing = event.kind === 'typing';
+      if (!typing && polling.current) {
+        sequence.current++;
+        pendingSync.current = true;
+      }
       if (typing) {
         clearTimeout(typingTimers.current.get(id));
         typingTimers.current.set(
@@ -760,41 +928,58 @@ export function useController(instant: number, initial?: Boot) {
         produce(latest.current, (s) => {
           const room = s.live.rooms[id];
           if (typing) room.typing[id] = Date.now() + 4000;
-          else room.reads[id] = Math.max(room.reads[id] || 0, event.at);
+          else {
+            (room.delivered ??= {})[id] = Math.max(room.delivered?.[id] || 0, event.at);
+            if (event.kind === 'read' && event.at >= (room.reads[id] || 0)) {
+              room.reads[id] = event.at;
+              (room.readTimes ??= {})[id] = event.time || event.at;
+            }
+          }
         }),
       );
       return;
     }
     if (event.type === 'message') {
       if (blockedIds.includes(id) || removed.current.has(id)) return;
-      const m = event.message,
+      const m = event.more?.at(-1) || event.message,
         r = latest.current.live.rooms[id],
         p = people[id];
-      if (!p || !r) {
+      if (!p) {
         void poll();
         return;
       }
-      if (m.by !== id || r.letters.some((l) => l.id === m.id) || m.at <= (desk.prefs[id]?.cleared || 0)) return;
+      const batch = [event.message, ...(event.more || [])].filter(
+        (item) =>
+          item.by === id && item.at > (desk.prefs[id]?.cleared || 0) && !r?.letters.some((l) => l.id === item.id),
+      );
+      if (!batch.length) return;
+      if (polling.current) pendingSync.current = true;
       // Invalidate an older snapshot so it cannot overwrite an already delivered letter.
       sequence.current++;
       tag.current = '';
       set(
         produce(latest.current, (s) => {
           if (s.live.versions) delete s.live.versions[id];
-          const target = s.live.rooms[id];
-          if ((target.letters.at(-1)?.at || 0) > m.at) {
-            const i = target.letters.findIndex((v) => v.at > m.at);
-            target.letters.splice(i, 0, m);
-          } else target.letters.push(m);
+          const target = (s.live.rooms[id] ??= blankRoom());
+          for (const item of batch) {
+            if (target.letters.at(-1)?.sending || (target.letters.at(-1)?.at || 0) > item.at) {
+              const i = target.letters.findIndex((v) => v.sending || v.at > item.at);
+              target.letters.splice(i, 0, item);
+            } else target.letters.push(item);
+          }
           target.typing[id] = 0;
         }),
       );
-      notify(
-        id,
-        p.name,
-        m,
-        ['invite', 'game', 'pulse', 'request', 'affection'].includes(m.kind || '') ? 'Together' : 'Messages',
-      );
+      if (
+        folderFor(latest.current.desk.prefs[id], latest.current.live.rooms[id], latest.current.user.id, p.friend) ===
+        'Messages'
+      )
+        notify(
+          id,
+          p.name,
+          m,
+          ['invite', 'game', 'pulse', 'request', 'affection'].includes(m.kind || '') ? 'Together' : 'Messages',
+        );
       setNow(Date.now());
       return;
     }
@@ -889,26 +1074,54 @@ export function useController(instant: number, initial?: Boot) {
   useEffect(() => {
     if (!user.registered || hold || typeof EventSource === 'undefined') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const stream = new EventSource('/api/live');
-    let opened = false;
-    stream.onopen = () => {
-      connected.current = true;
-      setStreaming(true);
-      if (opened) void tickPoll();
-      opened = true;
+    let stream: EventSource,
+      last = 0,
+      retry: ReturnType<typeof setTimeout> | undefined;
+    function connect() {
+      clearTimeout(retry);
+      stream?.close();
+      last = Date.now();
+      stream = new EventSource('/api/live');
+      stream.onopen = () => {
+        last = Date.now();
+        connected.current = true;
+        setStreaming(true);
+        // Close the gap between the initial snapshot and subscription.
+        void tickPoll();
+      };
+      stream.addEventListener('pulse', () => {
+        last = Date.now();
+      });
+      stream.onerror = () => {
+        connected.current = false;
+        setStreaming(false);
+        void tickPoll();
+        if (stream.readyState === EventSource.CLOSED) retry = setTimeout(connect, 1800);
+      };
+      stream.onmessage = (e) => {
+        last = Date.now();
+        const event = JSON.parse(e.data) as StreamEvent & { sent?: string };
+        if (event.sent && latest.current.live.rooms[event.by]?.letters.some((m) => m.id === event.sent)) return;
+        incoming(event);
+        if (!['refresh', 'gone', 'access', 'flush'].includes(event.type)) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => void tickPoll(), 16);
+      };
+    }
+    connect();
+    const resume = () => {
+      if (!document.hidden && (Date.now() - last > 21000 || stream.readyState === EventSource.CLOSED)) connect();
     };
-    stream.onerror = () => {
-      connected.current = false;
-      setStreaming(false);
-    };
-    stream.onmessage = (e) => {
-      const event = JSON.parse(e.data) as StreamEvent;
-      incoming(event);
-      if (!['refresh', 'gone', 'access', 'flush'].includes(event.type)) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => void tickPoll(), 16);
-    };
+    const watchdog = setInterval(resume, 5000);
+    window.addEventListener('online', connect);
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', resume);
     return () => {
+      clearInterval(watchdog);
+      clearTimeout(retry);
+      window.removeEventListener('online', connect);
+      window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', resume);
       stream.close();
       clearTimeout(timer);
       connected.current = false;
@@ -985,12 +1198,14 @@ export function useController(instant: number, initial?: Boot) {
               ? inCall.current
                 ? 750
                 : connected.current
-                  ? 4800
-                  : 1200
+                  ? active.current
+                    ? 2600
+                    : 4400
+                  : 850
               : 15000,
         );
     }
-    timer = setTimeout(run, 2100);
+    timer = setTimeout(run, 1100);
     const tick = setInterval(() => {
       if (!document.hidden) setNow(Date.now());
     }, 6000);
@@ -1062,7 +1277,17 @@ export function useController(instant: number, initial?: Boot) {
     directory,
     remember,
     unread,
+    groups,
+    groupAlerts,
+    groupUnread,
+    split,
+    setSplit,
     unreadTotal,
+    markRead,
+    folder,
+    displayName,
+    alertCount,
+    newNotice,
     room,
     rooms,
     posts,
@@ -1078,6 +1303,7 @@ export function useController(instant: number, initial?: Boot) {
     update,
     pref,
     send,
+    sendStickers,
     act,
     auth,
     register,

@@ -203,8 +203,18 @@ export function Groups() {
     </>
   );
 }
-export function Results({ query, peer, close }: { query: string; peer?: string; close?: () => void }) {
-  const { rooms, people, open, focusOn, desk, now } = useApp(),
+export function Results({
+  query,
+  peer,
+  close,
+  folder: target,
+}: {
+  folder?: string;
+  query: string;
+  peer?: string;
+  close?: () => void;
+}) {
+  const { rooms, displayName, folder, open, focusOn, desk, now } = useApp(),
     [old, set] = useState<Hit[]>([]),
     [group, pick] = useState<Hit>();
   useEffect(() => {
@@ -227,7 +237,7 @@ export function Results({ query, peer, close }: { query: string; peer?: string; 
   if (!query.trim()) return null;
   const hit = (s: string) => s.toLowerCase().includes(query.trim().toLowerCase());
   const active = Object.entries(rooms).flatMap(([id, r]) =>
-    peer && id !== peer
+    (target && folder(id) !== target) || (peer && id !== peer)
       ? []
       : r.letters
           .filter((m) => !m.ephemeral && m.kind !== 'once' && m.fx !== 'Invisible Ink' && hit(m.text))
@@ -236,14 +246,20 @@ export function Results({ query, peer, close }: { query: string; peer?: string; 
             peer: id,
             body: m.text,
             thread: r.history || '',
-            title: people[id]?.name,
+            title: displayName(id),
             stamp: m.at,
           })),
   );
   const keys = new Set(active.map((m) => m.id));
   const items = [
     ...active,
-    ...old.filter((m) => hit(m.body) && !keys.has(m.id) && !(m.peer && desk.hidden?.[m.peer]?.includes(m.id))),
+    ...old.filter(
+      (m) =>
+        (!target || (m.peer ? folder(m.peer) === target : target === 'Messages')) &&
+        hit(m.body) &&
+        !keys.has(m.id) &&
+        !(m.peer && desk.hidden?.[m.peer]?.includes(m.id)),
+    ),
   ]
     .sort((a, b) => b.stamp - a.stamp)
     .slice(0, 70);

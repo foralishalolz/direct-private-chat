@@ -16,7 +16,7 @@ import { Gem, RichEmoji } from './GlassEmoji';
 import { request, ApiError } from './api';
 import { useApp } from './store';
 import { Sheet, Avatar, Switch, Empty } from './UI';
-import { clock } from '@/lib/model';
+import { clock, dayLabel, stamp } from '@/lib/model';
 import { groupIcons, reactions, type GroupDetail, type Group, type Post } from '@/lib/groups';
 
 type Command = { op: string; [key: string]: unknown };
@@ -27,39 +27,20 @@ function badge(g: Group) {
     </span>
   );
 }
-export default function Groups({ query }: { query: string }) {
-  const { user, error, toast, streaming } = useApp();
-  const [groups, set] = useState<Group[]>([]),
-    [selected, open] = useState(''),
+export default function Groups({ query, hidden }: { query: string; hidden?: boolean }) {
+  const { groups, error, toast, now } = useApp();
+  const [selected, open] = useState(''),
     [creating, create] = useState(false),
     [list, show] = useState(false);
-  const serial = useRef(0);
-  const refresh = useEffectEvent(async () => {
-    const seq = ++serial.current;
-    try {
-      const v = await request<{ groups: Group[] }>('groups');
-      if (seq === serial.current) set(v.groups);
-    } catch (e) {
-      if (seq === serial.current) error(e);
-    }
-  });
   useEffect(() => {
-    const load = () => {
-      if (!document.hidden) void refresh();
+    const view = (ev: Event) => {
+      const id = (ev as CustomEvent<string>).detail;
+      if (id) open(id);
+      else show(true);
     };
-    load();
-    const t = setInterval(load, streaming ? 30000 : 4000);
-    window.addEventListener('bc:group', load);
-    document.addEventListener('visibilitychange', load);
-    return () => {
-      clearInterval(t);
-      // Invalidate any asynchronous result from the previous session or filter.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      serial.current++;
-      window.removeEventListener('bc:group', load);
-      document.removeEventListener('visibilitychange', load);
-    };
-  }, [user.id, streaming]);
+    window.addEventListener('bc:open-group', view);
+    return () => window.removeEventListener('bc:open-group', view);
+  }, []);
   async function submit(b: Command) {
     try {
       const { gid } = await request<{ gid: string }>('groups', b);
@@ -89,6 +70,7 @@ export default function Groups({ query }: { query: string }) {
           <strong>{g.title}</strong>
           <small>{g.role === 'invited' ? 'Group invitation' : g.last || g.count + ' members'}</small>
         </span>
+        {g.lastAt && g.role !== 'invited' ? <time>{stamp(g.lastAt, now)}</time> : null}
         {g.muted ? <VolumeX size={16} /> : !!g.unread && <b>{g.unread}</b>}
         <ChevronRight size={15} />
       </button>
@@ -104,7 +86,7 @@ export default function Groups({ query }: { query: string }) {
   );
   return (
     <>
-      {!query && (
+      {!hidden && !query && (
         <div className="club-bar">
           <button onClick={() => show(true)}>
             <UsersRound size={19} />
@@ -117,9 +99,9 @@ export default function Groups({ query }: { query: string }) {
           </button>
         </div>
       )}
-      {(query ? filtered : filtered.slice(0, 3)).map(row)}
+      {!hidden && (query ? filtered : filtered.slice(0, 3)).map(row)}
       {list && !selected && !creating && (
-        <Sheet title="Groups" close={() => show(false)} large>
+        <Sheet className="club-list" title="Groups" close={() => show(false)} large>
           <button className="primary" onClick={() => create(true)}>
             <Plus size={18} />
             New group
@@ -137,6 +119,7 @@ export default function Groups({ query }: { query: string }) {
 }
 type Props = { close: () => void; submit: (b: Command) => Promise<boolean> };
 function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
+  const [memberQuery, findMember] = useState('');
   const { friendships, user } = useApp();
   const g = detail?.group,
     owner = g?.role === 'owner',
@@ -156,7 +139,7 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
     wait(false);
   }
   return (
-    <Sheet title={g ? 'Group info' : 'New group'} large back={close} close={close}>
+    <Sheet className="club-editor" title={g ? 'Group info' : 'New group'} large back={close} close={close}>
       <div className="club-settings">
         {admin ? (
           <>
@@ -243,32 +226,36 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
         )}
         {admin && (
           <>
-            <h4>Invite friends</h4>
-            <p>Members can read earlier group messages once they join.</p>
-            {candidates.map(({ person: p }) => (
-              <button
-                key={p.id}
-                className="club-pick"
-                disabled={busy}
-                aria-pressed={people.includes(p.id)}
-                onClick={() =>
-                  g
-                    ? run({ op: 'invite', person: p.id })
-                    : pick(people.includes(p.id) ? people.filter((v) => v !== p.id) : [...people, p.id])
-                }
-              >
-                <Avatar person={p} size={36} />
-                {p.name}
-                {people.includes(p.id) ? <Check /> : <Plus />}
-              </button>
-            ))}
-            {!candidates.length && (
-              <p>
-                {g
-                  ? 'All available friends are already invited.'
-                  : 'No friends to add.'}
-              </p>
+            <h4>Invite friends{people.length ? ' · ' + people.length + ' selected' : ''}</h4>
+            {candidates.length > 4 && (
+              <input
+                type="search"
+                value={memberQuery}
+                placeholder="Search friends"
+                onChange={(e) => findMember(e.target.value)}
+              />
             )}
+            <p>Members can read earlier group messages once they join.</p>
+            {candidates
+              .filter((f) => f.person.name.toLowerCase().includes(memberQuery.toLowerCase().trim()))
+              .map(({ person: p }) => (
+                <button
+                  key={p.id}
+                  className="club-pick"
+                  disabled={busy || (!g && people.length >= 49 && !people.includes(p.id))}
+                  aria-pressed={people.includes(p.id)}
+                  onClick={() =>
+                    g
+                      ? run({ op: 'invite', person: p.id })
+                      : pick(people.includes(p.id) ? people.filter((v) => v !== p.id) : [...people, p.id])
+                  }
+                >
+                  <Avatar person={p} size={36} />
+                  {p.name}
+                  {people.includes(p.id) ? <Check /> : <Plus />}
+                </button>
+              ))}
+            {!candidates.length && <p>{g ? 'All available friends are already invited.' : 'No friends to add.'}</p>}
             {!g && (
               <button
                 className="primary"
@@ -305,7 +292,7 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
   );
 }
 function Thread({ id, close, submit }: Props & { id: string }) {
-  const { user, error, streaming } = useApp();
+  const { user, error, streaming, now } = useApp();
   const [data, put] = useState<GroupDetail>(),
     [settings, manage] = useState(false),
     [q, search] = useState(''),
@@ -321,7 +308,20 @@ function Thread({ id, close, submit }: Props & { id: string }) {
     atBottom = useRef(true),
     anchor = useRef(0),
     input = useRef<HTMLInputElement>(null);
+  const paging = useRef(false),
+    pending = useRef(false),
+    previousSearch = useRef(''),
+    readTo = useRef(0);
+  const [readingUp, reading] = useState(false);
   async function load(older = false) {
+    if (paging.current) {
+      pending.current = true;
+      return;
+    }
+    if (older) {
+      paging.current = true;
+      reading(true);
+    }
     const seq = ++serial.current;
     try {
       const args = new URLSearchParams({ id, q });
@@ -331,19 +331,55 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       if (older && data) {
         anchor.current = scroll.current!.scrollHeight - scroll.current!.scrollTop;
         next.messages.push(...data.messages);
+      } else if (data && previousSearch.current === q && next.more && next.messages.length) {
+        const first = next.messages[0].sent;
+        const prefix = data.messages.filter((p) => p.sent < first);
+        if (prefix.length && data.messages.some((p) => p.sent === first)) {
+          next.messages.unshift(...prefix);
+          next.more = data.more;
+        }
       }
+      previousSearch.current = q;
       put(next);
-      if (next.group.unread && !q && !older && !document.hidden) {
-        await request('groups', { op: 'read', gid: id });
-        window.dispatchEvent(new CustomEvent('bc:group', { detail: { gid: 'read' } }));
-      }
     } catch (e) {
       if (seq === serial.current) {
         error(e);
         if (e instanceof ApiError && e.status === 403) close();
       }
+    } finally {
+      if (older) {
+        paging.current = false;
+        reading(false);
+        if (pending.current) {
+          pending.current = false;
+          window.dispatchEvent(new CustomEvent('bc:group', { detail: { gid: id } }));
+        }
+      }
     }
   }
+  const markGroup = useEffectEvent(() => {
+    const through = data?.messages.at(-1)?.sent;
+    if (
+      !through ||
+      !data?.group.unread ||
+      q ||
+      settings ||
+      document.hidden ||
+      !atBottom.current ||
+      readTo.current >= through
+    )
+      return;
+    readTo.current = through;
+    void request('groups', { op: 'read', gid: id, through })
+      .then(() => window.dispatchEvent(new CustomEvent('bc:group', { detail: { gid: 'read' } })))
+      .catch(() => {
+        readTo.current = 0;
+      });
+  });
+  const [away, showDown] = useState(false);
+  useEffect(() => {
+    markGroup();
+  }, [data, q, settings, away]);
   const reload = useEffectEvent(() => load());
   useEffect(() => {
     const fresh = (e?: Event) => {
@@ -370,7 +406,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       el.scrollTop = el.scrollHeight - anchor.current;
       anchor.current = 0;
     } else if (atBottom.current) el.scrollTop = el.scrollHeight;
-  }, [data]);
+  }, [data, settings]);
   function run(b: Command) {
     return submit({ ...b, gid: id });
   }
@@ -404,7 +440,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
     requestAnimationFrame(() => input.current?.focus());
   };
   return (
-    <Sheet large title={g.title} close={close} className="club-thread">
+    <Sheet large title={g.title} close={close} className="club-thread" back={close}>
       <div className="club-top">
         <button onClick={() => manage(true)}>
           {badge(g)}
@@ -450,26 +486,35 @@ function Thread({ id, close, submit }: Props & { id: string }) {
         onScroll={(e) => {
           const n = e.currentTarget;
           atBottom.current = n.scrollHeight - n.scrollTop - n.clientHeight < 80;
+          showDown(!atBottom.current);
+          if (n.scrollTop < 65 && data.more && !atBottom.current && !paging.current) void load(true);
         }}
       >
-        {data.more && (
-          <button className="blue" onClick={() => load(true)}>
-            Earlier messages
-          </button>
+        {readingUp && (
+          <p className="helper" role="status">
+            Loading…
+          </p>
         )}
         {!messages.length && (
-          <Empty
-            icon={<UsersRound />}
-            text={q ? 'No results' : 'Start the conversation'}
-            detail={g.description}
-          />
+          <Empty icon={<UsersRound />} text={q ? 'No results' : 'Start the conversation'} detail={g.description} />
         )}
-        {messages.map((p) => {
+        {messages.map((p, i) => {
           const mine = p.author === user.id,
             quoted = messages.find((m) => m.id === p.reply),
             votes = p.poll?.votes || {};
           return (
             <div key={p.id} className={'club-item' + (mine ? ' own' : '')}>
+              {(!i || dayLabel(messages[i - 1].sent, now) !== dayLabel(p.sent, now)) && (
+                <div className="club-day">{dayLabel(p.sent, now)}</div>
+              )}
+              {!mine && (
+                <span className="club-face">
+                  <Avatar
+                    size={28}
+                    person={{ id: p.author, name: names.get(p.author) || 'Former member', pic: '', username: '' }}
+                  />
+                </span>
+              )}
               <button className="club-bubble" onClick={() => select(selected === p.id ? '' : p.id)}>
                 {!mine && <strong>{names.get(p.author) || 'Former member'}</strong>}
                 {p.reply && <small>Reply · {quoted?.body.slice(0, 72) || 'Earlier message'}</small>}
@@ -550,6 +595,17 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           );
         })}
       </div>
+      {away && (
+        <button
+          className="club-down glass"
+          onClick={() => {
+            const n = scroll.current!;
+            n.scrollTop = n.scrollHeight;
+          }}
+        >
+          Latest messages ↓
+        </button>
+      )}
       {canPost ? (
         <>
           <div className="club-compose">

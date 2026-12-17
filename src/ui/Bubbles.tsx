@@ -252,7 +252,7 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
     return post ? (
       <button className="shared-post" onClick={() => showPost(post.id)}>
         <strong>
-          {p && <Avatar person={p} size={23} />} {p?.username || 'Moments'}
+          {p && <Avatar person={p} size={23} />} {p?.name || 'Moments'}
           <Icon name="Moments" size={17} />
         </strong>
         <img src={post.pic} alt="" />
@@ -568,12 +568,14 @@ export const Bubble = memo(
           <small className="receipt" suppressHydrationWarning>
             {m.edited && (receipt ? 'Edited · ' : 'Edited')}
             {receipt &&
-              (read >= m.at ? (
+              (m.sending ? (
+                <b>Sending…</b>
+              ) : read >= m.at ? (
                 <>
-                  <b>Read</b> {clock(read)}
+                  <b>Read</b> {clock(r.readTimes?.[chatId] || read)}
                 </>
               ) : (
-                <b>Sent</b>
+                <b>{(r.delivered?.[chatId] || 0) >= m.at ? 'Delivered' : 'Sent'}</b>
               ))}
           </small>
         )}

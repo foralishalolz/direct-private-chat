@@ -1,7 +1,7 @@
 import { pool } from '@/db';
 import { check, fail, requireAccount, assertScope, HttpError } from '@/server/access';
 import { valid } from '@/server/validation';
-import { emit } from '@/server/events';
+
 import { groupIcons, reactions, type Role, type Post } from '@/lib/groups';
 import { z } from 'zod';
 
@@ -18,7 +18,11 @@ const setup = {
 const schema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('create'), ...setup, people: z.array(uuid).min(1).max(49) }),
   z.object({ op: z.literal('update'), gid: uuid, ...setup }),
-  z.object({ op: z.enum(['accept', 'leave', 'mute', 'read']), gid: uuid }),
+  z.object({
+    op: z.enum(['accept', 'leave', 'mute', 'read']),
+    gid: uuid,
+    through: z.number().int().positive().optional(),
+  }),
   z.object({ op: z.enum(['invite', 'remove', 'promote', 'demote', 'transfer']), gid: uuid, person: uuid }),
   z.object({
     op: z.literal('send'),
@@ -49,11 +53,12 @@ export async function GET(req: Request) {
       `select g.id,g.title,g.description,g.icon,g.announcements,m.role,m.muted,
  (select count(*)::int from bkcho.chat_members where gid=g.id and role!='invited') as count,
  case when m.role!='invited' then (select count(*)::int from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and t.author<>$1 and t.sent>m.seen and ${visible}) else 0 end unread,
+ case when m.role!='invited' then (select t.sent::float8 from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and ${visible} order by t.sent desc limit 1) end as "lastAt",
  case when m.role!='invited' then (select left(t.body,110) from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and ${visible} order by t.sent desc limit 1) end as last
  from bkcho.chat_members m join bkcho.chat_groups g on g.id=m.gid
  where m.person=$1 and ($3::uuid is null or g.id=$3)
  and (m.role!='invited' or exists(select from bkcho.accounts p where p.id=m.inviter and ${visible}))
- order by g.changed desc`,
+ order by "lastAt" desc nulls last,g.created desc`,
       args,
     );
     if (!gid) return Response.json({ groups: rows }, { headers });
@@ -180,7 +185,12 @@ export async function POST(req: Request) {
         notify.clear();
         if (b.op === 'mute')
           await tx.query('update bkcho.chat_members set muted=not muted where gid=$1 and person=$2', [gid, a.id]);
-        else await tx.query('update bkcho.chat_members set seen=$3 where gid=$1 and person=$2', [gid, a.id, now]);
+        else
+          await tx.query('update bkcho.chat_members set seen=greatest(seen,$3) where gid=$1 and person=$2', [
+            gid,
+            a.id,
+            Math.min(b.through || now, now),
+          ]);
       } else if ('person' in b) {
         const other = roster.find((m) => m.person === b.person);
         if (
@@ -243,6 +253,11 @@ export async function POST(req: Request) {
         else throw denied();
       }
       if (notify.size) await tx.query('update bkcho.chat_groups set changed=$1 where id=$2', [now, gid]);
+      if (notify.size)
+        await tx.query(
+          `select pg_notify('bitchat_events', json_build_object('to',recipient,'event',json_build_object('type','group','by',$2::text,'gid',$3::text))::text) from unnest($1::uuid[]) recipient where recipient<>$2::uuid`,
+          [[...notify], a.id, gid],
+        );
       await tx.query('commit');
     } catch (e) {
       await tx.query('rollback');
@@ -250,9 +265,6 @@ export async function POST(req: Request) {
     } finally {
       tx.release();
     }
-    await Promise.allSettled(
-      [...notify].filter((id) => id !== a.id).map((id) => emit(id, { type: 'group', by: a.id, gid })),
-    );
     return Response.json({ ok: true, gid });
   } catch (e) {
     return fail(e);

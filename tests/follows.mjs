@@ -103,7 +103,7 @@ try {
   await btn(row, 'Add friend').waitFor();
   assert.equal(await btn(row, 'Follow').count(), 0);
   await p.locator('.inbox input').fill('');
-  await click(p, 'New Message');
+  await click(p, 'New message');
   assert.equal(await dialog(p).getByText(c.boot.user.name, { exact: true }).count(), 0);
   await click(dialog(p), 'Close');
   await p.locator('.people-sheet').waitFor({ state: 'hidden' });

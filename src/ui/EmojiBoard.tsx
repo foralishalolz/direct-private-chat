@@ -72,12 +72,14 @@ export function EmojiBoard({
   close,
   insert,
   select,
+  selectMany,
   initial = 'faces',
   picking = false,
 }: {
   close: () => void;
   insert: (key: string) => void;
   select?: PickStamp;
+  selectMany?: (tokens: string[]) => void;
   initial?: 'faces' | 'sticker' | 'emoji';
   picking?: boolean;
 }) {
@@ -182,7 +184,7 @@ export function EmojiBoard({
         </div>
       )}
       {tab !== 'faces' && select ? (
-        <StickerShelf key={tab} kind={tab} select={select} />
+        <StickerShelf key={tab} kind={tab} select={select} selectMany={selectMany} />
       ) : (
         <>
           <div className="emoji-row">

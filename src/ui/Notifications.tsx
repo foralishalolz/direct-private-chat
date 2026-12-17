@@ -5,7 +5,7 @@ import { alertKinds, ago, type AlertKind } from '@/lib/model';
 import { titles } from '@/lib/match';
 import { request } from './api';
 import { useApp } from './store';
-import { Avatar, Empty, Row, Sheet, Switch } from './UI';
+import { Avatar, Empty, Row, Sheet, Switch, Segments } from './UI';
 import { AlertIcon, Bin, Icon } from './icons';
 import './notices.css';
 
@@ -191,13 +191,30 @@ export default function Notifications({
   back?: () => void;
   initialSettings?: boolean;
 }) {
-  const { desk, notices, open, update, now, people, showGames, find, friendRequests } = useApp();
+  const {
+    desk,
+    notices,
+    open,
+    update,
+    now,
+    people,
+    displayName,
+    showGames,
+    find,
+    friendRequests,
+    newNotice,
+    groupAlerts,
+  } = useApp();
   const [prefs, settings] = useState(initialSettings);
-  const [lastSeen, mark] = useState(desk.alertReadAt || 0);
+  const [filter, select] = useState<'All' | 'Unread' | 'Calls'>('All');
+  const visible = notices.filter(
+    (n) => filter === 'All' || (filter === 'Unread' ? newNotice(n) : n.category === 'Calls'),
+  );
+  const pending = filter !== 'Calls' && (friendRequests > 0 || groupAlerts.length > 0);
   const [clearing, clear] = useState(false);
   function seen() {
     const t = Date.now();
-    mark(t);
+
     update((d) => {
       d.alertReadAt = t;
     });
@@ -230,7 +247,30 @@ export default function Notifications({
         </span>
         <Icon name="right" size={14} />
       </button>
-      {friendRequests > 0 && (
+      <Segments options={['All', 'Unread', 'Calls'] as const} value={filter} onChange={select} />
+      {filter !== 'Calls' &&
+        groupAlerts.map((g) => (
+          <button
+            key={g.id}
+            className="grouped setup-push group-notice"
+            onClick={() => {
+              close();
+              window.dispatchEvent(new CustomEvent('bc:open-group', { detail: g.role === 'invited' ? '' : g.id }));
+            }}
+          >
+            <span className="club-icon">{g.icon}</span>
+            <span>
+              <strong>{g.title}</strong>
+              <small>
+                {g.role === 'invited'
+                  ? 'Group invitation'
+                  : g.unread + ' unread · ' + (desk.previews === false ? 'New messages' : g.last || 'Messages')}
+              </small>
+            </span>
+            <Icon name="right" size={14} />
+          </button>
+        ))}
+      {filter !== 'Calls' && friendRequests > 0 && (
         <button
           className="grouped setup-push"
           onClick={() => {
@@ -251,7 +291,7 @@ export default function Notifications({
       {!!notices.length && (
         <div className="notify-actions">
           <b>Recent</b>
-          <button onClick={seen} disabled={!notices.some((n) => n.at > lastSeen)}>
+          <button onClick={seen} disabled={!notices.some(newNotice)}>
             <CheckCheck size={17} />
             Mark all read
           </button>
@@ -278,42 +318,57 @@ export default function Notifications({
         </div>
       )}
       <div className="person-list">
-        {notices.map((n) => {
+        {visible.map((n) => {
           const sender = people[n.peer];
           if (!sender) return null;
           return (
-            <button
-              className="notice-entry"
-              key={n.key}
-              onClick={() => {
-                seen();
-                close();
-                if (n.game) showGames({ game: n.game, peer: n.peer });
-                else open(n.peer);
-              }}
-            >
-              <span className="notice-pic">
-                <Avatar person={sender} size={48} />
-                <i className={'pref-' + alertKinds.indexOf(n.category)}>
-                  <Icon name={glyph(n.category)} size={13} />
-                </i>
-              </span>
-              <span className="flex1">
-                <b>{sender.name}</b>
-                <small>
-                  {n.game ? titles[n.game] + ' · ' : ''}
-                  {n.label}
-                </small>
-              </span>
-              <time>
-                {ago(n.at, now)}
-                {n.at > lastSeen && <i />}
-              </time>
-            </button>
+            <div key={n.key} className={'notice-item' + (newNotice(n) ? ' fresh' : '')}>
+              <button
+                className="notice-entry"
+                onClick={() => {
+                  update((d) => {
+                    d.seenAlerts = [...(d.seenAlerts || []), n.key].slice(-300);
+                  });
+                  close();
+                  if (n.game) showGames({ game: n.game, peer: n.peer });
+                  else open(n.peer);
+                }}
+              >
+                <span className="notice-pic">
+                  <Avatar person={sender} size={48} />
+                  <i className={'pref-' + alertKinds.indexOf(n.category)}>
+                    <Icon name={glyph(n.category)} size={13} />
+                  </i>
+                </span>
+                <span className="flex1">
+                  <b>{displayName(n.peer)}</b>
+                  <small>
+                    {n.game ? titles[n.game] + ' · ' : ''}
+                    {desk.previews === false && n.category === 'Messages' ? 'New message' : n.label}
+                  </small>
+                </span>
+                <time>
+                  {ago(n.at, now)}
+                  {newNotice(n) && <i />}
+                </time>
+              </button>
+              <button
+                aria-label={'Dismiss alert from ' + displayName(n.peer)}
+                onClick={() =>
+                  update((d) => {
+                    d.dismissed = [...(d.dismissed || []), n.key].slice(-300);
+                  })
+                }
+              >
+                <Bin size={15} />
+              </button>
+            </div>
           );
         })}
       </div>
-      {!notices.length && !friendRequests && <Empty text="You’re all caught up" icon={<AlertIcon size={44} />} />}
+      {!visible.length && !pending && (
+        <Empty text={filter === 'Calls' ? 'No missed calls' : 'You’re all caught up'} icon={<AlertIcon size={44} />} />
+      )}
     </Sheet>
   );
 }

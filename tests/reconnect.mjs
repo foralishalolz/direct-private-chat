@@ -32,7 +32,7 @@ try {
   await page.getByPlaceholder('@username').fill(username);
   await page.locator('input[type=password]').fill(password);
   await button('Sign In').click();
-  await button('New Message').waitFor();
+  await button('Notifications').waitFor();
   assert.equal(await page.locator('.find-cta,.welcome-inbox').count(), 0);
   assert.equal((await post({ op: 'start' })).user.id, account);
   assert.equal(await page.evaluate(() => performance.timeOrigin), nav);

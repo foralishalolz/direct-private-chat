@@ -493,7 +493,7 @@ export function Search({
   );
 }
 export function usePeople(q: string, all = false) {
-  const { directory, remember, rooms, desk } = useApp();
+  const { directory, remember, rooms, desk, folder } = useApp();
   const found = useEffectEvent(remember);
   useEffect(() => {
     if (!q.trim().replace(/^@/, '')) return;
@@ -518,6 +518,7 @@ export function usePeople(q: string, all = false) {
       term
         ? match(p, q)
         : all &&
+          folder(p.id) !== 'Spam' &&
           (p.friend || rooms[p.id]?.letters.length || desk.calls.some((c) => c.person === p.id && c.seconds > 0)),
     )
     .sort((a, b) => rank(a) - rank(b));
@@ -535,13 +536,14 @@ export function PersonRow({
   end?: ReactNode;
   trailing?: ReactNode;
 }) {
+  const { displayName, people } = useApp();
   return (
     <div className="person-row">
       <button className="person-pick" onClick={select}>
         <Avatar person={p} />
         <span>
-          <b>{p.name}</b>
-          <small>{p.members ? p.members.length + 1 + ' members' : '@' + p.username}</small>
+          <b>{people[p.id] ? displayName(p.id) : p.name}</b>
+          {p.members && <small>{p.members.length + 1} members</small>}
         </span>
         {end}
       </button>

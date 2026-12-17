@@ -1,8 +1,13 @@
-# bitchat 2.40.0 · BkCho
+# bitchat 2.41.0 · BkCho
 
-A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Older group conversations stay read-only.
+A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Hold a conversation or right-click it to preview recent messages and manage the chat. View-once content and hidden messages stay concealed. Tap the name to open the chat. Use Contact Info to save a personal nickname.
+- Desktop chats open full screen. Use Show conversations to keep the inbox alongside a chat. Pins follow the latest message. Unsolicited incoming conversations go to Spam until you reply or move them to Messages.
+- Sent confirms server acceptance. Delivered confirms that a device acknowledged receipt. Read requires an open, visible chat or an explicit mark-as-read, subject to privacy preferences.
+- In Stickers, import images or a ZIP of up to 500 assets, then choose Select stickers to send a set. Select multiple images under Photos to review the selection, remove items or add a caption.
 
 - Tap the radio icon beside Back in a direct conversation to invite the other person to Live Mode. Start with an empty composer. Both people must agree. Each sees the other’s draft change as they type or delete, including up to the last 1,200 characters. Tap End or leave the conversation to stop. Treat anything you share as visible to the other person, who can capture it.
 - The two tabs negotiate a temporary key for live previews. The server relays encrypted preview frames without storing them in message history. The initial exchange depends on the server. Sent messages follow the existing storage and access rules.
@@ -14,7 +19,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 - Open Instants from the camera beside the message field. Select a webcam, switch the grid on, or set a three or five second timer. Flash controls the torch on supported devices and Screen light brightens the preview border elsewhere. A photo sends on capture. A video sends when you stop or after 15 seconds. Audio is optional. Camera input comes from the browser and cannot prove a capture is authentic. Only the recipient can fetch the file, once. Leaving closes it. Screenshots and recording are still possible. Unopened Instants expire after 24 hours.
 - Use Add → Photos to choose a photo, start a blank doodle or color a mandala or sunset. Set the quality, add stickers, draw, adjust text and add a caption. Use photo returns to the composer. The arrow sends immediately. AI portrait blur uses MediaPipe locally and requires a compatible browser. The model loads only on demand.
-- Live Draw includes paper mode, filled shapes, opacity and a collapsible toolbar. XP and levels stay in Love Space. Older groups are available under Filter messages → Earlier groups.
+- Live Draw includes paper mode, filled shapes, opacity and a collapsible toolbar. XP and levels stay in Love Space.
 - Open Edit Profile → Banners to arrange up to eight covers, music clips, links and prompts. Covers use a 1200 × 400 crop and clips last up to 30 seconds. Default visibility follows account privacy. Choose a different audience under Settings → Profile banner privacy. Attached banners remain available until removed. The cleanup job removes inactive files older than a day.
 - Password and security shows the account, previous change date where recorded and a visibility toggle for each field. Updating the password signs out other devices.
 
@@ -31,8 +36,8 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 
 
-- Tap the compose icon to open New Message. Pinned chats show profile pictures, unread previews and story rings when available.
-- On screens at least 900 pixels wide, the inbox and current thread share the screen. Pinned chats remain at the top. People without a profile photo have initials.
+- Use Search chats and people to start a conversation. Pinned chats show profile pictures, unread previews and story rings when available.
+- Use Show conversations for a split view on wider screens and Full screen chat to hide the inbox. Pinned chats remain at the top. People without a profile photo have initials.
 - Tap the purple send button to send text, a photo or a recorded voice note immediately. Press and hold for delivery options, including scheduling, view once or listen once, and effects. On desktop you can also right-click or use Alt+Enter on the send button. Desktop Enter sends immediately and Shift+Enter adds a line. View-once and vanishing photos are immediate only.
 - Open Chat options → Chat theme & wallpaper for a preview. Matched partners can choose Apply for both. A personal override stays local to the account for that conversation.
 - In-app banners use the sender’s profile, a preview setting and an optional original chime. Browser audio may require a tap first.
@@ -43,7 +48,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - Quick notes and shared checklists sync on save. Scheduled messages and surprise capsules stay with the sender until delivery. A server job checks due items each minute.
 - Regular image uploads expire after 24 hours. Saved stickers and custom emoji have a separate lifetime. Pending scheduled images remain until delivery and then receive their own 24-hour window. Ordinary chat photos are cached in IndexedDB when viewed if storage permits. Save a separate copy before clearing browser data. Vanish and view-once images bypass that cache. Backups and the original legacy project are outside the scheduled cleanup.
 
-- Profile → Play Together or a direct chat → Attachments → Play Together: six server-validated live board games. Pick Chess, Ludo, Four in a Row, Tic Tac Toe, Reversi or Dots & Boxes. Two players can also share one phone. One resumable match for each game per direct contact.
+- Open Play Together from Profile for six live board games. Pick Chess, Ludo, Four in a Row, Tic Tac Toe, Reversi or Dots & Boxes. Two players can also share one phone. One resumable match for each game per direct contact.
 - A notification center with opt-in Web Push for messages, calls, games and partner updates. Device subscriptions are tied to active sessions; private chat content is not sent to the lock screen. App appearance is under Profile. Individual chat backgrounds are under Chat options.
 - 3,953 Unicode emoji and variants with skin tone selection. BkCho motion, tap feedback, updated icons and game artwork.
 - Love Space adds Same Wave, a one-minute mutual heartbeat and affection experience called Make Love, and animated miss-you responses. These experiences are limited to matched partners; either person can end a moment.

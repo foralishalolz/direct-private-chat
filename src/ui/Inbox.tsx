@@ -1,6 +1,7 @@
 import { RichEmoji } from './GlassEmoji';
 import GroupChats from './Groups';
-import { Results, Groups } from './History';
+import { ChatPreview } from './ChatPreview';
+import { Results } from './History';
 import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
@@ -13,21 +14,22 @@ import {
   Inbox as InboxIcon,
   Pin,
   PinOff,
-  UserRound as UserRoundQuestion,
+  Mail,
+  MailOpen,
 } from 'lucide-react';
 import { type Folder, type Person, preview, stamp, firstName } from '@/lib/model';
 import { useApp } from './store';
-import { Avatar, Circle, Confirm, Dots, Empty, PersonRow, Row, Search, Sheet, usePeople } from './UI';
+import { Avatar, Circle, Confirm, Dots, Empty, PersonRow, Row, Search, usePeople } from './UI';
 import { Icon } from './icons';
 import { FriendButton } from './Friends';
 import { ProfileLink } from './Discover';
 
-const filters: Folder[] = ['Messages', 'Unknown Senders', 'Spam', 'Archived'];
+const filters: Folder[] = ['Messages', 'Spam', 'Archived'];
 function Pinned({ p, more }: { p: Person; more: () => void }) {
-  const { desk, now, open, room, unread, posts, showStory, chatId } = useApp();
+  const { displayName, desk, now, open, room, unread, posts, showStory, chatId } = useApp();
   const r = room(p.id),
     ms = r.letters,
-    last = ms[ms.length - 1],
+    last = ms.findLast((m) => m.by === p.id) || ms.at(-1),
     typing = r.typing[p.id] > now,
     news = unread(p.id),
     post = posts.find((m) => m.story && m.by === p.id && now - m.at < 86400000);
@@ -40,19 +42,26 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
     <button
       className="pinned"
       aria-current={chatId === p.id ? 'true' : undefined}
-      aria-label={p.name + (news ? ', unread' : '')}
+      aria-label={displayName(p.id) + (news ? ', unread' : '')}
       onContextMenu={(e) => {
         e.preventDefault();
         stop();
         held.current = true;
         more();
       }}
-      onPointerDown={() => {
+      onKeyDown={(e) => {
+        if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+          e.preventDefault();
+          more();
+        }
+      }}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
         held.current = false;
         timer.current = setTimeout(() => {
           held.current = true;
           more();
-        }, 550);
+        }, 425);
       }}
       onPointerCancel={stop}
       onPointerUp={stop}
@@ -78,7 +87,7 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
         )}
       </span>
       <span className="pin-name">
-        {firstName(p)}
+        {displayName(p.id)}
         {desk.prefs[p.id]?.muted && <AlertIcon muted size={12} />}
       </span>
     </button>
@@ -101,7 +110,7 @@ function Conversation({
   mute: () => void;
   remove: () => void;
 }) {
-  const { desk, now, open, room, unread, user, people, chatId } = useApp();
+  const { displayName, desk, now, open, room, unread, user, people, chatId } = useApp();
   const id = p.id,
     r = room(id),
     m = r.letters[r.letters.length - 1] || {
@@ -130,7 +139,7 @@ function Conversation({
     hold.current = setTimeout(() => {
       moved.current = true;
       more();
-    }, 550);
+    }, 425);
   }
   function move(e: PointerEvent<HTMLButtonElement>) {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
@@ -173,7 +182,7 @@ function Conversation({
       <button
         aria-current={chatId === p.id ? 'true' : undefined}
         className="convo-inner"
-        aria-label={p.name}
+        aria-label={displayName(id)}
         style={{ transform: `translateX(${offset}px)`, transition: drag === null ? undefined : 'none' }}
         onPointerDown={down}
         onPointerUp={finish}
@@ -191,6 +200,10 @@ function Conversation({
           more();
         }}
         onKeyDown={(e) => {
+          if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+            e.preventDefault();
+            more();
+          }
           if (e.key === 'ArrowLeft') setReveal(id);
           if (e.key === 'ArrowRight') setReveal('pin' + id);
           if (e.key === 'Escape') setReveal('');
@@ -200,8 +213,7 @@ function Conversation({
         <Avatar person={p} size={52} />
         <span className="convo-text">
           <span className="convo-top">
-            <strong>{p.name}</strong>
-            {!p.members && p.username && <small className="convo-handle">@{p.username}</small>}
+            <strong>{displayName(id)}</strong>
             {p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000 && (
               <i className="online-dot" aria-label="Online" />
             )}
@@ -229,9 +241,10 @@ function Conversation({
 }
 export default function Inbox() {
   const [notifications, setNotifications] = useState(false);
-  const { hasAlerts, showDiscovery, friendRequests } = useApp();
+  const { setBanner, hasAlerts, alertCount, folder, displayName, unread, markRead, showDiscovery, friendRequests } =
+    useApp();
   const { desk, rooms, people, open, pref, erase, find, buzz, user, setRegister } = useApp();
-  const [history, archiveGroups] = useState(false);
+
   const [share, link] = useState(false);
   const [filter, setFilter] = useState<Folder>('Messages'),
     [showFilters, toggleFilters] = useState(false),
@@ -245,22 +258,21 @@ export default function Inbox() {
     (id) =>
       people[id] &&
       (rooms[id].letters.length || rooms[id].bond.active || rooms[id].drawing.length) &&
-      (desk.prefs[id]?.folder || 'Messages') === filter &&
+      folder(id) === filter &&
       (!query ||
+        displayName(id).toLowerCase().includes(query) ||
         matches.some((p) => p.id === id) ||
         rooms[id].letters.some(
           (m) => !m.ephemeral && m.fx !== 'Invisible Ink' && m.text.toLowerCase().includes(query),
         )),
   );
+  const last = (id: string) => rooms[id].letters.at(-1)?.at || rooms[id].bond.togetherSince || 0;
   const pins = ids
     .filter((id) => !query && desk.prefs[id]?.pin)
-    .sort((a, b) => desk.prefs[a].pin! - desk.prefs[b].pin!);
-  const last = (id: string) => rooms[id].letters.at(-1)?.at || rooms[id].bond.togetherSince || 0;
+    .sort((a, b) => last(b) - last(a) || desk.prefs[a].pin! - desk.prefs[b].pin!);
   const rows = ids.filter((id) => !pins.includes(id)).sort((a, b) => last(b) - last(a));
   const results = query
-    ? matches.filter((p) =>
-        p.members ? !ids.includes(p.id) && filter === 'Messages' : filter === 'Messages' || !ids.includes(p.id),
-      )
+    ? matches.filter((p) => filter === 'Messages' && !ids.includes(p.id) && folder(p.id) === 'Messages')
     : [];
   const current = desk.prefs[selected] || {};
   const menu = useRef<HTMLDivElement>(null);
@@ -291,6 +303,7 @@ export default function Inbox() {
     setReveal('');
   }
   function more(id: string) {
+    setBanner(null);
     setReveal('');
     select(id);
     buzz();
@@ -326,7 +339,7 @@ export default function Inbox() {
                       {
                         [
                           <Icon key="in" name="Messages" size={20} />,
-                          <UserRoundQuestion key="person" size={20} />,
+
                           <CircleSlash key="spam" size={20} />,
                           <Archive key="arch" size={20} />,
                         ][i]
@@ -335,18 +348,6 @@ export default function Inbox() {
                       {filter === f && <Check size={18} strokeWidth={3} />}
                     </button>
                   ))}
-                  {desk.history && (
-                    <button
-                      role="menuitem"
-                      onClick={() => {
-                        toggleFilters(false);
-                        archiveGroups(true);
-                      }}
-                    >
-                      <Archive size={20} />
-                      Earlier groups
-                    </button>
-                  )}
                 </div>
               )}
             </div>
@@ -358,16 +359,16 @@ export default function Inbox() {
               bitchat
             </span>
             <span className="flex1" />
-            <Circle label="Notifications" className="top-notifications" onClick={() => setNotifications(true)}>
-              <AlertIcon size={22} />
-              {hasAlerts && <i />}
-            </Circle>
             <Circle
-              label="New Message"
-              className="compose"
-              onClick={() => find({ title: 'New Message', mode: 'message' })}
+              label="Notifications"
+              className="top-notifications"
+              onClick={() => {
+                setBanner(null);
+                setNotifications(true);
+              }}
             >
-              <Icon name="compose" size={23} />
+              <AlertIcon size={22} />
+              {hasAlerts && <i>{alertCount > 99 ? '99+' : alertCount}</i>}
             </Circle>
           </div>
           <div className="message-headline">
@@ -384,11 +385,11 @@ export default function Inbox() {
               </button>
             )}
           </div>
-          <Search value={q} onChange={setQ} mic placeholder="Search chats or @username" />
+          <Search value={q} onChange={setQ} mic placeholder="Search chats and people" />
         </div>
-        {query && <Results query={query} close={() => setQ('')} />}
+        {query && <Results folder={filter} query={query} close={() => setQ('')} />}
 
-        {filter === 'Messages' && <GroupChats query={query} />}
+        <GroupChats query={query} hidden={filter !== 'Messages'} />
         {!!pins.length && (
           <div className="pinned-grid">
             {pins.map((id) => (
@@ -450,7 +451,7 @@ export default function Inbox() {
                 </i>
               </div>
               <h2>Say hello, {firstName(user)}</h2>
-              <p>Find someone by name or username to start your first conversation.</p>
+              <p>Search for someone to start your first conversation.</p>
               <button className="primary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
                 Find Someone
               </button>
@@ -469,48 +470,45 @@ export default function Inbox() {
           )}
         </div>
       </div>
-      {history && (
-        <Sheet
-          title="Earlier groups"
-          large
-          back={() => archiveGroups(false)}
-          close={() => archiveGroups(false)}
-          className="glass-page"
-        >
-          <p className="setting-caption">Read-only conversations from your earlier account.</p>
-          <Groups />
-        </Sheet>
-      )}
       {notifications && <Notifications close={() => setNotifications(false)} />}
       {share && <ProfileLink close={() => link(false)} />}
-      {selected && (
-        <Sheet title={people[selected].name} close={() => select('')}>
-          <div className="grouped">
-            <Row icon={current.pin ? <PinOff /> : <Pin />} onClick={() => pin(selected)}>
-              {current.pin ? 'Unpin' : 'Pin'}
-            </Row>
-            <Row icon={current.muted ? <AlertIcon /> : <AlertIcon muted />} onClick={() => mute(selected)}>
-              {current.muted ? 'Show Alerts' : 'Hide Alerts'}
-            </Row>
-            <Row
-              icon={current.folder && current.folder !== 'Messages' ? <ArchiveRestore /> : <Archive />}
-              onClick={() => {
-                pref(selected, { folder: filter === 'Messages' ? 'Archived' : 'Messages' });
-                select('');
-              }}
-            >
-              {filter === 'Messages' ? 'Archive' : 'Move to Messages'}
-            </Row>
-            <Row icon={<Bin />} danger onClick={() => remove(selected)}>
-              Delete
-            </Row>
-          </div>
-        </Sheet>
+      {selected && people[selected] && rooms[selected] && (
+        <ChatPreview peer={selected} close={() => select('')}>
+          {!people[selected].friend && <FriendButton person={people[selected]} />}
+          <Row
+            icon={unread(selected) ? <MailOpen /> : <Mail />}
+            onClick={() => {
+              if (unread(selected)) markRead(selected);
+              else pref(selected, { unread: true });
+              select('');
+            }}
+          >
+            {unread(selected) ? 'Mark as Read' : 'Mark as Unread'}
+          </Row>
+          <Row icon={current.pin ? <PinOff /> : <Pin />} onClick={() => pin(selected)}>
+            {current.pin ? 'Unpin' : 'Pin'}
+          </Row>
+          <Row icon={current.muted ? <AlertIcon /> : <AlertIcon muted />} onClick={() => mute(selected)}>
+            {current.muted ? 'Unmute' : 'Mute'}
+          </Row>
+          <Row
+            icon={current.folder && current.folder !== 'Messages' ? <ArchiveRestore /> : <Archive />}
+            onClick={() => {
+              pref(selected, { folder: filter === 'Messages' ? 'Archived' : 'Messages' });
+              select('');
+            }}
+          >
+            {filter === 'Messages' ? 'Archive' : 'Move to Messages'}
+          </Row>
+          <Row icon={<Bin />} danger onClick={() => remove(selected)}>
+            Delete
+          </Row>
+        </ChatPreview>
       )}
-      {confirm && (
+      {confirm && people[confirm] && (
         <Confirm
           title="Delete Conversation?"
-          text={`Your messages with ${people[confirm].name} will be permanently removed for you.`}
+          text={`Your messages with ${displayName(confirm)} will be permanently removed for you.`}
           close={() => setConfirm('')}
           action={() => erase(confirm)}
         />

@@ -1,3 +1,4 @@
+import { acknowledge } from '@/server/receipts';
 import { feed } from '@/server/social';
 import { verifyPublicImage } from '@/server/images';
 import { createHash } from 'node:crypto';
@@ -11,6 +12,7 @@ import { account, check, fail, HttpError, lock, requireAccount, self, assertScop
 import { actionSchema, postSchema, signalSchema, valid } from '@/server/validation';
 import { change, eligible, search, sync } from '@/server/live';
 import { refresh } from '@/server/events';
+import { isSticker } from '@/lib/stickers';
 import { dayMs } from '@/lib/model';
 
 export async function GET(req: Request) {
@@ -59,6 +61,37 @@ export async function POST(req: Request) {
     const a = await requireAccount(),
       body = await req.json(),
       now = Date.now();
+    if (body.op === 'receipt') {
+      const { peer, id, read } = valid(z.object({ peer: z.uuid(), id: z.uuid(), read: z.boolean() }), body);
+      await acknowledge(a, peer, id, read);
+      return Response.json({ ok: true });
+    }
+    if (body.op === 'stickers') {
+      const { peer, items, reply } = valid(
+        z.object({
+          peer: z.uuid(),
+          items: z
+            .array(z.object({ id: z.uuid(), sticker: z.string().max(48).refine(isSticker) }))
+            .min(1)
+            .max(24),
+          reply: z.uuid().optional(),
+        }),
+        body,
+      );
+      if (new Set(items.map((m) => m.id)).size !== items.length) throw new HttpError('Invalid selection.');
+      const [first, ...rest] = items.map(({ id, sticker }, i) => ({
+        id,
+        sticker,
+        by: a.id,
+        at: now,
+        kind: 'sticker' as const,
+        text: 'Sticker',
+        reply: i === 0 ? reply : undefined,
+      }));
+      await change(a, peer, { op: 'send', message: first }, rest);
+      after(() => notifyDevices(peer, { category: 'Messages', from: a.id, kind: 'message' }));
+      return Response.json({ ok: true, at: first.at, times: [first, ...rest].map((m) => m.at) });
+    }
     if (body.op === 'room') {
       const cmd = valid(actionSchema, body.action);
       const peer = valid(z.uuid(), body.peer);
@@ -87,6 +120,7 @@ export async function POST(req: Request) {
             kind: group ? 'together' : 'message',
           }),
         );
+        return Response.json({ ok: true, at: cmd.message.at });
       }
     } else if (body.op === 'signal') {
       const args = valid(signalSchema, body.signal);

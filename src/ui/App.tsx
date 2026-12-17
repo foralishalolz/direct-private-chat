@@ -28,6 +28,7 @@ import './interactions.css';
 import './crystal.css';
 import './preferences.css';
 import './refresh.css';
+import './adaptive.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -63,7 +64,8 @@ function Reminder() {
   );
 }
 function Dock() {
-  const { tab, tabTo, unreadTotal, buzz } = useApp();
+  const { tab, tabTo, unreadTotal: direct, groupUnread, buzz } = useApp();
+  const unreadTotal = direct + groupUnread;
   return (
     <div className="dock-wrap">
       <nav className="dock glass" aria-label="Main">
@@ -151,7 +153,7 @@ function Banner() {
   );
 }
 function Navigation({ children }: { children?: ReactNode }) {
-  const { tab, chatId, closing, back } = useApp();
+  const { tab, chatId, closing, back, split } = useApp();
   const [delta, setDelta] = useState(0),
     drag = useRef({ x: 0, at: 0 });
   const stack = useRef<HTMLDivElement>(null);
@@ -163,7 +165,7 @@ function Navigation({ children }: { children?: ReactNode }) {
     media.addEventListener('change', change);
     return () => media.removeEventListener('change', change);
   }, []);
-  const covered = !!chatId && !closing && !wide;
+  const covered = !!chatId && !closing && (!wide || !split);
   const pop = useEffectEvent(() => back());
   useEffect(() => {
     function escape(e: KeyboardEvent) {
@@ -188,7 +190,7 @@ function Navigation({ children }: { children?: ReactNode }) {
       {chatId && (
         <div
           ref={stack}
-          className={'thread-stack full ' + (closing ? 'popping' : '')}
+          className={'thread-stack full ' + (!split ? 'expanded ' : '') + (closing ? 'popping' : '')}
           key={chatId}
           style={delta ? { transform: `translate3d(${delta}px,0,0)`, transition: 'none' } : undefined}
         >

@@ -141,18 +141,18 @@ export async function GET(req: Request) {
             close();
             return;
           }
-          write('retry: 1250\n: live');
+          write('retry: 650\n: live');
           ping = setInterval(async () => {
             try {
               if (!(await validConnection())) {
                 close();
                 return;
               }
-              write(': keep-alive');
+              write('event: pulse\ndata: 1');
             } catch {
               close();
             }
-          }, 18000);
+          }, 12000);
         } catch {
           close();
         }

@@ -115,6 +115,46 @@ export async function POST(req: Request) {
       return Response.json({ ok: true });
     }
     assertScope(a, 'Messages');
+    if (q.has('batch')) {
+      if (
+        !req.headers.get('content-type')?.startsWith('multipart/form-data') ||
+        !Number(req.headers.get('content-length'))
+      )
+        throw new HttpError('Invalid sticker batch.');
+      const files = (await req.formData()).getAll('sticker');
+      if (!files.length || files.length > 24) throw new HttpError('Choose up to 24 stickers per request.');
+      const values: unknown[] = [a.id],
+        tuples: string[] = [];
+      let skipped = 0;
+      for (const file of files) {
+        if (typeof file === 'string' || !file.size || !stickerTypes.includes(file.type)) {
+          skipped++;
+          continue;
+        }
+        const bytes = Buffer.from(await file.arrayBuffer());
+        if (!matches(file.type, bytes)) {
+          skipped++;
+          continue;
+        }
+        const n = values.length;
+        values.push(
+          file.name
+            .replace(/\.[^.]+$/, '')
+            .trim()
+            .slice(0, 40) || 'Sticker',
+          file.type,
+          bytes.length,
+          bytes,
+        );
+        tuples.push(`($1,$${n + 1},'sticker',$${n + 2},$${n + 3},$${n + 4})`);
+      }
+      if (!tuples.length) return Response.json({ saved: [], skipped });
+      const { rows } = await pool.query(
+        `insert into bkcho.stickers(owner,name,kind,mime,size,bytes) values ${tuples.join(',')} returning ${fields}`,
+        values,
+      );
+      return Response.json({ saved: rows, skipped });
+    }
     const id = q.get('upload'),
       kind = q.get('kind'),
       name = q.get('name')?.trim(),

@@ -7,7 +7,7 @@ import type { ArenaAction } from '@/lib/match';
 import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, lt, ne, or, sql, notInArray } from 'drizzle-orm';
 import { db } from '@/db';
 import { accounts, conversations, media, moments, signals } from '@/db/schema';
-import { real, blankRoom, dayMs, emptyLive, type Boot, type Live, type Person } from '@/lib/model';
+import { real, blankRoom, dayMs, emptyLive, type Boot, type Letter, type Live, type Person } from '@/lib/model';
 import { apply, type Action } from '@/lib/room';
 import { HttpError, lock, self, assertScope, type Account } from './access';
 import { seedDesk } from '@/lib/seed';
@@ -97,6 +97,7 @@ export async function sync(a: Account): Promise<Live> {
     if (room.bond.preferenceGame && room.bond.preferenceGame.votes[a.id] === undefined)
       delete room.bond.preferenceGame.votes[peer];
     const cleared = Math.max(room.cleared?.[a.id] || 0, a.desk.prefs[peer]?.cleared || 0);
+    room.established = room.letters.some((m) => m.by === a.id);
     delete room.cleared;
     room.letters = room.letters.filter((l) => l.at > cleared && (!l.ephemeral || l.at > now - dayMs));
     if (room.bond.answers[a.id]?.day !== Math.floor(now / dayMs)) delete room.bond.answers[peer];
@@ -137,7 +138,10 @@ export async function sync(a: Account): Promise<Live> {
   for (const p of people) {
     const room = rooms[p.id];
     if (!room) continue;
-    if (!p.receipts) delete room.reads[p.id];
+    if (!p.receipts) {
+      delete room.reads[p.id];
+      if (room.readTimes) delete room.readTimes[p.id];
+    }
     if (!p.typing) delete room.typing[p.id];
   }
   const available = new Set(people.map((p) => p.id));
@@ -193,7 +197,9 @@ export async function eligible(a: Account, peer: string, query: Pick<typeof db, 
   )
     throw new HttpError('This account is unavailable.', 404);
 }
-export async function change(a: Account, peer: string, action: Action | ArenaAction) {
+export async function change(a: Account, peer: string, action: Action | ArenaAction, stickers: Letter[] = []) {
+  if (stickers.length && (action.op !== 'send' || action.message.kind !== 'sticker'))
+    throw new HttpError('Select stickers first.');
   const canLeave =
     action.op === 'leave' ||
     action.op === 'clear' ||
@@ -224,6 +230,22 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
             : action.op === 'stroke'
               ? action.stroke.stamp
               : undefined;
+    if (stickers.length) {
+      const ids = stickers.flatMap((m) => (m.sticker && customStamp.test(m.sticker) ? [m.sticker.slice(2)] : []));
+      const assets = ids.length
+        ? await tx.execute(
+            sql`update bkcho.stickers set used=true where id in (${sql.join(
+              ids.map((id) => sql`${id}::uuid`),
+              sql`,`,
+            )}) and owner=${a.id} and saved and kind='sticker' and size=octet_length(bytes) returning id, mime`,
+          )
+        : { rows: [] };
+      const allowed = new Set(
+        assets.rows.map((asset) => (String(asset.mime).startsWith('video/') ? 'v:' : 's:') + asset.id),
+      );
+      if (stickers.some((m) => !m.sticker || (!isPack(m.sticker) && !allowed.has(m.sticker))))
+        throw new HttpError('Choose items from your library.', 403);
+    }
     if (action.op === 'send' && stamp && isPack(stamp)) {
       action.message.mini = false;
       action.message.text = 'Sticker';
@@ -324,7 +346,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       (current.room.bond.active || current.room.letters.some((l) => l.kind === 'request' && !l.declined))
     )
       throw new HttpError('A request already exists.', 409);
-    const now = Date.now();
+    const now = action.op === 'send' ? Math.max(Date.now(), (current.room.letters.at(-1)?.at || 0) + 1) : Date.now();
     if (
       action.op === 'closer' &&
       action.intent === 'invite' &&
@@ -342,15 +364,42 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       if (!changeBoard(current.room, action, a.id, peer, now, () => randomInt(1, 7)))
         throw new HttpError('This turn has changed. Board refreshed.', 409);
     } else apply(current.room, action, a.id, peer, now, true);
-    if (action.op === 'send' && current.room.letters.at(-1)?.id === action.message.id)
-      delivered = current.room.letters.at(-1);
+    if (action.op === 'send') {
+      delivered = current.room.letters.findLast((m) => m.id === action.message.id && m.by === a.id);
+      if (!delivered) throw new HttpError('Message could not be sent.', 409);
+      action.message.at = delivered.at;
+      for (const [i, m] of stickers.entries()) {
+        apply(current.room, { op: 'send', message: m }, a.id, peer, now + i + 1, true);
+        const committed = current.room.letters.at(-1);
+        if (!committed || committed.id !== m.id || committed.by !== a.id)
+          throw new HttpError('Could not send the selected stickers.', 409);
+        stickers[i] = committed;
+      }
+    }
     if (action.op === 'read') readTime = now;
-    await tx.update(conversations).set({ room: current.room, changed: now }).where(where);
+    if (delivered) {
+      const payload = JSON.stringify({
+        to: peer,
+        event: { type: 'message', by: a.id, message: delivered, more: stickers.length ? stickers : undefined },
+      });
+      const frame =
+        Buffer.byteLength(payload) < 7500
+          ? payload
+          : JSON.stringify({ to: peer, event: { type: 'refresh', by: a.id } });
+      const mirror = JSON.stringify({ to: a.id, event: { type: 'refresh', by: peer, sent: delivered.id } });
+      await tx
+        .update(conversations)
+        .set({ room: current.room, changed: now + stickers.length })
+        .where(where)
+        .returning({
+          sent: sql`pg_notify('bitchat_events', ${frame})`,
+          mirrored: sql`pg_notify('bitchat_events', ${mirror})`,
+        });
+    } else await tx.update(conversations).set({ room: current.room, changed: now }).where(where);
     if (action.op === 'arcade') return current.room.matches?.[action.game];
   });
-  if (delivered && Buffer.byteLength(JSON.stringify(delivered)) < 6800)
-    await emit(peer, { type: 'message', by: a.id, message: delivered }).catch(() => refresh(peer, a.id));
-  else if (action.op === 'read') {
+  if (delivered) return decision;
+  if (action.op === 'read') {
     if (readTime && a.desk.receipts !== false)
       await emit(peer, { type: 'activity', kind: 'read', by: a.id, at: readTime }).catch(() => undefined);
   } else if (action.op !== 'clear') await refresh(peer, a.id);

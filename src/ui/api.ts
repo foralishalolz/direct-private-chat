@@ -15,7 +15,7 @@ export async function request<T>(route: string, body?: unknown, signal?: AbortSi
     '/api/' + route,
     body === undefined
       ? { cache: 'no-store', signal }
-      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+      : { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
   );
   const data = await r.json().catch(() => {
     throw new ApiError('The server is unavailable. Try again shortly.', undefined, r.status);

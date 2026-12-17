@@ -1,14 +1,27 @@
 import { useEffect, useState, useRef } from 'react';
-import { Plus, Trash2, Check, Upload, Search, Film, Smile, Sticker, X } from 'lucide-react';
+import { ListChecks, Plus, Trash2, Check, Upload, Search, Film, Smile, Sticker, X } from 'lucide-react';
 import { pack, tokenFor, stickerLimit, stickerTypes, type StickerItem } from '@/lib/stickers';
 import { Stamp } from './GlassEmoji';
 import { libraryRequest, saveSticker } from './sticker-upload';
 import { useApp } from './store';
 
 export type PickStamp = (value: string, mini: boolean) => void;
-export function StickerShelf({ select, kind }: { select: PickStamp; kind: StickerItem['kind'] }) {
-  const { toast, desk } = useApp();
-  const [items, setItems] = useState<StickerItem[]>(),
+let cache: { owner: string; items: StickerItem[] } | undefined;
+export function StickerShelf({
+  select,
+  kind,
+  selectMany,
+}: {
+  select: PickStamp;
+  kind: StickerItem['kind'];
+  selectMany?: (tokens: string[]) => void;
+}) {
+  const { toast, desk, user } = useApp();
+  const [limit, expand] = useState(32),
+    [chosen, choose] = useState<string[]>();
+  const [items, setItems] = useState<StickerItem[] | undefined>(() =>
+      cache?.owner === user.id ? cache.items : undefined,
+    ),
     [query, search] = useState(''),
     [editing, edit] = useState(false),
     [removing, ask] = useState<StickerItem>();
@@ -22,17 +35,28 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
   const mini = kind === 'emoji',
     noun = mini ? 'emoji' : 'sticker',
     busy = progress !== undefined;
+  const revision = useRef(0);
   useEffect(() => {
-    const abort = new AbortController();
+    if (items) cache = { owner: user.id, items };
+  }, [items, user.id]);
+  useEffect(() => {
+    const abort = new AbortController(),
+      seq = revision.current;
     void libraryRequest<StickerItem[]>('', { signal: abort.signal })
-      .then((rows) =>
-        setItems((old) => (old ? [...old, ...rows.filter((row) => !old.some((v) => v.id === row.id))] : rows)),
-      )
+      .then((rows) => {
+        if (!abort.signal.aborted && seq === revision.current) setItems(rows);
+      })
       .catch(() => {
         if (!abort.signal.aborted) warn('Could not load saved items. Reopen to retry.');
       });
     return () => abort.abort();
-  }, []);
+  }, [user.id]);
+  function pick(token: string) {
+    if (!chosen) return select(token, mini);
+    if (chosen.includes(token)) choose(chosen.filter((t) => t !== token));
+    else if (chosen.length < 24) choose([...chosen, token]);
+    else toast('Send up to 24 stickers together');
+  }
   useEffect(
     () => () => {
       if (draft) URL.revokeObjectURL(draft.url);
@@ -56,15 +80,14 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
     try {
       const { importStickers } = await import('./sticker-batch');
       const { saved, skipped } = await importStickers(files, setProgress);
+      revision.current++;
       setItems((prev) => [...saved, ...(prev || [])]);
       search('');
       edit(false);
       const result = `${saved.length} stickers saved`;
       toast(result);
       if (skipped || !saved.length)
-        warn(
-          `${result} · ${skipped} skipped. Use PNG, JPEG, WebP or GIF up to 20 MB each (500 images / 512 MB per batch).`,
-        );
+        warn(`${result} · ${skipped} skipped. Use images or videos up to 20 MB each (500 files / 512 MB per batch).`);
     } catch {
       warn('Could not import stickers. Try a smaller batch.');
     } finally {
@@ -77,6 +100,7 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
       setProgress(0);
       warn('');
       const item = await saveSticker(draft.file, name, kind, setProgress);
+      revision.current++;
       setItems((prev) => [item, ...(prev || [])]);
       setDraft(undefined);
       search('');
@@ -96,6 +120,7 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
         headers: { 'content-type': 'application/json' },
         body: '{}',
       });
+      revision.current++;
       setItems((prev) => prev?.filter((i) => i.id !== removing.id));
       ask(undefined);
       edit(false);
@@ -208,11 +233,21 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
                 value={query}
                 onChange={(e) => {
                   search(e.target.value);
+                  expand(32);
                   grid.current?.scrollTo({ top: 0 });
                 }}
               />
             </label>
-            {!!items?.some((i) => i.kind === kind) && (
+            {!mini && selectMany && !editing && (
+              <button
+                aria-label="Select stickers"
+                aria-pressed={!!chosen}
+                onClick={() => choose(chosen ? undefined : [])}
+              >
+                <ListChecks size={19} />
+              </button>
+            )}
+            {!chosen && !!items?.some((i) => i.kind === kind) && (
               <button aria-label="Manage saved items" aria-pressed={editing} onClick={() => edit(!editing)}>
                 {editing ? <Check size={18} /> : <Trash2 size={17} />}
               </button>
@@ -221,21 +256,40 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
               <Plus size={20} />
             </button>
           </div>
-          <div ref={grid} className={'emoji-scroll scroll ' + (mini ? 'mini-library' : '')}>
+          {chosen && (
+            <div className="multi-stamps">
+              <button onClick={() => choose(undefined)}>Cancel</button>
+              <button disabled={!chosen.length} onClick={() => selectMany?.(chosen)}>
+                Send {chosen.length} selected
+              </button>
+            </div>
+          )}
+          <div
+            ref={grid}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              if (el.scrollHeight - el.scrollTop - el.clientHeight < 200 && limit < (mine?.length || 0))
+                expand((n) => n + 32);
+            }}
+            className={'emoji-scroll scroll ' + (mini ? 'mini-library' : '')}
+          >
             {!items && !error && <p>Loading…</p>}
             {!!mine?.length && (
               <>
                 <h4>{editing ? 'Choose an item to remove' : mini ? 'Saved' : 'Saved · + Add images or ZIP'}</h4>
                 <div className="stamp-grid">
-                  {mine.map((item) => (
+                  {mine.slice(0, limit).map((item) => (
                     <button
                       key={item.id}
                       title={item.name}
                       aria-label={item.name}
-                      onClick={() => (editing ? ask(item) : select(tokenFor(item), mini))}
+                      aria-pressed={chosen?.includes(tokenFor(item))}
+                      onClick={() => (editing ? ask(item) : pick(tokenFor(item)))}
                     >
                       <Stamp value={tokenFor(item)} label={item.name} />
-                      {editing ? (
+                      {chosen?.includes(tokenFor(item)) ? (
+                        <i>{chosen.indexOf(tokenFor(item)) + 1}</i>
+                      ) : editing ? (
                         <i>
                           <X size={14} />
                         </i>
@@ -255,7 +309,7 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
                 <span>
                   <b>{mini ? 'Create an emoji' : 'Add stickers'}</b>
                   <small>
-                    {mini ? 'Photo, transparent cutout or video · 20 MB' : 'Images or ZIP · 20 MB per image'}
+                    {mini ? 'Photo, transparent cutout or video · 20 MB' : 'Images, videos or ZIP · up to 500 files'}
                   </small>
                 </span>
                 <Upload size={18} />
@@ -266,7 +320,13 @@ export function StickerShelf({ select, kind }: { select: PickStamp; kind: Sticke
                 <h4>Love &amp; feelings</h4>
                 <div className="stamp-grid">
                   {builtins.map(([value, [name]]) => (
-                    <button key={value} aria-label={name} onClick={() => select(value, false)}>
+                    <button
+                      key={value}
+                      aria-label={name}
+                      aria-pressed={chosen?.includes(value)}
+                      onClick={() => pick(value)}
+                    >
+                      {chosen?.includes(value) && <i>{chosen.indexOf(value) + 1}</i>}
                       <Stamp value={value} />
                     </button>
                   ))}

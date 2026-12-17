@@ -45,6 +45,7 @@ export function Contact({
     current = desk.prefs[id] || {},
     archived = current.folder === 'Archived',
     pin = !!current.pin;
+  const [nickname, setNickname] = useState(current.nickname || '');
   const [confirm, setConfirm] = useState(false),
     post = posts.find((v) => v.by === id && v.story);
   const photos = r.letters.filter((m) => m.kind === 'photo' && !m.ephemeral && m.url).reverse();
@@ -80,6 +81,29 @@ export function Contact({
           )}
           <ProfileExtras person={p} />
         </div>
+        <form
+          className="nick-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            pref(id, { nickname: nickname.trim() || undefined });
+            setNickname(nickname.trim());
+            close();
+          }}
+        >
+          <label>
+            Nickname
+            <input
+              maxLength={40}
+              aria-label="Nickname"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              placeholder={p.name}
+            />
+          </label>
+          <button className="blue" disabled={nickname.trim() === (current.nickname || '')}>
+            Save
+          </button>
+        </form>
         <div className="connection-buttons">
           <FriendButton person={p} />
         </div>

@@ -1,5 +1,5 @@
 import dynamic from 'next/dynamic';
-import { Camera } from 'lucide-react';
+import { Camera, PanelLeftOpen, Maximize2 } from 'lucide-react';
 import { useLiveMode } from './LiveMode';
 import { RichEmoji } from './GlassEmoji';
 import { upload } from './api';
@@ -55,7 +55,7 @@ function ChatHeader({ info, live }: { info: () => void; live: ReactNode }) {
     field.current?.blur();
     toggle(false);
   }
-  const { back, chatId: id, people, startCall, room, now, unreadTotal } = useApp(),
+  const { back, displayName, split, setSplit, chatId: id, people, startCall, room, now, unreadTotal } = useApp(),
     p = people[id];
   const online = p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000;
   const activity =
@@ -71,7 +71,7 @@ function ChatHeader({ info, live }: { info: () => void; live: ReactNode }) {
               hour: 'numeric',
               minute: '2-digit',
             })
-          : '@' + p.username;
+          : '';
 
   return (
     <header className={'chat-header compact' + (searching ? ' thread-search-active' : '')}>
@@ -80,6 +80,15 @@ function ChatHeader({ info, live }: { info: () => void; live: ReactNode }) {
           <Icon name="back" size={23} />
           {unreadTotal > 0 && <b>{unreadTotal > 999 ? '999+' : unreadTotal}</b>}
         </Circle>
+        {!searching && (
+          <Circle
+            className="split-switch"
+            label={split ? 'Full screen chat' : 'Show conversations'}
+            onClick={() => setSplit(!split)}
+          >
+            {split ? <Maximize2 size={17} /> : <PanelLeftOpen size={18} />}
+          </Circle>
+        )}
         {!searching && live}
       </div>
       <div className="identity">
@@ -89,7 +98,7 @@ function ChatHeader({ info, live }: { info: () => void; live: ReactNode }) {
             {online && <i className="status-dot" aria-label={activity} />}
           </span>
           <span className="name-chip glass">
-            <b>{p.name}</b>
+            <b>{displayName(id)}</b>
             <Icon name="right" size={12} />
           </span>
           <small className="activity-text" suppressHydrationWarning>
@@ -145,13 +154,14 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     now,
     act,
     send,
+    sendStickers,
     buzz,
     brushTarget,
     setBrushTarget,
     allowed,
     restricted,
   } = useApp();
-  const { focusMessage, closing, call, openSpace, setOpenSpace } = useApp();
+  const { focusMessage, displayName, closing, call, openSpace, setOpenSpace } = useApp();
   const r = room(id),
     pref = desk.prefs[id],
     look = effectiveLook(pref, r.bond),
@@ -380,13 +390,30 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
       if (bottom.current) scroll();
     });
     ob.observe(list.current!);
+    const thread = list.current?.querySelector('.thread');
+    if (thread) ob.observe(thread);
     return () => {
       ob.disconnect();
     };
   }, []);
+  const readVisible = useEffectEvent(() => {
+    if (!closing && !panel && !drawing && !call && !gap && bottom.current && !document.hidden) act(id, { op: 'read' });
+  });
+  useEffect(() => {
+    const check = () => readVisible();
+    const observer = new MutationObserver(check);
+    observer.observe(document.querySelector('.app-canvas') || document.body, { childList: true });
+    document.addEventListener('visibilitychange', check);
+    const frame = requestAnimationFrame(check);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [last?.id, panel, closing, drawing, call, gap, jump, now]);
   const onLastMessage = useEffectEvent(() => {
     if (bottom.current || last?.by === user.id) scroll();
-    if (last && last.by !== user.id && (r.reads[user.id] || 0) < last.at) act(id, { op: 'read' });
+
     if (
       last?.id !== lastEffect.current &&
       (last?.by !== user.id || last?.kind === 'pulse') &&
@@ -474,8 +501,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           {!m.length && (
             <div className="intro-person">
               <Avatar person={people[id]} size={74} />
-              <h3>{people[id].name}</h3>
-              <p>@{people[id].username}</p>
+              <h3>{displayName(id)}</h3>
             </div>
           )}
           {typing && !live.active && (
@@ -653,6 +679,12 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             close={() => emoji(false)}
             insert={insertEmoji}
             select={edit || attachment ? undefined : sendSticker}
+            selectMany={(tokens) => {
+              sendStickers(id, tokens, reply?.id);
+              setReply('');
+              emoji(false);
+              bottom.current = true;
+            }}
           />
         )}
         {formatting && (
@@ -767,19 +799,31 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             peer={id}
             canOnce
             caption={draft}
-            choose={async (url, once, caption, now) => {
+            batchDone={resetComposer}
+            choose={async (url, once, caption, now, batch) => {
               setEdit('');
               if (now) {
                 if (once) {
                   const captionUrl = caption.trim()
                     ? await upload(new Blob([caption.trim()], { type: 'text/plain' }), id, true)
                     : undefined;
-                  message({ kind: 'once', onceType: 'photo', url, captionUrl, text: 'View once photo', font, style });
+                  const note = {
+                    kind: 'once',
+                    onceType: 'photo',
+                    url,
+                    captionUrl,
+                    text: 'View once photo',
+                    font,
+                    style,
+                  } as const;
+                  if (batch) send(id, note);
+                  else message(note);
                 } else {
-                  message({ kind: 'photo', url, text: 'Photo' });
-                  if (caption.trim()) message({ text: caption.trim(), font, style });
+                  const publish = batch ? (d: Draft) => send(id, d) : message;
+                  publish({ kind: 'photo', url, text: 'Photo' });
+                  if (caption.trim()) publish({ text: caption.trim(), font, style });
                 }
-                resetComposer();
+                if (!batch) resetComposer();
               } else {
                 text(caption);
                 attach({ url, once });

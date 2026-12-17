@@ -1,12 +1,22 @@
-import { stickerLimit, type StickerItem } from '@/lib/stickers';
-import { saveSticker } from './sticker-upload';
+import { chunkSize, stickerTypes, stickerLimit, type StickerItem } from '@/lib/stickers';
+import { libraryRequest, saveSticker } from './sticker-upload';
 
 const images = new Map(
-  Object.entries({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }),
+  Object.entries({
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    apng: 'image/apng',
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
+    webm: 'video/webm',
+  }),
 );
 
 export async function importStickers(files: File[], progress: (value: number) => void) {
-  const jobs: (() => Promise<File>)[] = [];
+  const jobs: { size: number; read: () => Promise<File> }[] = [];
   const saved: StickerItem[] = [];
   let skipped = 0,
     bytes = 0,
@@ -17,7 +27,7 @@ export async function importStickers(files: File[], progress: (value: number) =>
       return;
     }
     bytes += size;
-    jobs.push(read);
+    jobs.push({ size, read });
   }
   for (const file of files) {
     if (!/\.zip$/i.test(file.name)) {
@@ -42,6 +52,7 @@ export async function importStickers(files: File[], progress: (value: number) =>
         }
         queue(entry.uncompressedSize, async () => {
           const blob = await entry.getData(new BlobWriter(type), { checkSignature: true });
+          if (blob.size !== entry.uncompressedSize) throw Error();
           return new File([blob], name, { type });
         });
       }
@@ -51,34 +62,76 @@ export async function importStickers(files: File[], progress: (value: number) =>
       await reader.close();
     }
   }
-  // Extract only as upload slots become available.
+
+  // Batch small assets in one multipart request. Larger files still use chunked uploads.
+  // Limit concurrent extraction so large archives don't exhaust mobile memory.
+  const groups: (typeof jobs)[] = [];
+  let current: typeof jobs = [],
+    sum = 0;
+  for (const job of jobs) {
+    if (current.length && (current.length >= 24 || sum + job.size > chunkSize - 32768)) {
+      groups.push(current);
+      current = [];
+      sum = 0;
+    }
+    current.push(job);
+    sum += job.size;
+  }
+  if (current.length) groups.push(current);
   let next = 0;
   async function worker() {
-    while (next < jobs.length) {
-      const read = jobs[next++];
-      try {
-        const file = await read();
-        if (![...images.values()].includes(file.type) || file.size > stickerLimit) throw Error();
-        const url = URL.createObjectURL(file);
+    while (next < groups.length) {
+      const batch = groups[next++],
+        files: File[] = [];
+      for (const job of batch) {
         try {
-          const image = new Image();
-          image.src = url;
-          await image.decode();
-        } finally {
-          URL.revokeObjectURL(url);
+          const file = await job.read();
+          if (!stickerTypes.includes(file.type) || !file.size || file.size > stickerLimit) throw Error();
+          if (file.type.startsWith('image/')) {
+            const url = URL.createObjectURL(file);
+            try {
+              const img = new Image();
+              img.src = url;
+              await img.decode();
+            } finally {
+              URL.revokeObjectURL(url);
+            }
+          }
+          files.push(file);
+        } catch {
+          skipped++;
         }
-        const name =
-          file.name
-            .replace(/\.[^.]+$/, '')
-            .trim()
-            .slice(0, 40) || 'Sticker';
-        saved.push(await saveSticker(file, name, 'sticker', () => {}));
-      } catch {
-        skipped++;
       }
-      progress(Math.round((++done * 100) / jobs.length));
+      try {
+        if (files.length === 1) {
+          const f = files[0];
+          saved.push(
+            await saveSticker(
+              f,
+              f.name
+                .replace(/\.[^.]+$/, '')
+                .trim()
+                .slice(0, 40) || 'Sticker',
+              'sticker',
+            ),
+          );
+        } else if (files.length) {
+          const form = new FormData();
+          for (const f of files) form.append('sticker', f, f.name.slice(-150));
+          const result = await libraryRequest<{ saved: StickerItem[]; skipped: number }>('?batch=1', {
+            method: 'POST',
+            body: form,
+          });
+          saved.push(...result.saved);
+          skipped += result.skipped;
+        }
+      } catch {
+        skipped += files.length;
+      }
+      done += batch.length;
+      progress(Math.round((done * 100) / jobs.length));
     }
   }
-  await Promise.all(Array.from({ length: 4 }, worker));
+  await Promise.all([worker(), worker()]);
   return { saved, skipped };
 }

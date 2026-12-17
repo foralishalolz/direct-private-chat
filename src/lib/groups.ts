@@ -12,6 +12,7 @@ export type Group = {
   count: number;
   unread: number;
   last?: string;
+  lastAt?: number;
 };
 export type Member = { id: string; name: string; username: string; role: Role };
 export type Post = {

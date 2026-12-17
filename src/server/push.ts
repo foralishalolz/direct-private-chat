@@ -1,8 +1,8 @@
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, sql } from 'drizzle-orm';
 import { sendNotification } from 'web-push';
 import { db } from '@/db';
-import { accounts, sessions, subscriptions } from '@/db/schema';
-import type { AlertKind } from '@/lib/model';
+import { accounts, conversations, sessions, subscriptions } from '@/db/schema';
+import { folderFor, type AlertKind } from '@/lib/model';
 import type { GameKey } from '@/lib/match';
 import { lock, limit } from './access';
 
@@ -57,8 +57,7 @@ export async function dispatch(device: Device, event: Event) {
     return true;
   } catch (err) {
     const status = (err as { statusCode?: number }).statusCode;
-    if (status === 410 || status === 404)
-      await db.delete(subscriptions).where(eq(subscriptions.id, device.id));
+    if (status === 410 || status === 404) await db.delete(subscriptions).where(eq(subscriptions.id, device.id));
     return false;
   }
 }
@@ -69,26 +68,28 @@ export async function notifyDevices(owner: string, event: Event) {
     .from(subscriptions)
     .innerJoin(
       sessions,
-      and(
-        eq(sessions.hash, subscriptions.device),
-        eq(sessions.account, owner),
-        gt(sessions.expires, Date.now()),
-      ),
+      and(eq(sessions.hash, subscriptions.device), eq(sessions.account, owner), gt(sessions.expires, Date.now())),
     )
     .where(eq(subscriptions.owner, owner))
     .limit(10);
   if (!devices.length) return;
   const [person] = await db.select().from(accounts).where(eq(accounts.id, owner));
-  if (
-    !person ||
-    lock(person) ||
-    person.blocked.includes(event.from) ||
-    person.desk.notices?.[event.category] === false
-  )
+  if (!person || lock(person) || person.blocked.includes(event.from) || person.desk.notices?.[event.category] === false)
     return;
   if (event.category === 'Calls' && limit(person)?.scopes.includes('Calls')) return;
   if (event.category === 'Games' && limit(person)?.scopes.includes('Messages')) return;
   const pref = person.desk.prefs[event.from];
   if (pref?.muted || (pref?.folder && pref.folder !== 'Messages')) return;
+  if (event.kind === 'message' || event.kind === 'together') {
+    const [a, b] = [owner, event.from].sort();
+    const [chat] = await db
+      .select({
+        room: conversations.room,
+        friend: sql<boolean>`exists(select from bkcho.edges where person=${owner} and friend=${event.from})`,
+      })
+      .from(conversations)
+      .where(and(eq(conversations.a, a), eq(conversations.b, b)));
+    if (chat && folderFor(pref, chat.room, owner, chat.friend) !== 'Messages') return;
+  }
   await Promise.allSettled(devices.map((d) => dispatch(d.device, event)));
 }

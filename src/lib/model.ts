@@ -48,6 +48,7 @@ export type Lock = {
 };
 export type Decoration = { id: string; by: string; stamp: string; x: number; y: number; angle: number; size: number };
 export type Letter = {
+  sending?: boolean;
   sticker?: string;
   mini?: boolean;
   decorations?: Decoration[];
@@ -138,8 +139,9 @@ export type DraftFrame = {
 export type StreamEvent =
   | DraftFrame
   | { type: 'group'; by: string; gid: string }
-  | { type: 'activity'; by: string; kind: 'read' | 'typing'; at: number }
-  | { type: 'message'; by: string; message: Letter }
+  | { type: 'activity'; by: string; kind: 'read' | 'typing' | 'delivered'; at: number; time?: number }
+  | { type: 'selfRead'; by: string; at: number }
+  | { type: 'message'; by: string; message: Letter; more?: Letter[] }
   | { type: 'sealed'; by: string; packet: string }
   | { type: 'notes'; by: string }
   | { type: 'refresh' | 'access' | 'gone' | 'flush'; by: string }
@@ -215,6 +217,9 @@ export type Bond = {
   preferenceGame?: { round: number; votes: Record<string, number> };
 };
 export type Room = {
+  delivered?: Record<string, number>;
+  readTimes?: Record<string, number>;
+  established?: boolean;
   history?: string;
   letters: Letter[];
   reads: Record<string, number>;
@@ -227,6 +232,8 @@ export type Room = {
 };
 export type Folder = 'Messages' | 'Unknown Senders' | 'Spam' | 'Archived';
 export type Preference = {
+  nickname?: string;
+  unread?: boolean;
   localLook?: boolean;
   strength?: number;
   blurred?: boolean;
@@ -283,6 +290,7 @@ export type Desk = {
   typing?: boolean;
   history?: boolean;
   alertReadAt?: number;
+  seenAlerts?: string[];
   notices?: Partial<Record<AlertKind, boolean>>;
   dismissed?: string[];
   prefs: Record<string, Preference>;
@@ -327,6 +335,18 @@ export type Boot = { user: Self; desk: Desk; lock?: Lock; live: Live };
 export const emptyLive = (): Live => ({ friendships: [], people: [], rooms: {}, moments: [], signals: [] });
 export const dayMs = 86400000;
 export const hasPhoto = (src?: string) => !!src && /^\/api\/media\/[a-f0-9-]{36}$/.test(src);
+export function folderFor(
+  pref: Preference | undefined,
+  r: Room | undefined,
+  me: string,
+  friend?: boolean,
+): Exclude<Folder, 'Unknown Senders'> {
+  if (pref?.folder === 'Unknown Senders') return 'Spam';
+  if (pref?.folder) return pref.folder;
+  if (!r || friend || pref?.pin || r.established || r.history || r.bond.active || r.letters.some((m) => m.by === me))
+    return 'Messages';
+  return r.letters.length ? 'Spam' : 'Messages';
+}
 export const firstName = (p: Person) => p.nick || (p.members ? p.name : p.name.split(' ')[0]);
 export const uid = () => crypto.randomUUID();
 export const real = (id: string) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);

@@ -1,12 +1,12 @@
 {
   "name": "bitchat",
-  "release": "2.40.0",
+  "release": "2.41.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
-    "Opt-in Live Mode",
+    "Chat previews and live receipts", "Full screen conversations", "Bulk stickers and photos", "Opt-in Live Mode",
     "Group chats and polls",
     "Friend requests",
     "Desktop Instants",

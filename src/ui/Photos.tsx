@@ -10,15 +10,26 @@ import { useApp } from './store';
 import { Circle, Switch, useEscape } from './UI';
 import { upload } from './api';
 
+function Thumbnail({ file }: { file: File }) {
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (ref.current) ref.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return <img ref={ref} loading="lazy" decoding="async" alt={file.name} />;
+}
 export function PhotoGrid({
   peer,
   choose,
+  batchDone,
   caption = '',
   canOnce = false,
   share = false,
 }: {
   peer?: string;
-  choose: (src: string, once: boolean, caption: string, send: boolean) => void | Promise<void>;
+  batchDone?: () => void;
+  choose: (src: string, once: boolean, caption: string, send: boolean, batch?: boolean) => void | Promise<void>;
   caption?: string;
   canOnce?: boolean;
   share?: boolean;
@@ -31,25 +42,35 @@ export function PhotoGrid({
   const { toast } = useApp();
   const [batch, select] = useState<File[]>([]);
   const [completed, count] = useState(0);
+  const [batchText, write] = useState(caption);
   async function sendBatch() {
+    if (busy || !batch.length) return;
     setBusy(true);
     count(0);
-    const urls: string[] = [];
+    const failed: File[] = [];
+    let text = batchText.trim();
     try {
       for (let i = 0; i < batch.length; i += 3) {
-        const results = await Promise.allSettled(batch.slice(i, i + 3).map((f) => upload(f, peer, once)));
-        for (const result of results) if (result.status === 'fulfilled') urls.push(result.value);
-        count(Math.min(i + 3, batch.length));
+        const files = batch.slice(i, i + 3);
+        const results = await Promise.allSettled(files.map((f) => upload(f, peer, once)));
+        for (const [j, result] of results.entries()) {
+          if (result.status === 'rejected') failed.push(files[j]);
+          else
+            try {
+              await choose(result.value, once, text, true, true);
+              text = '';
+              write('');
+            } catch {
+              failed.push(files[j]);
+            }
+          count(i + j + 1);
+        }
       }
-      for (const [i, url] of urls.entries()) {
-        await choose(url, once, i === (once ? 0 : urls.length - 1) ? caption : '', true);
-      }
-      if (urls.length < batch.length) toast(`${batch.length - urls.length} photos could not be uploaded`);
-    } catch {
-      toast('Could not finish sending photos');
+      select(failed);
+      if (failed.length) toast('Retry ' + failed.length + ' failed ' + (failed.length === 1 ? 'photo' : 'photos'));
+      else batchDone?.();
     } finally {
       setBusy(false);
-      select([]);
     }
   }
   function pick(f?: File) {
@@ -96,7 +117,7 @@ export function PhotoGrid({
         onChange={(e) => {
           const files = Array.from(e.target.files || []);
           e.target.value = '';
-          if (files.length > 1) select(files);
+          if (batch.length || files.length > 1) select([...batch, ...files]);
           else pick(files[0]);
         }}
       />
@@ -109,13 +130,42 @@ export function PhotoGrid({
         onChange={(e) => void pick(e.target.files?.[0])}
       />
       {batch.length > 0 ? (
-        <div className="asset-buttons">
-          <button className="secondary" disabled={busy} onClick={() => select([])}>
-            Cancel
-          </button>
-          <button className="secondary" disabled={busy} onClick={sendBatch}>
-            {busy ? `Uploading ${completed}/${batch.length}` : `Send ${batch.length} photos`}
-          </button>
+        <div className="photo-batch">
+          <div className="photo-selection">
+            {batch.map((f, i) => (
+              <button
+                key={i}
+                disabled={busy}
+                aria-label={'Remove photo ' + (i + 1)}
+                onClick={() => select(batch.filter((_, j) => j !== i))}
+              >
+                <Thumbnail file={f} />
+                <b>{i + 1}</b>
+                <X size={16} />
+              </button>
+            ))}
+            <button disabled={busy} aria-label="Add photos" onClick={() => file.current?.click()}>
+              <ImagePlus size={22} />
+            </button>
+          </div>
+          <input
+            placeholder="Add a caption"
+            maxLength={5000}
+            value={batchText}
+            disabled={busy}
+            onChange={(e) => write(e.target.value)}
+          />
+          {busy && <progress value={completed} max={batch.length} />}
+          <div className="asset-buttons">
+            <button className="secondary" disabled={busy} onClick={() => select([])}>
+              Cancel
+            </button>
+            <button className="secondary" disabled={busy} onClick={sendBatch}>
+              {busy
+                ? `Uploading ${completed}/${batch.length}`
+                : `Send ${batch.length} photo${batch.length === 1 ? '' : 's'}`}
+            </button>
+          </div>
         </div>
       ) : (
         <div className="asset-buttons">
