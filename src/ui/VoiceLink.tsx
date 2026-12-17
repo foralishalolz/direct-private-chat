@@ -1,4 +1,5 @@
 import { useEffectEvent, useEffect, useRef } from 'react';
+import type { SharePort } from './CallShare';
 import { request } from './api';
 import { real, type Signal } from '@/lib/model';
 import { useApp } from './store';
@@ -15,6 +16,7 @@ export type Status =
   | 'Microphone unavailable';
 export const terminal = (s: Status) => !['Ringing…', 'Calling…', 'Connecting…', 'Connected'].includes(s);
 type LinkProps = {
+  attach?: SharePort;
   peer: string;
   sid: string;
   incoming: boolean;
@@ -58,8 +60,7 @@ export default function VoiceLink(props: LinkProps) {
   useEffect(controls, [muted, held, volume]);
   useEffect(() => {
     const a = audio.current;
-    if (a && 'setSinkId' in a)
-      void a.setSinkId(output).catch(() => notice('Choose the audio output on your device.'));
+    if (a && 'setSinkId' in a) void a.setSinkId(output).catch(() => notice('Choose the audio output on your device.'));
   }, [output]);
   useEffect(() => {
     let disposed = false,
@@ -103,11 +104,23 @@ export default function VoiceLink(props: LinkProps) {
         const pc = new RTCPeerConnection(config);
         rtc.current = pc;
         mic.getTracks().forEach((t) => pc.addTrack(t, mic));
-        pc.ontrack = (e) => {
-          if (e.track.kind !== 'audio') {
-            e.track.stop();
-            return;
+        // Reserve tracks before creating the offer so the browser's screen
+        // picker can start or stop without renegotiating the voice connection.
+        if (ref.current.attach) {
+          if (!incoming) {
+            pc.addTransceiver('video', { direction: 'sendrecv' });
+            pc.addTransceiver('audio', { direction: 'sendrecv' });
+            ref.current.attach(pc, pc.createDataChannel('bitchat-share'));
+          } else {
+            pc.ondatachannel = ({ channel }) => {
+              if (channel.label === 'bitchat-share') ref.current.attach?.(pc, channel);
+              else channel.close();
+            };
           }
+        }
+        pc.ontrack = (e) => {
+          const primary = pc.getTransceivers().find((t) => t.receiver.track.kind === 'audio');
+          if (e.transceiver !== primary) return;
           if (!audio.current) return;
           audio.current.srcObject = e.streams[0] || new MediaStream([e.track]);
           void audio.current.play().catch(() => notice('Use Audio to resume sound.'));
@@ -154,6 +167,8 @@ export default function VoiceLink(props: LinkProps) {
         await pc.setRemoteDescription(JSON.parse(s.data));
         for (const candidate of ice.splice(0)) await pc.addIceCandidate(candidate);
         if (incoming) {
+          if (ref.current.attach)
+            for (const t of pc.getTransceivers()) if (t.direction === 'recvonly') t.direction = 'sendrecv';
           await pc.setLocalDescription(await pc.createAnswer());
           await transmit('answer', JSON.stringify(pc.localDescription));
         }
@@ -172,10 +187,9 @@ export default function VoiceLink(props: LinkProps) {
       if (real(peer) && !done.current && running.current)
         navigator.sendBeacon(
           '/api/sync',
-          new Blob(
-            [JSON.stringify({ op: 'signal', signal: { to: peer, call: sid, type: 'end', data: '' } })],
-            { type: 'application/json' },
-          ),
+          new Blob([JSON.stringify({ op: 'signal', signal: { to: peer, call: sid, type: 'end', data: '' } })], {
+            type: 'application/json',
+          }),
         );
     };
     window.addEventListener('pagehide', leave);
@@ -196,9 +210,7 @@ export default function VoiceLink(props: LinkProps) {
     for (const signal of signals) {
       if (signal.call !== sid || signal.from !== peer || seen.current.has(signal.id)) continue;
       seen.current.add(signal.id);
-      pipeline.current = pipeline.current
-        .then(() => handle.current(signal))
-        .catch(() => update('Connection lost'));
+      pipeline.current = pipeline.current.then(() => handle.current(signal)).catch(() => update('Connection lost'));
     }
   }, [signals, sid, peer]);
   return <audio hidden ref={audio} autoPlay playsInline />;

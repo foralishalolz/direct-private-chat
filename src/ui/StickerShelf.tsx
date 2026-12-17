@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { ListChecks, Plus, Trash2, Check, Upload, Search, Film, Smile, Sticker, X } from 'lucide-react';
+import { ListChecks, Plus, Trash2, Check, Upload, Search, Film, Sticker, X } from 'lucide-react';
 import { pack, tokenFor, stickerLimit, stickerTypes, type StickerItem } from '@/lib/stickers';
 import { Stamp } from './GlassEmoji';
 import { libraryRequest, saveSticker } from './sticker-upload';
@@ -11,8 +11,10 @@ export function StickerShelf({
   select,
   kind,
   selectMany,
+  term,
 }: {
   select: PickStamp;
+  term?: string;
   kind: StickerItem['kind'];
   selectMany?: (tokens: string[]) => void;
 }) {
@@ -79,17 +81,17 @@ export function StickerShelf({
     warn('');
     try {
       const { importStickers } = await import('./sticker-batch');
-      const { saved, skipped } = await importStickers(files, setProgress);
+      const { saved, skipped } = await importStickers(files, setProgress, kind);
       revision.current++;
       setItems((prev) => [...saved, ...(prev || [])]);
       search('');
       edit(false);
-      const result = `${saved.length} stickers saved`;
+      const result = `${saved.length} ${mini ? 'emojis' : 'stickers'} saved`;
       toast(result);
       if (skipped || !saved.length)
         warn(`${result} · ${skipped} skipped. Use images or videos up to 20 MB each (500 files / 512 MB per batch).`);
     } catch {
-      warn('Could not import stickers. Try a smaller batch.');
+      warn('Could not import files. Try a smaller batch.');
     } finally {
       setProgress(undefined);
     }
@@ -128,7 +130,7 @@ export function StickerShelf({
       warn((e as Error).message);
     }
   }
-  const match = (s: string) => s.toLowerCase().includes(query.trim().toLowerCase());
+  const match = (s: string) => s.toLowerCase().includes((term ?? query).trim().toLowerCase());
   const mine = items?.filter((i) => i.kind === kind && match(i.name));
   const builtins = mini ? [] : Object.entries(pack).filter(([, entry]) => match(entry.join(' ')) || match('Love'));
   const bad = () => {
@@ -136,17 +138,17 @@ export function StickerShelf({
     warn('This device could not open the file. Try another format.');
   };
   return (
-    <div className="stamp-shelf">
+    <div className={mini ? 'stamp-shelf saved-inline mini-library' : 'stamp-shelf'}>
       <input
         hidden
         type="file"
-        multiple={!mini}
-        accept={stickerTypes.join(',') + (mini ? '' : ',.zip')}
+        multiple
+        accept={stickerTypes.join(',') + ',.zip'}
         aria-label={'Upload ' + noun}
         ref={input}
         onChange={(e) => {
           const files = Array.from(e.target.files || []);
-          if (!mini && (files.length > 1 || /\.zip$/i.test(files[0]?.name))) void batch(files);
+          if (files.length > 1 || /\.zip$/i.test(files[0]?.name)) void batch(files);
           else preview(files[0]);
           e.target.value = '';
         }}
@@ -158,7 +160,9 @@ export function StickerShelf({
       )}
       {busy && !draft ? (
         <div className="stamp-confirm" role="status">
-          <b>Importing stickers · {progress}%</b>
+          <b>
+            Importing {mini ? 'emoji' : 'stickers'} · {progress}%
+          </b>
           <progress value={progress} max={100} />
         </div>
       ) : draft ? (
@@ -222,6 +226,44 @@ export function StickerShelf({
             </button>
           </footer>
         </div>
+      ) : mini ? (
+        <div className="own-glyphs">
+          <div className="rail" aria-label="Saved emoji">
+            <button title="Add emoji" aria-label="Add emoji" onClick={() => input.current?.click()}>
+              <Plus size={19} />
+            </button>
+            {mine?.map((item) => (
+              <button
+                key={item.id}
+                aria-label={item.name}
+                title={item.name}
+                onClick={() => (editing ? ask(item) : pick(tokenFor(item)))}
+              >
+                <Stamp value={tokenFor(item)} label={item.name} />
+                {editing && (
+                  <i>
+                    <X size={12} />
+                  </i>
+                )}
+              </button>
+            ))}
+            {!mine?.length && !term && (
+              <button className="emoji-hint" onClick={() => input.current?.click()}>
+                Upload emoji
+              </button>
+            )}
+          </div>
+          {!!mine?.length && (
+            <button
+              className="manage-mine"
+              aria-label="Manage saved emoji"
+              aria-pressed={editing}
+              onClick={() => edit(!editing)}
+            >
+              {editing ? <Check size={17} /> : <Trash2 size={16} />}
+            </button>
+          )}
+        </div>
       ) : (
         <>
           <div className="emoji-row">
@@ -229,7 +271,7 @@ export function StickerShelf({
               <Search size={15} />
               <input
                 aria-label={'Search ' + noun + 's'}
-                placeholder={mini ? 'Search custom emoji' : 'Search stickers'}
+                placeholder="Search stickers"
                 value={query}
                 onChange={(e) => {
                   search(e.target.value);
@@ -238,7 +280,7 @@ export function StickerShelf({
                 }}
               />
             </label>
-            {!mini && selectMany && !editing && (
+            {selectMany && !editing && (
               <button
                 aria-label="Select stickers"
                 aria-pressed={!!chosen}
@@ -271,12 +313,12 @@ export function StickerShelf({
               if (el.scrollHeight - el.scrollTop - el.clientHeight < 200 && limit < (mine?.length || 0))
                 expand((n) => n + 32);
             }}
-            className={'emoji-scroll scroll ' + (mini ? 'mini-library' : '')}
+            className="emoji-scroll scroll"
           >
             {!items && !error && <p>Loading…</p>}
             {!!mine?.length && (
               <>
-                <h4>{editing ? 'Choose an item to remove' : mini ? 'Saved' : 'Saved · + Add images or ZIP'}</h4>
+                <h4>{editing ? 'Choose an item to remove' : 'Saved · + Add images or ZIP'}</h4>
                 <div className="stamp-grid">
                   {mine.slice(0, limit).map((item) => (
                     <button
@@ -305,12 +347,10 @@ export function StickerShelf({
             )}
             {!mine?.length && !query && (
               <button className="make-stamp" onClick={() => input.current?.click()}>
-                {mini ? <Smile /> : <Sticker />}
+                <Sticker />
                 <span>
-                  <b>{mini ? 'Create an emoji' : 'Add stickers'}</b>
-                  <small>
-                    {mini ? 'Photo, transparent cutout or video · 20 MB' : 'Images, videos or ZIP · up to 500 files'}
-                  </small>
+                  <b>Add stickers</b>
+                  <small>Images, videos or ZIP · up to 500 files</small>
                 </span>
                 <Upload size={18} />
               </button>

@@ -302,7 +302,7 @@ export default function App({ instant, initial }: { instant: number; initial?: B
                 )}
               </Navigation>
               {c.games && <Arcade />}
-              {c.photo && <Lightbox />}
+              {c.photo && <Lightbox key={c.photo.url} />}
               {c.viewPost && <PostViewer />}
               {c.story && <StoryViewer />}
               {c.call && c.people[c.call.id] && <Call call={c.call} key={c.call.sid} />}

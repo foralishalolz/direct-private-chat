@@ -177,6 +177,10 @@ try {
   });
   p = await page(a, 390);
   await click(p, 'Profile');
+  await click(p, 'View profile photo');
+  await p.locator('.lightbox img[src^="blob:"]').waitFor();
+  assert.equal(await p.locator('.lightbox a[download]').count(), 0);
+  await p.locator('.lightbox [aria-label=Close]').click();
   await click(p, 'Edit Profile');
   await shot(p, 'Editor');
   await p.locator('.profile-fields button').nth(1).click();

@@ -20,6 +20,13 @@ function mood(g: string) {
 }
 export const Gem = memo(function Gem({ glyph }: { glyph: string }) {
   const index = sprite(glyph);
+  const special = glyph === '👅' ? 'tongue' : glyph === '😜' ? 'wink' : '';
+  if (special)
+    return (
+      <span className={'liquid-gem expression ' + special}>
+        <span className="native-glyph">{glyph}</span>
+      </span>
+    );
   const style =
     index === undefined
       ? undefined
@@ -34,6 +41,8 @@ export const Gem = memo(function Gem({ glyph }: { glyph: string }) {
   );
 });
 const regex = emojiRegex();
+const solo = new RegExp('^(?:' + regex.source + ')$');
+export const isSolo = (s: string) => s.length <= 48 && solo.test(s.trim());
 const split = new RegExp('(' + regex.source + ')', 'g');
 const segmenter = typeof Intl.Segmenter === 'undefined' ? null : new Intl.Segmenter();
 export function onlyEmoji(s: string) {
@@ -160,7 +169,10 @@ export function burst(node: HTMLElement) {
     const c = sparks[i % sparks.length],
       index = sprite(c);
     p.textContent = c;
-    if (index !== undefined && !appleEmoji()) {
+    if (c === '👅' || c === '😜') {
+      p.style.background = 'url(/expressions/' + (c === '👅' ? 'tongue' : 'wink') + '.webp) center / contain no-repeat';
+      p.style.textIndent = '-200px';
+    } else if (index !== undefined && !appleEmoji()) {
       p.style.background = `url(${spritePage(index)}) ${((index % 8) * 100) / 7}% ${(Math.floor((index % 64) / 8) * 100) / 7}% / 800% 800%`;
       p.style.textIndent = '-200px';
     }

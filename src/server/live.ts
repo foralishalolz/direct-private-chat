@@ -267,6 +267,25 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         .values({ a: one, b: two, room: blankRoom(), changed: Date.now() })
         .onConflictDoNothing();
     const [current] = await tx.select().from(conversations).where(where).for('update');
+    // Never treat a private, view-once or profile upload as ordinary cacheable media.
+    if (action.op === 'send' && (action.message.kind === 'photo' || action.message.kind === 'audio')) {
+      const id = action.message.url?.split('/').at(-1);
+      if (!id || !real(id)) throw new HttpError('Invalid attachment.');
+      const [file] = await tx
+        .select({ mime: media.mime })
+        .from(media)
+        .where(
+          and(
+            eq(media.id, id),
+            eq(media.owner, a.id),
+            eq(media.peer, peer),
+            eq(media.share, false),
+            eq(media.once, false),
+          ),
+        );
+      if (!file?.mime.startsWith(action.message.kind === 'audio' ? 'audio/' : 'image/'))
+        throw new HttpError('Choose a regular attachment for this chat.', 403);
+    }
     if (action.op === 'send' && action.message.kind === 'once') {
       const m = action.message;
       const type = m.onceType ?? 'photo';

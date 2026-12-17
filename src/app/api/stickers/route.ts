@@ -115,7 +115,30 @@ export async function POST(req: Request) {
       return Response.json({ ok: true });
     }
     assertScope(a, 'Messages');
+    if (q.has('copy')) {
+      const source = await visible(a, q.get('copy') || '');
+      // Reuse the recipient's saved copy on repeat taps. No file download needed.
+      const {
+        rows: [saved],
+      } = await pool.query<StickerItem>(
+        'select ' +
+          fields +
+          ' from bkcho.stickers where owner=$1 and kind=$2 and saved and size=$3 and mime=$4 and bytes=(select bytes from bkcho.stickers where id=$5) limit 1',
+        [a.id, source.kind, source.size, source.mime, source.id],
+      );
+      if (saved) return Response.json(saved);
+      const {
+        rows: [item],
+      } = await pool.query<StickerItem>(
+        'insert into bkcho.stickers(owner,name,kind,mime,size,bytes) select $1,name,kind,mime,size,bytes from bkcho.stickers where id=$2 returning ' +
+          fields,
+        [a.id, source.id],
+      );
+      if (!item) missing();
+      return Response.json(item);
+    }
     if (q.has('batch')) {
+      const batchKind = q.get('kind') === 'emoji' ? 'emoji' : 'sticker';
       if (
         !req.headers.get('content-type')?.startsWith('multipart/form-data') ||
         !Number(req.headers.get('content-length'))
@@ -123,7 +146,7 @@ export async function POST(req: Request) {
         throw new HttpError('Invalid sticker batch.');
       const files = (await req.formData()).getAll('sticker');
       if (!files.length || files.length > 24) throw new HttpError('Choose up to 24 stickers per request.');
-      const values: unknown[] = [a.id],
+      const values: unknown[] = [a.id, batchKind],
         tuples: string[] = [];
       let skipped = 0;
       for (const file of files) {
@@ -146,7 +169,7 @@ export async function POST(req: Request) {
           bytes.length,
           bytes,
         );
-        tuples.push(`($1,$${n + 1},'sticker',$${n + 2},$${n + 3},$${n + 4})`);
+        tuples.push(`($1,$${n + 1},$2,$${n + 2},$${n + 3},$${n + 4})`);
       }
       if (!tuples.length) return Response.json({ saved: [], skipped });
       const { rows } = await pool.query(

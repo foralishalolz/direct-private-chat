@@ -1,0 +1,220 @@
+.calling .call-share-trigger,
+.share-bar button,
+.watch-form button,
+.share-actions button,
+.share-invite button,
+.shared-stage a,
+.shared-stage button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  color: #fff;
+  background: #ffffff1b;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 580;
+  letter-spacing: -0.015em;
+  padding: 0 16px;
+  box-shadow: inset 0 1px #fff2;
+  transition:
+    background 0.17s,
+    scale 0.17s;
+}
+.calling .call-share-trigger {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  top: max(15px, calc(env(safe-area-inset-top) + 10px));
+  z-index: 4;
+}
+.calling .call-share-trigger:active,
+.share-layer button:active {
+  scale: 0.96;
+}
+.calling .share-invite {
+  position: absolute;
+  inset: 24% auto auto;
+  z-index: 5;
+  display: grid;
+  gap: 16px;
+  padding: 22px 18px;
+  width: min(92%, 410px);
+  font-size: 17px;
+  font-weight: 540;
+  line-height: 1.36;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow:
+    0 10px 38px #0006,
+    inset 0 1px #fff2;
+  border-radius: 26px;
+  background: #27222fab;
+  backdrop-filter: blur(32px) saturate(1.4);
+}
+.calling:has(.share-invite) .call-card {
+  visibility: hidden;
+}
+.share-invite div,
+.share-actions,
+.share-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.share-invite button {
+  min-width: 100px;
+}
+.calling .share-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  z-index: 8;
+  background: radial-gradient(ellipse 80% 52% at 35% -15%, #422859, transparent), #09080e;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(15px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  gap: 12px;
+}
+.share-bar {
+  justify-content: space-between;
+  width: min(100%, 1100px);
+  margin: auto;
+}
+.share-bar strong {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.share-bar button {
+  flex: none;
+  min-width: 40px;
+  padding-inline: 12px;
+}
+.watch-form {
+  width: min(100%, 420px);
+  max-height: 100%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  gap: 12px;
+  border-radius: 26px;
+  padding: clamp(16px, 4cqw, 28px);
+  background: #ffffff0d;
+  box-shadow: inset 0 1px 0 #fff2;
+}
+.watch-form label {
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 8px;
+}
+.watch-form > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 13px;
+  background: #ffffff10;
+  color: #ccc6da;
+  border-radius: 16px;
+}
+.watch-form input {
+  width: 0;
+  flex: 1;
+  color: white;
+  font-size: 16px;
+  background: transparent;
+}
+.watch-form input::placeholder {
+  font-size: 13px;
+  color: #b7b4bf;
+}
+.watch-form p,
+.shared-stage small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b4adbf;
+}
+.watch-form button {
+  min-height: 48px;
+}
+.calling .join-watch {
+  background: #b788ff;
+  color: #1d0d2c;
+}
+.watch-form button:disabled {
+  opacity: 0.48;
+}
+.share-actions button:last-child {
+  background: #e43b4e;
+}
+.share-actions button[aria-pressed='true'] {
+  background: white;
+  color: #18151b;
+}
+.shared-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 0;
+}
+.shared-stage iframe,
+.shared-stage video {
+  border: none;
+  flex: 0 1 auto;
+  object-fit: contain;
+  width: min(100%, 1200px);
+  aspect-ratio: 16/9;
+  min-height: 0;
+  max-height: 100%;
+  border-radius: 16px;
+  background: black;
+}
+.shared-stage iframe.portrait-player {
+  width: min(100%, 430px);
+  aspect-ratio: 9/16;
+  flex: 1;
+}
+.shared-stage video {
+  flex: 1;
+}
+.shared-stage a {
+  font-size: 13px;
+  text-decoration: none;
+}
+.shared-stage p {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 570px) {
+  .calling .share-layer {
+    gap: 5px;
+    padding-block: 6px;
+  }
+  .calling .share-invite {
+    top: 12%;
+    padding: 12px;
+    gap: 9px;
+  }
+  .calling .call-share-trigger {
+    font-size: 12px;
+    min-height: 34px;
+    top: 8px;
+    padding-inline: 10px;
+  }
+  .share-bar strong {
+    font-size: 15px;
+  }
+  .share-bar button,
+  .share-actions button,
+  .shared-stage a {
+    min-height: 32px;
+  }
+}

@@ -21,7 +21,6 @@ export type Action =
   | { op: 'edit' | 'react'; id: string; text: string }
   | { op: 'decorate'; id: string; mark: Omit<Decoration, 'by'> }
   | { op: 'peel'; id: string; markId: string }
-  | { op: 'vote'; id: string; choice: number }
   | { op: 'open' | 'undo' | 'removeStroke' | 'decline'; id: string }
   | { op: 'couple' | 'vanish'; on: boolean }
   | { op: 'stroke'; stroke: Stroke }
@@ -65,6 +64,7 @@ export function apply(room: Room, action: Action, by: string, peer: string, now:
       if (b.active) b.appearance = action.look;
       return;
     case 'send': {
+      if (action.message.kind === 'poll') return;
       const msg = { ...action.message, by, at: now, ephemeral: room.vanish };
       if (room.letters.some((l) => l.id === msg.id)) return;
       if (msg.kind === 'affection' || msg.kind === 'match') return;
@@ -113,13 +113,6 @@ export function apply(room: Room, action: Action, by: string, peer: string, now:
         m.opened = true;
         delete m.url;
         delete m.captionUrl;
-      }
-      return;
-    case 'vote':
-      if (m?.kind === 'poll' && m.options?.[action.choice]) {
-        m.votes ??= {};
-        if (m.votes[by] === action.choice) delete m.votes[by];
-        else m.votes[by] = action.choice;
       }
       return;
     case 'undo':

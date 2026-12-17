@@ -22,6 +22,7 @@ import { Icon } from './icons';
 import VoiceLink, { terminal, type Status } from './VoiceLink';
 import { request } from './api';
 import './caller.css';
+import { useCallShare, Sharing } from './CallShare';
 
 export default function Call({ call }: { call: CallState }) {
   const { people, buzz, changeCall, update, find, open, toast, user, send } = useApp(),
@@ -45,6 +46,8 @@ export default function Call({ call }: { call: CallState }) {
     [otherSid, setSid] = useState(uid);
   const incoming = call.incoming && !accepted && !terminal(status);
   const poster = false;
+  const share = useCallShare(status === 'Connected' && !held && !second);
+
   function delay(minutes: number) {
     update((d) => {
       d.reminders = [
@@ -214,13 +217,20 @@ export default function Call({ call }: { call: CallState }) {
   ];
   return (
     <>
-      <VoiceLink {...link} status={setStatus} peer={call.id} sid={call.sid} incoming={call.incoming} />
+      <VoiceLink
+        {...link}
+        attach={share.attach}
+        status={setStatus}
+        peer={call.id}
+        sid={call.sid}
+        incoming={call.incoming}
+      />
       {second && <VoiceLink {...link} status={secondStatus} peer={second.id} sid={otherSid} incoming={false} />}
       {call.mini ? (
         <div className="mini-call">
           <button onClick={() => mini(false)}>
             <Icon name="Phone" size={17} />
-            {firstName(p)} · {subtitle}
+            {firstName(p)} · {share.session ? 'Watch invite' : subtitle}
           </button>
           <button className="hangup" aria-label="End Call" onClick={end}>
             <Icon name="Phone" size={18} />
@@ -284,8 +294,8 @@ export default function Call({ call }: { call: CallState }) {
                       ? 'Connected'
                       : status}
             </strong>
-            <small>@{p.username}</small>
           </div>
+          <Sharing share={share} name={p.name} mute={() => mute(!muted)} muted={muted} volume={volume} end={end} />
           {incoming ? (
             <div className="answer-controls">
               <div className="respond-row">

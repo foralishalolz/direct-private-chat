@@ -151,7 +151,10 @@ try {
   await r.locator('.typed-text').filter({ hasText: 'A fast message' }).waitFor();
   console.log('Observed sent message locally in', Date.now() - t, 'ms');
   await click(p, 'Add');
-  assert.equal(await dialog(p).locator('.add-tools button').count(), 4);
+  assert.deepEqual(
+    (await dialog(p).locator('.add-tools button').allTextContents()).map((t) => t.trim()),
+    ['Photos', 'Live Draw', 'Chat options'],
+  );
   await click(dialog(p), 'Close');
   await click(p, 'Open Instants');
   await btn(p, 'Screen light').waitFor();

@@ -153,7 +153,8 @@ try {
   await menu();
   await shot(p, 'Menu');
   await click(p, 'More emoji');
-  await choose(p, 'Custom');
+  await choose(p, 'Emoji');
+  assert.equal(await p.locator('.gem-tabs').getByText('Custom').count(), 0);
   await p
     .locator('input[type=file][aria-label="Upload emoji"]')
     .setInputFiles({ name: 'Tulip.png', mimeType: 'image/png', buffer: png });
@@ -223,20 +224,29 @@ try {
   await r.locator('.message-art').last().click({ button: 'right' });
   await click(r, 'Save sticker');
   await later(async () => (await get(b.c, 'stickers')).length === 1);
+  const saved = await post(b.c, 'stickers?copy=' + loop.id, {});
+  assert.equal(saved.kind, 'sticker');
+  assert.equal((await get(b.c, 'stickers')).length, 1);
+  await post(c.c, 'stickers?copy=' + loop.id, {}, 404);
   await pool.query("update bkcho.stickers set created=now()-interval '3 days' where owner=$1", [a.id]);
   await p.reload();
   await openChat(p);
   await open();
-  await choose(p, 'Custom');
+  await choose(p, 'Emoji');
+  assert.equal(await p.locator('.gem-tabs').getByText('Custom').count(), 0);
   await click(p, 'Tulip');
   await later(async () => (await letters()).at(-1).sticker === token);
   await r.locator('.message-art.mini img').waitFor();
   await shot(r, 'Received');
+  await r.locator('.message-art.mini').last().click({ button: 'right' });
+  await click(r, 'Save emoji');
+  await later(async () => (await get(b.c, 'stickers')).some((x) => x.kind === 'emoji'));
   await click(p, 'Add');
   await click(p, 'Live Draw');
   await p.locator('.ink-brushes [aria-label="Emoji"]').click();
   await click(p, 'Choose drawing stamp');
-  await choose(p, 'Custom');
+  await choose(p, 'Emoji');
+  assert.equal(await p.locator('.gem-tabs').getByText('Custom').count(), 0);
   await click(p, 'Tulip');
   await p.locator('.ink-layer canvas').click({ position: { x: 136, y: 312 } });
   await r.locator('.ink-piece img').waitFor();

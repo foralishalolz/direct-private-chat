@@ -1,5 +1,5 @@
 import { track } from './range';
-import { useState, useRef, useEffect, useLayoutEffect, useMemo, type PointerEvent } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, type PointerEvent } from 'react';
 import {
   RotateCw,
   Crop,
@@ -12,12 +12,10 @@ import {
   Type,
   SlidersHorizontal,
   WandSparkles,
-  PaintBucket,
   Eraser,
 } from 'lucide-react';
 import { Sheet } from './UI';
 import { paint } from './ink';
-import { templates, paper, region, type PageName } from './art-board';
 import { type Stroke, uid } from '@/lib/model';
 import { Gem } from './GlassEmoji';
 import './photo-lab.css';
@@ -84,11 +82,9 @@ const swatches = [
   '#af59ff',
   '#ee81dc',
 ];
-type Entry = Stroke | { area: number; color: string };
-type Mode = 'Draw' | 'Adjust' | 'Text' | 'Stickers' | 'Fill';
-export type PhotoSource = File | PageName;
+type Mode = 'Draw' | 'Adjust' | 'Text' | 'Stickers';
 type Props = {
-  source: PhotoSource;
+  source: File;
   cancel: () => void;
   done: (picture: Blob, once: boolean, caption: string, send: boolean) => Promise<void>;
   canOnce: boolean;
@@ -100,12 +96,9 @@ const modes = [
   ['Stickers', Smile],
   ['Text', Type],
   ['Draw', PenLine],
-  ['Fill', PaintBucket],
 ] as const;
 export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, initialCaption }: Props) {
-  const page = typeof source === 'string' ? source : undefined;
-  const shapes = useMemo(() => (page ? templates[page]() : []), [page]);
-  const [tab, mode] = useState<Mode>(page ? (page === 'Blank' ? 'Draw' : 'Fill') : 'Adjust'),
+  const [tab, mode] = useState<Mode>('Adjust'),
     [hd, quality] = useState(false);
   const [photo, set] = useState<ImageBitmap>(),
     [soft, portrait] = useState<ImageBitmap>(),
@@ -122,27 +115,21 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
   const [text, label] = useState(''),
     [pos, place] = useState([0.5, 0.84]),
     [textSize, font] = useState(24),
-    [ink, letter] = useState(page ? '#17151b' : '#ffffff');
+    [ink, letter] = useState('#ffffff');
   const [opacity, fade] = useState(100);
   const [brush, tool] = useState('Pen'),
     [color, tint] = useState('#ff346b'),
     [size, width] = useState(4),
     [stamp, choose] = useState('❤️'),
     [scale, stretch] = useState(14);
-  const [undo, commit] = useState<Entry[]>([]),
-    [redo, restore] = useState<Entry[]>([]);
+  const [undo, commit] = useState<Stroke[]>([]),
+    [redo, restore] = useState<Stroke[]>([]);
   const canvas = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLCanvasElement>(null),
     current = useRef<Stroke | null>(null),
     frame = useRef(0);
   const active = blur ? soft : photo;
-  const colors = useMemo(() => {
-    const result = new Map<number, string>();
-    for (const v of undo) if ('area' in v) result.set(v.area, v.color);
-    return result;
-  }, [undo]);
   useEffect(() => {
-    if (typeof source === 'string') return;
     let dead = false,
       bitmap: ImageBitmap | undefined;
     void (async () => {
@@ -187,11 +174,6 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
   });
   function background(c: HTMLCanvasElement, limit: number) {
     const ctx = c.getContext('2d')!;
-    if (page) {
-      c.width = c.height = limit;
-      paper(ctx, shapes, colors);
-      return;
-    }
     if (!active) return;
     const ratio = Math.min(1, limit / Math.max(active.width, active.height));
     const w = Math.max(1, Math.round(active.width * ratio)),
@@ -213,7 +195,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
       w = c.width,
       h = c.height;
     ctx.clearRect(0, 0, w, h);
-    for (const v of undo) if ('tool' in v) paint(ctx, v, w, h);
+    for (const v of undo) paint(ctx, v, w, h);
     if (current.current) paint(ctx, current.current, w, h);
     if (text) {
       ctx.save();
@@ -230,14 +212,14 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
   useLayoutEffect(() => {
     const base = canvas.current!,
       layer = overlay.current!;
-    if (!page && !active) return;
+    if (!active) return;
     background(base, 960);
     layer.width = base.width;
     layer.height = base.height;
     mark(layer);
     // Preview the final image at screen resolution. Export uses the original bitmap.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, page, turn, flip, square, light, filter, colors]);
+  }, [active, turn, flip, square, light, filter]);
   useLayoutEffect(() => {
     mark(overlay.current!);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -249,17 +231,13 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
       Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
     ];
   }
-  function add(entry: Entry) {
+  function add(entry: Stroke) {
     commit((list) => [...list, entry]);
     restore([]);
   }
   function down(e: PointerEvent<HTMLCanvasElement>) {
     if (!e.isPrimary || e.button !== 0 || busy || tab === 'Adjust') return;
     const [x, y] = point(e);
-    if (tab === 'Fill') {
-      add({ area: region(shapes, x, y, e.currentTarget.getContext('2d')!), color });
-      return;
-    }
     e.currentTarget.setPointerCapture(e.pointerId);
     if (tab === 'Text') {
       place([x, y]);
@@ -325,7 +303,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
     }
   }
   async function finish(send: boolean) {
-    if (busy || (!page && !active)) return;
+    if (busy || !active) return;
     wait(send ? 'Sending…' : 'Preparing…');
     fail('');
     try {
@@ -353,24 +331,20 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
         ? 'Tap or drag to place a sticker'
         : tab === 'Text'
           ? 'Drag on the image to position text'
-          : tab === 'Fill'
-            ? 'Tap a region to fill it'
-            : hd
-              ? 'HD · Up to 2880 px'
-              : 'Standard · Up to 1600 px';
+          : hd
+            ? 'HD · Up to 2880 px'
+            : 'Standard · Up to 1600 px';
   return (
-    <Sheet large className="photo-lab" title={page ? 'Doodle' : 'Edit photo'} close={cancel} locked={!!busy}>
+    <Sheet large className="photo-lab" title="Edit photo" close={cancel} locked={!!busy}>
       <div className="lab-modes">
         <button title="High definition" aria-label="High definition" aria-pressed={hd} onClick={() => quality(!hd)}>
           HD
         </button>
-        {modes.map(([t, I]) =>
-          (t === 'Fill' && !page) || (t === 'Adjust' && page) ? null : (
-            <button key={t} title={t} aria-label={t} aria-pressed={tab === t} onClick={() => mode(t)}>
-              <I size={20} />
-            </button>
-          ),
-        )}
+        {modes.map(([t, I]) => (
+          <button key={t} title={t} aria-label={t} aria-pressed={tab === t} onClick={() => mode(t)}>
+            <I size={20} />
+          </button>
+        ))}
         <button
           aria-label="Undo edit"
           disabled={!undo.length}
@@ -524,7 +498,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
             </label>
           </>
         )}
-        {['Text', 'Draw', 'Fill'].includes(tab) && (
+        {['Text', 'Draw'].includes(tab) && (
           <div className="lab-swatches">
             {swatches.map((c) => (
               <button
@@ -559,14 +533,14 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
         </div>
       )}
       <div className="lab-bottom">
-        <button className="lab-use" disabled={!!busy || (!page && !photo)} onClick={() => void finish(false)}>
+        <button className="lab-use" disabled={!!busy || !photo} onClick={() => void finish(false)}>
           Use photo
         </button>
         {canOnce && (
           <button
             className="lab-send"
             aria-label="Send photo"
-            disabled={!!busy || (!page && !photo)}
+            disabled={!!busy || !photo}
             onClick={() => void finish(true)}
           >
             {once ? 'View once' : 'Send'}

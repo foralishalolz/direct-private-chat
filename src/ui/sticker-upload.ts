@@ -1,4 +1,4 @@
-import { chunkSize, stickerLimit, stickerTypes, stickerUrl, type StickerItem } from '@/lib/stickers';
+import { chunkSize, stickerLimit, stickerTypes, type StickerItem } from '@/lib/stickers';
 export async function libraryRequest<T>(path = '', init?: RequestInit): Promise<T> {
   const response = await fetch('/api/stickers' + path, { cache: 'no-store', ...init });
   if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || 'Sticker library unavailable.');
@@ -22,8 +22,10 @@ export async function saveSticker(file: Blob, name: string, kind: StickerItem['k
   }
   return item!;
 }
-export async function copySticker(value: string, mini?: boolean) {
-  const r = await fetch(stickerUrl(value));
-  if (!r.ok) throw Error('Sticker unavailable.');
-  return saveSticker(await r.blob(), mini ? 'Saved emoji' : 'Saved sticker', mini ? 'emoji' : 'sticker');
+export async function copySticker(value: string) {
+  return libraryRequest<StickerItem>('?copy=' + encodeURIComponent(value.slice(2)), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  });
 }

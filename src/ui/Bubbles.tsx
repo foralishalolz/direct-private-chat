@@ -7,9 +7,10 @@ import { customStamp } from '@/lib/stickers';
 import { copySticker } from './sticker-upload';
 import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
 import { Report } from './Safety';
+import { isSolo } from './GlassEmoji';
 import { Flag, Sticker, BookmarkPlus } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Check, ChevronRight, Copy, Heart, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
+import { ChevronRight, Copy, Heart, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import { clock, dayLabel, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Row, Sheet, useEscape } from './UI';
@@ -31,39 +32,6 @@ export function EmojiText({ text, style, font }: { text: string; style?: string;
     <span className={'typed-text format-' + cssName(style) + ' face-' + cssName(font)}>
       <RichEmoji text={text} animated={animated} />
     </span>
-  );
-}
-function Poll({ m }: { m: Letter }) {
-  const { chatId, act, user, buzz } = useApp();
-  const all = Object.values(m.votes || {});
-  return (
-    <div className="poll-card">
-      <strong>
-        <RichEmoji text={m.text} />
-      </strong>
-      {m.options?.map((v, i) => {
-        const selected = m.votes?.[user.id] === i,
-          percent = all.length ? Math.round((100 * all.filter((j) => j === i).length) / all.length) : 0;
-        return (
-          <button
-            key={i}
-            aria-pressed={selected}
-            onClick={() => {
-              buzz();
-              act(chatId, { op: 'vote', id: m.id, choice: i });
-            }}
-          >
-            <i style={{ width: percent + '%' }} />
-            {selected && <Check size={16} strokeWidth={3} />}
-            <span>{v}</span>
-            <b>{percent}%</b>
-          </button>
-        );
-      })}
-      <small>
-        {all.length} vote{all.length === 1 ? '' : 's'}
-      </small>
-    </div>
   );
 }
 function ListenOnce({ url, close }: { url: string; close: () => void }) {
@@ -238,14 +206,16 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
       <button
         className="chat-image"
         aria-label="View photo"
-        onClick={() => showPhoto({ url: m.url!, temporary: m.ephemeral })}
+        onClick={(e) =>
+          showPhoto({ url: m.url!, temporary: m.ephemeral, preview: e.currentTarget.querySelector('img')?.src })
+        }
       >
         <Picture src={m.url!} cache={!m.ephemeral} />
       </button>
     );
-  if (m.kind === 'audio') return <Player src={m.url!} seconds={m.duration || 0} />;
+  if (m.kind === 'audio') return <Player cache={!m.ephemeral} src={m.url!} seconds={m.duration || 0} />;
   if (m.kind === 'once') return <OpenOnce m={m} />;
-  if (m.kind === 'poll') return <Poll m={m} />;
+  if (m.kind === 'poll') return <RichEmoji text={m.text} />;
   if (m.kind === 'post') {
     const post = posts.find((p) => p.id === m.url),
       p = post && people[post.by];
@@ -532,7 +502,7 @@ export const Bubble = memo(
               }
             }}
             title={new Date(m.at).toLocaleString()}
-            className={`msg-bubble ${mine ? 'mine' : 'from'} ${tail ? 'tail' : ''} ${isEmoji ? 'big-emoji' : ''} ${photo ? 'photo-bubble' : ''} ${m.kind || ''} ${cssName(m.fx)}`}
+            className={`msg-bubble ${mine ? 'mine' : 'from'} ${tail ? 'tail' : ''} ${isEmoji ? (!m.kind && isSolo(m.text) ? 'big-emoji solo-glyph' : 'big-emoji') : ''} ${photo ? 'photo-bubble' : ''} ${m.kind || ''} ${cssName(m.fx)}`}
           >
             {parent && (
               <button
@@ -717,9 +687,9 @@ export function Tapbacks({
             onClick={() => {
               if (saving) return;
               wait(true);
-              void copySticker(m.sticker!, m.mini)
+              void copySticker(m.sticker!)
                 .then(() => {
-                  toast('Saved to your library');
+                  toast(m.mini ? 'Saved to Emoji' : 'Saved to Stickers');
                   close();
                 })
                 .catch(() => toast('Could not save this sticker.'))

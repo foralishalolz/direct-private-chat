@@ -300,54 +300,6 @@
   background: #ff2d65;
   color: white;
 }
-.poll-card {
-  min-width: min(228px, 58cqw);
-  padding: 4px 1px;
-}
-.poll-card strong {
-  display: block;
-  margin-bottom: 12px;
-  font-size: 17px;
-}
-.poll-card button {
-  position: relative;
-  border-radius: 11px;
-  overflow: hidden;
-  display: flex;
-  gap: 6px;
-  width: 100%;
-  justify-content: flex-start;
-  padding: 9px 11px;
-  text-align: left;
-  background: #86869c1c;
-  margin-top: 6px;
-  font-size: 15px;
-}
-.mine .poll-card button {
-  background: #ffffff25;
-}
-.poll-card button i {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  background: var(--sent);
-  opacity: 0.17;
-  transition: width 0.46s var(--spring);
-}
-.mine .poll-card button i {
-  background: white;
-  opacity: 0.29;
-}
-.poll-card button b {
-  margin-left: auto;
-  font-size: 13px;
-}
-.poll-card small {
-  display: block;
-  font-size: 12px;
-  opacity: 0.75;
-  margin-top: 8px;
-}
 .shared-post {
   display: block;
   text-align: left;

@@ -11,7 +11,7 @@ import { Private } from './Private';
 import { Selection, Saved } from './Select';
 import { CalendarClock, Gift, BookOpen, Bookmark, ListChecks, LockKeyhole, CheckCircle2 } from 'lucide-react';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ChartNoAxesColumn, CircleDashed, Image as Picture, Palette, PenLine, Keyboard, X } from 'lucide-react';
+import { CircleDashed, Image as Picture, Palette, PenLine, Keyboard, X } from 'lucide-react';
 import { fonts, typefaces, preview, real, screenEffects, themes, uid, type Draft, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Icon } from './icons';
@@ -21,7 +21,7 @@ import { Drawing } from './Draw';
 import { PhotoGrid } from './Photos';
 import { RecordNote } from './Audio';
 import { Bubble, Tapbacks, Timestamp } from './Bubbles';
-import { Contact, PollForm } from './Contact';
+import { Contact } from './Contact';
 import { cssName, EffectPicker, ScreenEffect } from './Effects';
 import './chat.css';
 
@@ -39,7 +39,6 @@ type Panel =
   | 'Info'
   | 'Themes'
   | 'Photos'
-  | 'Poll'
   | 'Add'
   | 'Effects'
   | 'Couple'
@@ -834,15 +833,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           />
         </Sheet>
       )}
-      {panel === 'Poll' && <PollForm close={close} save={message} />}
       {panel === 'Add' && (
         <Sheet title="Add to Chat" className="chat-add" close={close}>
           <div className="grouped add-tools">
             <Row icon={<Picture />} onClick={() => show('Photos')}>
               Photos
-            </Row>
-            <Row icon={<ChartNoAxesColumn />} onClick={() => show('Poll')}>
-              Poll
             </Row>
             <Row
               icon={<PenLine />}

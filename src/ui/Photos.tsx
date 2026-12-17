@@ -1,7 +1,5 @@
 import './instant.css';
 import dynamic from 'next/dynamic';
-import type { PhotoSource } from './PhotoLab';
-import { Flower, Sunset, PenLine } from 'lucide-react';
 const Editor = dynamic(() => import('./PhotoLab'));
 import { localFile, forget } from './cache';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
@@ -38,7 +36,7 @@ export function PhotoGrid({
     [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null),
     camera = useRef<HTMLInputElement>(null);
-  const [editing, edit] = useState<PhotoSource>();
+  const [editing, edit] = useState<File>();
   const { toast } = useApp();
   const [batch, select] = useState<File[]>([]);
   const [completed, count] = useState(0);
@@ -179,26 +177,6 @@ export function PhotoGrid({
           </button>
         </div>
       )}
-      {canOnce && !batch.length && (
-        <>
-          <p className="helper">Doodle or color a page</p>
-          <div className="page-picks">
-            {(
-              [
-                ['Blank', PenLine],
-                ['Mandala', Flower],
-                ['Sunset', Sunset],
-              ] as const
-            ).map(([name, Icon]) => (
-              <button key={name} onClick={() => edit(name)}>
-                <Icon size={25} />
-                {name}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <p className="helper">Add stickers, text or a drawing. Uploaded photos expire after 24 hours.</p>
     </>
   );
 }
@@ -210,7 +188,9 @@ export function Lightbox() {
     drag = useRef([0, 0]),
     moved = useRef(false);
   const once = photo?.once;
-  const [display, set] = useState('');
+  const [display, set] = useState(''),
+    [attempt, retry] = useState(0),
+    [failed, fail] = useState(false);
   useEffect(() => {
     if (!photo?.url.startsWith('/api/') || once) return;
     let link = '',
@@ -222,13 +202,14 @@ export function Lightbox() {
           set(link);
         }
       })
-      .catch(() => toast('Photo unavailable'));
+      .catch(() => {
+        if (!disposed) fail(true);
+      });
     return () => {
       disposed = true;
       if (link) URL.revokeObjectURL(link);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photo, user.id, once]);
+  }, [photo, user.id, once, attempt]);
   function close() {
     if (photo?.url.startsWith('blob:')) URL.revokeObjectURL(photo.url);
     showPhoto(null);
@@ -255,16 +236,38 @@ export function Lightbox() {
       className="lightbox full"
       data-layer
       onContextMenu={(e) => {
-        if (once) e.preventDefault();
+        if (once || photo.temporary) e.preventDefault();
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
     >
+      {!display &&
+        !photo.preview &&
+        photo.url.startsWith('/api/') &&
+        (failed ? (
+          <button
+            className="retry-media"
+            onClick={() => {
+              fail(false);
+              retry((v) => v + 1);
+            }}
+          >
+            Photo unavailable · Retry
+          </button>
+        ) : (
+          <span className="media-wait" role="status">
+            Loading photo…
+          </span>
+        ))}
       <img
-        src={display || (!photo.url.startsWith('/api/') ? photo.url : undefined)}
+        draggable={false}
+        src={display || photo.preview || (!photo.url.startsWith('/api/') ? photo.url : undefined)}
         alt={once ? 'View once' : 'Shared photo'}
-        style={{ transform: `translate3d(${offset[0]}px,${offset[1]}px,0) scale(${zoom ? 2 : 1})` }}
+        style={{
+          WebkitTouchCallout: photo.temporary ? 'none' : undefined,
+          transform: `translate3d(${offset[0]}px,${offset[1]}px,0) scale(${zoom ? 2 : 1})`,
+        }}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           moved.current = false;

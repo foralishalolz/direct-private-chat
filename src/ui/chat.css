@@ -964,28 +964,9 @@
     width: 28px;
   }
 }
-.page-picks {
-  display: flex;
-  gap: 9px;
-}
-.page-picks button {
-  display: flex;
-  flex: 1;
-  gap: 7px;
-  flex-direction: column;
-  background: var(--mist);
-  border-radius: 19px;
-  box-shadow: var(--control-rim);
-  font-size: 14px;
-  min-height: 80px;
-}
-.page-picks svg {
-  color: var(--action);
-}
 .stage
   .app-canvas
   :is(
-    .page-picks button,
     .asset-buttons button,
     .ink-tools button,
     .instant-quick,
@@ -1008,7 +989,6 @@
 .stage
   .app-canvas
   :is(
-    .page-picks button,
     .asset-buttons button,
     .ink-tools button,
     .instant-quick,

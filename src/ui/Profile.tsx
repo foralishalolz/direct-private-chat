@@ -237,7 +237,7 @@ function Settings({ close }: { close: () => void }) {
         ['Dark mode', Moon, 'dark'],
         ['Haptic feedback', Vibrate, 'haptics'],
         ['Motion effects', Zap, 'motion'],
-        ['Clear local photos', Bin, 'photos'],
+        ['Clear local media', Bin, 'photos'],
       ],
     ],
     [
@@ -348,7 +348,7 @@ function Settings({ close }: { close: () => void }) {
                   onClick={() =>
                     field === 'photos'
                       ? void clearPictures(user.id)
-                          .then(() => toast('Local photos cleared'))
+                          .then(() => toast('Local media cleared'))
                           .catch(error)
                       : field === 'edit'
                         ? change('edit')
@@ -397,7 +397,7 @@ export default function Profile() {
         <div className="profile-main">
           <button
             aria-label={hasPhoto(user.pic) ? 'View profile photo' : 'Add profile photo'}
-            onClick={() => (hasPhoto(user.pic) ? showPhoto({ url: user.pic }) : set('edit'))}
+            onClick={() => (hasPhoto(user.pic) ? showPhoto({ url: user.pic, temporary: true }) : set('edit'))}
           >
             <Avatar person={user} size={100} />
           </button>

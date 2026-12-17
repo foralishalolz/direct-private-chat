@@ -226,13 +226,12 @@ try {
   );
   await click(p, 'Add');
   await click(p, 'Photos');
-  await click(p, 'Mandala');
+  assert.equal(await p.getByText('Mandala').count(), 0);
+  assert.equal(await p.getByText('Doodle or color a page').count(), 0);
+  await p.locator('input[type=file]').first().setInputFiles('public/app-192.png');
   const art = p.locator('.lab-frame canvas').last();
   await art.waitFor();
   await p.waitForTimeout(400);
-  await art.click();
-  await click(p, 'Undo edit');
-  await click(p, 'Redo edit');
   await click(p, 'Draw');
   await click(p, 'Glow');
   const box = await art.boundingBox();
@@ -240,6 +239,8 @@ try {
   await p.mouse.down();
   await p.mouse.move(box.x + 90, box.y + 120, { steps: 13 });
   await p.mouse.up();
+  await click(p, 'Undo edit');
+  await click(p, 'Redo edit');
   await click(p, 'Stickers');
   await art.click({ position: { x: 60, y: 95 } });
   await click(p, 'Text');
@@ -295,7 +296,7 @@ try {
   await click(p, 'Hide tools');
   await click(p, 'Show tools');
   await click(p, 'Done');
-  console.log('Passed coloring, freehand, stamps, text, HD preview, portrait model, captions and live drawing.');
+  console.log('Passed photo editing, freehand, stamps, text, HD preview, portrait model, captions and live drawing.');
   const jpg = await (await b.c.get(cover)).body();
   const createInstant = async () => {
     const upload = await post(a.c, 'media?peer=' + b.id + '&instant&once', jpg, 200, { 'Content-Type': 'image/jpeg' });

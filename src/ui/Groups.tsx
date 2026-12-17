@@ -12,7 +12,7 @@ import {
   VolumeX,
   Check,
 } from 'lucide-react';
-import { Gem, RichEmoji } from './GlassEmoji';
+import { isSolo, Gem, RichEmoji } from './GlassEmoji';
 import { request, ApiError } from './api';
 import { useApp } from './store';
 import { Sheet, Avatar, Switch, Empty } from './UI';
@@ -518,7 +518,9 @@ function Thread({ id, close, submit }: Props & { id: string }) {
               <button className="club-bubble" onClick={() => select(selected === p.id ? '' : p.id)}>
                 {!mine && <strong>{names.get(p.author) || 'Former member'}</strong>}
                 {p.reply && <small>Reply · {quoted?.body.slice(0, 72) || 'Earlier message'}</small>}
-                <RichEmoji text={p.body} />
+                <span className={isSolo(p.body) ? 'solo-glyph' : ''}>
+                  <RichEmoji text={p.body} />
+                </span>
                 <time>
                   {p.pinned ? <Pin size={12} /> : ''}
                   {p.edited ? 'Edited · ' : ''}

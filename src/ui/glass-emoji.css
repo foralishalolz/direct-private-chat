@@ -710,3 +710,191 @@ html:not(.native-apple) .liquid-gem.has-art::before {
     font-size: 11cqw;
   }
 }
+
+/* Saved emoji share the keyboard's search and scroll surface. */
+.own-glyphs,
+.own-glyphs .rail {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+}
+.own-glyphs {
+  margin-bottom: 8px;
+  padding: 3px 0 6px;
+  border-bottom: 1px solid var(--border);
+}
+.own-glyphs .rail {
+  flex: 1;
+  overflow-x: auto;
+  padding: 2px;
+}
+.own-glyphs button {
+  position: relative;
+  flex: none;
+  font-size: 30px;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  color: var(--action);
+}
+.own-glyphs button:first-child,
+.own-glyphs .manage-mine {
+  background: var(--field);
+}
+.own-glyphs .emoji-hint {
+  font: inherit;
+  font-weight: 550;
+  font-size: 14px;
+  width: auto;
+  padding-inline: 5px;
+}
+.own-glyphs i {
+  position: absolute;
+  right: -1px;
+  top: 0;
+  padding: 2px;
+  color: white;
+  background: #e33c56;
+  border-radius: 50%;
+}
+.own-glyphs .manage-mine {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.own-glyphs .manage-mine[aria-pressed='true'] {
+  background: var(--action);
+  color: var(--panel);
+}
+.saved-inline .stamp-editor,
+.saved-inline .stamp-confirm {
+  height: auto;
+  min-height: 137px;
+  margin-bottom: 10px;
+}
+.liquid-gem.expression {
+  background: url('/expressions/tongue.webp') center / contain no-repeat;
+}
+.liquid-gem.expression.wink {
+  background-image: url('/expressions/wink.webp');
+}
+.expression .native-glyph {
+  opacity: 0;
+}
+.liquid-gem.expression::after {
+  display: none;
+}
+.stage .solo-glyph .liquid-gem {
+  font-size: clamp(76px, 23cqw, 104px);
+  margin: 6px 0;
+  cursor: pointer;
+}
+.stage .message-art:not(.mini) {
+  isolation: isolate;
+  font-size: clamp(114px, 36cqw, 174px);
+  margin: 12px;
+}
+.stage .message-art:not(.mini)::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  z-index: -1;
+  background: linear-gradient(140deg, #fff3, #ffffff09 45%, #b6b7ff14);
+  border: 1px solid #ffffff4a;
+  border-radius: 24%;
+  box-shadow:
+    inset 0 1px 1px #fffa,
+    inset 0 -2px 4px #beacff27,
+    0 4px 14px #1808271c,
+    0 0 0 1px #4232611c;
+  backdrop-filter: blur(10px) saturate(1.55);
+}
+.stage .message-art:not(.mini) > .custom-art {
+  border-radius: 19%;
+  animation: none;
+}
+.stage :is(.emoji-keys, .solo-glyph, .message-art) .liquid-gem.has-art {
+  filter: saturate(1.06) contrast(1.05) drop-shadow(0 0.05em 0.045em #24112d40);
+}
+.stage .solo-glyph .liquid-gem.has-art::before {
+  filter: brightness(1.055);
+}
+.stage .solo-glyph .liquid-gem.has-art::after {
+  background:
+    radial-gradient(ellipse 25% 15% at 30% 18%, #fffe, #fff4 47%, transparent 82%),
+    linear-gradient(123deg, transparent 42%, #fffa 47%, #fff2 49%, transparent 55%) 140% 0/300% 100%,
+    radial-gradient(ellipse closest-side at 49% 46%, transparent 74%, #fff5 97%, #ffffff8c);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage:not(.reduced) .solo-glyph .liquid-gem {
+    animation:
+      pop-solo 0.68s var(--spring) both,
+      var(--dance) 2.8s 0.68s ease-in-out infinite;
+  }
+  .stage:not(.reduced) .solo-glyph .tongue {
+    background-image: url('/expressions/tongue-live.webp');
+    animation: pop-solo 0.52s var(--spring) both;
+  }
+  .stage:not(.reduced) .solo-glyph .wink {
+    animation:
+      pop-solo 0.54s var(--spring) both,
+      wink-roll 2.25s 0.54s ease-in-out infinite;
+  }
+}
+@keyframes pop-solo {
+  0% {
+    scale: 0.25;
+    rotate: -10deg;
+    opacity: 0.4;
+  }
+  48% {
+    scale: 1.1;
+    rotate: 5deg;
+  }
+  76% {
+    scale: 0.97;
+    rotate: -3deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+    opacity: 1;
+  }
+}
+@keyframes wink-roll {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: translateY(-5%) rotate(-9deg);
+  }
+  60% {
+    transform: rotate(5deg);
+  }
+}
+.stage .picture-grid .picture-cache {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 1;
+}
+.stage .picture-grid .picture-cache img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lightbox .retry-media,
+.lightbox .media-wait {
+  position: absolute;
+  align-self: center;
+  padding: 12px 16px;
+  border-radius: 24px;
+  color: white;
+  background: #ffffff1f;
+}
+.lightbox img:not([src]) {
+  visibility: hidden;
+}

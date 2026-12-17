@@ -15,7 +15,11 @@ const images = new Map(
   }),
 );
 
-export async function importStickers(files: File[], progress: (value: number) => void) {
+export async function importStickers(
+  files: File[],
+  progress: (value: number) => void,
+  kind: StickerItem['kind'] = 'sticker',
+) {
   const jobs: { size: number; read: () => Promise<File> }[] = [];
   const saved: StickerItem[] = [];
   let skipped = 0,
@@ -112,13 +116,13 @@ export async function importStickers(files: File[], progress: (value: number) =>
                 .replace(/\.[^.]+$/, '')
                 .trim()
                 .slice(0, 40) || 'Sticker',
-              'sticker',
+              kind,
             ),
           );
         } else if (files.length) {
           const form = new FormData();
           for (const f of files) form.append('sticker', f, f.name.slice(-150));
-          const result = await libraryRequest<{ saved: StickerItem[]; skipped: number }>('?batch=1', {
+          const result = await libraryRequest<{ saved: StickerItem[]; skipped: number }>('?batch=1&kind=' + kind, {
             method: 'POST',
             body: form,
           });

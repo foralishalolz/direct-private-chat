@@ -1,3 +1,4 @@
+import { Picture } from './Picture';
 import { RichEmoji } from './GlassEmoji';
 import { ProfileExtras } from './ProfileEditor';
 import { hasPhoto } from '@/lib/model';
@@ -5,9 +6,9 @@ import { hasPhoto } from '@/lib/model';
 import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useState } from 'react';
-import { Archive, ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin, Plus } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin } from 'lucide-react';
 import { useApp } from './store';
-import { themes, type Draft } from '@/lib/model';
+import { themes } from '@/lib/model';
 import { Avatar, Confirm, PersonRow, Row, Sheet, Switch } from './UI';
 import { Icon } from './icons';
 import { MatchRows, SafetyRows } from './Safety';
@@ -203,8 +204,11 @@ export function Contact({
             <h4>Photos</h4>
             <div className="picture-grid">
               {photos.map((m) => (
-                <button key={m.id} onClick={() => showPhoto({ url: m.url! })}>
-                  <img src={m.url} alt="Photo" />
+                <button
+                  key={m.id}
+                  onClick={(e) => showPhoto({ url: m.url!, preview: e.currentTarget.querySelector('img')?.src })}
+                >
+                  <Picture src={m.url!} alt="Photo" />
                 </button>
               ))}
             </div>
@@ -226,54 +230,6 @@ export function Contact({
           </Row>
         </div>
       </div>
-    </Sheet>
-  );
-}
-export function PollForm({ save, close }: { save: (m: Draft) => void; close: () => void }) {
-  const [q, setQ] = useState(''),
-    [items, setItems] = useState(['', '']);
-  const options = items.map((s) => s.trim()).filter(Boolean);
-  return (
-    <Sheet title="New Poll" close={close}>
-      <form
-        className="form-block"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save({ kind: 'poll', text: q.trim(), options });
-          close();
-        }}
-      >
-        <input
-          autoFocus
-          placeholder="Ask a question"
-          maxLength={160}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <h4>Options</h4>
-        {items.map((v, i) => (
-          <input
-            key={i}
-            aria-label={'Option ' + (i + 1)}
-            value={v}
-            placeholder={'Option ' + (i + 1)}
-            maxLength={90}
-            onChange={(e) => setItems(items.map((x, k) => (i === k ? e.target.value : x)))}
-          />
-        ))}
-        {items.length < 6 && (
-          <button type="button" className="secondary" onClick={() => setItems([...items, ''])}>
-            <Plus size={17} />
-            Add Option
-          </button>
-        )}
-        <button
-          className="primary"
-          disabled={!q.trim() || options.length < 2 || new Set(options).size !== options.length}
-        >
-          Send Poll
-        </button>
-      </form>
     </Sheet>
   );
 }

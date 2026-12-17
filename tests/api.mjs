@@ -58,6 +58,24 @@ try {
   const { url } = await post(a, 'media?once&peer=' + two.id, pic, 200, png);
   await room({ op: 'send', message: msg('Photo', { kind: 'once', url }) });
   assert.equal((await other.get(url)).status(), 404);
+  assert.equal((await b.get(url, { headers: { 'X-Bitchat-Media': 'regular' } })).status(), 404);
+  await post(
+    a,
+    'sync',
+    { op: 'room', peer: two.id, action: { op: 'send', message: msg('Photo', { kind: 'photo', url }) } },
+    403,
+  );
+  await post(
+    a,
+    'sync',
+    {
+      op: 'room',
+      peer: two.id,
+      action: { op: 'send', message: msg('When?', { kind: 'poll', options: ['Now', 'Later'] }) },
+    },
+    400,
+  );
+  await post(a, 'sync', { op: 'room', peer: two.id, action: { op: 'vote', id: letter.id, choice: 1 } }, 400);
   assert.equal((await a.get(url)).status(), 403);
   assert.deepEqual(await (await b.get(url)).body(), pic);
   assert.equal((await b.get(url)).status(), 410);

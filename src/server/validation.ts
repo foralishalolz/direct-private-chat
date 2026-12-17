@@ -37,12 +37,11 @@ const message = z
     by: z.string(),
     text,
     kind: z
-      .enum(['photo', 'once', 'audio', 'poll', 'post', 'request', 'pulse', 'invite', 'game', 'sticker', 'sketch'])
+      .enum(['photo', 'once', 'audio', 'post', 'request', 'pulse', 'invite', 'game', 'sticker', 'sketch'])
       .optional(),
     url: z.union([source, sid, z.string().regex(/^[A-Za-z -]{3,48}$/)]).optional(),
     duration: z.number().min(0).max(2000).optional(),
     reply: id.optional(),
-    options: z.array(short).min(2).max(6).optional(),
     fx: z.enum([...bubbleEffects, ...screenEffects]).optional(),
     style: z.enum(fonts).optional(),
     font: z.enum(typefaces).optional(),
@@ -55,7 +54,6 @@ const message = z
     if ((m.onceType || m.captionUrl) && m.kind !== 'once') return false;
     if (m.kind === 'sticker') return !!m.sticker && !m.url && !m.fx;
     if (m.sticker || m.mini !== undefined) return false;
-    if (m.kind === 'poll') return !!m.options;
     if (m.kind === 'audio' || m.kind === 'photo' || m.kind === 'once') return source.safeParse(m.url).success;
     return true;
   });
@@ -161,7 +159,6 @@ export const actionSchema = z.union([
     }),
   }),
   z.object({ op: z.literal('peel'), id, markId: id }),
-  z.object({ op: z.literal('vote'), id, choice: z.number().int().min(0).max(5) }),
   z.object({ op: z.enum(['open', 'undo', 'removeStroke', 'decline']), id }),
   z.object({ op: z.enum(['couple', 'vanish']), on: z.boolean() }),
   z.object({ op: z.literal('stroke'), stroke }),
@@ -206,8 +203,18 @@ export const signalSchema = z
     if (type !== 'answer' && type !== 'offer') return data === '';
     try {
       const d = JSON.parse(data);
-      return d.type === type && typeof d.sdp === 'string' && /^m=audio /m.test(d.sdp) && !/^m=(?!audio )/m.test(d.sdp);
+      if (d.type !== type || typeof d.sdp !== 'string') return false;
+      const sections = d.sdp.split(/\r?\n/).filter((line: string) => line.startsWith('m='));
+      const kinds = sections.map((line: string) => line.slice(2).split(' ')[0]);
+      return (
+        kinds[0] === 'audio' &&
+        kinds.length <= 4 &&
+        kinds.every((k: string) => ['audio', 'video', 'application'].includes(k)) &&
+        kinds.filter((k: string) => k === 'audio').length <= 2 &&
+        kinds.filter((k: string) => k === 'video').length <= 1 &&
+        kinds.filter((k: string) => k === 'application').length <= 1
+      );
     } catch {
       return false;
     }
-  }, 'Only audio calls are supported.');
+  }, 'Unsupported call format.');

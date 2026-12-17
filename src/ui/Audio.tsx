@@ -2,6 +2,7 @@ import { Bin } from '@/ui/icons';
 import { useEffectEvent, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FileAudio, Pause, Play, X } from 'lucide-react';
 import { duration, type Draft } from '@/lib/model';
+import { localFile } from './cache';
 import { upload } from './api';
 import { useApp } from './store';
 import { HoldSend } from './UI';
@@ -24,8 +25,39 @@ export function Waveform({ ratio = 0, playing = false, n = 41 }: { ratio?: numbe
     </span>
   );
 }
-export function Player({ src, seconds, transcript }: { src: string; seconds: number; transcript?: string }) {
-  const { toast } = useApp();
+export function Player({
+  src,
+  seconds,
+  transcript,
+  cache = true,
+}: {
+  cache?: boolean;
+  src: string;
+  seconds: number;
+  transcript?: string;
+}) {
+  const { toast, user } = useApp();
+  const [recording, loaded] = useState('');
+  useEffect(() => {
+    if (!cache || !src.startsWith('/api/media/')) return;
+    let stopped = false,
+      url = '';
+    void localFile(user.id, src)
+      .then((file) => {
+        if (!stopped) {
+          url = URL.createObjectURL(file);
+          loaded(url);
+        }
+      })
+      .catch(() => {
+        if (!stopped) loaded(src);
+      });
+    return () => {
+      stopped = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [user.id, src, cache]);
+  const playSrc = cache && src.startsWith('/api/media/') ? recording : src;
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, play] = useState(false),
     [speed, setSpeed] = useState(1),
@@ -53,7 +85,7 @@ export function Player({ src, seconds, transcript }: { src: string; seconds: num
       <audio
         preload="metadata"
         ref={ref}
-        src={src}
+        src={playSrc || undefined}
         onLoadedMetadata={(e) => {
           const n = e.currentTarget.duration;
           if (Number.isFinite(n) && n > 0) setLen(Math.round(n));
@@ -66,7 +98,7 @@ export function Player({ src, seconds, transcript }: { src: string; seconds: num
         }}
       />
       <div className="player">
-        <button className="play-icon" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
+        <button className="play-icon" disabled={!playSrc} onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
         </button>
         <button

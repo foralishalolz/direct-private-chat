@@ -1,4 +1,5 @@
 'use client';
+import { warmMedia, forget } from './cache';
 import { useEffectEvent, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { produce } from 'immer';
 import {
@@ -91,7 +92,9 @@ export function useController(instant: number, initial?: Boot) {
     toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [finder, find] = useState<Finder | null>(null),
     [extra, setExtra] = useState<Person[]>([]);
-  const [photo, showPhoto] = useState<{ url: string; once?: boolean; temporary?: boolean } | null>(null);
+  const [photo, showPhoto] = useState<{ url: string; once?: boolean; temporary?: boolean; preview?: string } | null>(
+    null,
+  );
   const [viewPost, showPost] = useState(''),
     [story, showStory] = useState(''),
     [register, setRegister] = useState(false);
@@ -143,6 +146,38 @@ export function useController(instant: number, initial?: Boot) {
   for (const k of blockedIds) delete rooms[k];
   const room = (id: string) => rooms[id] || room0;
   const folder = (id: string) => folderFor(desk.prefs[id], rooms[id], user.id, people[id]?.friend);
+  const prepareMedia = useEffectEvent(() => {
+    if (!user.registered || expired || state.lock || document.hidden) return warmMedia(user.id, []);
+    const recent = Object.entries(rooms)
+      .filter(([peer]) => folder(peer) === 'Messages')
+      .flatMap(([, r]) =>
+        r.letters.filter(
+          (m) =>
+            !m.sending &&
+            !m.ephemeral &&
+            (m.kind === 'photo' || m.kind === 'audio') &&
+            m.url?.startsWith('/api/media/') &&
+            m.at > Date.now() - dayMs,
+        ),
+      )
+      .sort((a, b) => b.at - a.at);
+    warmMedia(
+      user.id,
+      recent.map((m) => m.url!),
+    );
+  });
+  useEffect(() => {
+    const start = () => prepareMedia();
+    const timer = setTimeout(start, 100);
+    document.addEventListener('visibilitychange', start);
+    window.addEventListener('online', start);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', start);
+      window.removeEventListener('online', start);
+    };
+  }, [live.rooms, user.id, user.registered, state.lock, expired, desk.prefs]);
+  useEffect(() => () => warmMedia('', []), [user.id]);
   const displayName = (id: string) => desk.prefs[id]?.nickname || people[id]?.nick || people[id]?.name || 'Contact';
   const unread = (id: string) =>
     Math.max(
@@ -561,6 +596,10 @@ export function useController(instant: number, initial?: Boot) {
         return;
       if (action.op === 'couple' && action.on && !allowed('Couple requests')) return;
     }
+    if (action.op === 'undo') {
+      const m = room(id).letters.find((m) => m.id === action.id && m.by === user.id);
+      if (m?.url && (m.kind === 'photo' || m.kind === 'audio')) void forget(user.id, m.url);
+    }
     if (action.op === 'typing') {
       if (latest.current.desk.typing !== false) void request('sync', { op: 'room', peer: id, action }).catch(() => {});
       return;
@@ -703,6 +742,8 @@ export function useController(instant: number, initial?: Boot) {
     );
   }
   function erase(id: string) {
+    for (const m of room(id).letters)
+      if (m.url && (m.kind === 'photo' || m.kind === 'audio')) void forget(user.id, m.url);
     if (real(id)) void push({ op: 'room', peer: id, action: { op: 'clear' } });
     update((d) => {
       delete d.rooms[id];

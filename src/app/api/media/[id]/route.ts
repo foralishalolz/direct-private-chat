@@ -1,9 +1,9 @@
 import { visibleProfiles } from '@/server/visibility';
 import { feed } from '@/server/social';
-import { db } from '@/db';
-import { accounts, conversations, media, moments } from '@/db/schema';
+import { db, pool } from '@/db';
+import { media } from '@/db/schema';
 import { check, fail, HttpError, requireAccount } from '@/server/access';
-import { and, eq, gt, or } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { real } from '@/lib/model';
 export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -11,57 +11,52 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
     const a = await requireAccount(),
       { id } = await context.params;
     if (!id || !real(id)) throw new HttpError('Not found.', 404);
-    const [m] = await db.select().from(media).where(eq(media.id, id));
-    if (
-      !m ||
-      ((m.mime.startsWith('image/') || m.mime.startsWith('instant:')) && m.created <= Date.now() - 86400000) ||
-      m.mime.startsWith('partial:') ||
-      (!m.share && m.peer !== a.id && m.owner !== a.id)
-    )
-      throw new HttpError('Not found.', 404);
+    // Filter in PostgreSQL. Pull only the file and access flags over the wire,
+    // never the complete conversation, drawing or list of memories.
+    const url = '/api/media/' + id;
+    const {
+      rows: [m],
+    } = await pool.query<{
+      owner: string;
+      peer: string | null;
+      profile: boolean;
+      share: boolean;
+      once: boolean;
+      mime: string;
+      bytes: Buffer;
+    }>(
+      `select m.owner, m.peer, a.pic=$3 as profile, m.share, m.once, m.mime, m.bytes
+        from bkcho.media m join bkcho.accounts a on a.id=m.owner
+        where m.id=$1 and m.mime not like 'partial:%'
+          and (not m.once or not $5::boolean)
+          and ((m.mime not like 'image/%' and m.mime not like 'instant:%') or m.created>$4)
+          and (m.owner=$2::uuid or (
+            (m.peer=$2::uuid or m.share) and not (a.blocked ? $2::text)
+            and (m.share or a.pic=$3 or exists (
+              select 1 from bkcho.conversations c
+                where c.a=least(m.owner,$2::uuid) and c.b=greatest(m.owner,$2::uuid)
+                and (
+                  exists (select 1 from jsonb_array_elements(c.room->'letters') l
+                    where l->>'by'=m.owner::text and (l->>'url'=$3 or l->>'captionUrl'=$3)
+                      and (l->>'at')::bigint>coalesce((c.room->'cleared'->>$2::text)::bigint,0)
+                      and (coalesce(l->>'ephemeral','false')!='true' or (l->>'at')::bigint>$4)
+                      and (m.mime not like 'instant:%' or (l->>'kind'='once' and l->>'onceType' like 'instant%'
+                        and coalesce(l->>'opened','false')!='true')))
+                  or (not m.once and c.room->'bond'->>'active'='true' and (
+                    c.room#>>'{bond,appearance,wallpaper}'=$3 or c.room#>>'{bond,party,source}'=$3
+                    or exists(select 1 from jsonb_array_elements(c.room#>'{bond,memories}') v where v->>'pic'=$3)
+                  ))
+                )
+            ))
+          ))`,
+      [id, a.id, url, Date.now() - 86400000, req.headers.get('x-bitchat-media') === 'regular'],
+    );
+    if (!m || (m.owner !== a.id && a.blocked.includes(m.owner))) throw new HttpError('Not found.', 404);
     if (a.id !== m.owner) {
-      const [owner] = await db
-        .select({ pic: accounts.pic, blocked: accounts.blocked })
-        .from(accounts)
-        .where(eq(accounts.id, m.owner));
-      if (!owner || owner.blocked.includes(a.id) || a.blocked.includes(m.owner)) throw new HttpError('Not found.', 404);
-      if (owner.pic === '/api/media/' + id && (await visibleProfiles(a.id, [m.owner])).get(m.owner)?.pic !== owner.pic)
-        throw new HttpError('Not found.', 404);
-      if (!m.share && owner.pic !== '/api/media/' + id) {
-        const [one, two] = [m.owner, a.id].sort();
-        const [chat] = await db
-          .select({ room: conversations.room })
-          .from(conversations)
-          .where(and(eq(conversations.a, one), eq(conversations.b, two)));
-        if (!chat) throw new HttpError('Not found.', 404);
-        if (!m.share) {
-          const { bond, letters, cleared } = chat.room,
-            src = '/api/media/' + id;
-          const included = letters.some(
-            (l) =>
-              l.by === m.owner &&
-              (!m.mime.startsWith('instant:') ||
-                (l.kind === 'once' && l.onceType?.startsWith('instant') && !l.opened)) &&
-              (l.url === src || l.captionUrl === src) &&
-              l.at > (cleared?.[a.id] || 0) &&
-              (!l.ephemeral || l.at > Date.now() - 86400000),
-          );
-          const activity =
-            bond.active &&
-            (bond.appearance?.wallpaper === src ||
-              bond.party?.source === src ||
-              bond.memories.some((v) => v.pic === src));
-          if (!included && (!activity || m.once)) throw new HttpError('Media no longer available.', 404);
-        }
-      }
-    }
-    if (m.share && a.id !== m.owner) {
-      const url = '/api/media/' + id;
-      const [owner] = await db.select({ pic: accounts.pic }).from(accounts).where(eq(accounts.id, m.owner));
-      if (owner?.pic !== url) {
-        const visible = await feed(a);
-        if (!visible.some((v) => v.post.pic === url)) throw new HttpError('Moment expired.', 404);
-      }
+      if (m.profile) {
+        if ((await visibleProfiles(a.id, [m.owner])).get(m.owner)?.pic !== url) throw new HttpError('Not found.', 404);
+      } else if (m.share && !(await feed(a)).some((v) => v.post.pic === url))
+        throw new HttpError('Moment expired.', 404);
     }
     const headers = new Headers({
       'Content-Type': m.mime.replace(/^instant:/, ''),

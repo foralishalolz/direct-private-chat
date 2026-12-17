@@ -159,6 +159,18 @@ try {
   });
   await status.filter({ hasText: 'Read' }).waitFor();
   console.log('Preview, spam filtering, tablet, hidden-tab delivery and visible read passed.');
+  for (const glyph of ['👅', '😜', '💗']) {
+    await p.locator('.composer textarea').fill(glyph);
+    await click(p, 'Send');
+  }
+  await r.locator('.solo-glyph .tongue').waitFor();
+  await r.locator('.solo-glyph .wink').waitFor();
+  await r.locator('.solo-glyph .beat').waitFor();
+  assert.match(
+    await r.locator('.solo-glyph .tongue').evaluate((n) => getComputedStyle(n).backgroundImage),
+    /tongue-live/,
+  );
+  await shot(r, 'Expressions');
   await click(p, 'Emoji');
   await click(p, 'Stickers');
   const png = await readFile('public/app-192.png');
@@ -182,6 +194,7 @@ try {
   await click(p, 'Send 2 selected');
   await r.locator('.message-art').nth(1).waitFor();
   await click(p, 'Add');
+  assert.equal(await dialog(p).getByText('Poll', { exact: true }).count(), 0);
   await click(p, 'Photos');
   await dialog(p).locator('input[type=file][multiple]').setInputFiles(images.slice(0, 4));
   await click(p, 'Remove photo 2');
@@ -190,6 +203,54 @@ try {
   await r.locator('.picture-cache img').nth(2).waitFor({ timeout: 12000 });
   await r.waitForTimeout(350);
   assert(await r.locator('.chat-scroll').evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop < 5));
+  const check = async (page, urls) => {
+    await page.waitForFunction(
+      async (urls) =>
+        new Promise((resolve, reject) => {
+          const req = indexedDB.open('bitchat-pictures');
+          req.onsuccess = () => {
+            const db = req.result;
+            const read = db.transaction('files').objectStore('files').getAllKeys();
+            read.onsuccess = () => {
+              resolve(urls.every((u) => read.result.includes(u)));
+              db.close();
+            };
+            read.onerror = () => reject(read.error);
+          };
+          req.onerror = () => reject(req.error);
+        }),
+      urls,
+      { timeout: 12000 },
+    );
+  };
+  const matching = (await get(b.c)).live.rooms[a.id].letters.filter((m) => m.kind === 'photo');
+  await check(
+    r,
+    matching.map((m) => b.id + ':' + m.url),
+  );
+  const counts = [];
+  r.on('request', (req) => {
+    if (req.url().endsWith(matching.at(-1).url)) counts.push(req.url());
+  });
+  await r.locator('.picture-cache img').last().click();
+  await r.locator('.lightbox img[src^="blob:"]').waitFor();
+  await r.locator('.lightbox [aria-label=Close]').click();
+  assert.equal(counts.length, 0);
+  await click(r, 'Back');
+  await r.locator('.thread-stack').waitFor({ state: 'hidden' });
+  const arriving = async (kind, mime, buffer) => {
+    const { url } = await post(a.c, 'media?peer=' + b.id, buffer, 200, { 'Content-Type': mime });
+    await post(a.c, 'sync', {
+      op: 'room',
+      peer: b.id,
+      action: { op: 'send', message: { id: randomUUID(), by: a.id, at: Date.now(), kind, text: 'Media test', url } },
+    });
+    return b.id + ':' + url;
+  };
+  const background = await arriving('photo', 'image/png', png);
+  const sound = await arriving('audio', 'audio/mpeg', Buffer.alloc(1024, 42));
+  await check(r, [background, sound]);
+  console.log('Solo animation, group-only poll menu, photo reuse and background photo and voice caching passed');
   assert.deepEqual(errors, []);
   console.log('Multiple stickers, photo review and ordered multi-photo delivery passed.');
 } catch (e) {

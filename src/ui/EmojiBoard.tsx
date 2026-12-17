@@ -16,7 +16,6 @@ import {
   Flag,
   Users,
   Sticker,
-  Sparkle,
 } from 'lucide-react';
 import { useApp } from './store';
 import { useEscape } from './UI';
@@ -39,7 +38,7 @@ type Catalog = Record<string, EmojiWord[]>;
 let cached: Catalog | undefined;
 const tones = ['👋', '👋🏻', '👋🏼', '👋🏽', '👋🏾', '👋🏿'];
 const favorite =
-  '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 🥹 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😢 🥺 😭 😡'.split(
+  '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 🥹 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😚 😋 😛 😝 😜 👅 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😢 🥺 😭 😡'.split(
     ' ',
   );
 const keywords: Record<string, string> = {
@@ -58,6 +57,7 @@ const keywords: Record<string, string> = {
   'music song': '🎤 🎧 🎵 🪩',
   'please thank hands up': '🙏 👍 🙌 👏 ✌️',
   'sleep night': '😴 💤 🌙 🌌',
+  'tongue wink': '👅 😜 😛 😝 🤪',
   pizza: '🍕',
   'game play': '🎮 🎯 🎲 🧩',
   bunny: '🐰',
@@ -80,11 +80,11 @@ export function EmojiBoard({
   insert: (key: string) => void;
   select?: PickStamp;
   selectMany?: (tokens: string[]) => void;
-  initial?: 'faces' | 'sticker' | 'emoji';
+  initial?: 'faces' | 'sticker';
   picking?: boolean;
 }) {
   const [tab, change] = useState(initial);
-  const { desk, update, buzz } = useApp();
+  const { desk, update, buzz, user } = useApp();
   const [category, choose] = useState(desk.recentEmoji?.length ? -1 : 0),
     [value, search] = useState(''),
     [pop, show] = useState('');
@@ -160,7 +160,6 @@ export function EmojiBoard({
               [
                 ['faces', 'Emoji', Smile],
                 ['sticker', 'Stickers', Sticker],
-                ['emoji', 'Custom', Sparkle],
               ] as const
             ).map(([value, title, I]) => (
               <button
@@ -184,7 +183,7 @@ export function EmojiBoard({
         </div>
       )}
       {tab !== 'faces' && select ? (
-        <StickerShelf key={tab} kind={tab} select={select} selectMany={selectMany} />
+        <StickerShelf key={user.id + tab} kind={tab} select={select} selectMany={selectMany} />
       ) : (
         <>
           <div className="emoji-row">
@@ -230,6 +229,7 @@ export function EmojiBoard({
             </div>
           )}
           <div className="emoji-scroll scroll" ref={grid}>
+            {select && <StickerShelf key={user.id} kind="emoji" select={select} term={query} />}
             <h4>{query ? 'Search results' : category === -1 ? 'Frequently used' : categories[category]?.[0]}</h4>
             <div className="emoji-keys" key={category + query}>
               {items.map((k) => (

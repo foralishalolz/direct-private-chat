@@ -21,20 +21,19 @@ export function Selection({ messages, close }: { messages: Letter[]; close: () =
     try {
       for (const m of saved) {
         if (m.kind === 'sticker' && m.sticker) {
-          const sticker = customStamp.test(m.sticker) ? tokenFor(await copySticker(m.sticker, m.mini)) : m.sticker;
+          const sticker = customStamp.test(m.sticker) ? tokenFor(await copySticker(m.sticker)) : m.sticker;
           send(id, { kind: 'sticker', sticker, mini: m.mini, text: m.text });
         } else if (m.kind === 'photo' && m.url) {
           const file = await localFile(user.id, m.url);
           const url = await upload(file, id);
           send(id, { kind: 'photo', text: 'Photo', url });
         } else if (m.kind === 'audio' && m.url) {
-          const res = await fetch(m.url);
-          if (!res.ok) throw Error('Voice note unavailable');
+          const blob = await localFile(user.id, m.url);
           send(id, {
             kind: 'audio',
             text: m.text,
             duration: m.duration,
-            url: await upload(await res.blob(), id),
+            url: await upload(blob, id),
           });
         } else send(id, { text: m.text });
       }
@@ -104,7 +103,8 @@ export function Selection({ messages, close }: { messages: Letter[]; close: () =
             d.hidden[chatId] = [...new Set([...(d.hidden[chatId] || []), ...ids])];
             if (d.bookmarks) d.bookmarks[chatId] = (d.bookmarks[chatId] || []).filter((m) => !ids.includes(m.id));
           });
-          for (const m of messages) if (m.kind === 'photo' && m.url) void forget(user.id, m.url);
+          for (const m of messages)
+            if ((m.kind === 'photo' || m.kind === 'audio') && m.url) void forget(user.id, m.url);
           close();
           toast('Deleted for you');
         }}

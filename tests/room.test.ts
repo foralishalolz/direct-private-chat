@@ -85,15 +85,10 @@ test('one-time photo and invisible ink previews never expose the content', () =>
   send({ text: 'Secret', fx: 'Invisible Ink' });
   assert.equal(preview(room.letters[1]), 'Invisible Ink');
 });
-test('one vote per participant, with the option to change or withdraw', () => {
-  const { room, act, send } = fixture();
-  const id = send({ kind: 'poll', text: 'When?', options: ['Today', 'Tomorrow'] });
-  act({ op: 'vote', id, choice: 1 });
-  act({ op: 'vote', id, choice: 0 });
-  act({ op: 'vote', id, choice: 1 }, 'sam');
-  assert.deepEqual(room.letters[0].votes, { alex: 0, sam: 1 });
-  act({ op: 'vote', id, choice: 0 });
-  assert.deepEqual(room.letters[0].votes, { sam: 1 });
+test('direct conversations reject new polls', () => {
+  const { room, send } = fixture();
+  send({ kind: 'poll', text: 'When?', options: ['Today', 'Tomorrow'] });
+  assert.equal(room.letters.length, 0);
 });
 test('turn order and three-in-a-row are shared', () => {
   const { room, act, send } = fixture();
