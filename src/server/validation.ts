@@ -1,3 +1,4 @@
+import { isExpression } from '@/lib/expressions';
 import emojiRegex from 'emoji-regex';
 import { isSticker } from '@/lib/stickers';
 import { z } from 'zod';
@@ -26,10 +27,11 @@ const sid = z.string().regex(/^[a-zA-Z0-9_-]{1,72}$/),
 const short = z.string().trim().min(1).max(160),
   text = z.string().trim().min(1).max(5000);
 const singleEmoji = new RegExp('^(?:' + emojiRegex().source + ')$');
+export const isEmoji = (s: string) => isExpression(s) || singleEmoji.test(s);
 const stamp = z
   .string()
   .max(48)
-  .refine((s) => isSticker(s) || singleEmoji.test(s));
+  .refine((s) => isSticker(s) || isEmoji(s));
 export const packSchema = z.object({
   name: z.string().trim().min(1).max(40),
   items: z

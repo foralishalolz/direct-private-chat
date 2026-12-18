@@ -1,3 +1,4 @@
+import { animatedGlyphs, couples, expressions, expressionMap, funFaces, glossFaces } from '@/lib/expressions';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import {
   Apple,
@@ -41,6 +42,20 @@ const favorite =
   '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 🥹 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😚 😋 😛 😝 😜 👅 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😢 🥺 😭 😡'.split(
     ' ',
   );
+const sets = [
+  ['Couples', couples[0].glyph],
+  ['Fun faces', funFaces[0].glyph],
+  ['Animated', '✨'],
+] as const;
+type Collection = (typeof sets)[number][0];
+const librarySets: Record<Collection, string[]> = {
+  Couples: [
+    ...couples.map((item) => item.glyph),
+    ...'🫦 👅 😜 🥵 😈 😍 🫣 🥰 😘 💋 😏 😋 🤭 🙈 🫂 ❤️‍🔥 💘 💗 💞 💌 🌹 🥺 💍 🫶'.split(' '),
+  ],
+  'Fun faces': funFaces.map((item) => item.glyph),
+  Animated: [...new Set([...couples.map((item) => item.glyph), ...animatedGlyphs])],
+};
 const keywords: Record<string, string> = {
   'starry sky night': '🌃 🌌 ⭐ 🌙 🌠',
   'heart love romance miss crush valentine':
@@ -57,7 +72,10 @@ const keywords: Record<string, string> = {
   'music song': '🎤 🎧 🎵 🪩',
   'please thank hands up': '🙏 👍 🙌 👏 ✌️',
   'sleep night': '😴 💤 🌙 🌌',
-  'tongue wink': '👅 😜 😛 😝 🤪',
+  'tongue wink lick': '👅 😜 😛 😝 🤪 😋',
+  'flirt flirty tease spicy hot horny hony naughty': '🫦 😏 👅 😈 🥵 😘 💋 ❤️‍🔥 😋 😉',
+  'couple cuddle snuggle date boyfriend girlfriend': '💏 🫂 💑 🥰 💋 💍 🌹 💖 🫶',
+  'meme silly goofy prank': '🤪 🤡 💀 🤓 🙄 😹 🤭 😈',
   pizza: '🍕',
   'game play': '🎮 🎯 🎲 🧩',
   bunny: '🐰',
@@ -86,6 +104,8 @@ export function EmojiBoard({
   picking?: boolean;
 }) {
   const [tab, change] = useState(initial);
+  const [collection, browse] = useState<Collection>();
+  const [limit, extend] = useState(96);
   const { desk, update, buzz, user } = useApp();
   const [category, choose] = useState(desk.recentEmoji?.length ? -1 : 0),
     [value, search] = useState(''),
@@ -110,20 +130,33 @@ export function EmojiBoard({
     return () => abort.abort();
   }, []);
   const items = useMemo(() => {
+    if (collection && !query) return librarySets[collection];
     if (category === -1 && !query) return recent;
-    if (!library) return favorite;
+    if (!library && !query) return favorite;
     const glyph = ([code, , tones]: EmojiWord) => (tone && tones?.[tone - 1]) || code;
     const cat = categories[category]?.[0] || 'Faces';
     if (!query) {
-      const group = library[cat].map(glyph);
-      return cat === 'Faces' ? [...new Set([...favorite, ...group])] : group;
+      const group = library?.[cat]?.map(glyph) || [];
+      return cat === 'Faces' ? [...new Set([...glossFaces.slice(0, 6), ...favorite, ...group])] : group;
     }
     return Array.from(
       new Set([
+        ...expressions
+          .filter(
+            (v) =>
+              v.glyph === query ||
+              query
+                .split(/\s+/)
+                .every((part) =>
+                  (v.name + ' ' + v.tags + (v.kind === 'duet' ? ' couples' : '')).toLowerCase().includes(part),
+                ),
+          )
+          .map((v) => v.glyph),
+        ...(query === 'animated' ? librarySets.Animated : []),
         ...Object.entries(keywords)
           .filter(([k]) => k.includes(query))
           .flatMap(([, v]) => v.split(' ')),
-        ...Object.entries(library).flatMap(([name, entries]) =>
+        ...Object.entries(library || {}).flatMap(([name, entries]) =>
           entries
             .filter(
               ([emoji, title]) =>
@@ -135,7 +168,26 @@ export function EmojiBoard({
         ),
       ]),
     );
-  }, [tone, category, library, query, recent]);
+  }, [tone, category, library, query, recent, collection]);
+  const loaded = items.slice(0, limit);
+  const more = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const marker = more.current;
+    if (!marker) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) extend((n) => n + 96);
+      },
+      { root: grid.current, rootMargin: '160px' },
+    );
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, [limit, items, tab]);
+  function startGrid() {
+    palette(false);
+    extend(96);
+    grid.current?.scrollTo({ top: 0 });
+  }
   useEscape(close);
   useEffect(
     () => () => {
@@ -197,7 +249,8 @@ export function EmojiBoard({
                 value={value}
                 onChange={(e) => {
                   search(e.target.value);
-                  grid.current?.scrollTo({ top: 0 });
+                  browse(undefined);
+                  startGrid();
                 }}
               />
             </label>
@@ -230,16 +283,62 @@ export function EmojiBoard({
               ))}
             </div>
           )}
+          <div className="expression-tabs" aria-label="Emoji collections">
+            {sets.map(([label, icon]) => (
+              <button
+                key={label}
+                type="button"
+                aria-label={label}
+                aria-pressed={collection === label}
+                onClick={() => {
+                  browse(collection === label ? undefined : label);
+                  search('');
+                  startGrid();
+                }}
+              >
+                <Gem glyph={icon} />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
           <div className="emoji-scroll scroll" ref={grid}>
-            {select && <StickerShelf key={user.id} kind="emoji" select={select} term={query} />}
-            <h4>{query ? 'Search results' : category === -1 ? 'Frequently used' : categories[category]?.[0]}</h4>
-            <div className="emoji-keys" key={category + query}>
-              {items.map((k) => (
-                <button key={k} className={pop === k ? 'key-jump' : ''} onClick={() => add(k)}>
+            {select && !collection && <StickerShelf key={user.id} kind="emoji" select={select} term={query} />}
+            {!collection && (
+              <h4>{query ? 'Search results' : category === -1 ? 'Frequently used' : categories[category]?.[0]}</h4>
+            )}
+            <div
+              data-collection={collection}
+              className={'emoji-keys' + (collection ? ' expression-keys' : '')}
+              key={category + query + collection}
+            >
+              {loaded.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-label={expressionMap.get(k)?.name || k}
+                  title={expressionMap.get(k)?.name || k}
+                  className={pop === k ? 'key-jump' : ''}
+                  onClick={() => add(k)}
+                >
                   <Gem glyph={k} />
                 </button>
               ))}
             </div>
+            {items.length > limit && (
+              <div ref={more} className="expression-more">
+                <button type="button" onClick={() => extend((n) => n + 96)}>
+                  More emoji
+                </button>
+              </div>
+            )}
+            {collection === 'Fun faces' && (
+              <small className="fun-credit">
+                Fun Emoji by Davis Uche ·{' '}
+                <a href="/expressions/credits.txt" target="_blank" rel="noreferrer">
+                  Credits
+                </a>
+              </small>
+            )}
             {!items.length && <p>No emoji found</p>}
           </div>
           <div className="emoji-row emoji-groups">
@@ -249,14 +348,14 @@ export function EmojiBoard({
                   key={title}
                   aria-label={title}
                   disabled={i === 0 && !recent.length}
-                  aria-pressed={i === category + 1}
+                  aria-pressed={!query && !collection && i === category + 1}
                   title={title}
                   onClick={(e) => {
                     e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                    palette(false);
+                    browse(undefined);
                     choose(i - 1);
                     search('');
-                    grid.current?.scrollTo({ top: 0 });
+                    startGrid();
                   }}
                 >
                   <I size={20} />

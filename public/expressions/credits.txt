@@ -1,0 +1,13 @@
+Fun Emoji Set by Davis Uche
+https://www.figma.com/community/file/968125295144990435
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Based on the DiceBear Fun Emoji remix, @dicebear/styles 10.6.0.
+https://www.dicebear.com/styles/fun-emoji/
+Modifications for BitChat: rendered separate eye and mouth layers, assigned
+face colors and expression pairs, and added lighting and animation.
+
+BitChat's glossy faces and couple expressions are original generated artwork.
+Apple devices use their installed system emoji. Other supported Unicode
+characters also use the Fluent Emoji 3D artwork credited in /media/fluent-license.txt.

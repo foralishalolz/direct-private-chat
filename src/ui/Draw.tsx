@@ -33,6 +33,8 @@ import {
 import { brushNames, firstName, real, uid, type Stroke } from '@/lib/model';
 import { useApp } from './store';
 import { isSticker } from '@/lib/stickers';
+import { isExpression } from '@/lib/expressions';
+const placedArt = (value: string) => isSticker(value) || isExpression(value);
 import { EmojiBoard } from './EmojiBoard';
 import { Stamp } from './GlassEmoji';
 import { SmilePlus } from 'lucide-react';
@@ -274,13 +276,13 @@ export function Drawing({ id, active, close, join }: Props) {
       stamp: tool === 'Emoji' ? stamp : undefined,
       points: [pos(e)],
     };
-    if (!isSticker(current.current.stamp || '')) send.current?.(true, current.current);
+    if (!placedArt(current.current.stamp || '')) send.current?.(true, current.current);
     schedule();
   }
   function move(e: { isPrimary: boolean; clientX: number; clientY: number }) {
     const s = current.current;
     if (!s || !e.isPrimary) return;
-    if (isSticker(s.stamp || '')) {
+    if (placedArt(s.stamp || '')) {
       s.points = [pos(e)];
       return;
     }
@@ -297,7 +299,7 @@ export function Drawing({ id, active, close, join }: Props) {
     if (!e.isPrimary || !current.current) return;
     if (e.type !== 'pointercancel') move(e);
     const s = current.current;
-    if (!isSticker(s.stamp || '')) send.current?.(true, s);
+    if (!placedArt(s.stamp || '')) send.current?.(true, s);
     act(id, { op: 'stroke', stroke: s });
     current.current = null;
   }
@@ -338,7 +340,7 @@ export function Drawing({ id, active, close, join }: Props) {
       )}
       {preview &&
         strokes.map((s) => {
-          if (s.tool !== 'Emoji' || !s.stamp || !isSticker(s.stamp)) return null;
+          if (s.tool !== 'Emoji' || !s.stamp || !placedArt(s.stamp)) return null;
           const [x, y] = s.points.at(-1)!;
           return (s.mirror ? [x, 1 - x] : [x]).map((left, i) => (
             <span
@@ -491,7 +493,7 @@ export function Drawing({ id, active, close, join }: Props) {
               </label>
             )}
             <div className="tool-meta">
-              <strong>{tool === 'Emoji' ? (isSticker(stamp) ? 'Tap to stamp' : 'Emoji trail') : tool}</strong>
+              <strong>{tool === 'Emoji' ? (placedArt(stamp) ? 'Tap to stamp' : 'Emoji trail') : tool}</strong>
               <input
                 type="range"
                 style={track(size, 1, 32)}

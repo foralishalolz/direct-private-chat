@@ -1,8 +1,8 @@
 import { pool } from '@/db';
 import { check, fail, requireAccount, assertScope, HttpError } from '@/server/access';
-import { valid } from '@/server/validation';
+import { isEmoji, valid } from '@/server/validation';
 
-import { groupIcons, reactions, type Role, type Post } from '@/lib/groups';
+import { groupIcons, type Role, type Post } from '@/lib/groups';
 import { z } from 'zod';
 
 const uuid = z.uuid(),
@@ -51,7 +51,7 @@ const schema = z.discriminatedUnion('op', [
     op: z.literal('react'),
     gid: uuid,
     id: uuid,
-    reaction: z.enum(reactions),
+    reaction: z.string().max(48).refine(isEmoji),
   }),
   z.object({
     op: z.literal('vote'),

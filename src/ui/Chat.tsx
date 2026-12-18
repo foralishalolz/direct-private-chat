@@ -1,7 +1,7 @@
 import dynamic from 'next/dynamic';
 import { Camera, PanelLeftOpen, Maximize2 } from 'lucide-react';
 import { useLiveMode } from './LiveMode';
-import { RichEmoji } from './GlassEmoji';
+import { DraftExpressions, RichEmoji } from './GlassEmoji';
 import { upload } from './api';
 import { VideoPicker } from './Video';
 import { Film } from 'lucide-react';
@@ -646,6 +646,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               <Icon name="plus" size={23} />
             </Circle>
             <div className="compose-input">
+              <DraftExpressions text={draft} />
               <textarea
                 ref={input}
                 rows={1}

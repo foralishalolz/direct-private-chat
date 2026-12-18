@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import { ChatVideo, VideoPicker } from './Video';
 import { Film } from 'lucide-react';
-import { isSolo, Gem, RichEmoji } from './GlassEmoji';
+import { EmojiBoard } from './EmojiBoard';
+import { DraftExpressions, isSolo, Gem, RichEmoji } from './GlassEmoji';
 import { request, ApiError } from './api';
 import { useApp } from './store';
 import { Sheet, Avatar, Switch, Empty } from './UI';
@@ -399,6 +400,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
   const [loadedView, setLoadedView] = useState('');
   const loadingView = loadedView !== q + '|' + collection;
   const [emoji, showEmoji] = useState(false),
+    [reactTo, setReactTo] = useState(''),
     [videos, showVideos] = useState(false);
   const [text, type] = useState(''),
     [reply, quote] = useState<Post>(),
@@ -608,6 +610,8 @@ function Thread({ id, close, submit }: Props & { id: string }) {
             key={value}
             aria-pressed={collection === value}
             onClick={() => {
+              setReactTo('');
+              showEmoji(false);
               setCollection(value);
               search('');
               find(false);
@@ -698,9 +702,16 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                   />
                 </span>
               )}
-              <button className="club-bubble" onClick={() => select(selected === p.id ? '' : p.id)}>
+              <button
+                className={'club-bubble' + (isSolo(p.body) ? ' club-expression' : '')}
+                onClick={() => select(selected === p.id ? '' : p.id)}
+              >
                 {!mine && <strong>{names.get(p.author) || 'Former member'}</strong>}
-                {p.reply && <small>Reply · {quoted?.body.slice(0, 72) || 'Earlier message'}</small>}
+                {p.reply && (
+                  <small>
+                    Reply · <RichEmoji text={quoted?.body.slice(0, 72) || 'Earlier message'} />
+                  </small>
+                )}
                 <span className={isSolo(p.body) ? 'solo-glyph' : ''}>
                   <RichEmoji text={p.body} />
                 </span>
@@ -769,6 +780,16 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                       <Gem glyph={r} />
                     </button>
                   ))}
+                  <button
+                    aria-label="More group reactions"
+                    onClick={() => {
+                      showEmoji(false);
+                      setReactTo(p.id);
+                      select('');
+                    }}
+                  >
+                    <Plus size={17} />
+                  </button>
                   {canPost && (
                     <button
                       onClick={() => {
@@ -842,7 +863,18 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           />
         </Sheet>
       )}
-      {canPost && collection === 'chat' ? (
+      {reactTo && messages.some((p) => p.id === reactTo) ? (
+        <div className="group-keyboard">
+          <EmojiBoard
+            picking
+            close={() => setReactTo('')}
+            insert={(reaction) => {
+              if (reaction) void run({ op: 'react', id: reactTo, reaction });
+              setReactTo('');
+            }}
+          />
+        </div>
+      ) : canPost && collection === 'chat' ? (
         <>
           <div className="club-compose">
             {!!suggestions.length && (
@@ -867,23 +899,6 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                       size={27}
                     />
                     {m.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            {emoji && (
-              <div className="group-emoji">
-                {['😀', '😂', '🥹', '❤️', '💜', '🔥', '👍', '👀', '🎉', '✨', '😭', '🫂', '💋', '🌸'].map((v) => (
-                  <button
-                    key={v}
-                    aria-label={'Insert ' + v}
-                    onClick={() => {
-                      type(text + v);
-                      showEmoji(false);
-                      input.current?.focus();
-                    }}
-                  >
-                    <Gem glyph={v} />
                   </button>
                 ))}
               </div>
@@ -933,14 +948,18 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                 <ChartNoAxesColumn size={21} />
               </button>
             )}
-            <input
-              ref={input}
-              placeholder={poll ? 'Ask a question' : 'Group message'}
-              value={text}
-              maxLength={3000}
-              disabled={busy}
-              onChange={(e) => type(e.target.value)}
-            />
+            <div className="group-input">
+              <DraftExpressions text={text} />
+              <input
+                ref={input}
+                onFocus={() => showEmoji(false)}
+                placeholder={poll ? 'Ask a question' : 'Group message'}
+                value={text}
+                maxLength={3000}
+                disabled={busy}
+                onChange={(e) => type(e.target.value)}
+              />
+            </div>
             <button type="button" aria-label="Send group videos" onClick={() => showVideos(true)}>
               <Film size={19} />
             </button>
@@ -951,6 +970,29 @@ function Thread({ id, close, submit }: Props & { id: string }) {
               <Send size={18} />
             </button>
           </form>
+          {emoji && (
+            <div className="group-keyboard">
+              <EmojiBoard
+                close={() => showEmoji(false)}
+                insert={(value) => {
+                  const field = input.current;
+                  let from = field?.selectionStart ?? text.length;
+                  const to = field?.selectionEnd ?? text.length;
+                  if (!value && from === to && from > 0) {
+                    const prefix = text.slice(0, from);
+                    from =
+                      typeof Intl.Segmenter !== 'undefined'
+                        ? ([...new Intl.Segmenter().segment(prefix)].at(-1)?.index ?? 0)
+                        : from - ([...prefix].at(-1)?.length || 1);
+                  }
+                  const next = text.slice(0, from) + value + text.slice(to);
+                  if (next.length > 3000) return;
+                  type(next);
+                  requestAnimationFrame(() => field?.setSelectionRange(from + value.length, from + value.length));
+                }}
+              />
+            </div>
+          )}
         </>
       ) : (
         <p className="helper">{canPost ? 'Choose Chat to send a message' : 'Only admins can post.'}</p>

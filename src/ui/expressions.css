@@ -1,0 +1,559 @@
+/* Small, local atlases. The text stays selectable for copying and fallback. */
+.liquid-gem:is(.affection, .fun-face) .native-glyph,
+html:not(.native-apple) .liquid-gem.polished .native-glyph {
+  opacity: 0;
+  position: absolute;
+  width: 100%;
+  overflow: hidden;
+}
+.liquid-gem.affection {
+  background: url('/expressions/duets-v1.webp') var(--cell) / 400% 400% no-repeat;
+}
+html:not(.native-apple) .liquid-gem.polished {
+  background: url('/expressions/faces-v2.webp') var(--cell) / 600% 600% no-repeat;
+}
+html:not(.native-apple) .liquid-gem.polished.moods {
+  background-image: url('/expressions/moods-v1.webp');
+}
+.compose-input,
+.group-input {
+  position: relative;
+}
+.club-send .group-input {
+  flex: 1;
+  min-width: 0;
+}
+.club-send .group-input input {
+  width: 100%;
+}
+.draft-expressions {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 24px;
+  pointer-events: none;
+  z-index: 1;
+}
+.draft-expressions:has(+ :focus) {
+  display: none;
+}
+.stage :is(.compose-input, .group-input) .draft-expressions + :is(textarea, input):not(:focus) {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  text-indent: -5000px;
+}
+.liquid-gem.fun-face {
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0.012em 0.012em #fff7,
+    inset 0 -0.05em 0.095em #632a130e;
+  background: radial-gradient(ellipse at 31% 14%, #ffffff40, transparent 44%), var(--candy);
+}
+.fun-eyes,
+.fun-mouth {
+  position: absolute;
+  inset: 0;
+  background: url('/expressions/fun-eyes-v1.webp') var(--eyes) / 400% 400% no-repeat;
+  transform-origin: 50% 42%;
+  pointer-events: none;
+}
+.fun-mouth {
+  background-image: url('/expressions/fun-mouth-v1.webp');
+  background-position: var(--mouth);
+  transform-origin: 50% 72%;
+}
+.stage .liquid-gem:is(.affection, .polished, .fun-face)::after {
+  content: none;
+}
+.stage .emoji-board .expression-tabs {
+  margin: 8px 0 6px;
+  width: 100%;
+  display: flex;
+  gap: 6px;
+}
+.stage .expression-tabs button {
+  min-width: 0;
+  flex: auto;
+  height: 34px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.15;
+  white-space: nowrap;
+  letter-spacing: -0.2px;
+  padding: 0 6px;
+  color: var(--text);
+  background: var(--field);
+  border-radius: 16px;
+  box-shadow: inset 0 1px var(--highlight);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.stage .expression-tabs button[aria-pressed='true'] {
+  color: var(--action);
+  background: color-mix(in srgb, var(--action) 15%, var(--field));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--action) 35%, transparent);
+}
+.stage .expression-tabs button .liquid-gem {
+  font-size: 21px;
+}
+.stage .emoji-board .emoji-keys.expression-keys {
+  grid-template-columns: repeat(auto-fill, minmax(clamp(44px, 13.2cqw, 61px), 1fr));
+  row-gap: 2px;
+}
+.stage .emoji-keys.expression-keys button {
+  height: clamp(48px, 14cqw, 62px);
+  font-size: clamp(36px, 11.4cqw, 48px);
+  contain-intrinsic-size: 50px 53px;
+  transition: background 0.18s ease;
+  border-radius: 16px;
+}
+.stage .expression-keys button .liquid-gem {
+  filter: drop-shadow(0 0.035em 0.03em #16081d23);
+}
+.stage .emoji-board .emoji-scroll:has(.expression-keys) {
+  padding: 3px 0;
+}
+.stage .emoji-board .expression-more button,
+.fun-credit {
+  width: 100%;
+  min-height: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--sub);
+}
+.fun-credit a {
+  color: var(--action);
+  margin-left: 4px;
+  text-decoration: underline;
+}
+.stage .group-keyboard .emoji-row input {
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  flex: 1;
+}
+.stage .group-keyboard {
+  flex: none;
+  min-width: 0;
+  width: 100%;
+}
+.stage .group-keyboard .emoji-board {
+  margin: 0;
+  border-radius: 18px 18px 0 0;
+  padding: 10px 12px max(6px, var(--safe));
+  max-height: 47dvh;
+  overflow-y: auto;
+}
+.stage .group-keyboard .emoji-board .emoji-scroll {
+  height: clamp(90px, calc(44dvh - 150px), 215px);
+}
+.stage .club-item .club-bubble.club-expression {
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+.stage .club-item .club-bubble.club-expression time {
+  color: var(--sub);
+}
+.stage .crystal .emoji-board:has(.expression-tabs) {
+  max-height: 54dvh;
+  overflow-y: auto;
+}
+.stage .crystal .emoji-board:has(.expression-tabs) .emoji-scroll {
+  height: clamp(90px, calc(54dvh - 200px - var(--safe)), 228px);
+}
+@container (max-width:360px) {
+  .stage .emoji-board .expression-tabs {
+    gap: 4px;
+  }
+  .stage .expression-tabs button {
+    font-size: 11px;
+    padding: 0 4px;
+    gap: 3px;
+  }
+  .stage .expression-tabs button .liquid-gem {
+    font-size: 18px;
+  }
+}
+@media (max-height: 560px) {
+  .stage .crystal .emoji-board:has(.expression-tabs) {
+    max-height: 51dvh;
+  }
+  .stage .emoji-board .expression-tabs button {
+    height: 30px;
+  }
+}
+/* Three finite cycles on a standalone message. Inline text, the library,
+   and uploaded artwork have no ongoing timers. */
+.liquid-gem[data-motion='beat'] {
+  --act: ec-pulse;
+}
+.liquid-gem[data-motion='kiss'] {
+  --act: ec-kiss;
+}
+.liquid-gem[data-motion='cheek'] {
+  --act: ec-tease;
+}
+.liquid-gem[data-motion='laugh'] {
+  --act: ec-laugh;
+}
+.liquid-gem[data-motion='party'] {
+  --act: ec-party;
+}
+.liquid-gem[data-motion='roll'] {
+  --act: ec-roll;
+}
+.liquid-gem[data-motion='wave'] {
+  --act: ec-wave;
+}
+.liquid-gem[data-motion='twinkle'] {
+  --act: ec-glow;
+}
+.liquid-gem[data-motion='rain'] {
+  --act: ec-sob;
+}
+.liquid-gem[data-motion='peek'] {
+  --act: ec-peek;
+}
+.liquid-gem[data-motion='blush'] {
+  --act: ec-blush;
+}
+.liquid-gem[data-motion='snooze'] {
+  --act: ec-sleep;
+}
+.liquid-gem[data-motion='flare'] {
+  --act: ec-flare;
+}
+.gem-orbit {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage:not(.reduced) .solo-glyph .liquid-gem[data-motion]:not(.tongue) {
+    animation:
+      pop-solo 0.48s var(--spring) both,
+      var(--act, emoji-tilt) 1.78s 0.48s ease-in-out 3;
+  }
+  .stage:not(.reduced) .solo-glyph .fun-eyes {
+    animation: ec-blink 1.78s 0.48s ease-in-out 3;
+  }
+  .stage:not(.reduced) .solo-glyph .fun-mouth {
+    animation: ec-talk 1.78s 0.48s ease-in-out 3;
+  }
+  .stage:not(.reduced) .solo-glyph .gem-orbit {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .stage:not(.reduced) .solo-glyph .gem-orbit:before,
+  .stage:not(.reduced) .solo-glyph .gem-orbit:after {
+    position: absolute;
+    top: 18%;
+    left: 77%;
+    opacity: 0;
+    font-size: 0.23em;
+    line-height: 1;
+    content: attr(data-a);
+    animation: ec-rise 1.78s 0.5s ease-out 3;
+  }
+  .stage:not(.reduced) .solo-glyph .gem-orbit:after {
+    content: attr(data-b);
+    left: 0;
+    top: 37%;
+    font-size: 0.19em;
+    animation-delay: 0.84s;
+    --drift: -35%;
+  }
+  .stage:not(.reduced) .solo-glyph :is([data-motion='rain'], [data-motion='laugh']) .gem-orbit::before,
+  .stage:not(.reduced) .solo-glyph :is([data-motion='rain'], [data-motion='laugh']) .gem-orbit::after {
+    top: 48%;
+    animation-name: ec-drip;
+  }
+  .stage:not(.reduced) [data-collection='Animated'] button:nth-child(-n + 5) .liquid-gem {
+    animation: var(--act, emoji-tilt) 1.4s ease-in-out 1;
+  }
+  .stage:not(.reduced) [data-collection='Animated'] button:nth-child(even) .liquid-gem {
+    animation-delay: 0.24s;
+  }
+  .stage:not(.reduced) .expression-keys button:is(:hover, :focus-visible) .liquid-gem {
+    animation: var(--act, emoji-tilt) 1.45s ease-in-out 1;
+  }
+  .stage:not(.reduced) .expression-keys button:is(:hover, :focus-visible) .fun-eyes {
+    animation: ec-blink 1.25s ease-in-out 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .emoji-board *,
+  .stage .big-emoji .typed-text,
+  .stage .big-emoji .liquid-gem,
+  .stage .big-emoji .liquid-gem:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@keyframes ec-blink {
+  0%,
+  14%,
+  24%,
+  52%,
+  62%,
+  100% {
+    transform: scaleY(1);
+  }
+  19%,
+  57% {
+    transform: scaleY(0.075);
+  }
+}
+@keyframes ec-talk {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  18%,
+  41% {
+    transform: translateY(0.02em) scale(1.12, 1.17);
+  }
+  28% {
+    transform: scale(0.95, 0.83);
+  }
+}
+@keyframes ec-pulse {
+  0%,
+  55%,
+  100% {
+    transform: scale(1);
+  }
+  13%,
+  38% {
+    transform: scale(1.13);
+  }
+  23% {
+    transform: scale(0.98);
+  }
+}
+@keyframes ec-kiss {
+  0%,
+  76%,
+  100% {
+    transform: none;
+  }
+  28% {
+    transform: translate(-4%, -4%) rotate(-8deg);
+  }
+  43% {
+    transform: translate(6%, -9%) rotate(8deg) scale(1.11);
+  }
+}
+@keyframes ec-tease {
+  0%,
+  90%,
+  100% {
+    transform: none;
+  }
+  23% {
+    transform: rotate(-9deg) translateY(-6%);
+  }
+  40% {
+    transform: rotate(6deg) scale(1.07);
+  }
+  52% {
+    transform: rotate(-4deg);
+  }
+  63% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes ec-laugh {
+  0%,
+  74%,
+  100% {
+    transform: none;
+  }
+  10%,
+  30%,
+  50% {
+    transform: translateY(-9%) rotate(-6deg);
+  }
+  20%,
+  40%,
+  60% {
+    transform: translateY(1%) rotate(5deg);
+  }
+}
+@keyframes ec-party {
+  0%,
+  80%,
+  100% {
+    transform: none;
+  }
+  22% {
+    transform: translateY(-14%) rotate(13deg);
+  }
+  44% {
+    transform: rotate(-7deg);
+  }
+  58% {
+    transform: translateY(-7%) rotate(-12deg);
+  }
+}
+@keyframes ec-roll {
+  0%,
+  85%,
+  100% {
+    transform: none;
+  }
+  26% {
+    transform: rotate(17deg) translateX(3%);
+  }
+  55% {
+    transform: rotate(-18deg) translateX(-3%);
+  }
+}
+@keyframes ec-wave {
+  0%,
+  76%,
+  100% {
+    transform: none;
+  }
+  13%,
+  39%,
+  65% {
+    transform: rotate(17deg);
+  }
+  26%,
+  52% {
+    transform: rotate(-13deg);
+  }
+}
+@keyframes ec-glow {
+  0%,
+  84%,
+  100% {
+    transform: none;
+    filter: brightness(1);
+  }
+  30% {
+    transform: scale(1.1) rotate(10deg);
+    filter: brightness(1.15) drop-shadow(0 0 0.06em #ffbd5a77);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes ec-sob {
+  0%,
+  80%,
+  100% {
+    transform: none;
+  }
+  23%,
+  48% {
+    transform: translateY(6%) rotate(4deg);
+  }
+  35%,
+  60% {
+    transform: translateY(2%) rotate(-3deg);
+  }
+}
+@keyframes ec-peek {
+  0%,
+  84%,
+  100% {
+    transform: none;
+  }
+  20%,
+  33% {
+    transform: translateX(-5%) rotate(-8deg);
+  }
+  48%,
+  62% {
+    transform: translateX(5%) rotate(8deg);
+  }
+}
+@keyframes ec-blush {
+  0%,
+  85%,
+  100% {
+    transform: none;
+  }
+  26% {
+    transform: translateY(4%) rotate(6deg) scale(0.96);
+  }
+  47%,
+  60% {
+    transform: translateY(-5%) rotate(-7deg) scale(1.05);
+  }
+}
+@keyframes ec-sleep {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: rotate(-7deg) translateY(4%) scale(0.96);
+  }
+}
+@keyframes ec-flare {
+  0%,
+  72%,
+  100% {
+    transform: none;
+  }
+  23% {
+    transform: scale(1.1) translateY(-6%);
+  }
+  31%,
+  48% {
+    transform: rotate(5deg);
+  }
+  39%,
+  56% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes ec-rise {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(60%) scale(0.3);
+  }
+  28%,
+  52% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift, 30%), -100%) rotate(19deg) scale(1.05);
+  }
+}
+@keyframes ec-drip {
+  0%,
+  6% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  21%,
+  44% {
+    opacity: 1;
+  }
+  68%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift, 30%), 170%) scale(0.65);
+  }
+}

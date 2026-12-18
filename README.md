@@ -1,8 +1,10 @@
-# bitchat 2.47.0 · BkCho
+# bitchat 2.48.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Open Emoji in a direct or group chat to browse Couples, Fun faces and Animated. Search by expression or mood. Send a single face for a short animation or use it as a reaction. The 16 original couple expressions and 225 combinations of Davis Uche’s Fun Emoji use stable joined pairs. Other apps can show the two component emoji. Apple devices use native emoji for standard faces, with custom art for the tongue and wink. Other platforms use 72 new glossy faces and hearts alongside Fluent. See [artwork notes](scripts/emoji-artwork.md) and [credits](public/expressions/credits.txt).
 
 - Regular direct text messages are recorded in an account-scoped local outbox until the server acknowledges each stable ID. Temporary failures retry automatically, including after reopening the browser. Vanish, view-once messages and unsent drafts are never stored here. If browser storage is disabled or full, keep the app open. Permanent failures remain visible for manual retry.
 - Personal and contact profiles have a compact glass identity card, friendship controls, profile sharing, and a modern song player. Banner editing supports color, title, artist, clip length, caption, zoom and image position. New image banners keep their normalized original for the owner to reframe; viewers receive only the selected crop. Previously cropped images cannot recover discarded pixels.
@@ -113,5 +115,10 @@ Patterned wallpaper tiles are generated with scripts/patterns.mjs and Lucide ico
 - Web Push server: [web-push](https://github.com/web-push-libs/web-push), MPL-2.0. See `public/media/push-license.txt`.
 - The locally filtered emoji label and tone index uses the [Unicode emoji test data](https://unicode.org/Public/emoji/16.0/emoji-test.txt) under Unicode License v3 (`public/media/unicode-license.txt`). Native platform fonts are used when available, with licensed Noto fallback. No Apple emoji art is distributed.
 
-- The picker includes Unicode 17 sequences and names from unicode-emoji-json. Native Apple Color Emoji is used on Apple devices. Other devices use [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) via LobeHub and a color font fallback. License notices are in public/media/fluent-license.txt and public/media/unicode-license.txt. npm run dev and npm run build create local sprite sheets and the picker catalog.
+- The picker includes Unicode 17 sequences and names from unicode-emoji-json. Native Apple Color Emoji is used on Apple devices. Other devices use original, glossy face artwork and [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) via LobeHub and a color font fallback. License notices are in public/media/fluent-license.txt and public/media/unicode-license.txt. npm run dev and npm run build create local sprite sheets and the picker catalog.
 - On-device portrait blur uses the MediaPipe Selfie Segmentation package and model under Apache License 2.0. See [license](public/media/mediapipe-license.txt). The build copies the original browser runtime and model files from the locked package.
+
+
+## Expression collections
+
+The emoji keyboard in direct messages and group chats includes Couples, Fun faces and Animated. Send one to play its animation. Drafts and copied messages preserve joined Unicode pairs that fall back to the underlying glyphs in other apps. The 225 Fun faces are a remix of [Davis Uche’s Fun Emoji Set](https://www.figma.com/community/file/968125295144990435) via DiceBear under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See public/expressions/credits.txt and scripts/emoji-artwork.md. There are no bundled Apple artwork files. Run npm run test:expressions with a disposable local database and a local server to check sending, search, reactions and reduced motion.

@@ -20,6 +20,7 @@
     "test:tools": "node tests/tools.mjs",
     "test:history": "node tests/history.mjs",
     "test:api": "node tests/api.mjs",
+    "test:expressions": "node tests/expressions.mjs",
     "test:workspace": "node tests/workspace.mjs",
     "test:resilience": "node tests/resilience.mjs"
   },
@@ -76,7 +77,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.47.0",
+  "version": "2.48.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

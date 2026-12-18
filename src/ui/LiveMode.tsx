@@ -1,4 +1,4 @@
-import { Gem } from './GlassEmoji';
+import { Gem, RichEmoji } from './GlassEmoji';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Radio, X, Pause, Play, CheckCircle2 } from 'lucide-react';
 import type { DraftFrame, Consent } from '@/lib/model';
@@ -239,7 +239,7 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
           <span className="live-draft-dot" /> {label} <small>Live draft</small>
         </div>
         <div ref={bottom} className="live-preview">
-          {preview || <i>Waiting for text…</i>}
+          {preview ? <RichEmoji text={preview} /> : <i>Waiting for text…</i>}
         </div>
       </div>
     ) : null;

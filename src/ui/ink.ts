@@ -1,4 +1,6 @@
 import { isSticker } from '@/lib/stickers';
+import { isExpression } from '@/lib/expressions';
+const placedArt = (value: string) => isSticker(value) || isExpression(value);
 import { appleEmoji, sprite, spritePage } from './GlassEmoji';
 const pages = new Map<string, HTMLImageElement>();
 function inkSprite(value: string) {
@@ -273,7 +275,7 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
       break;
     }
     case 'Emoji': {
-      if (isSticker(s.stamp || '')) break;
+      if (placedArt(s.stamp || '')) break;
       const art = inkSprite(s.stamp || '❤️');
       const diameter = Math.max((29 * w) / 400, size * 5);
       let prev = [-400, -400];
