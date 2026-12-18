@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/cutout-v1/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
         source: '/api/:path*',
         headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       },

@@ -1,11 +1,13 @@
 {
   "name": "bitchat",
-  "release": "2.49.0",
+  "release": "2.50.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "On-device background removal for stickers and emoji",
+    "32 new expressions and nine new animation styles",
     "Unified emoji keyboard, skin tones and live reactions",
     "Full emoji keyboard in group chats",
     "Acknowledged live drafts and reconnect recovery",

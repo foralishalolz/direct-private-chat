@@ -31,3 +31,7 @@ ROW 4: 😵‍💫 spiraling dizzy eyes, 🥴 woozy face wavy mouth, 😴 closed
 ROW 5: glossy red heart, glossy soft pink heart, glossy bright orange heart, glossy yellow heart, glossy green heart, glossy blue heart.
 ROW 6: glossy purple heart, glossy black heart, glossy white pearl heart, glossy pale sky blue heart, two floating pink hearts, glossy red lips lipstick kiss mark.
 Exactly 4 rows of yellow faces and 2 rows of bright plump hearts, on a square uniform grid. Actual transparent cutout art. Strong readable silhouettes and studio specular reflections, icon assets only.
+
+## public/expressions/together-v1.webp and extras-v1.webp
+
+The two new original transparent 4 by 4 sheets use 256 pixel cells and 7 pixel gutters. The first 16 duets continue to use duets-v1.webp. The next 16 and the additional reaction faces have their own sheets. Keep the joined code points stable when extending these arrays. The keyboard, group chat and reactions all use the same mapping.

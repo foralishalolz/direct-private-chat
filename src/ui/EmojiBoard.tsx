@@ -1,4 +1,4 @@
-import { animatedGlyphs, couples, expressions, expressionMap, funFaces, glossFaces } from '@/lib/expressions';
+import { animatedGlyphs, couples, newFaces, expressions, expressionMap, funFaces, glossFaces } from '@/lib/expressions';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import {
   Apple,
@@ -44,7 +44,9 @@ const favorite =
   '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 🥹 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😚 😋 😛 😝 😜 👅 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😢 🥺 😭 😡'.split(
     ' ',
   );
-const special = couples.map(({ glyph }) => glyph);
+const pairs = couples.map(({ glyph }) => glyph);
+const extra = newFaces.map(({ glyph }) => glyph);
+const special = [...pairs.slice(16), ...pairs.slice(0, 16)];
 const fun = funFaces.map(({ glyph }) => glyph);
 const swatches = ['#ffcb38', '#ffdebd', '#ecca9b', '#d6a06f', '#ac7348', '#70462e'];
 const keywords: Record<string, string> = {
@@ -146,13 +148,20 @@ export function EmojiBoard({
             '👅',
             '😏',
             '🥵',
-            ...special,
+            ...special.slice(0, 4),
+            ...extra.slice(0, 4),
+            ...special.slice(16, 24),
             ...favorite,
+            ...special,
+            ...extra,
             ...group,
             ...fun,
           ]),
         ];
-      if (cat === 'Love') return [...new Set([...special, ...group])];
+      if (cat === 'Love')
+        return [
+          ...new Set([...special, ...group, ...newFaces.filter((v) => v.tags.includes('love')).map((v) => v.glyph)]),
+        ];
       if (cat === 'People') return [...new Set([hand, ...group])];
       return group;
     }
@@ -162,7 +171,9 @@ export function EmojiBoard({
     const terms = query.split(/\s+/);
     return [
       ...new Set([
-        ...(query === 'animated' ? [...animatedGlyphs.map((v) => toned.get(v) || v), ...special, ...fun] : []),
+        ...(query === 'animated'
+          ? [...animatedGlyphs.map((v) => toned.get(v) || v), ...special, ...extra, ...fun]
+          : []),
         ...Object.entries(keywords)
           .filter(([k]) => k.split(' ').includes(query))
           .flatMap(([, v]) => v.split(' '))
@@ -336,14 +347,6 @@ export function EmojiBoard({
                   More emoji
                 </button>
               </div>
-            )}
-            {loaded.some((k) => expressionMap.get(k)?.kind === 'fun') && (
-              <small className="fun-credit">
-                Fun Emoji by Davis Uche ·{' '}
-                <a href="/expressions/credits.txt" target="_blank" rel="noreferrer">
-                  Credits
-                </a>
-              </small>
             )}
             {!items.length && <p>No emoji found</p>}
           </div>

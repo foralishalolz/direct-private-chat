@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.49.0 · BkCho release guide',
+  title: 'bitchat 2.50.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,10 +46,10 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.49.0 <span>BkCho</span>
+            bitchat 2.50.0 <span>BkCho</span>
           </h1>
           <p>
-            Hold a message and choose React. Find playful expressions alongside regular faces in direct and group chats. Regular texts survive temporary interruptions and reloads in a local outbox. Personal and contact profiles
+            Turn a photo into a transparent sticker or emoji. Send one of 32 new expressions or hold a message and choose React. Find playful expressions alongside regular faces in direct and group chats. Regular texts survive temporary interruptions and reloads in a local outbox. Personal and contact profiles
             now have optional glass banners and friendship controls. Double-tap a preview message to reply, or hold it
             to add a reaction. Create groups from the Groups view and manage personal nicknames in Chat options.
           </p>
@@ -92,7 +92,7 @@ export default function ReleasePage() {
         </div>
         <footer>
           See <b>DEPLOYMENT.md</b> in the release for the full environment checklist, hosting limits and rollback
-          procedure.
+          procedure. <a href="/expressions/credits.txt">Emoji artwork licenses</a> · <a href="/media/cutout-license.txt">Cutout licenses</a>
         </footer>
       </div>
     </main>

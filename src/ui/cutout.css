@@ -1,0 +1,227 @@
+.stage .stamp-editor {
+  grid-template-columns: minmax(76px, 34%) minmax(0, 1fr);
+  gap: 10px 12px;
+  padding: 5px 2px 10px;
+}
+.stage .stamp-editor > div {
+  min-width: 0;
+}
+.stage .stamp-editor > div > input {
+  height: 35px;
+  margin: 5px 0;
+}
+.stage .stamp-editor .cut-open,
+.stage .cut-batch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 590;
+  font-size: 13px;
+  border-radius: 16px;
+  width: 100%;
+  color: var(--action);
+  background: color-mix(in srgb, var(--action) 11%, var(--field));
+  min-height: 38px;
+  line-height: 1.15;
+  padding: 5px 7px;
+}
+.stage .stamp-editor small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+}
+.stage .stamp-editor .alpha-check :is(img, video) {
+  height: clamp(96px, 16dvh, 155px);
+}
+.stage .stamp-shelf:has(.stamp-editor, .cut-batch) {
+  max-height: 47dvh;
+  overflow: auto;
+}
+.stage .cut-batch {
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+}
+.stage .cut-batch label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  min-height: 36px;
+}
+.stage .cut-batch input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+}
+.stage .cut-batch small {
+  font-size: 12px;
+  color: var(--sub);
+}
+.stage .cut-batch footer {
+  display: flex;
+  gap: 9px;
+}
+.stage .cut-batch button:first-child {
+  background: var(--field);
+  color: var(--text);
+}
+.stage .cut-editor {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(452px, calc(100vw - 24px));
+  max-width: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: calc(100dvh - 26px - var(--safe, 0px));
+  padding: 14px;
+  border: 1px solid var(--highlight);
+  border-radius: 30px;
+  background: linear-gradient(155deg, #a76cfe15, transparent 50%), var(--panel);
+  box-shadow:
+    0 24px 100px #0006,
+    inset 0 1px 1px #ffffff18;
+  color: var(--text);
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+.cut-editor::backdrop {
+  background: #090411a6;
+  backdrop-filter: blur(12px);
+}
+.stage .cut-editor header,
+.stage .cut-editor label,
+.stage .cut-editor .cut-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stage .cut-editor header strong {
+  font-size: 16px;
+  line-height: 1.1;
+  font-weight: 660;
+  color: var(--text);
+}
+.stage .cut-editor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--field);
+  height: 40px;
+  border-radius: 24px;
+  min-width: 40px;
+  gap: 5px;
+  font-weight: 550;
+}
+.stage .cut-editor button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--action) 20%, var(--field));
+  color: var(--action);
+}
+.stage .cut-editor .cut-art {
+  height: min(47dvh, 410px);
+  min-height: 128px;
+  margin: 14px 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  grid-template: 100%/100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: repeating-conic-gradient(#88839c40 0 25%, #8b879b16 0 50%) 50%/24px 24px;
+  box-shadow: inset 0 0 0 1px var(--highlight);
+}
+.stage .cut-editor .cut-art canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+.stage .cut-editor .cut-art span {
+  position: absolute;
+  bottom: 14px;
+  padding: 9px 14px;
+  background: #151323ce;
+  color: white;
+  border-radius: 20px;
+  font-size: 13px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  pointer-events: none;
+}
+.stage .cut-editor [role='status'] svg {
+  animation: cut-spinner 1.1s linear infinite;
+}
+@keyframes cut-spinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.stage .cut-editor [role='alert'] {
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.35;
+  margin: 0 6px 9px;
+}
+.stage .cut-tools button[aria-pressed] {
+  flex: 1;
+}
+.stage .cut-editor label {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 6px 3px;
+}
+.stage .cut-editor input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  height: 40px;
+  cursor: pointer;
+}
+.stage .cut-editor output {
+  width: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.stage .cut-editor button.cut-apply {
+  width: 100%;
+  height: 46px;
+  background: linear-gradient(125deg, #9043da, #ae37b8);
+  box-shadow: inset 0 1px 1px #ffffff40;
+  color: white;
+  font-size: 15px;
+  font-weight: 660;
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .stage .cut-editor[open] {
+    width: min(740px, 96vw);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    column-gap: 15px;
+  }
+  .stage .cut-editor .cut-art {
+    grid-column: 1;
+    grid-row: 1/6;
+    height: calc(100dvh - 70px);
+    margin: 0;
+  }
+  .stage .cut-editor > *:not(.cut-art) {
+    grid-column: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .cut-editor [role='status'] svg {
+    animation: none;
+  }
+}

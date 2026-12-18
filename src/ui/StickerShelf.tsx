@@ -1,10 +1,13 @@
 import { useEffect, useState, useRef } from 'react';
-import { ListChecks, Plus, Trash2, Check, Upload, Search, Film, Sticker, X } from 'lucide-react';
+import { ListChecks, Plus, Trash2, Check, Upload, Search, Film, Sticker, X, Scissors, RotateCcw } from 'lucide-react';
 import { pack, tokenFor, stickerLimit, stickerTypes, type StickerItem } from '@/lib/stickers';
 import { Collections } from './Packs';
 import { Stamp } from './GlassEmoji';
 import { libraryRequest, saveSticker } from './sticker-upload';
 import { useApp } from './store';
+
+import CutoutEditor from './CutoutEditor';
+import { capture } from './cutout';
 
 export type PickStamp = (value: string, mini: boolean) => void;
 let cache: { owner: string; items: StickerItem[] } | undefined;
@@ -41,6 +44,33 @@ export function StickerShelf({
     noun = mini ? 'emoji' : 'sticker',
     busy = progress !== undefined;
   const revision = useRef(0);
+  const player = useRef<HTMLDivElement>(null);
+  const [photo, setPhoto] = useState<HTMLCanvasElement>();
+  const [cut, setCut] = useState<{ file: Blob; url: string }>();
+  const [incoming, review] = useState<File[]>();
+  const [auto, setAuto] = useState(false);
+  useEffect(
+    () => () => {
+      if (cut) URL.revokeObjectURL(cut.url);
+    },
+    [cut],
+  );
+  function background() {
+    if (cut) {
+      setCut(undefined);
+      warn('');
+      ready(false);
+      return;
+    }
+    const item = player.current?.querySelector('img,video');
+    if (!(item instanceof HTMLImageElement || item instanceof HTMLVideoElement)) return;
+    try {
+      setPhoto(capture(item));
+      warn('');
+    } catch (e) {
+      warn((e as Error).message);
+    }
+  }
   useEffect(() => {
     if (items) cache = { owner: user.id, items };
   }, [items, user.id]);
@@ -80,11 +110,12 @@ export function StickerShelf({
     rename(file.name.replace(/\.[^.]+$/, '').slice(0, 40));
   }
   async function batch(files: File[]) {
+    review(undefined);
     setProgress(0);
     warn('');
     try {
       const { importStickers } = await import('./sticker-batch');
-      const { saved, skipped } = await importStickers(files, setProgress, kind);
+      const { saved, skipped } = await importStickers(files, setProgress, kind, auto);
       revision.current++;
       setItems((prev) => [...saved, ...(prev || [])]);
       search('');
@@ -92,7 +123,11 @@ export function StickerShelf({
       const result = `${saved.length} ${mini ? 'emojis' : 'stickers'} saved`;
       toast(result);
       if (skipped || !saved.length)
-        warn(`${result} · ${skipped} skipped. Use images or videos up to 20 MB each (500 files / 512 MB per batch).`);
+        warn(
+          auto
+            ? `${result} · ${skipped} skipped. Open skipped images individually to refine them.`
+            : `${result} · ${skipped} skipped. Use images or videos up to 20 MB each (500 files / 512 MB per batch).`,
+        );
     } catch {
       warn('Could not import files. Try a smaller batch.');
     } finally {
@@ -104,9 +139,10 @@ export function StickerShelf({
     try {
       setProgress(0);
       warn('');
-      const item = await saveSticker(draft.file, name, kind, setProgress);
+      const item = await saveSticker(cut?.file || draft.file, name, kind, setProgress);
       revision.current++;
       setItems((prev) => [item, ...(prev || [])]);
+      setCut(undefined);
       setDraft(undefined);
       search('');
       edit(false);
@@ -151,17 +187,44 @@ export function StickerShelf({
         ref={input}
         onChange={(e) => {
           const files = Array.from(e.target.files || []);
-          if (files.length > 1 || /\.zip$/i.test(files[0]?.name)) void batch(files);
-          else preview(files[0]);
+          if (files.length > 1 || /\.zip$/i.test(files[0]?.name)) {
+            setAuto(false);
+            warn('');
+            review(files);
+          } else preview(files[0]);
           e.target.value = '';
         }}
       />
+      {photo && (
+        <CutoutEditor
+          source={photo}
+          close={() => setPhoto(undefined)}
+          apply={(file) => {
+            setPhoto(undefined);
+            ready(false);
+            setCut({ file, url: URL.createObjectURL(file) });
+          }}
+        />
+      )}
       {error && (
         <div role="alert" className="stamp-error">
           {error}
         </div>
       )}
-      {busy && !draft ? (
+      {incoming ? (
+        <div className="cut-batch">
+          <strong>{incoming.length === 1 ? 'Import ZIP' : `Import ${incoming.length} files`}</strong>
+          <label>
+            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+            Remove backgrounds
+          </label>
+          {auto && <small>Still photos only. Videos, animations and images without a clear subject are skipped.</small>}
+          <footer>
+            <button onClick={() => review(undefined)}>Cancel</button>
+            <button onClick={() => void batch(incoming)}>Import {mini ? 'emoji' : 'stickers'}</button>
+          </footer>
+        </div>
+      ) : busy && !draft ? (
         <div className="stamp-confirm" role="status">
           <b>
             Importing {mini ? 'emoji' : 'stickers'} · {progress}%
@@ -170,8 +233,8 @@ export function StickerShelf({
         </div>
       ) : draft ? (
         <div className="stamp-editor">
-          <div className="alpha-check">
-            {draft.file.type.startsWith('video/') ? (
+          <div className="alpha-check" ref={player}>
+            {!cut && draft.file.type.startsWith('video/') ? (
               <video
                 playsInline
                 muted
@@ -182,7 +245,7 @@ export function StickerShelf({
                 onError={bad}
               />
             ) : (
-              <img src={draft.url} alt="Upload preview" onLoad={() => ready(true)} onError={bad} />
+              <img src={cut?.url || draft.url} alt="Upload preview" onLoad={() => ready(true)} onError={bad} />
             )}
           </div>
           <div>
@@ -195,16 +258,25 @@ export function StickerShelf({
               onChange={(e) => rename(e.target.value)}
               disabled={busy}
             />
+            <button type="button" className="cut-open" disabled={busy || (!loaded && !cut)} onClick={background}>
+              {cut ? <RotateCcw size={16} /> : <Scissors size={16} />}
+              {cut ? 'Use original' : draft.file.type.startsWith('video/') ? 'Cut out frame' : 'Remove background'}
+            </button>
             <small>
-              {draft.file.type.startsWith('video/')
-                ? 'Loops muted. The original audio is still shared.'
-                : 'Transparent backgrounds stay clear.'}
+              {cut
+                ? 'Transparent PNG'
+                : draft.file.type.startsWith('video/')
+                  ? 'Original video includes audio. Cutouts save one frame.'
+                  : /gif|apng|webp/.test(draft.file.type)
+                    ? 'Cutouts save one still frame.'
+                    : 'Processed on this device.'}
             </small>
           </div>
           <footer>
             <button
               disabled={busy}
               onClick={() => {
+                setCut(undefined);
                 setDraft(undefined);
                 warn('');
               }}

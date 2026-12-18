@@ -9,6 +9,12 @@ html:not(.native-apple) .liquid-gem.polished .native-glyph {
 .liquid-gem.affection {
   background: url('/expressions/duets-v1.webp') var(--cell) / 400% 400% no-repeat;
 }
+.liquid-gem.affection.together-face {
+  background-image: url('/expressions/together-v1.webp');
+}
+.liquid-gem.affection.extra-face {
+  background-image: url('/expressions/extras-v1.webp');
+}
 html:not(.native-apple) .liquid-gem.polished {
   background: url('/expressions/faces-v2.webp') var(--cell) / 600% 600% no-repeat;
 }
@@ -70,8 +76,7 @@ html:not(.native-apple) .liquid-gem.polished.gem-moods {
 .stage .liquid-gem:is(.affection, .polished, .fun-face)::after {
   content: none;
 }
-.stage .emoji-board .expression-more button,
-.fun-credit {
+.stage .emoji-board .expression-more button {
   width: 100%;
   min-height: 35px;
   display: flex;
@@ -79,11 +84,6 @@ html:not(.native-apple) .liquid-gem.polished.gem-moods {
   justify-content: center;
   font-size: 12px;
   color: var(--sub);
-}
-.fun-credit a {
-  color: var(--action);
-  margin-left: 4px;
-  text-decoration: underline;
 }
 .stage .group-keyboard .emoji-row input {
   height: 100%;
@@ -617,4 +617,258 @@ html:not(.native-apple) .liquid-gem.polished.gem-moods {
 /* The preview itself sits above the global sheet stack. */
 .stage .sheet-layer.reaction-sheet {
   z-index: 160;
+}
+
+/* Shared timing keeps the secondary features aligned with each expression. */
+.liquid-gem[data-motion='snuggle'] {
+  --act: ec-snuggle;
+}
+.liquid-gem[data-motion='dream'] {
+  --act: ec-dream;
+}
+.liquid-gem[data-motion='hop'] {
+  --act: ec-hop;
+}
+.liquid-gem[data-motion='bloom'] {
+  --act: ec-bloom;
+}
+.liquid-gem[data-motion='jiggle'] {
+  --act: ec-jiggle;
+}
+.liquid-gem[data-motion='smooch'] {
+  --act: ec-smooch;
+}
+.liquid-gem[data-motion='sip'] {
+  --act: ec-sip;
+}
+.liquid-gem[data-motion='groove'] {
+  --act: ec-groove;
+}
+.liquid-gem[data-motion='drizzle'] {
+  --act: ec-drizzle;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage:not(.reduced) .solo-glyph [data-motion='drizzle'] .gem-orbit::before,
+  .stage:not(.reduced) .solo-glyph [data-motion='drizzle'] .gem-orbit::after {
+    top: -10%;
+    animation-name: ec-shower;
+  }
+  .stage:not(.reduced) .solo-glyph [data-motion='groove'] .gem-orbit::before,
+  .stage:not(.reduced) .solo-glyph [data-motion='groove'] .gem-orbit::after {
+    animation-name: ec-melody;
+  }
+  .stage:not(.reduced) .solo-glyph [data-motion='snuggle'] .gem-orbit::before,
+  .stage:not(.reduced) .solo-glyph [data-motion='snuggle'] .gem-orbit::after {
+    top: 10%;
+    animation-name: ec-drift;
+  }
+  .stage:not(.reduced) :is(.club-reactions, .letter .reactions) .liquid-gem.affection {
+    animation: var(--act) 1.45s ease-in-out 2 !important;
+  }
+}
+@keyframes ec-snuggle {
+  0%,
+  76%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: rotate(-5deg) scale(0.96, 1.04);
+  }
+  36% {
+    transform: rotate(4deg) scale(1.07, 0.96);
+  }
+  47% {
+    transform: rotate(-3deg) scale(0.99, 1.03);
+  }
+  58% {
+    transform: rotate(2deg) scale(1.05, 0.99);
+  }
+}
+@keyframes ec-dream {
+  0%,
+  100% {
+    transform: none;
+  }
+  47% {
+    transform: translateY(-5%) rotate(-5deg) scale(1.03);
+  }
+  83% {
+    transform: translateY(1%) rotate(2deg) scale(0.99);
+  }
+}
+@keyframes ec-hop {
+  0%,
+  69%,
+  100% {
+    transform: none;
+  }
+  9% {
+    transform: scale(1.1, 0.85);
+  }
+  22% {
+    transform: translateY(-20%) rotate(-5deg) scale(0.98, 1.04);
+  }
+  35% {
+    transform: scale(1.08, 0.89);
+  }
+  46% {
+    transform: translateY(-10%) rotate(4deg);
+  }
+  57% {
+    transform: scale(1.04, 0.95);
+  }
+}
+@keyframes ec-bloom {
+  0%,
+  84%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: rotate(-12deg) scale(0.89);
+  }
+  40% {
+    transform: rotate(9deg) scale(1.12);
+  }
+  55% {
+    transform: rotate(-5deg) scale(1.02);
+  }
+  67% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes ec-jiggle {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  14%,
+  34% {
+    transform: translateX(-4%) rotate(-8deg) scale(0.97, 1.04);
+  }
+  24%,
+  44% {
+    transform: translateX(4%) rotate(7deg) scale(1.07, 0.95);
+  }
+}
+@keyframes ec-smooch {
+  0%,
+  82%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: scale(0.92) rotate(-6deg);
+  }
+  32%,
+  52% {
+    transform: translate(5%, -5%) rotate(8deg) scale(1.11);
+  }
+  42% {
+    transform: scale(0.97);
+  }
+}
+@keyframes ec-sip {
+  0%,
+  84%,
+  100% {
+    transform: none;
+  }
+  20%,
+  48% {
+    transform: rotate(-9deg) translateY(-4%);
+  }
+  32%,
+  60% {
+    transform: rotate(-6deg) translateY(2%) scale(0.99, 0.97);
+  }
+}
+@keyframes ec-groove {
+  0%,
+  100% {
+    transform: none;
+  }
+  12%,
+  62% {
+    transform: translate(-6%, -5%) rotate(-9deg);
+  }
+  25%,
+  50%,
+  75% {
+    transform: scale(1.03, 0.96);
+  }
+  38%,
+  87% {
+    transform: translate(6%, -5%) rotate(9deg);
+  }
+}
+@keyframes ec-drizzle {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: rotate(-6deg) translateX(-4%);
+  }
+  50% {
+    transform: translateY(3%);
+  }
+  75% {
+    transform: rotate(6deg) translateX(4%);
+  }
+}
+@keyframes ec-shower {
+  0% {
+    opacity: 0;
+    transform: translate(50%, -40%);
+  }
+  15%,
+  48% {
+    opacity: 1;
+  }
+  76%,
+  100% {
+    opacity: 0;
+    transform: translate(-35%, 360%) scale(0.8);
+  }
+}
+@keyframes ec-melody {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: rotate(22deg);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(35%, -45%) rotate(-18deg);
+  }
+  79%,
+  100% {
+    opacity: 0;
+    transform: translate(55%, -125%) rotate(26deg);
+  }
+}
+@keyframes ec-drift {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  26% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  44% {
+    opacity: 1;
+    transform: translateY(-18%) scale(0.9);
+  }
+  82%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift, 30%), -90%) scale(1.12);
+  }
 }

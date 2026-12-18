@@ -30,6 +30,15 @@ const accents: Record<string, string[]> = {
   peek: ['❕', '❔'],
   wave: ['✨', '💫'],
   roll: ['⭐', '💫'],
+  snuggle: ['🩷', '❤️'],
+  dream: ['⭐', '🌙'],
+  hop: ['✨', '💫'],
+  bloom: ['🌸', '🌷'],
+  jiggle: ['💥', '✨'],
+  smooch: ['💋', '💗'],
+  sip: ['🫧', '🫧'],
+  groove: ['🎵', '🎶'],
+  drizzle: ['💧', '💧'],
 };
 export const Gem = memo(function Gem({ glyph, featured = false }: { glyph: string; featured?: boolean }) {
   const custom = expressionMap.get(glyph);
@@ -48,8 +57,8 @@ export const Gem = memo(function Gem({ glyph, featured = false }: { glyph: strin
       '--candy': colors[(custom.tile * 3 + custom.eyes!) % colors.length],
     } as CSSProperties;
   } else if (custom) {
-    theme = ' affection';
-    style = { '--cell': position(custom.tile, 4) } as CSSProperties;
+    theme = ' affection' + (custom.kind === 'extra' ? ' extra-face' : custom.tile >= 16 ? ' together-face' : '');
+    style = { '--cell': position(custom.tile % 16, 4) } as CSSProperties;
   } else if (special) theme = ' expression ' + special;
   else if (face !== undefined) {
     theme = ' polished' + (face >= 36 ? ' gem-moods' : '');

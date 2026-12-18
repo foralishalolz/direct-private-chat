@@ -203,6 +203,7 @@ try {
     if (r.url().includes('/api/stickers') && r.method() === 'POST') requests++;
   });
   await p.getByLabel('Upload sticker', { exact: true }).setInputFiles(images);
+  await click(p, 'Import stickers');
   await p.locator('.stamp-grid button[title]').first().waitFor({ timeout: 20000 });
   assert.equal((await get(a.c, 'stickers')).length, 48);
   console.log('Imported 48 stickers in', requests, 'requests');

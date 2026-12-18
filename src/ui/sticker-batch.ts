@@ -1,4 +1,5 @@
 import { chunkSize, stickerTypes, stickerLimit, type StickerItem } from '@/lib/stickers';
+import { capture, composite, CutoutSession, exportCutout, surface } from './cutout';
 import { libraryRequest, saveSticker } from './sticker-upload';
 
 const images = new Map(
@@ -19,6 +20,7 @@ export async function importStickers(
   files: File[],
   progress: (value: number) => void,
   kind: StickerItem['kind'] = 'sticker',
+  cutouts = false,
 ) {
   const jobs: { size: number; read: () => Promise<File> }[] = [];
   const saved: StickerItem[] = [];
@@ -67,6 +69,64 @@ export async function importStickers(
     }
   }
 
+  // Cutouts are larger than the inputs in some cases. Send each PNG in
+  // chunks and reuse one worker sequentially to bound memory on phones.
+  if (cutouts) {
+    const session = new CutoutSession();
+    try {
+      for (const job of jobs) {
+        try {
+          const file = await job.read();
+          if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw Error();
+          // APNG carries acTL before IDAT. Animated WebP sets bit 1 of VP8X.
+          if (file.type !== 'image/jpeg') {
+            const raw = new Uint8Array(await file.arrayBuffer());
+            if (file.type === 'image/webp' && raw[12] === 86 && raw[15] === 88 && raw[20] & 2) throw Error();
+            if (file.type === 'image/png') {
+              const view = new DataView(raw.buffer);
+              for (let i = 8; i + 12 <= raw.length; i += view.getUint32(i) + 12) {
+                const tag = view.getUint32(i + 4);
+                if (tag === 0x6163544c) throw Error();
+                if (tag === 0x49444154) break;
+              }
+            }
+          }
+          const img = new Image();
+          img.src = URL.createObjectURL(file);
+          try {
+            await img.decode();
+            const original = capture(img);
+            const target = surface(original.width, original.height);
+            composite(target, original, await session.mask(original));
+            const blob = await exportCutout(target);
+            saved.push(
+              await saveSticker(
+                blob,
+                file.name
+                  .replace(/\.[^.]+$/, '')
+                  .trim()
+                  .slice(0, 40) || 'Cutout',
+                kind,
+              ),
+            );
+          } finally {
+            URL.revokeObjectURL(img.src);
+          }
+        } catch {
+          skipped++;
+        }
+        if (session.unavailable) {
+          skipped += jobs.length - done - 1;
+          progress(100);
+          break;
+        }
+        progress(Math.round((++done * 100) / jobs.length));
+      }
+    } finally {
+      session.close();
+    }
+    return { saved, skipped };
+  }
   // Batch small assets in one multipart request. Larger files still use chunked uploads.
   // Limit concurrent extraction so large archives don't exhaust mobile memory.
   const groups: (typeof jobs)[] = [];
