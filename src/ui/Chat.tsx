@@ -164,6 +164,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     setBrushTarget,
     allowed,
     restricted,
+    markRead,
   } = useApp();
   const { focusMessage, displayName, closing, call, openSpace, setOpenSpace } = useApp();
   const r = room(id),
@@ -241,16 +242,18 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   }
   const live = useLiveMode(
     id,
+    draft,
     !!draft || !!attachment || !!edit,
-    !!edit ||
-      !!attachment ||
-      recording ||
-      closing ||
-      !!call ||
-      restricted('Messages') ||
-      panel === 'Private' ||
-      panel === 'Delivery',
+    !!edit || !!attachment || recording || closing || !!call || restricted('Messages') || drawing || !!panel,
   );
+  useEffect(() => {
+    if (live.active && lastType.current) {
+      lastType.current = 0;
+      act(id, { op: 'typing', stop: true });
+    }
+    // The ordinary typing indicator must not overlap accepted live mode.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live.active, id]);
   function text(v: string) {
     setDraft(v);
     if (live.active) live.share(v);
@@ -419,21 +422,46 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     };
   }, []);
   const readVisible = useEffectEvent(() => {
-    if (!closing && !panel && !drawing && !call && !gap && bottom.current && !document.hidden) act(id, { op: 'read' });
+    if (
+      received &&
+      !closing &&
+      !panel &&
+      !drawing &&
+      !call &&
+      !gap &&
+      bottom.current &&
+      !document.hidden &&
+      list.current?.offsetWidth
+    )
+      markRead(id, received);
   });
   useEffect(() => {
-    const check = () => readVisible();
-    const observer = new MutationObserver(check);
-    observer.observe(document.querySelector('.app-canvas') || document.body, {
-      childList: true,
+    let frame = 0;
+    const check = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => readVisible());
+    };
+    // Check after DOM layout and after an overlay is dismissed. The target
+    // receipt is the newest rendered incoming letter, not an unseen later one.
+    const observer = new MutationObserver((records) => {
+      if (
+        records.some((r) =>
+          [...r.addedNodes, ...r.removedNodes].some(
+            (n) => n instanceof Element && (n.matches('[data-layer]') || n.querySelector('[data-layer]')),
+          ),
+        )
+      )
+        check();
     });
+    observer.observe(document.body, { childList: true, subtree: true });
     document.addEventListener('visibilitychange', check);
     check();
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       document.removeEventListener('visibilitychange', check);
     };
-  }, [received, panel, closing, drawing, call, gap, jump, now]);
+  }, [received, panel, closing, drawing, call, gap, jump]);
   const onLastMessage = useEffectEvent(() => {
     if (bottom.current || last?.by === user.id) scroll();
 
@@ -832,7 +860,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         </Sheet>
       )}
       {panel === 'Info' && (
-        <Contact options={() => show('Menu')} close={close} theme={chooseTheme} space={() => space()} />
+        <Contact options={() => show('Menu')} close={close} theme={chooseTheme} space={() => space()} notebook={show} />
       )}
       {panel === 'Nickname' && <NicknameEditor peer={id} close={close} back={() => show('Menu')} />}
       {panel === 'Themes' && <ThemePicker close={close} back={() => show(themeOrigin)} />}

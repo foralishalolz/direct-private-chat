@@ -6,8 +6,7 @@ import { MessageDefaults, Audience, Activity, Summary, audienceName } from './Pr
 import { Archive, History, Image as ImageIcon, Type } from 'lucide-react';
 import { clearPictures } from './cache';
 import { FriendList } from './Friends';
-import { Notebook } from './Notebook';
-import { Bin, Icon } from '@/ui/icons';
+import { Bin } from '@/ui/icons';
 import { useState } from 'react';
 
 import { LockKeyhole, CheckCheck, Keyboard } from 'lucide-react';
@@ -26,7 +25,6 @@ import {
   Plus,
   Settings as SettingsIcon,
   Star,
-  Sun,
   UserRoundPlus,
   Users,
   Vibrate,
@@ -263,7 +261,9 @@ function Settings({ close }: { close: () => void }) {
               ? ' picture profile picture visibility audience dp contacts partner'
               : field === 'privateAccount'
                 ? ' account privacy'
-                : '')
+                : field === 'dark'
+                  ? ' appearance theme light mode'
+                  : '')
         )
           .toLowerCase()
           .includes(match),
@@ -365,27 +365,13 @@ function Settings({ close }: { close: () => void }) {
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.46.0</p>
+      <p className="helper edition">bitchat 2.47.0</p>
     </Sheet>
   );
 }
 const sections = ['Highlights', 'Saved', 'My Moments'] as const;
 export default function Profile() {
-  const {
-    showGames,
-    user,
-    posts,
-    desk,
-    update,
-    now,
-    find,
-    showPost,
-    showPhoto,
-    postChange,
-    friendships,
-    friendRequests,
-  } = useApp();
-  const [journal, setJournal] = useState(false);
+  const { user, posts, desk, now, find, showPost, showPhoto, postChange, friendships, friendRequests } = useApp();
   const [section, setSection] = useState<(typeof sections)[number]>('Highlights'),
     [modal, set] = useState<
       'edit' | 'settings' | 'login' | 'register' | 'create' | 'share' | 'friends' | 'banners' | ''
@@ -460,24 +446,6 @@ export default function Profile() {
             <UserRoundPlus size={19} />
           </button>
         </div>
-        <div className="profile-shortcuts">
-          <button onClick={() => setJournal(true)}>
-            <Pencil size={19} /> Journal
-          </button>
-          <button onClick={() => showGames({})}>
-            <Icon name="playpad" size={20} /> Play together
-          </button>
-          <button
-            onClick={() =>
-              update((d) => {
-                d.dark = !d.dark;
-              })
-            }
-          >
-            {desk.dark ? <Sun size={19} /> : <Moon size={19} />} {desk.dark ? 'Light mode' : 'Dark mode'}
-          </button>
-        </div>
-        {journal && <Notebook initial="note" close={() => setJournal(false)} />}
         {!user.registered && (
           <button className="secondary" onClick={() => set('register')}>
             Create Account or Sign In

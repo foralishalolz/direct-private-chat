@@ -11,6 +11,8 @@ type Hub = {
   clients: Map<string, Set<Client>>;
   pending?: Promise<void>;
   db?: PoolClient;
+  waiters?: number;
+  idle?: ReturnType<typeof setTimeout>;
 };
 const root = globalThis as typeof globalThis & { bitchatHub?: Hub };
 const hub: Hub = (root.bitchatHub ??= { clients: new Map() });
@@ -64,30 +66,47 @@ async function listen() {
   hub.db = client;
   try {
     await drizzle(client).execute(sql`listen bitchat_events`);
+    if (hub.db !== client) throw Error('Listener disconnected during setup');
   } catch (e) {
     reset();
     throw e;
   }
 }
+function releaseWhenIdle() {
+  clearTimeout(hub.idle);
+  // A new subscription may be between LISTEN and registration. Never release
+  // the shared listener underneath it; retain briefly across SSE reconnects.
+  if (hub.clients.size || hub.waiters || !hub.db) return;
+  hub.idle = setTimeout(() => {
+    if (hub.clients.size || hub.waiters || !hub.db) return;
+    const c = hub.db;
+    hub.db = undefined;
+    c.removeListener('notification', deliver);
+    c.release(true);
+  }, 1800);
+}
 export async function subscribe(id: string, client: Client) {
-  if (!hub.pending)
-    hub.pending = listen().finally(() => {
-      hub.pending = undefined;
-    });
-  await hub.pending;
-  const bucket = hub.clients.get(id) ?? new Set<Client>();
-  hub.clients.set(id, bucket);
-  bucket.add(client);
-  return () => {
-    bucket.delete(client);
-    if (bucket.size === 0) hub.clients.delete(id);
-    if (!hub.clients.size && hub.db) {
-      const c = hub.db;
-      hub.db = undefined;
-      c.removeListener('notification', deliver);
-      c.release(true);
-    }
-  };
+  clearTimeout(hub.idle);
+  hub.waiters = (hub.waiters || 0) + 1;
+  try {
+    if (!hub.pending)
+      hub.pending = listen().finally(() => {
+        hub.pending = undefined;
+      });
+    await hub.pending;
+    if (!hub.db) throw Error('Listener unavailable');
+    const bucket = hub.clients.get(id) ?? new Set<Client>();
+    hub.clients.set(id, bucket);
+    bucket.add(client);
+    return () => {
+      bucket.delete(client);
+      if (!bucket.size && hub.clients.get(id) === bucket) hub.clients.delete(id);
+      releaseWhenIdle();
+    };
+  } finally {
+    hub.waiters = Math.max(0, (hub.waiters || 1) - 1);
+    releaseWhenIdle();
+  }
 }
 export async function emit(to: string, event: StreamEvent) {
   const payload = JSON.stringify({ to, event });

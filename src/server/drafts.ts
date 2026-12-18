@@ -11,6 +11,9 @@ const choice = z.object({ peer: z.uuid(), sid: z.uuid(), intent: z.enum(['invite
 const frame = z.object({
   peer: z.uuid(),
   sid: z.uuid(),
+  endpoint: z.uuid().optional(),
+  target: z.uuid().optional(),
+  packet: z.uuid().optional(),
   kind: z.enum(['hello', 'ack', 'pause', 'ping', 'data', 'spark']),
   seq: z.number().int().nonnegative(),
   payload: z

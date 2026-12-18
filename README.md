@@ -1,4 +1,4 @@
-# bitchat 2.46.0 · BkCho
+# bitchat 2.47.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
@@ -29,7 +29,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - In Stickers, import images or a ZIP of up to 500 assets, then choose Select stickers to send a set. Select multiple images under Photos to review the selection, remove items or add a caption.
 
 - Tap the radio icon beside Back in a direct conversation to invite the other person to Live Mode. Start with an empty composer. Both people must agree. You can see one another’s edits and deletions for up to 5,000 characters while both chats are open. Draft sharing pauses in the background. The agreement persists until either person taps End or blocks the other person. Treat anything you share as visible to the other person, who can capture it.
-- The two tabs negotiate a temporary key for live previews. The server relays encrypted preview frames without storing them in message history. The initial exchange depends on the server. Sent messages follow the existing storage and access rules.
+- The two tabs negotiate temporary endpoint-scoped keys for live previews. Each draft is a replaceable, acknowledged revision; incomplete or lost updates are retried without retaining plaintext on the server. Pause sharing locally without ending mutual consent. A disconnected stream reconciles the latest draft when the peer connection resumes. The server relays encrypted preview frames without storing them in message history. The initial exchange depends on the server. Sent messages follow the existing storage and access rules.
 - Under Messages, choose New group to invite friends. Members can see earlier messages after joining. Each group supports up to 50 members including pending invitations. Choose a title, icon and description. Tap a message to reply, react, edit or delete. Use the chart icon to create polls. Admins can pin messages, remove people and switch to announcements only. Owners can appoint admins or transfer ownership. The last active member leaving deletes the group.
 - Search by name or @username and choose Add friend. Check incoming requests under Notifications or Profile → Friends and requests. You can accept, decline, cancel or remove. The earlier one-way relationships remain inactive and grant no permissions.
 - Tap Aa for eight additional fonts and five styles. Live Draw and the photo editor add watercolor, airbrush, calligraphy, spray, crayon, pearl, fire, dots, sparkle and double lines. Add now contains Photos, Live Draw and Chat options.

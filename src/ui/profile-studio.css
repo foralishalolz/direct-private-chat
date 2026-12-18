@@ -692,3 +692,25 @@
   font-size: 13px;
   color: var(--red);
 }
+
+.stage .contact-info .shared-actions {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.stage .contact-info .shared-actions button {
+  min-width: 0;
+  min-height: 66px;
+  padding: 8px 3px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.stage .contact-info .shared-actions button svg {
+  color: var(--action);
+  width: 21px;
+  height: 21px;
+}
+@media (max-width: 350px) {
+  .stage .contact-info .shared-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

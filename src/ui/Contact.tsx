@@ -6,7 +6,18 @@ import { hasPhoto } from '@/lib/model';
 import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useState } from 'react';
-import { Archive, ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin, Tag } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  Check,
+  ChevronRight,
+  CircleDashed,
+  Palette,
+  Pin,
+  Tag,
+  BookOpen,
+  ListChecks,
+} from 'lucide-react';
 import { useApp } from './store';
 import { themes } from '@/lib/model';
 import { Confirm, PersonRow, Row, Sheet, Switch } from './UI';
@@ -19,8 +30,10 @@ export function Contact({
   theme,
   space,
   options,
+  notebook,
 }: {
   options: () => void;
+  notebook: (kind: 'note' | 'live') => void;
   close: () => void;
   theme: () => void;
   space: () => void;
@@ -88,7 +101,7 @@ export function Contact({
             <Icon name="Messages" size={18} /> Message
           </button>
         </div>
-        <div className="contact-actions">
+        <div className="contact-actions shared-actions">
           <button
             className="glass"
             onClick={() => {
@@ -108,13 +121,21 @@ export function Contact({
               }}
             >
               <Icon name="playpad" size={24} />
-              Games
+              Play together
             </button>
           )}
-          <button className="glass" onClick={theme}>
-            <Palette size={23} />
-            Themes
-          </button>
+          {!p.members && (
+            <>
+              <button className="glass" onClick={() => notebook('note')}>
+                <BookOpen size={20} />
+                Journal
+              </button>
+              <button className="glass" onClick={() => notebook('live')}>
+                <ListChecks size={20} />
+                Live notes
+              </button>
+            </>
+          )}
         </div>
         <div className="grouped">
           <Row icon={<Icon name="more" />} onClick={options}>

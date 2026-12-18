@@ -154,7 +154,7 @@ export async function GET(req: Request) {
             close();
             return;
           }
-          write('retry: 650\n: live');
+          write('retry: 650\nevent: ready\ndata: 1');
           ping = setInterval(async () => {
             try {
               if (!(await validConnection())) {
@@ -165,7 +165,7 @@ export async function GET(req: Request) {
             } catch {
               close();
             }
-          }, 12000);
+          }, 8000);
         } catch {
           close();
         }

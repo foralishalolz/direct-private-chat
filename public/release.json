@@ -1,11 +1,14 @@
 {
   "name": "bitchat",
-  "release": "2.46.0",
+  "release": "2.47.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Acknowledged live drafts and reconnect recovery",
+    "Faster independent delivery and read receipts",
+    "Pinned bubble grid and contact activities",
     "Compact profiles without a blank cover",
     "Double-tap preview replies and hold-to-react",
     "Optional personal nicknames",

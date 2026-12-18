@@ -155,6 +155,9 @@ export type DraftFrame = {
   type: 'draft';
   by: string;
   sid: string;
+  endpoint?: string;
+  target?: string;
+  packet?: string;
   kind: 'hello' | 'ack' | 'data' | 'pause' | 'ping' | 'spark';
   part?: number;
   count?: number;

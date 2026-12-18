@@ -244,3 +244,135 @@
 .stage .pack-message button:disabled {
   opacity: 0.85;
 }
+
+/* A compact, stable-height live control strip; peers see actual text, not dots. */
+.stage .live-mode.live {
+  background: color-mix(in srgb, var(--pane, var(--panel)) 94%, #36be90 6%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent),
+    0 6px 22px #0002;
+  padding: 5px 8px;
+  margin-bottom: 5px;
+  border-radius: 18px;
+}
+.stage .live-mode.live header {
+  min-height: 36px;
+  gap: 6px;
+}
+.stage .live-state-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.stage .live-state-copy small {
+  color: var(--sub);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.stage .live-state-copy b {
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 620;
+  display: block;
+}
+.stage .live-state-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.stage .live-mode[data-connected='false'] .live-state-icon svg {
+  color: var(--sub);
+}
+.stage .live-mode[data-connected='true'] .live-state-icon svg {
+  color: #24c78a;
+}
+.stage .live-controls,
+.stage .live-mode .live-sparks {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+  margin-left: 0;
+}
+.stage .live-mode .live-controls button {
+  min-width: 28px;
+  width: 28px;
+  min-height: 34px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--action);
+  font-size: 18px;
+}
+.stage .live-mode.live header > button:last-child {
+  min-width: 32px;
+  margin: 0;
+  padding: 3px 5px;
+  font-size: 11px;
+}
+.stage .live-inline {
+  padding: 8px 12px;
+  border-radius: 20px 20px 20px 6px;
+  contain: layout paint;
+}
+.stage .live-draft-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 650;
+  font-size: 11px;
+  color: var(--action);
+  margin-bottom: 5px;
+}
+.stage .live-draft-label small {
+  color: var(--sub);
+  font-size: 10px;
+  margin-left: auto;
+  font-weight: 450;
+}
+.stage .live-draft-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #24c78a;
+  flex: none;
+}
+.stage .live-inline .live-preview {
+  color: var(--tint, var(--text));
+  font-size: 15px;
+}
+.stage .live-inline:not(.writing) .live-preview:after {
+  display: none;
+}
+.stage .live-inline.writing .live-preview:after {
+  border-radius: 4px;
+  animation: live-caret 1s step-end infinite;
+}
+@keyframes live-caret {
+  50% {
+    opacity: 0.2;
+  }
+}
+.stage.reduced .live-preview:after {
+  animation: none;
+}
+.stage .chat-header .live-switch[data-connection='waiting'][aria-pressed='true'] {
+  background: color-mix(in srgb, var(--action) 22%, var(--field)) !important;
+  color: var(--action) !important;
+  box-shadow: none;
+}
+@container (max-width:365px) {
+  .stage .live-mode .live-controls button {
+    min-width: 24px;
+    width: 24px;
+    font-size: 16px;
+  }
+  .stage .live-state-copy b {
+    font-size: 10px;
+  }
+  .stage .live-state-copy small {
+    font-size: 8px;
+  }
+}
