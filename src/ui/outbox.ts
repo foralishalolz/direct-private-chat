@@ -1,6 +1,6 @@
 import { real, type Letter } from '@/lib/model';
 
-// Only regular text messages are persisted. Never save vanish, private drafts,
+// Regular text and already-uploaded attachment references are persisted. Never save vanish, private drafts,
 // one-view content or authentication data. One key per ID prevents different
 // tabs from overwriting each other's pending messages.
 export type PendingText = {
@@ -12,6 +12,8 @@ export type PendingText = {
   name?: string;
   handle?: string;
 };
+export const durableMessage = (m: Letter) =>
+  !m.ephemeral && (!m.kind || ['sticker', 'pack', 'photo', 'audio', 'video'].includes(m.kind));
 const prefix = 'bc-outbox-v1:';
 const key = (owner: string, id: string) => prefix + owner + ':' + id;
 export class TextOutbox {
@@ -32,8 +34,7 @@ export class TextOutbox {
             real(v.peer) &&
             real(v.message?.id) &&
             v.message.by === owner &&
-            !v.message.kind &&
-            !v.message.ephemeral &&
+            durableMessage(v.message) &&
             typeof v.message.text === 'string' &&
             v.message.text.length <= 5000 &&
             Number.isFinite(v.order) &&

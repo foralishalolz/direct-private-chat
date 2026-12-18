@@ -79,7 +79,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.50.0",
+  "version": "2.51.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

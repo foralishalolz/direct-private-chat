@@ -30,7 +30,7 @@ import type { Group } from '@/lib/groups';
 import { alerts } from '@/lib/alerts';
 import type { ArenaTarget, ArenaAction } from '@/lib/match';
 import { receiveInk, clearInkState } from './stream';
-import { TextOutbox } from './outbox';
+import { TextOutbox, durableMessage } from './outbox';
 
 export const tabs = ['Messages', 'Moments', 'Phone', 'Profile'] as const;
 export type Tab = (typeof tabs)[number];
@@ -99,6 +99,7 @@ export function useController(instant: number, initial?: Boot) {
   const warning = useRef(false);
   const saving = useRef(false),
     queue = useRef(Promise.resolve()),
+    lanes = useRef(new Map<string, Promise<void>>()),
     savingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tab, tabTo] = useState<Tab>('Messages'),
     [chatId, setChatId] = useState(''),
@@ -542,17 +543,23 @@ export function useController(instant: number, initial?: Boot) {
     sequence.current++;
     busy.current++;
     blockingWrites.current++;
-    const task = queue.current.then(() =>
+    const lane = latest.current.user.id + ':' + id;
+    tail.current.delete(lane);
+    const task = (lanes.current.get(lane) || Promise.resolve()).then(() =>
       request<{ match: import('@/lib/match').Match }>('sync', {
         op: 'room',
         peer: id,
         action,
       }),
     );
-    queue.current = task.then(
+    const completion = task.then(
       () => {},
       () => {},
     );
+    lanes.current.set(lane, completion);
+    void completion.finally(() => {
+      if (lanes.current.get(lane) === completion) lanes.current.delete(lane);
+    });
     try {
       const { match } = await task;
       if (match)
@@ -570,8 +577,45 @@ export function useController(instant: number, initial?: Boot) {
       void poll();
     }
   }
-  // Drain adjacent plain-text sends together when a previous write is in flight.
-  const tail = useRef<{ peer: string; items: Letter[] } | null>(null);
+  // Independent ordered lanes keep a stalled peer from freezing other conversations.
+  const tail = useRef(new Map<string, { peer: string; items: Letter[]; task?: Promise<void> }>());
+  const commitWaiters = useRef(new Map<string, (at: number) => void>());
+  function acknowledgeSend(owner: string, peer: string, items: { id: string; at: number }[]) {
+    if (owner !== latest.current.user.id) return;
+    const room = latest.current.live.rooms[peer];
+    const times = new Map(items.map((m) => [m.id, m.at]));
+    const known = room?.letters.filter((m) => m.by === owner && times.has(m.id)) || [];
+    for (const item of items) {
+      outbox.current.remove(owner, item.id);
+      commitWaiters.current.get(owner + ':' + item.id)?.(item.at);
+    }
+    if (known.length !== items.length) {
+      tag.current = '';
+      pendingSync.current = true;
+      void poll();
+    }
+    if (!known.some((m) => m.sending || m.failed || m.at !== times.get(m.id))) return;
+    if (polling.current) {
+      sequence.current++;
+      pendingSync.current = true;
+    }
+    tag.current = '';
+    set(
+      produce(latest.current, (s) => {
+        const letters = s.live.rooms[peer]?.letters;
+        if (!letters) return;
+        for (const m of letters) {
+          const at = times.get(m.id);
+          if (at && m.by === owner) {
+            m.at = at;
+            delete m.sending;
+            delete m.failed;
+          }
+        }
+        letters.sort((a, b) => Number(!!a.sending) - Number(!!b.sending) || a.at - b.at);
+      }),
+    );
+  }
   function push(body: object, sent?: { peer: string; id: string; ids?: string[] }) {
     tag.current = '';
     sequence.current++;
@@ -579,37 +623,76 @@ export function useController(instant: number, initial?: Boot) {
     const op = (body as { action?: Action }).action;
     const plain = sent && op?.op === 'send' && !op.message.kind ? op.message : undefined;
     if (sent) for (const id of sent.ids || [sent.id]) sendingIds.current.add(id);
-    const previous = tail.current;
+    const peer = (body as { peer?: string }).peer;
+    const lane = peer ? owner + ':' + peer : '';
+    const previous = tail.current.get(lane);
     if (plain && previous && previous.peer === sent?.peer && previous.items.length < 40) {
       previous.items.push(plain);
-      return queue.current;
+      return previous.task!;
     }
-    const batch = (tail.current = plain && sent ? { peer: sent.peer, items: [plain] } : null);
+    const batch =
+      plain && sent
+        ? {
+            peer: sent.peer,
+            items: [plain],
+            task: undefined as Promise<void> | undefined,
+          }
+        : null;
+    if (batch) tail.current.set(lane, batch);
+    else tail.current.delete(lane);
     busy.current++;
-    if (!plain) blockingWrites.current++;
-    queue.current = queue.current.then(async () => {
-      if (batch === tail.current) tail.current = null;
+    if (!sent) blockingWrites.current++;
+    const task = (lane ? lanes.current.get(lane) || Promise.resolve() : queue.current).then(async () => {
+      if (batch && batch === tail.current.get(lane)) tail.current.delete(lane);
       let payload = body;
       if (batch && sent && batch.items.length > 1) {
         payload = { op: 'texts', ...batch };
         sent.ids = batch.items.map((m) => m.id);
       }
-      const deferred = () => !!(plain && sent && retryPeers.current.has(owner + ':' + sent.peer));
+      const deferred = () => !!(sent && retryPeers.current.has(owner + ':' + sent.peer));
       async function commit() {
-        if (plain && (!navigator.onLine || deferred())) throw new Error('Waiting for connection.');
+        if (sent && (!navigator.onLine || deferred())) throw new Error('Waiting for connection.');
         for (let attempt = 0; ; attempt++) {
-          if (latest.current.user.id !== owner || paused.current) throw new Error('Session changed.');
+          if (latest.current.user.id !== owner || paused.current || switching.current)
+            throw new Error('Session changed.');
           try {
-            return await request<{ at?: number; times?: number[] }>(
-              'sync',
-              { ...payload, owner },
-              AbortSignal.timeout(9000),
-            );
+            const ids = sent?.ids || (sent ? [sent.id] : []);
+            // A transaction's stream acknowledgement can beat its HTTP response.
+            // Once every ID is committed, abort only the redundant HTTP wait.
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 8000);
+            const committed = new Map<string, number>();
+            const ack = new Promise<{ at?: number; times?: number[] }>((resolve) => {
+              for (const id of ids)
+                commitWaiters.current.set(owner + ':' + id, (at) => {
+                  committed.set(id, at);
+                  if (committed.size === ids.length)
+                    resolve({
+                      at: committed.get(ids[0]),
+                      times: ids.map((id) => committed.get(id)!),
+                    });
+                });
+            });
+            try {
+              return await Promise.race([
+                request<{ at?: number; times?: number[] }>('sync', { ...payload, owner }, controller.signal),
+                ack,
+              ]);
+            } finally {
+              controller.abort();
+              clearTimeout(timer);
+              for (const id of ids) commitWaiters.current.delete(owner + ':' + id);
+            }
           } catch (e) {
             if (
               (!sent && !(op?.op === 'react' && op.mode === 'set')) ||
-              attempt >= (plain ? 1 : 2) ||
-              (e instanceof ApiError && e.status && e.status < 500 && ![408, 429].includes(e.status))
+              attempt >=
+                (sent
+                  ? outbox.current.get(owner).some((v) => (sent.ids || [sent.id]).includes(v.message.id))
+                    ? 0
+                    : 1
+                  : 1) ||
+              (e instanceof ApiError && e.status && e.status < 500 && ![401, 408, 425, 429].includes(e.status))
             )
               throw e;
             await new Promise((resolve) => setTimeout(resolve, attempt ? 900 : 180));
@@ -618,39 +701,22 @@ export function useController(instant: number, initial?: Boot) {
       }
       try {
         const response = await commit();
-        if (sent && response.at && owner === latest.current.user.id) {
-          // A snapshot started before this commit must not remove the letter
-          // after its optimistic flag is cleared.
-          if (polling.current) {
-            sequence.current++;
-            pendingSync.current = true;
-          }
-          tag.current = '';
-          for (const id of sent.ids || [sent.id]) outbox.current.remove(owner, id);
-          set(
-            produce(latest.current, (s) => {
-              const letters = s.live.rooms[sent.peer]?.letters;
-              if (!letters) return;
-              const times = new Map((sent.ids || [sent.id]).map((id, i) => [id, response.times?.[i] || response.at!]));
-              for (const letter of letters) {
-                const at = times.get(letter.id);
-                if (at && letter.by === s.user.id) {
-                  letter.at = at;
-                  delete letter.sending;
-                  delete letter.failed;
-                }
-              }
-              letters.sort((a, b) => Number(!!a.sending) - Number(!!b.sending) || a.at - b.at);
-            }),
+        if (sent && response.at)
+          acknowledgeSend(
+            owner,
+            sent.peer,
+            (sent.ids || [sent.id]).map((id, i) => ({
+              id,
+              at: response.times?.[i] || response.at!,
+            })),
           );
-        }
       } catch (e) {
         pendingSync.current = true;
         if (sent && owner === latest.current.user.id) {
           const ids = new Set(sent.ids ?? [sent.id]);
           const entries = outbox.current.get(owner).filter((v) => ids.has(v.message.id));
           const temporary =
-            !(e instanceof ApiError) || !e.status || e.status >= 500 || [401, 408, 429].includes(e.status);
+            !(e instanceof ApiError) || !e.status || e.status >= 500 || [401, 408, 425, 429].includes(e.status);
           const keep = temporary && entries.length > 0;
           const alreadyWaiting = deferred();
           const retryKey = owner + ':' + sent.peer;
@@ -686,14 +752,23 @@ export function useController(instant: number, initial?: Boot) {
       } finally {
         if (sent) for (const id of sent.ids || [sent.id]) sendingIds.current.delete(id);
         busy.current--;
-        if (!plain) blockingWrites.current--;
+        if (!sent) blockingWrites.current--;
         if (!blockingWrites.current && pendingSync.current) {
           pendingSync.current = false;
           void poll();
         }
       }
     });
-    return queue.current;
+    if (batch) batch.task = task;
+    if (lane) {
+      lanes.current.set(lane, task);
+      void task
+        .finally(() => {
+          if (lanes.current.get(lane) === task) lanes.current.delete(lane);
+        })
+        .catch(() => {});
+    } else queue.current = task.catch(() => {});
+    return task;
   }
   function retryMessage(peer: string, letter: Letter) {
     if (!letter.failed || letter.by !== latest.current.user.id || !allowed('Messages')) return;
@@ -797,12 +872,14 @@ export function useController(instant: number, initial?: Boot) {
     const timer = setInterval(() => recoverOutbox(), 1500);
     window.addEventListener('online', resume);
     window.addEventListener('pageshow', resume);
+    window.addEventListener('bc:retry-outbox', resume);
     document.addEventListener('visibilitychange', resume);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
       window.removeEventListener('online', resume);
       window.removeEventListener('pageshow', resume);
+      window.removeEventListener('bc:retry-outbox', resume);
       document.removeEventListener('visibilitychange', resume);
     };
   }, [user.id, user.registered, expired, state.lock]);
@@ -865,7 +942,7 @@ export function useController(instant: number, initial?: Boot) {
         );
       })
       .catch((e) => {
-        if (e instanceof ApiError && e.status && e.status < 500 && ![408, 429].includes(e.status)) {
+        if (e instanceof ApiError && e.status && e.status < 500 && ![401, 408, 425, 429].includes(e.status)) {
           if (read && q.read?.id === m.id) q.read = undefined;
           if (!read && q.delivered?.id === m.id) q.delivered = undefined;
         } else q.failures++;
@@ -888,7 +965,12 @@ export function useController(instant: number, initial?: Boot) {
       key = owner + ':' + peer,
       r = latest.current.live.rooms[peer];
     if (!r || m.by !== peer || (r.reads[owner] || 0) >= m.at || (!read && (r.delivered?.[owner] || 0) >= m.at)) return;
-    const q = acknowledgements.current.get(key) || { owner, peer, running: false, failures: 0 };
+    const q = acknowledgements.current.get(key) || {
+      owner,
+      peer,
+      running: false,
+      failures: 0,
+    };
     const lane = read ? 'read' : 'delivered';
     if (!q[lane] || q[lane]!.at < m.at) q[lane] = m;
     acknowledgements.current.set(key, q);
@@ -934,7 +1016,11 @@ export function useController(instant: number, initial?: Boot) {
       const target = latest.current.live.rooms[id]?.letters.find((m) => m.id === key);
       if (!target || target.sending || target.failed) return toast('Message unavailable.');
       // Resolve a second tap to an explicit removal before the request is queued.
-      action = { ...action, mode: 'set', text: target.reactions?.[actor] === action.text ? '' : action.text };
+      action = {
+        ...action,
+        mode: 'set',
+        text: target.reactions?.[actor] === action.text ? '' : action.text,
+      };
     }
     if (action.op === 'undo') {
       outbox.current.remove(latest.current.user.id, action.id);
@@ -960,7 +1046,7 @@ export function useController(instant: number, initial?: Boot) {
     }
     const network = real(id),
       t = Date.now();
-    if (action.op === 'send' && !action.message.kind && !latest.current.live.rooms[id]?.vanish) {
+    if (action.op === 'send' && durableMessage(action.message) && !latest.current.live.rooms[id]?.vanish) {
       const person = people[id];
       if (
         !outbox.current.put(latest.current.user.id, id, action.message, person?.name, person?.username) &&
@@ -1030,6 +1116,16 @@ export function useController(instant: number, initial?: Boot) {
         }
       }),
     );
+    if (!latest.current.live.rooms[peer]?.vanish) {
+      const p = people[peer];
+      for (const item of items) {
+        const m = latest.current.live.rooms[peer]?.letters.find((l) => l.id === item.id);
+        if (m && !outbox.current.put(owner, peer, m, p?.name, p?.username) && !warning.current) {
+          warning.current = true;
+          toast('Browser storage is unavailable. Keep this tab open until messages send.');
+        }
+      }
+    }
     void push({ op: 'stickers', peer, reply, items }, { peer, id: items[0].id, ids: items.map((m) => m.id) });
     if (latest.current.desk.sounds !== false) tone(440);
     buzz();
@@ -1188,7 +1284,7 @@ export function useController(instant: number, initial?: Boot) {
   async function auth(body: { op: string; [key: string]: unknown }) {
     if (offline.current && !paused.current) throw Error('Open bitchat in a separate tab and allow site data.');
     await flush();
-    await queue.current;
+    await Promise.allSettled([queue.current, ...lanes.current.values()]);
     switching.current = true;
     tag.current = '';
     sequence.current++;
@@ -1440,6 +1536,10 @@ export function useController(instant: number, initial?: Boot) {
       );
       return;
     }
+    if (event.type === 'sendAck') {
+      acknowledgeSend(latest.current.user.id, id, event.items);
+      return;
+    }
     if (event.type === 'message') {
       if (blockedIds.includes(id) || removed.current.has(id)) return;
       const m = event.more?.at(-1) || event.message,
@@ -1619,7 +1719,12 @@ export function useController(instant: number, initial?: Boot) {
           void tickPoll();
           return;
         }
-        if (event.sent && latest.current.live.rooms[event.by]?.letters.some((m) => m.id === event.sent)) return;
+        if (
+          event.type === 'refresh' &&
+          event.sent &&
+          latest.current.live.rooms[event.by]?.letters.some((m) => m.id === event.sent && !m.sending && !m.failed)
+        )
+          return;
         incoming(event);
         if (!['refresh', 'gone', 'access', 'flush'].includes(event.type)) return;
         clearTimeout(timer);

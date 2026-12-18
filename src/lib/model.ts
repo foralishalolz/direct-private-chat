@@ -169,6 +169,7 @@ export type StreamEvent =
   | { type: 'reaction'; by: string; id: string; text: string }
   | { type: 'selfRead'; by: string; at: number }
   | { type: 'message'; by: string; message: Letter; more?: Letter[] }
+  | { type: 'sendAck'; by: string; items: { id: string; at: number }[] }
   | { type: 'sealed'; by: string; packet: string }
   | { type: 'notes'; by: string }
   | { type: 'refresh' | 'access' | 'gone' | 'flush'; by: string }

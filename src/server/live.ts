@@ -456,7 +456,12 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       // commit order, including rapid replacements and removal.
       const key = action.id;
       const letter = current.room.letters.find((m) => m.id === key)!;
-      const event = { type: 'reaction', by: a.id, id: key, text: letter.reactions?.[a.id] || '' };
+      const event = {
+        type: 'reaction',
+        by: a.id,
+        id: key,
+        text: letter.reactions?.[a.id] || '',
+      };
       const packets = [JSON.stringify({ to: a.id, event: { type: 'refresh', by: peer } })];
       if (letter.at > (current.room.cleared?.[peer] || 0)) packets.push(JSON.stringify({ to: peer, event }));
       await tx
@@ -509,7 +514,11 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       });
       const mirror = JSON.stringify({
         to: a.id,
-        event: { type: 'refresh', by: peer, sent: delivered.id },
+        event: {
+          type: 'sendAck',
+          by: peer,
+          items: [delivered, ...stickers].map(({ id, at }) => ({ id, at })),
+        },
       });
       await tx
         .update(conversations)

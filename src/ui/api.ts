@@ -11,6 +11,7 @@ export function lostAuth() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('bitchat:reconnect'));
 }
 export async function request<T>(route: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  signal ??= AbortSignal.timeout(15000);
   const r = await fetch(
     '/api/' + route,
     body === undefined
@@ -23,8 +24,10 @@ export async function request<T>(route: string, body?: unknown, signal?: AbortSi
         },
   );
   const data = await r.json().catch(() => {
-    throw new ApiError('The server is unavailable. Try again shortly.', undefined, r.status);
+    throw new ApiError('The server is unavailable. Try again shortly.', 'NETWORK_RESPONSE', r.ok ? 503 : r.status);
   });
+  if (!data || typeof data !== 'object')
+    throw new ApiError('Invalid server response. Please retry.', 'NETWORK_RESPONSE', r.ok ? 503 : r.status);
   if (!r.ok) {
     if (data.code === 'AUTH_REQUIRED') lostAuth();
     throw new ApiError(data.error || 'Could not connect.', data.code, r.status);

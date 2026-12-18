@@ -376,3 +376,107 @@
     font-size: 8px;
   }
 }
+.stage .pack-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  font-size: 14px;
+  color: var(--text);
+}
+.stage .pack-heading > small {
+  margin-left: auto;
+  color: var(--sub);
+}
+.stage .pack-heading > button {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 13px;
+  padding: 8px 10px;
+  color: var(--action);
+  background: color-mix(in srgb, var(--action) 12%, transparent);
+  font-size: 13px;
+  font-weight: 650;
+}
+.stage .pack-empty {
+  display: block;
+  color: var(--sub);
+  padding: 4px 5px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.stage .pack-maker-full {
+  display: grid;
+  border: 1px solid color-mix(in srgb, var(--action) 23%, transparent);
+  border-radius: 16px;
+  padding: 7px;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.stage .pack-maker-input {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.stage .pack-selection {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 4px;
+  min-height: 42px;
+}
+.stage .pack-selection button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sub) 12%, transparent);
+  padding: 3px;
+  justify-content: center;
+  font-size: 25px;
+}
+.stage .pack-selection small {
+  color: var(--sub);
+  font-size: 12px;
+}
+.stage .pack-cover {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  font-size: 29px;
+}
+.stage .pack-title {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+}
+.stage .pack-title small {
+  font-size: 11px;
+}
+.stage .pack-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 4px;
+}
+.stage .pack-actions button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--action);
+  padding: 5px;
+}
+.stage .pack-message button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}

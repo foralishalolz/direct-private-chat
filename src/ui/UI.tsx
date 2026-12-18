@@ -216,7 +216,15 @@ export function Segments<T extends string>({
   onChange: (k: T) => void;
 }) {
   return (
-    <div className="segments" style={{ '--n': options.length, '--at': options.indexOf(value) } as CSSProperties}>
+    <div
+      className="segments"
+      style={
+        {
+          '--n': options.length,
+          '--at': options.indexOf(value),
+        } as CSSProperties
+      }
+    >
       <i />
       {options.map((o) => (
         <button type="button" key={o} aria-pressed={o === value} onClick={() => onChange(o)}>
@@ -578,7 +586,9 @@ export function PersonRow({
 export function PeopleSheet() {
   const { finder, find, startCall, open, user, setRegister } = useApp();
   const [q, setQ] = useState('');
-  const list = usePeople(q, true).filter((p) => !p.members || finder?.allowGroups);
+  const list = usePeople(q, true).filter(
+    (p) => (!p.members || finder?.allowGroups) && (finder?.section !== 'Friends' || p.friend),
+  );
   if (!finder) return null;
   const select = (id: string) => {
     find(null);

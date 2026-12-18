@@ -27,6 +27,7 @@ export function StickerShelf({
   const { toast, desk, user } = useApp();
   const [limit, expand] = useState(32),
     [chosen, choose] = useState<string[]>();
+  const [makingPack, makePack] = useState(false);
   const [items, setItems] = useState<StickerItem[] | undefined>(() =>
       cache?.owner === user.id ? cache.items : undefined,
     ),
@@ -90,7 +91,7 @@ export function StickerShelf({
     if (!chosen) return select(token, mini);
     if (chosen.includes(token)) choose(chosen.filter((t) => t !== token));
     else if (chosen.length < 24) choose([...chosen, token]);
-    else toast('Send up to 24 stickers together');
+    else toast('Choose up to 24 stickers');
   }
   useEffect(
     () => () => {
@@ -360,6 +361,7 @@ export function StickerShelf({
                 aria-label="Select stickers"
                 aria-pressed={!!chosen}
                 onClick={() => {
+                  makePack(false);
                   choose(chosen ? undefined : []);
                   grid.current?.scrollTo({ top: 0 });
                 }}
@@ -378,10 +380,19 @@ export function StickerShelf({
           </div>
           {chosen && (
             <div className="multi-stamps">
-              <button onClick={() => choose(undefined)}>Cancel</button>
-              <button disabled={!chosen.length} onClick={() => selectMany?.(chosen)}>
-                Send {chosen.length} selected
+              <button
+                onClick={() => {
+                  choose(undefined);
+                  makePack(false);
+                }}
+              >
+                Cancel
               </button>
+              {selectMany && !makingPack && (
+                <button disabled={!chosen.length} onClick={() => selectMany(chosen)}>
+                  Send {chosen.length} selected
+                </button>
+              )}
             </div>
           )}
           <div
@@ -400,7 +411,15 @@ export function StickerShelf({
                 share={sharePack}
                 selected={chosen}
                 query={query}
+                mode={makingPack}
+                start={(tokens) => {
+                  makePack(true);
+                  choose(tokens);
+                  search('');
+                  grid.current?.scrollTo({ top: 0 });
+                }}
                 finish={() => {
+                  makePack(false);
                   choose(undefined);
                   search('');
                   grid.current?.scrollTo({ top: 0 });

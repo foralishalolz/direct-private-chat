@@ -402,7 +402,7 @@ export const Bubble = memo(
     space: (page?: string) => void;
     removed: boolean;
   }) {
-    const { room, chatId, people, user, buzz, retryMessage } = useApp();
+    const { room, chatId, people, user, buzz, retryMessage, now } = useApp();
     const r = room(chatId),
       mine = m.by === user.id,
       group = !!people[chatId]?.members,
@@ -570,7 +570,13 @@ export const Bubble = memo(
             {m.edited && (receipt ? 'Edited · ' : 'Edited')}
             {receipt &&
               (m.sending ? (
-                <b>Sending…</b>
+                now - m.at > 8000 ? (
+                  <button className="retry-letter" onClick={() => window.dispatchEvent(new Event('bc:retry-outbox'))}>
+                    Waiting for connection · Retry now
+                  </button>
+                ) : (
+                  <b>Sending…</b>
+                )
               ) : read >= m.at ? (
                 <>
                   <b>Read</b> {clock(r.readTimes?.[chatId] || read)}
@@ -614,7 +620,7 @@ export function Tapbacks({
   const { user, act, chatId, toast, buzz } = useApp();
   const mine = m.by === user.id;
   const [saving, wait] = useState(false);
-  const pressedHere=useRef(false);
+  const pressedHere = useRef(false);
   const [more, setMore] = useState(false),
     [report, reporting] = useState(false);
   useEscape(close);
@@ -650,12 +656,17 @@ export function Tapbacks({
     <div
       data-layer
       className={'tap-layer full ' + (mine ? 'sent' : 'received')}
-      onPointerDownCapture={()=>{pressedHere.current=true}}
-      onContextMenu={e=>e.preventDefault()}
-      onClickCapture={e=>{
+      onPointerDownCapture={() => {
+        pressedHere.current = true;
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+      onClickCapture={(e) => {
         // Touch browsers may deliver the release of the original long press
         // to the newly mounted overlay, even over Undo Send.
-        if(!pressedHere.current && e.detail!==0){e.preventDefault();e.stopPropagation()}
+        if (!pressedHere.current && e.detail !== 0) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();

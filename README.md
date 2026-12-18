@@ -1,4 +1,4 @@
-# bitchat 2.50.0 · BkCho
+# bitchat 2.51.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
@@ -8,7 +8,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 - Open Emoji in a direct or group chat to browse the full set of faces, hand gestures and hearts. Search by expression or mood. Send a single face for a short animation or use it as a reaction. The 32 couple expressions, 16 bonus faces and 225 combinations of Davis Uche’s Fun Emoji use stable joined pairs. Other apps can show the two component emoji. Apple devices use native emoji for standard faces, with custom art for the tongue and wink. Other platforms use 72 new glossy faces and hearts alongside Fluent. See [artwork notes](scripts/emoji-artwork.md) and [credits](public/expressions/credits.txt).
 
-- Regular direct text messages are recorded in an account-scoped local outbox until the server acknowledges each stable ID. Temporary failures retry automatically, including after reopening the browser. Vanish, view-once messages and unsent drafts are never stored here. If browser storage is disabled or full, keep the app open. Permanent failures remain visible for manual retry.
+- Regular direct text, sticker, pack and uploaded attachment references are recorded in an account-scoped local outbox until the server acknowledges each stable ID. Temporary failures retry automatically, including after reopening the browser. Vanish, view-once messages and unsent drafts are never stored here. If browser storage is disabled or full, keep the app open. Permanent failures remain visible for manual retry.
 - Personal and contact profiles have a compact glass identity card, friendship controls, profile sharing, and a modern song player. Banner editing supports color, title, artist, clip length, caption, zoom and image position. New image banners keep their normalized original for the owner to reframe; viewers receive only the selected crop. Previously cropped images cannot recover discarded pixels.
 
 - Desktop and tablet use a denser conversation workspace. The header control switches between a sidebar and full screen. Messages offers All, Unread and Groups views. Group creation lives in the Groups view. Long press or right-click a conversation to open its themed mini-conversation. Scroll up for more history, double-tap or double-click a message to reply, and hold or right-click a message to react. Opening a preview alone does not mark messages read.
@@ -18,9 +18,9 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 
 - Live Mode now shows a full draft in the conversation. Send a heartbeat, hug or kiss from the Live bar. These quick reactions disappear after a few seconds.
-- Open Emoji → Stickers → Select stickers, choose up to 24, enter a name and tap Create pack. Tap Share to send that pack in the current chat. A recipient can tap Save pack to keep a copy.
+- Open Emoji → Stickers → New pack, choose up to 24 stickers, enter a name and tap Create pack. Edit your collection or send it in the current chat or share it with another friend. Recipients can save an independent copy in one transaction.
 - Single emoji animate briefly when you open the conversation. Custom emoji stay in place. The Friends tab in Phone lists accepted friends. Search Messages by name or username for other accounts.
-- The app batches rapid text messages. If a temporary error persists after retries, tap Retry on the unsent message. Keep this tab open until sending finishes.
+- The app batches rapid text messages in independent conversation queues. A database commit acknowledgement confirms sending even if the HTTP response is interrupted. Regular pending messages retry automatically, with manual retry available.
 
 - On a connected one-to-one call, tap Share. Choose a screen, window or tab in the browser prompt. Include tab audio when offered. Sharing starts for the other person only after they join. Either person can stop the share without ending the call. Some mobile browsers can only receive shares.
 - Paste a YouTube video, Short or Instagram Reel link under Share to invite the other person. Joining opens both players. Each player has independent controls. Share a tab for synchronized playback. Embedding depends on the provider and video permissions. The link goes through the call data channel without being added to chat history.

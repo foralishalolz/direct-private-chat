@@ -19,8 +19,17 @@ const post = async (c, path, data, status = 200, headers = {}) => {
 };
 async function create(name) {
   const c = await request.newContext({ baseURL });
-  const profile = { name, username: 'qa_' + randomUUID().slice(0, 8), bio: '', pic: '' };
-  const boot = await post(c, 'session', { op: 'register', profile, password: pass });
+  const profile = {
+    name,
+    username: 'qa_' + randomUUID().slice(0, 8),
+    bio: '',
+    pic: '',
+  };
+  const boot = await post(c, 'session', {
+    op: 'register',
+    profile,
+    password: pass,
+  });
   users.push({ c, id: boot.user.id, boot });
   return users.at(-1);
 }
@@ -36,7 +45,10 @@ const message = (u, v, text, code = 200) =>
     {
       op: 'room',
       peer: v.id,
-      action: { op: 'send', message: { id: randomUUID(), by: u.id, at: Date.now(), text } },
+      action: {
+        op: 'send',
+        message: { id: randomUUID(), by: u.id, at: Date.now(), text },
+      },
     },
     code,
   );
@@ -84,7 +96,10 @@ try {
   const photo = async () => (await post(a.c, 'media?share', png, 200, { 'Content-Type': 'image/png' })).url;
   const url = await photo(),
     unused = await photo();
-  await post(a.c, 'session', { op: 'edit', profile: { ...a.boot.user, pic: url } });
+  await post(a.c, 'session', {
+    op: 'edit',
+    profile: { ...a.boot.user, pic: url },
+  });
   await pool.query('update bkcho.media set created=created-90000000 where owner=$1', [a.id]);
   await pool.query('select bkcho.prune_images()');
   assert.equal((await get(a.c)).user.pic, url);
@@ -92,13 +107,22 @@ try {
   assert.equal((await a.c.get(unused)).status(), 404);
   console.log('Current profile survived daily cleanup. Unused upload expired.');
   const sid = randomUUID();
-  const relay = { op: 'draft', peer: b.id, sid, kind: 'data', seq: 1, payload: 'QQ==' };
+  const relay = {
+    op: 'draft',
+    peer: b.id,
+    sid,
+    kind: 'data',
+    seq: 1,
+    payload: 'QQ==',
+  };
   await post(a.c, 'live', relay, 409);
   await post(a.c, 'live', { op: 'consent', peer: b.id, sid, intent: 'invite' });
   await post(a.c, 'live', { op: 'consent', peer: b.id, sid, intent: 'accept' }, 403);
   await post(a.c, 'live', relay, 409);
   await post(a.c, 'live', { op: 'consent', peer: b.id, sid, intent: 'end' });
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+  });
   await pool.query('update bkcho.accounts set desk=desk||\'{"privateAccount":true}\'::jsonb where id=$1', [c.id]);
   p = await page(a, 1220);
   r = await page(b, 390);
@@ -114,7 +138,11 @@ try {
   await openChat(r);
   const hide = async (value) =>
     p.evaluate((hidden) => {
-      if (hidden) Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      if (hidden)
+        Object.defineProperty(document, 'hidden', {
+          value: true,
+          configurable: true,
+        });
       else delete document.hidden;
       document.dispatchEvent(new Event('visibilitychange'));
     }, value);
@@ -168,7 +196,12 @@ try {
     dev.send('ServiceWorker.deliverPushMessage', {
       origin: baseURL,
       registrationId,
-      data: JSON.stringify({ kind: 'message', category: 'Messages', from, account: b.id }),
+      data: JSON.stringify({
+        kind: 'message',
+        category: 'Messages',
+        from,
+        account: b.id,
+      }),
     });
   await push(a.id);
   await push(c.id);
@@ -192,8 +225,8 @@ try {
     if (drop && body?.action?.op === 'send') {
       drop = false;
       await route.fetch();
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      return route.abort('connectionreset');
+      await new Promise((resolve) => setTimeout(resolve, 6500));
+      return route.abort('connectionreset').catch(() => {});
     }
     return route.continue();
   });
@@ -213,7 +246,7 @@ try {
     (await room()).letters.slice(2).map((m) => m.text),
     sent,
   );
-  assert(!drop && batches > 0);
+  assert(!drop); // The live commit ACK can drain the lane before another message needs batching.
   assert.equal(await r.evaluate(() => window.warnings), 0);
   await field.fill(unicode);
   await click(p, 'Send');
@@ -229,7 +262,7 @@ try {
   });
   await click(p, 'Emoji');
   await click(p, 'Stickers');
-  await click(p, 'Select stickers');
+  await click(p, 'New sticker pack');
   await click(p, 'Tulip');
   await click(p, 'Smitten');
   await p.getByLabel('Pack name').fill('Inside jokes');
@@ -242,15 +275,42 @@ try {
   await click(r, 'Save pack');
   await btn(r, 'Pack saved').waitFor();
   const saved = await get(b.c, 'stickers/packs');
+  const received = (await get(b.c)).live.rooms[a.id].letters.findLast((m) => m.kind === 'pack');
+  const repeated = await post(b.c, 'stickers/packs', {
+    collect: { peer: a.id, id: received.id },
+  });
+  assert.equal(repeated.id, saved[0].id);
+  assert.equal((await get(b.c, 'stickers/packs')).length, 1);
+  await post(c.c, 'stickers/packs', { collect: { peer: a.id, id: received.id } }, 404);
+  // The received copy is usable as a normal pack and keeps independent assets.
+  assert.equal((await b.c.get('/api/stickers?asset=' + saved[0].items[0].slice(2))).status(), 200);
   assert.equal(saved[0].name, 'Inside jokes');
   assert.equal(saved[0].items.length, 2);
   await post(b.c, 'session', { op: 'save', owner: b.id, desk: b.boot.desk });
   assert.equal((await get(b.c, 'stickers/packs'))[0].id, saved[0].id);
-  await post(a.c, 'session', { op: 'edit', profile: { ...a.boot.user, pic: '' } });
+  await post(a.c, 'session', {
+    op: 'edit',
+    profile: { ...a.boot.user, pic: '' },
+  });
   await pool.query('select bkcho.prune_images()');
   assert.equal((await a.c.get(url)).status(), 404);
   assert(!saved[0].items[0].includes(item.id));
   assert.equal((await c.c.get('/api/stickers?asset=' + item.id)).status(), 404);
+  await post(b.c, 'social', { op: 'invite', peer: c.id });
+  await post(c.c, 'social', { op: 'accept', peer: b.id });
+  await click(r, 'Share pack');
+  await r.getByRole('dialog').getByText('Amelia', { exact: true }).click({ timeout: 10000 });
+  const sentByFriend = async () => (await get(c.c)).live.rooms[b.id]?.letters.findLast((m) => m.kind === 'pack');
+  const deadline = Date.now() + 10000;
+  while (!(await sentByFriend()) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 200));
+  const forwarded = await sentByFriend();
+  assert.equal(forwarded.bundle.name, 'Inside jokes');
+  assert.deepEqual(forwarded.bundle.items, saved[0].items);
+  const thirdCopy = await post(c.c, 'stickers/packs', { collect: { peer: b.id, id: forwarded.id } });
+  assert.equal(thirdCopy.items.length, 2);
+  assert.notEqual(thirdCopy.items[0], saved[0].items[0]);
+  console.log('Recipients can forward a saved pack to a different friend, who can save an independent copy.');
+
   assert.deepEqual(errors, []);
   console.log('Sticker pack creation, sharing, independent copy and access restrictions passed.');
 } catch (e) {
@@ -260,7 +320,11 @@ try {
 } finally {
   await browser?.close();
   for (const { c } of users) {
-    await post(c, 'session', { op: 'deleteAccount', password: pass, confirmation: 'DELETE' });
+    await post(c, 'session', {
+      op: 'deleteAccount',
+      password: pass,
+      confirmation: 'DELETE',
+    });
     await c.dispose();
   }
   await pool.end();

@@ -1,11 +1,15 @@
 {
   "name": "bitchat",
-  "release": "2.50.0",
+  "release": "2.51.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Independent message queues and instant commit acknowledgements",
+    "Persistent reconnect recovery for text, stickers, packs and regular attachment references",
+    "Create, edit and share sticker packs with friends",
+    "Secure one-step pack saving",
     "On-device background removal for stickers and emoji",
     "32 new expressions and nine new animation styles",
     "Unified emoji keyboard, skin tones and live reactions",

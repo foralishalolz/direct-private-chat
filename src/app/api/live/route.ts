@@ -135,7 +135,7 @@ export async function GET(req: Request) {
             close();
             return;
           }
-          if (e.type === 'message' || e.type === 'draft' || e.type === 'consent') {
+          if (e.type === 'message' || e.type === 'sendAck' || e.type === 'draft' || e.type === 'consent') {
             if (pending.length > 256) {
               close();
               return;
