@@ -538,6 +538,8 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                       select([l.id]);
                       return;
                     }
+                    input.current?.blur();
+                    emoji(false);
                     setTarget(l.id);
                     format(false);
                   }}

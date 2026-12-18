@@ -1,10 +1,10 @@
-# bitchat 2.48.0 · BkCho
+# bitchat 2.49.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
 
-- Open Emoji in a direct or group chat to browse Couples, Fun faces and Animated. Search by expression or mood. Send a single face for a short animation or use it as a reaction. The 16 original couple expressions and 225 combinations of Davis Uche’s Fun Emoji use stable joined pairs. Other apps can show the two component emoji. Apple devices use native emoji for standard faces, with custom art for the tongue and wink. Other platforms use 72 new glossy faces and hearts alongside Fluent. See [artwork notes](scripts/emoji-artwork.md) and [credits](public/expressions/credits.txt).
+- Open Emoji in a direct or group chat to browse the full set of faces, hand gestures and hearts. Search by expression or mood. Send a single face for a short animation or use it as a reaction. The 16 original couple expressions and 225 combinations of Davis Uche’s Fun Emoji use stable joined pairs. Other apps can show the two component emoji. Apple devices use native emoji for standard faces, with custom art for the tongue and wink. Other platforms use 72 new glossy faces and hearts alongside Fluent. See [artwork notes](scripts/emoji-artwork.md) and [credits](public/expressions/credits.txt).
 
 - Regular direct text messages are recorded in an account-scoped local outbox until the server acknowledges each stable ID. Temporary failures retry automatically, including after reopening the browser. Vanish, view-once messages and unsent drafts are never stored here. If browser storage is disabled or full, keep the app open. Permanent failures remain visible for manual retry.
 - Personal and contact profiles have a compact glass identity card, friendship controls, profile sharing, and a modern song player. Banner editing supports color, title, artist, clip length, caption, zoom and image position. New image banners keep their normalized original for the owner to reframe; viewers receive only the selected crop. Previously cropped images cannot recover discarded pixels.
@@ -45,7 +45,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - Password and security shows the account, previous change date where recorded and a visibility toggle for each field. Updating the password signs out other devices.
 
 - Open Emoji to browse the Love collection and skin tones. Tap a sent emoji to replay a burst. The Emoji and Stickers tabs save original images and looping videos up to 20 MB per item. Transparent uploads keep their alpha channel where the device supports the format. Video plays muted but the original may contain audio or metadata. Upload only files you want recipients to have.
-- Hold a message to react, choose More emoji, or open Decorate. Drag to place an item, adjust size and angle or tap Surprise me. Each participant can remove their own decorations and keep four per message. Choose Emoji in Live Draw for a trail or tap to stamp a sticker.
+- Hold or right-click a message to react. Tap the same reaction again to remove it, or select a different emoji to replace it. Choose Emoji in Live Draw for a trail or tap to stamp a sticker.
 - Removing an item from your library keeps sent copies available. Recipients can save copies. Blocked accounts and unrelated users cannot fetch private originals. Sticker data is stored on the server, separate from expiring photos.
 
 

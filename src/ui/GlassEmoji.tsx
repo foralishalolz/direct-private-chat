@@ -33,7 +33,7 @@ const accents: Record<string, string[]> = {
 };
 export const Gem = memo(function Gem({ glyph, featured = false }: { glyph: string; featured?: boolean }) {
   const custom = expressionMap.get(glyph);
-  const face = glossIndex.get(glyph);
+  const face = glossIndex.get(glyph) ?? (glyph === '❤' ? glossIndex.get('❤️') : undefined);
   const special = glyph === '👅' ? 'tongue' : glyph === '😜' ? 'wink' : '';
   const motion = motionFor(glyph);
   const flair = featured && accents[motion];
@@ -52,7 +52,7 @@ export const Gem = memo(function Gem({ glyph, featured = false }: { glyph: strin
     style = { '--cell': position(custom.tile, 4) } as CSSProperties;
   } else if (special) theme = ' expression ' + special;
   else if (face !== undefined) {
-    theme = ' polished' + (face >= 36 ? ' moods' : '');
+    theme = ' polished' + (face >= 36 ? ' gem-moods' : '');
     style = { '--cell': position(face % 36, 6) } as CSSProperties;
   } else if (index !== undefined) {
     theme = ' has-art';

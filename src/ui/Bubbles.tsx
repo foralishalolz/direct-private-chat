@@ -3,14 +3,13 @@ import { Picture } from './Picture';
 import { ChatVideo } from './Video';
 import { activeTouch } from '@/lib/connection';
 import { titles, isGame, matchStatus } from '@/lib/match';
-import { Decorate, Decorations } from './Decorate';
 import { Gem, Stamp, RichEmoji, burst } from './GlassEmoji';
 import { customStamp } from '@/lib/stickers';
 import { copySticker } from './sticker-upload';
 import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
 import { Report } from './Safety';
 import { isSolo } from './GlassEmoji';
-import { Flag, Sticker, BookmarkPlus } from 'lucide-react';
+import { Flag, BookmarkPlus } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ChevronRight, Copy, Heart, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import { clock, dayLabel, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
@@ -31,7 +30,9 @@ export function Timestamp({ at }: { at: number }) {
 export function EmojiText({ text, style, font }: { text: string; style?: string; font?: string }) {
   const animated = text.length < 240 && ['Ripple', 'Explode', 'Bloom'].includes(style || '');
   return (
-    <span className={'typed-text format-' + cssName(style) + ' face-' + cssName(font)}>
+    <span
+      className={'typed-text format-' + cssName(style) + ' face-' + cssName(font) + (isSolo(text) ? ' solo-glyph' : '')}
+    >
       <RichEmoji text={text} animated={animated} />
     </span>
   );
@@ -421,6 +422,7 @@ export const Bubble = memo(
     }
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return;
+      stop();
       init.current = { x: e.clientX, y: e.clientY };
       cancel.current = false;
       timer.current = setTimeout(() => {
@@ -487,7 +489,8 @@ export const Bubble = memo(
           onContextMenu={(e) => {
             e.preventDefault();
             stop();
-            actions();
+            if (!cancel.current || e.nativeEvent.button === 2) actions();
+            cancel.current = true;
           }}
           style={{
             transform: x ? `translateX(${x}px)` : undefined,
@@ -521,7 +524,7 @@ export const Bubble = memo(
               }
             }}
             title={new Date(m.at).toLocaleString()}
-            className={`msg-bubble ${mine ? 'mine' : 'from'} ${tail ? 'tail' : ''} ${isEmoji ? (!m.kind && isSolo(m.text) ? 'big-emoji solo-glyph' : 'big-emoji') : ''} ${photo ? 'photo-bubble' : ''} ${m.kind || ''} ${cssName(m.fx)}`}
+            className={`msg-bubble ${mine ? 'mine' : 'from'} ${tail ? 'tail' : ''} ${isEmoji ? 'big-emoji' : ''} ${photo ? 'photo-bubble' : ''} ${m.kind || ''} ${cssName(m.fx)}`}
           >
             {parent && (
               <button
@@ -537,13 +540,17 @@ export const Bubble = memo(
               </button>
             )}
             <Content m={m} space={space} />
-            {!!m.decorations?.length && <Decorations marks={m.decorations} />}
             {['photo', 'audio', 'video'].includes(m.kind || '') && m.fx === 'Invisible Ink' && <InvisibleInk />}
             <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
               {clock(m.at)}
             </time>
             {!!reactions.length && (
-              <button className="reactions" onClick={actions}>
+              <button
+                className="reactions"
+                aria-label={'Reactions ' + reactions.join(' ')}
+                onClick={actions}
+                onDoubleClick={(e) => e.stopPropagation()}
+              >
                 {reactions.slice(-3).map((v, i) => (
                   <span key={i + v} className={v === 'HAHA' ? 'haha' : ''}>
                     <Stamp value={v} />
@@ -606,15 +613,16 @@ export function Tapbacks({
 }) {
   const { user, act, chatId, toast, buzz } = useApp();
   const mine = m.by === user.id;
-  const [decorate, place] = useState(false),
-    [saving, wait] = useState(false);
+  const [saving, wait] = useState(false);
+  const pressedHere=useRef(false);
   const [more, setMore] = useState(false),
     [report, reporting] = useState(false);
   useEscape(close);
   function react(text: string) {
+    if (m.failed || m.sending) return toast('Wait for the message to send first.');
     act(chatId, { op: 'react', id: m.id, text });
     close();
-    buzz();
+    if (!more) buzz();
   }
   async function copy() {
     try {
@@ -631,11 +639,10 @@ export function Tapbacks({
     }
     close();
   }
-  if (decorate) return <Decorate m={m} close={close} />;
   if (more)
     return (
-      <Sheet title="React" close={close} className="stamp-sheet">
-        <EmojiBoard close={close} picking insert={react} select={react} />
+      <Sheet title="React" close={close} back={() => setMore(false)} className="stamp-sheet reaction-sheet">
+        <EmojiBoard close={close} picking insert={react} select={react} current={m.reactions?.[user.id]} />
       </Sheet>
     );
   if (report) return <Report id={chatId} kind="Message" item={m.id} close={close} />;
@@ -643,11 +650,18 @@ export function Tapbacks({
     <div
       data-layer
       className={'tap-layer full ' + (mine ? 'sent' : 'received')}
+      onPointerDownCapture={()=>{pressedHere.current=true}}
+      onContextMenu={e=>e.preventDefault()}
+      onClickCapture={e=>{
+        // Touch browsers may deliver the release of the original long press
+        // to the newly mounted overlay, even over Undo Send.
+        if(!pressedHere.current && e.detail!==0){e.preventDefault();e.stopPropagation()}
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div className="tap-bar glass pop">
+      <div className="tap-bar glass pop" role="group" aria-label="Quick reactions">
         {['❤️', '😂', '😮', '😢', '🔥', '👍'].map((v) => (
           <button
             key={v}
@@ -689,11 +703,9 @@ export function Tapbacks({
         <Row onClick={reply} end={<Reply size={19} />}>
           Reply
         </Row>
-        {m.kind !== 'once' && (
-          <Row onClick={() => place(true)} end={<Sticker size={19} />}>
-            Decorate
-          </Row>
-        )}
+        <Row onClick={() => setMore(true)} end={<SmilePlus size={19} />}>
+          React
+        </Row>
         {m.reactions?.[user.id] && (
           <Row
             onClick={() => react('')}

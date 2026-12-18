@@ -408,6 +408,35 @@ function Thread({ id, close, submit }: Props & { id: string }) {
     [poll, options] = useState<string[]>(),
     [selected, select] = useState(''),
     [busy, wait] = useState(false);
+  const pendingReactions = useRef(Promise.resolve());
+  const held = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const press = useRef({ x: 0, y: 0, opened: false });
+  function cancelHold() {
+    clearTimeout(held.current);
+  }
+  useEffect(() => () => clearTimeout(held.current), []);
+  function setReaction(post: Post, emoji: string) {
+    const reaction = post.reactions[user.id] === emoji ? '' : emoji;
+    select('');
+    setReactTo('');
+    put(
+      (old) =>
+        old && {
+          ...old,
+          messages: old.messages.map((m) => {
+            if (m.id !== post.id) return m;
+            const values = { ...m.reactions };
+            if (reaction) values[user.id] = reaction;
+            else delete values[user.id];
+            return { ...m, reactions: values };
+          }),
+        },
+    );
+    pendingReactions.current = pendingReactions.current.then(async () => {
+      const ok = await run({ op: 'react', id: post.id, reaction, mode: 'set' });
+      if (!ok) window.dispatchEvent(new CustomEvent('bc:group', { detail: { gid: id } }));
+    });
+  }
   const serial = useRef(0),
     scroll = useRef<HTMLDivElement>(null),
     atBottom = useRef(true),
@@ -529,6 +558,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
     messages = loadingView ? [] : data.messages,
     admin = g.role === 'admin' || g.role === 'owner',
     canPost = admin || !g.announcements;
+  const reactionTarget = messages.find((m) => m.id === reactTo);
   const names = new Map(members.map((m) => [m.id, m.name]));
   const mention = text.match(/(?:^|\s)@([^\s@]{0,24})$/)?.[1];
   const suggestions =
@@ -704,7 +734,33 @@ function Thread({ id, close, submit }: Props & { id: string }) {
               )}
               <button
                 className={'club-bubble' + (isSolo(p.body) ? ' club-expression' : '')}
-                onClick={() => select(selected === p.id ? '' : p.id)}
+                onPointerDown={(e) => {
+                  cancelHold();
+                  if (!e.isPrimary || e.button !== 0) return;
+                  press.current = { x: e.clientX, y: e.clientY, opened: false };
+                  held.current = setTimeout(() => {
+                    press.current.opened = true;
+                    showEmoji(false);
+                    select(p.id);
+                  }, 400);
+                }}
+                onPointerMove={(e) => {
+                  if (Math.abs(e.clientX - press.current.x) > 8 || Math.abs(e.clientY - press.current.y) > 8)
+                    cancelHold();
+                }}
+                onPointerCancel={cancelHold}
+                onPointerLeave={cancelHold}
+                onPointerUp={cancelHold}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  cancelHold();
+                  showEmoji(false);
+                  select(p.id);
+                }}
+                onClick={(e) => {
+                  if (e.detail && press.current.opened) return;
+                  select(selected === p.id ? '' : p.id);
+                }}
               >
                 {!mine && <strong>{names.get(p.author) || 'Former member'}</strong>}
                 {p.reply && (
@@ -765,9 +821,21 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                 </button>
               ))}
               {Object.keys(p.reactions).length > 0 && (
-                <small>
-                  <RichEmoji text={Object.values(p.reactions).join(' ')} />
-                </small>
+                <button
+                  className="club-reactions"
+                  aria-label="Group reactions"
+                  onClick={() => select(selected === p.id ? '' : p.id)}
+                >
+                  {[...new Set(Object.values(p.reactions))].map((glyph) => {
+                    const count = Object.values(p.reactions).filter((v) => v === glyph).length;
+                    return (
+                      <b key={glyph} data-mine={p.reactions[user.id] === glyph}>
+                        <Gem glyph={glyph} />
+                        {count > 1 ? count : ''}
+                      </b>
+                    );
+                  })}
+                </button>
               )}
               {selected === p.id && (
                 <div className="club-actions">
@@ -775,7 +843,8 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                     <button
                       key={r}
                       aria-pressed={p.reactions[user.id] === r}
-                      onClick={() => run({ op: 'react', id: p.id, reaction: r })}
+                      aria-label={'React ' + r}
+                      onClick={() => setReaction(p, r)}
                     >
                       <Gem glyph={r} />
                     </button>
@@ -790,6 +859,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                   >
                     <Plus size={17} />
                   </button>
+                  {p.reactions[user.id] && <button onClick={() => setReaction(p, '')}>Remove reaction</button>}
                   {canPost && (
                     <button
                       onClick={() => {
@@ -863,15 +933,13 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           />
         </Sheet>
       )}
-      {reactTo && messages.some((p) => p.id === reactTo) ? (
+      {reactionTarget ? (
         <div className="group-keyboard">
           <EmojiBoard
             picking
             close={() => setReactTo('')}
-            insert={(reaction) => {
-              if (reaction) void run({ op: 'react', id: reactTo, reaction });
-              setReactTo('');
-            }}
+            current={reactionTarget.reactions[user.id]}
+            insert={(reaction) => setReaction(reactionTarget, reaction)}
           />
         </div>
       ) : canPost && collection === 'chat' ? (

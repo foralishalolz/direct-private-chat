@@ -1,8 +1,8 @@
-# Deploying bitchat 2.48.0
+# Deploying bitchat 2.49.0
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
-For 2.48, deploy the versioned WebP atlases in public/expressions with the app. No schema change is required. Use npm run test:expressions with a disposable local database and the production build at localhost port 3000 to check direct and group emoji, reactions, motion and search.
+For 2.49, deploy the versioned WebP atlases in public/expressions with the app. No schema change is required. Use npm run test:expressions with a disposable local database and the production build at localhost port 3000 to check direct and group emoji, reactions, motion and search.
 
 ## Database and credentials
 

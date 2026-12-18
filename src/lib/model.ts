@@ -55,22 +55,12 @@ export type Lock = {
   appeal?: string;
   reference: string;
 };
-export type Decoration = {
-  id: string;
-  by: string;
-  stamp: string;
-  x: number;
-  y: number;
-  angle: number;
-  size: number;
-};
 export type Letter = {
   sending?: boolean;
   sticker?: string;
   bundle?: StickerPack;
   failed?: boolean;
   mini?: boolean;
-  decorations?: Decoration[];
   id: string;
   by: string;
   at: number;
@@ -176,6 +166,7 @@ export type StreamEvent =
       at: number;
       time?: number;
     }
+  | { type: 'reaction'; by: string; id: string; text: string }
   | { type: 'selfRead'; by: string; at: number }
   | { type: 'message'; by: string; message: Letter; more?: Letter[] }
   | { type: 'sealed'; by: string; packet: string }

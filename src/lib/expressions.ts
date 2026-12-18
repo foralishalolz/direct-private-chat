@@ -155,5 +155,6 @@ const funMotions = [
 export function motionFor(g: string) {
   const custom = expressionMap.get(g);
   if (custom) return custom.kind === 'duet' ? duetMotions[custom.tile] : funMotions[custom.mouth!];
-  return motions.get(g) || motions.get(g.replace(/\p{Emoji_Modifier}/gu, '')) || 'float';
+  const base = g.replace(/\p{Emoji_Modifier}/gu, '').replace(/\uFE0F$/, '');
+  return motions.get(g) || motions.get(base) || motions.get(base + '\uFE0F') || 'float';
 }

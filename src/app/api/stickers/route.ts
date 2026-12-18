@@ -35,8 +35,7 @@ async function visible(a: Account, id: string) {
       (!m.ephemeral || m.at > Date.now() - dayMs) &&
       ((m.by === owner && m.kind === 'pack' && m.bundle?.items.includes(token)) ||
         (m.by === owner && m.kind === 'sticker' && m.sticker === token) ||
-        m.reactions?.[owner] === token ||
-        m.decorations?.some((d) => d.by === owner && d.stamp === token)),
+        m.reactions?.[owner] === token),
   );
   if (!inChat && !room.drawing.some((s) => s.by === owner && s.tool === 'Emoji' && s.stamp === token)) missing();
   return item;

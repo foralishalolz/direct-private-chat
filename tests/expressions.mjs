@@ -84,7 +84,7 @@ try {
   await btn(r, 'Emoji').click();
   await r.locator('.emoji-keys .polished').first().waitFor();
   await shot(r, 'Keyboard');
-  await btn(r, 'Couples').click();
+  assert.equal(await r.locator('.expression-tabs').count(), 0);
   await shot(r, 'Couples');
   for (const [width, height] of [
     [320, 640],
@@ -93,7 +93,7 @@ try {
   ]) {
     await r.setViewportSize({ width, height });
     await shot(r, 'Couples-' + width);
-    const tabs = r.locator('.expression-tabs');
+    const tabs = r.locator('.emoji-keys');
     assert(await tabs.evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
     const backspace = await btn(r, 'Backspace').boundingBox();
     assert(backspace && backspace.y + backspace.height <= height + 1);
@@ -111,6 +111,82 @@ try {
   assert.equal((await room(a, b)).letters.at(-1).text, '😋\u200d👅');
   assert.deepEqual(await tease.evaluate((n) => getComputedStyle(n).animationIterationCount), '1, 3');
   console.log('Couples preview, backspace, delivery and finite animation passed');
+  // A solo emoji used to grow reaction artwork to the message font size.
+  // Keep the other browser's sync polling offline to exercise the event itself.
+  const bubble = r
+    .locator('.letter .msg-bubble')
+    .filter({ has: r.locator('.solo-glyph .affection') })
+    .first();
+  await p.route('**/api/sync', (route) => (route.request().method() === 'GET' ? route.abort() : route.continue()));
+  const touch = await r.context().newCDPSession(r);
+  const box = await bubble.boundingBox();
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+  });
+  await btn(r,'React').waitFor({timeout:2500});
+  await r.waitForTimeout(140);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await btn(r, 'React').waitFor();
+  assert.equal(await r.getByText('Decorate', { exact: true }).count(), 0);
+  await shot(r, 'Menu');
+  await r.locator('.tap-bar button').first().click();
+  const receivedHeart = p.locator('.reactions .liquid-gem.gem-moods');
+  await receivedHeart.waitFor({ timeout: 5500 });
+  const heart = bubble.locator('.reactions .liquid-gem');
+  const [w, h] = await heart.evaluate((el) => [el.offsetWidth, el.offsetHeight]);
+  assert(w >= 18 && w <= 24 && h === w);
+  await shot(r, 'Heart');
+  await bubble.locator('.reactions').click();
+  await btn(r, 'React').click();
+  const picker = r.locator('.reaction-sheet');
+  await picker.getByLabel('Search emoji').fill('wave');
+  assert.equal(await picker.locator('.emoji-keys button').first().getAttribute('aria-label'), '👋');
+  await btn(r, 'Skin tone').click();
+  await btn(r, 'Tone 4').click();
+  await shot(r, 'Wave');
+  let attempts = 0;
+  await r.route('**/api/sync', async (route) => {
+    const request = route.request();
+    if (request.method() === 'POST' && request.postDataJSON()?.action?.op === 'react') {
+      attempts++;
+      if (attempts === 1) {
+        const res = await route.fetch();
+        assert(res.ok());
+        await route.abort();
+        return;
+      }
+    }
+    await route.continue();
+  });
+  await btn(r, '👋🏽').click();
+  await p.locator('.reactions [data-motion=wave]').waitFor({ timeout: 5500 });
+  await r.waitForTimeout(1250);
+  assert.equal(attempts, 2);
+  const sentId = (await room(a, b)).letters.at(-1).id;
+  assert.equal((await room(a, b)).letters.at(-1).reactions[b.id], '👋🏽');
+  await r.unroute('**/api/sync');
+  await p.unroute('**/api/sync');
+  await p.locator('#letter-' + sentId + ' .msg-bubble').click({ button: 'right' });
+  await p.locator('.tap-bar button').first().click();
+  await bubble.locator('.reactions .liquid-gem').nth(1).waitFor();
+  await shot(r, 'TwoReactions');
+  await bubble.locator('.reactions').click();
+  await btn(r, 'Remove reaction').click();
+  await p.locator('.reactions [data-motion=wave]').waitFor({ state: 'detached' });
+  assert.equal(await bubble.locator('.reactions .liquid-gem').count(), 1);
+  await btn(r, 'Emoji').click();
+  await btn(r, '👋🏽').click();
+  assert.equal(await draft(r).inputValue(), '👋🏽');
+  await btn(r, 'Send').click();
+  const waving = p.locator('.solo-glyph [data-motion=wave]');
+  await waving.waitFor();
+  assert.equal(await waving.textContent(), '👋🏽');
+  assert.match(await waving.evaluate((n) => getComputedStyle(n).animationName), /ec-wave/);
+  await shot(r, 'WaveMessage');
+  console.log(
+    'Live reaction without polling, retry after lost response, dual reactions, removal and waving hand passed',
+  );
   await btn(p, 'Emoji').click();
   await btn(p, 'Fun faces').click();
   await p.locator('.emoji-keys .fun-face').first().waitFor();
@@ -132,14 +208,14 @@ try {
   await r.getByLabel('Search emoji').fill('tongue');
   await r.locator('.emoji-keys .tongue').waitFor();
   await btn(r, 'Little trouble').waitFor();
-  await btn(r, 'Animated').click();
+  await r.getByLabel('Search emoji').fill('animated');
   await shot(r, 'Animated');
   await btn(r, 'Close emoji').click();
-  console.log('Fun faces, pagination, search and animated tab passed');
+  console.log('Fun faces, pagination and search passed');
   const original = (await room(a, b)).letters[0];
   await p.locator('#letter-' + original.id + ' .msg-bubble').click({ delay: 540 });
   await btn(p, 'More emoji').click();
-  await btn(p, 'Couples').click();
+  await btn(p, 'Love').click();
   await btn(p, 'Double kiss').click();
   await r.locator('.reactions .affection[aria-label="Double kiss"]').waitFor();
   await r.emulateMedia({ reducedMotion: 'reduce' });
@@ -165,16 +241,19 @@ try {
   await btn(r, 'Join group').click();
   await r.getByPlaceholder('Group message').waitFor();
   await btn(r, 'Group emoji').click();
-  await btn(r, 'Couples').click();
+  await btn(r, 'Love').click();
   await btn(r, 'Heart squeeze').click();
   await shot(r, 'Group');
   await btn(r, 'Send to group').click();
   await p.locator('.club-expression .affection[aria-label="Heart squeeze"]').waitFor();
-  await p.locator('.club-expression').click();
+  await p.locator('.club-expression').click({ button: 'right' });
   await btn(p, 'More group reactions').click();
   await btn(p, 'Fun faces').click();
   await btn(p, 'Lovestruck kiss').click();
-  await r.locator('.club-item small .fun-face').waitFor();
+  await r.locator('.club-reactions .fun-face').waitFor();
+  await p.locator('.club-reactions').click();
+  await btn(p, 'Remove reaction').click();
+  await r.locator('.club-reactions').waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
   console.log('Group delivery passed');
 } catch (e) {

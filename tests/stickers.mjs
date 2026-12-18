@@ -69,7 +69,6 @@ async function page(u, width) {
   await page.goto('/');
   return page;
 }
-const command = (a, b, action) => post(a.c, 'sync', { op: 'room', peer: b.id, action });
 const later = async (test) => {
   for (let i = 0; i < 45; i++) {
     if (await test()) return;
@@ -173,32 +172,12 @@ try {
   assert.deepEqual(await (await b.c.get(asset(flower.id))).body(), png);
   assert.equal((await c.c.get(asset(flower.id))).status(), 404);
   await menu();
-  await click(p, 'Decorate');
-  await click(p, 'Surprise me');
-  await p.getByLabel('Sticker size').fill('42');
-  await p.getByLabel('Rotation').fill('18');
-  await choose(p, 'Stickers');
-  await click(p, 'Kiss');
-  await p.locator('.stamp-target').click({ position: { x: 245, y: 30 } });
-  await shot(p, 'Place');
-  await click(p, 'Place sticker');
-  await later(async () => (await letters())[1].decorations?.[0]?.stamp === 'p:kiss');
-  const mark = (await letters())[1].decorations[0];
-  assert.equal(mark.angle, 18);
-  assert.equal(mark.size, 42);
-  await command(b, a, { op: 'peel', id: original.id, markId: mark.id });
-  assert.equal((await letters())[1].decorations.length, 1);
-  await shot(p, 'Chat');
-  await menu();
-  await click(p, 'Decorate');
-  await click(p, 'Remove decoration 1');
-  await click(p, 'Close');
-  await later(async () => (await letters())[1].decorations.length === 0);
-  await menu();
+  assert.equal(await p.getByText('Decorate',{exact:true}).count(),0);
+  await btn(p,'React').waitFor();
   await p.getByRole('button', { name: /Remove reaction/ }).click();
   await later(async () => !(await letters())[1].reactions[a.id]);
   assert.equal((await b.c.get(asset(flower.id))).status(), 404);
-  console.log('Graphemes, custom reaction visibility, user-specific decorations and removal passed');
+  console.log('Graphemes, custom reaction visibility, reaction menu and removal passed');
   await open();
   await choose(p, 'Stickers');
   await p

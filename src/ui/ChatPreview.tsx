@@ -13,6 +13,7 @@ import { useApp } from './store';
 import { Sheet, Avatar } from './UI';
 import { RichEmoji, Stamp } from './GlassEmoji';
 import { Wallpaper, effectiveLook } from './Wallpaper';
+import { EmojiBoard } from './EmojiBoard';
 import { useScrollback } from './History';
 
 // Use the same gestures for a mouse, touch screen and pen. Scrolls must not
@@ -99,8 +100,6 @@ function PreviewLetter({
 }
 
 const quickReactions = ['❤️', '😂', '😮', '😢', '🔥', '👍'];
-const extraReactions = ['🥰', '🥹', '😭', '😆', '😍', '😜', '🥺', '🤍', '💋', '🫶', '✨', '💀', '😡', '👀', '🎉', '👎'];
-
 // Opening the preview alone leaves read state untouched. Explicit replies mark the conversation read.
 export function ChatPreview({ peer, close, children }: { peer: string; close: () => void; children: ReactNode }) {
   const {
@@ -185,7 +184,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     if (!target || !canReply || !allowed('Messages')) return;
     act(peer, { op: 'react', id: target.id, text: value });
     reactTo(undefined);
-    buzz();
+    if (!expanded) buzz();
   }
   function publish() {
     if (!reply || !draft.trim() || !canReply || !allowed('Messages')) return;
@@ -340,18 +339,20 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
               </button>
             </div>
             {expanded && (
-              <div className="peek-reaction-grid extra">
-                {extraReactions.map((value) => (
-                  <button
-                    key={value}
-                    aria-label={'React ' + value}
-                    aria-pressed={target.reactions?.[user.id] === value}
-                    onClick={() => react(value)}
-                  >
-                    <Stamp value={value} />
-                  </button>
-                ))}
-              </div>
+              <Sheet
+                title="React"
+                className="stamp-sheet reaction-sheet"
+                close={() => expand(false)}
+                back={() => expand(false)}
+              >
+                <EmojiBoard
+                  close={() => expand(false)}
+                  insert={react}
+                  select={react}
+                  picking
+                  current={target.reactions?.[user.id]}
+                />
+              </Sheet>
             )}
             {target.reactions?.[user.id] && (
               <button className="peek-remove-reaction" onClick={() => react('')}>

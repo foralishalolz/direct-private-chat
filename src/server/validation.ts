@@ -191,22 +191,10 @@ export const actionSchema = z.union([
   z.object({ op: z.literal('edit'), id, text }),
   z.object({
     op: z.literal('react'),
+    mode: z.literal('set').optional(),
     id,
     text: z.union([stamp, z.literal(''), z.literal('HAHA')]),
   }),
-  z.object({
-    op: z.literal('decorate'),
-    id,
-    mark: z.object({
-      id,
-      stamp,
-      x: z.number().min(0).max(1),
-      y: z.number().min(0).max(1),
-      angle: z.number().min(-180).max(180),
-      size: z.number().min(20).max(68),
-    }),
-  }),
-  z.object({ op: z.literal('peel'), id, markId: id }),
   z.object({ op: z.enum(['open', 'undo', 'removeStroke', 'decline']), id }),
   z.object({ op: z.enum(['couple', 'vanish']), on: z.boolean() }),
   z.object({ op: z.literal('stroke'), stroke }),

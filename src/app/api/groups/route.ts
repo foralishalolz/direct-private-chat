@@ -51,7 +51,8 @@ const schema = z.discriminatedUnion('op', [
     op: z.literal('react'),
     gid: uuid,
     id: uuid,
-    reaction: z.string().max(48).refine(isEmoji),
+    reaction: z.union([z.literal(''), z.string().max(48).refine(isEmoji)]),
+    mode: z.literal('set').optional(),
   }),
   z.object({
     op: z.literal('vote'),
@@ -287,13 +288,13 @@ export async function POST(req: Request) {
       } else if ('id' in b) {
         const p = (
           await tx.query<Post>(
-            `select t.* from bkcho.chat_posts t join bkcho.accounts p on t.author=p.id where t.gid=$3 and t.id=$4 and ${visible}`,
+            `select t.* from bkcho.chat_posts t join bkcho.accounts p on t.author=p.id where t.gid=$3 and t.id=$4 and ${visible} for update of t`,
             [a.id, a.blocked, gid, b.id],
           )
         ).rows[0];
         if (!p) throw new HttpError('Message unavailable.', 404);
         if (b.op === 'react') {
-          if (p.reactions[a.id] === b.reaction) delete p.reactions[a.id];
+          if (!b.reaction || (b.mode !== 'set' && p.reactions[a.id] === b.reaction)) delete p.reactions[a.id];
           else p.reactions[a.id] = b.reaction;
           await tx.query('update bkcho.chat_posts set reactions=$1 where id=$2', [p.reactions, b.id]);
         } else if (b.op === 'vote') {

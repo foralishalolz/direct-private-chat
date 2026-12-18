@@ -607,7 +607,7 @@ export function useController(instant: number, initial?: Boot) {
             );
           } catch (e) {
             if (
-              !sent ||
+              (!sent && !(op?.op === 'react' && op.mode === 'set')) ||
               attempt >= (plain ? 1 : 2) ||
               (e instanceof ApiError && e.status && e.status < 500 && ![408, 429].includes(e.status))
             )
@@ -927,6 +927,14 @@ export function useController(instant: number, initial?: Boot) {
       )
         return;
       if (action.op === 'couple' && action.on && !allowed('Couple requests')) return;
+    }
+    if (action.op === 'react') {
+      if (!allowed('Messages')) return;
+      const key = action.id;
+      const target = latest.current.live.rooms[id]?.letters.find((m) => m.id === key);
+      if (!target || target.sending || target.failed) return toast('Message unavailable.');
+      // Resolve a second tap to an explicit removal before the request is queued.
+      action = { ...action, mode: 'set', text: target.reactions?.[actor] === action.text ? '' : action.text };
     }
     if (action.op === 'undo') {
       outbox.current.remove(latest.current.user.id, action.id);
@@ -1356,6 +1364,32 @@ export function useController(instant: number, initial?: Boot) {
     }
     if (event.type === 'group' || event.type === 'draft' || event.type === 'sealed' || event.type === 'notes') {
       if (!blockedIds.includes(id)) window.dispatchEvent(new CustomEvent('bc:' + event.type, { detail: event }));
+      return;
+    }
+    if (event.type === 'reaction') {
+      if (blockedIds.includes(id) || removed.current.has(id)) return;
+      if (!latest.current.live.rooms[id]?.letters.some((m) => m.id === event.id)) {
+        void poll();
+        return;
+      }
+      if (polling.current) {
+        sequence.current++;
+        pendingSync.current = true;
+      }
+      tag.current = '';
+      set(
+        produce(latest.current, (s) => {
+          if (s.live.versions) delete s.live.versions[id];
+          apply(
+            s.live.rooms[id],
+            { op: 'react', id: event.id, mode: 'set', text: event.text },
+            id,
+            s.user.id,
+            Date.now(),
+            true,
+          );
+        }),
+      );
       return;
     }
     if (event.type === 'selfRead') {

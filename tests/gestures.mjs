@@ -133,7 +133,7 @@ try {
   await phone.waitForTimeout(150);
   await button(mini, 'React 😂').waitFor();
   await click(mini, 'More emoji');
-  await click(mini, 'React 🥰');
+  await click(phone.locator('.reaction-sheet'), '🥰');
   await until(async () =>
     (await room(a, b)).letters.some((m) => m.text === 'Desktop reply' && m.reactions?.[a.id] === '🥰'),
   );

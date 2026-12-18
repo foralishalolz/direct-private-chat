@@ -12,7 +12,7 @@ html:not(.native-apple) .liquid-gem.polished .native-glyph {
 html:not(.native-apple) .liquid-gem.polished {
   background: url('/expressions/faces-v2.webp') var(--cell) / 600% 600% no-repeat;
 }
-html:not(.native-apple) .liquid-gem.polished.moods {
+html:not(.native-apple) .liquid-gem.polished.gem-moods {
   background-image: url('/expressions/moods-v1.webp');
 }
 .compose-input,
@@ -70,59 +70,6 @@ html:not(.native-apple) .liquid-gem.polished.moods {
 .stage .liquid-gem:is(.affection, .polished, .fun-face)::after {
   content: none;
 }
-.stage .emoji-board .expression-tabs {
-  margin: 8px 0 6px;
-  width: 100%;
-  display: flex;
-  gap: 6px;
-}
-.stage .expression-tabs button {
-  min-width: 0;
-  flex: auto;
-  height: 34px;
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 560;
-  line-height: 1.15;
-  white-space: nowrap;
-  letter-spacing: -0.2px;
-  padding: 0 6px;
-  color: var(--text);
-  background: var(--field);
-  border-radius: 16px;
-  box-shadow: inset 0 1px var(--highlight);
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.stage .expression-tabs button[aria-pressed='true'] {
-  color: var(--action);
-  background: color-mix(in srgb, var(--action) 15%, var(--field));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--action) 35%, transparent);
-}
-.stage .expression-tabs button .liquid-gem {
-  font-size: 21px;
-}
-.stage .emoji-board .emoji-keys.expression-keys {
-  grid-template-columns: repeat(auto-fill, minmax(clamp(44px, 13.2cqw, 61px), 1fr));
-  row-gap: 2px;
-}
-.stage .emoji-keys.expression-keys button {
-  height: clamp(48px, 14cqw, 62px);
-  font-size: clamp(36px, 11.4cqw, 48px);
-  contain-intrinsic-size: 50px 53px;
-  transition: background 0.18s ease;
-  border-radius: 16px;
-}
-.stage .expression-keys button .liquid-gem {
-  filter: drop-shadow(0 0.035em 0.03em #16081d23);
-}
-.stage .emoji-board .emoji-scroll:has(.expression-keys) {
-  padding: 3px 0;
-}
 .stage .emoji-board .expression-more button,
 .fun-credit {
   width: 100%;
@@ -167,33 +114,144 @@ html:not(.native-apple) .liquid-gem.polished.moods {
 .stage .club-item .club-bubble.club-expression time {
   color: var(--sub);
 }
-.stage .crystal .emoji-board:has(.expression-tabs) {
+/* Keep controls and results accessible with a short or landscape viewport. */
+.stage .crystal .composer-wrap .emoji-board {
   max-height: 54dvh;
   overflow-y: auto;
 }
-.stage .crystal .emoji-board:has(.expression-tabs) .emoji-scroll {
-  height: clamp(90px, calc(54dvh - 200px - var(--safe)), 228px);
+.stage .crystal .composer-wrap .emoji-board .emoji-scroll {
+  height: clamp(90px, calc(54dvh - 155px - var(--safe)), 255px);
 }
-@container (max-width:360px) {
-  .stage .emoji-board .expression-tabs {
-    gap: 4px;
-  }
-  .stage .expression-tabs button {
-    font-size: 11px;
-    padding: 0 4px;
-    gap: 3px;
-  }
-  .stage .expression-tabs button .liquid-gem {
-    font-size: 18px;
-  }
+.stage .emoji-board {
+  position: relative;
 }
-@media (max-height: 560px) {
-  .stage .crystal .emoji-board:has(.expression-tabs) {
-    max-height: 51dvh;
-  }
-  .stage .emoji-board .expression-tabs button {
-    height: 30px;
-  }
+.stage .emoji-board .emoji-keys {
+  grid-template-columns: repeat(auto-fill, minmax(clamp(36px, 10cqw, 44px), 1fr));
+  gap: 2px;
+}
+.stage .emoji-board .emoji-keys button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 13px;
+  line-height: 1;
+  font-size: clamp(27px, 7.9cqw, 35px);
+  height: clamp(39px, 11.1cqw, 48px);
+  padding: 0;
+}
+.stage .emoji-board .emoji-keys button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--action) 22%, var(--field));
+  box-shadow: inset 0 0 0 1px var(--action);
+}
+.stage .emoji-board .tone-control,
+.stage .emoji-board .tone-picks button {
+  display: grid;
+  place-items: center;
+}
+.tone-dot {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-image: linear-gradient(135deg, #fff7, transparent 55%, #5228002b);
+  box-shadow:
+    inset 0 0 0 1px #fff3,
+    0 2px 3px #0003;
+}
+.stage .emoji-board .tone-picks {
+  max-width: calc(100% - 18px);
+  gap: 2px;
+  right: 9px;
+  top: 47px;
+}
+.stage .emoji-board:has(.gem-tabs) .tone-picks {
+  top: 90px;
+}
+.stage .tone-picks button .tone-dot {
+  width: 26px;
+  height: 26px;
+}
+.stage .reaction-sheet .emoji-board .emoji-scroll {
+  height: clamp(136px, 40dvh, 350px);
+}
+.stage .tap-bar button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.stage .tap-bar button:active {
+  background: var(--field);
+}
+.stage .letter .msg-bubble .reactions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 29px;
+  min-width: 31px;
+  width: max-content;
+  max-width: none;
+  overflow: visible;
+  padding: 3px 5px;
+  line-height: 1;
+}
+.stage .letter .reactions > span {
+  display: inline-grid;
+  place-items: center;
+  font-size: 20px;
+  flex: none;
+}
+.stage .letter .reactions > span > .liquid-gem {
+  font-size: 20px;
+  margin: 0;
+}
+.stage .letter .reactions .liquid-gem,
+.stage .tap-bar .liquid-gem {
+  animation: none !important;
+}
+.stage .letter .reactions .liquid-gem:after,
+.stage .tap-bar .liquid-gem:after {
+  animation: none !important;
+}
+.stage .letter .reactions .love-pack {
+  font-size: 21px;
+}
+.stage .letter .reactions > .haha {
+  font-size: 10px;
+}
+.stage .club-item .club-reactions {
+  font-size: 19px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+  background: var(--field);
+  border-radius: 15px;
+  max-width: 90%;
+  padding: 4px 7px;
+}
+.stage .club-actions .liquid-gem {
+  font-size: 22px;
+}
+.stage .club-item .club-reactions b {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+  font-size: 12px;
+}
+.stage .club-item .club-reactions .liquid-gem {
+  font-size: 19px;
+}
+.stage .club-item .club-reactions b[data-mine='true'] {
+  color: var(--action);
+  box-shadow: 0 2px var(--action);
+}
+.stage .club-bubble {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.stage .club-item .club-bubble > span:not(.solo-glyph) .liquid-gem {
+  font-size: 1.2em;
 }
 /* Three finite cycles on a standalone message. Inline text, the library,
    and uploaded artwork have no ongoing timers. */
@@ -281,17 +339,16 @@ html:not(.native-apple) .liquid-gem.polished.moods {
     top: 48%;
     animation-name: ec-drip;
   }
-  .stage:not(.reduced) [data-collection='Animated'] button:nth-child(-n + 5) .liquid-gem {
-    animation: var(--act, emoji-tilt) 1.4s ease-in-out 1;
+  @media (hover: hover) {
+    .stage:not(.reduced) .emoji-keys button:is(:hover, :focus-visible) .liquid-gem {
+      animation: var(--act, emoji-tilt) 1.32s ease-in-out 1;
+    }
+    .stage:not(.reduced) .emoji-keys button:is(:hover, :focus-visible) .fun-eyes {
+      animation: ec-blink 1.25s ease-in-out 1;
+    }
   }
-  .stage:not(.reduced) [data-collection='Animated'] button:nth-child(even) .liquid-gem {
-    animation-delay: 0.24s;
-  }
-  .stage:not(.reduced) .expression-keys button:is(:hover, :focus-visible) .liquid-gem {
-    animation: var(--act, emoji-tilt) 1.45s ease-in-out 1;
-  }
-  .stage:not(.reduced) .expression-keys button:is(:hover, :focus-visible) .fun-eyes {
-    animation: ec-blink 1.25s ease-in-out 1;
+  .stage:not(.reduced) .reactions > span > .liquid-gem[data-motion='wave'] {
+    animation: ec-wave 0.85s ease-in-out 2 !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -556,4 +613,8 @@ html:not(.native-apple) .liquid-gem.polished.moods {
     opacity: 0;
     transform: translate(var(--drift, 30%), 170%) scale(0.65);
   }
+}
+/* The preview itself sits above the global sheet stack. */
+.stage .sheet-layer.reaction-sheet {
+  z-index: 160;
 }

@@ -1,12 +1,12 @@
 {
   "name": "bitchat",
-  "release": "2.48.0",
+  "release": "2.49.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
-    "Couples, Fun faces and Animated emoji collections",
+    "Unified emoji keyboard, skin tones and live reactions",
     "Full emoji keyboard in group chats",
     "Acknowledged live drafts and reconnect recovery",
     "Faster independent delivery and read receipts",

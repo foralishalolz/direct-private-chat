@@ -20,7 +20,7 @@ import StatusGate from '@/ui/StatusGate';
 export const metadata: Metadata = {
   title: 'bitchat',
   description: 'Messages, calls and moments with your favorite people.',
-  icons: { apple: '/app-192.png?v=248' },
+  icons: { apple: '/app-192.png?v=249' },
   appleWebApp: { capable: true, title: 'bitchat', statusBarStyle: 'default' },
 };
 export const viewport: Viewport = {

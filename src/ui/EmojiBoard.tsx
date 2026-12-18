@@ -8,6 +8,7 @@ import {
   PawPrint,
   Search,
   Smile,
+  Laugh,
   Sparkles,
   X,
   Hand,
@@ -24,6 +25,7 @@ import './emoji.css';
 const categories = [
   ['Faces', Smile],
   ['Love', Heart],
+  ['Fun faces', Laugh],
   ['People', Hand],
   ['Nature', PawPrint],
   ['Food', Apple],
@@ -42,21 +44,13 @@ const favorite =
   '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 🥹 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😚 😋 😛 😝 😜 👅 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😢 🥺 😭 😡'.split(
     ' ',
   );
-const sets = [
-  ['Couples', couples[0].glyph],
-  ['Fun faces', funFaces[0].glyph],
-  ['Animated', '✨'],
-] as const;
-type Collection = (typeof sets)[number][0];
-const librarySets: Record<Collection, string[]> = {
-  Couples: [
-    ...couples.map((item) => item.glyph),
-    ...'🫦 👅 😜 🥵 😈 😍 🫣 🥰 😘 💋 😏 😋 🤭 🙈 🫂 ❤️‍🔥 💘 💗 💞 💌 🌹 🥺 💍 🫶'.split(' '),
-  ],
-  'Fun faces': funFaces.map((item) => item.glyph),
-  Animated: [...new Set([...couples.map((item) => item.glyph), ...animatedGlyphs])],
-};
+const special = couples.map(({ glyph }) => glyph);
+const fun = funFaces.map(({ glyph }) => glyph);
+const swatches = ['#ffcb38', '#ffdebd', '#ecca9b', '#d6a06f', '#ac7348', '#70462e'];
 const keywords: Record<string, string> = {
+  'wave waving hi hello hey bye goodbye hand': '👋',
+  'ok okay yes nice approved like': '👍 👌 ✅',
+  'high five thanks clap hands': '🙏 🙌 👏',
   'starry sky night': '🌃 🌌 ⭐ 🌙 🌠',
   'heart love romance miss crush valentine':
     '❤️ 🧡 💛 💚 🩵 💙 💜 🩷 🤍 🖤 🤎 🩶 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 💋 🫶 🥰 😍 😘 🫂',
@@ -94,6 +88,7 @@ export function EmojiBoard({
   selectMany,
   initial = 'faces',
   picking = false,
+  current,
 }: {
   close: () => void;
   insert: (key: string) => void;
@@ -102,12 +97,12 @@ export function EmojiBoard({
   selectMany?: (tokens: string[]) => void;
   initial?: 'faces' | 'sticker';
   picking?: boolean;
+  current?: string;
 }) {
   const [tab, change] = useState(initial);
-  const [collection, browse] = useState<Collection>();
   const [limit, extend] = useState(96);
   const { desk, update, buzz, user } = useApp();
-  const [category, choose] = useState(desk.recentEmoji?.length ? -1 : 0),
+  const [category, choose] = useState(0),
     [value, search] = useState(''),
     [pop, show] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null),
@@ -130,45 +125,70 @@ export function EmojiBoard({
     return () => abort.abort();
   }, []);
   const items = useMemo(() => {
-    if (collection && !query) return librarySets[collection];
-    if (category === -1 && !query) return recent;
-    if (!library && !query) return favorite;
-    const glyph = ([code, , tones]: EmojiWord) => (tone && tones?.[tone - 1]) || code;
+    const hand = tones[tone] || tones[0];
+    const glyph = ([code, , variants]: EmojiWord) => (tone && variants?.[tone - 1]) || code;
     const cat = categories[category]?.[0] || 'Faces';
     if (!query) {
+      if (category === -1) return recent;
+      if (cat === 'Fun faces') return fun;
       const group = library?.[cat]?.map(glyph) || [];
-      return cat === 'Faces' ? [...new Set([...glossFaces.slice(0, 6), ...favorite, ...group])] : group;
+      if (cat === 'Faces')
+        return [
+          ...new Set([
+            ...glossFaces.slice(0, 6),
+            hand,
+            '🥹',
+            '😍',
+            '🥰',
+            '😘',
+            '😋',
+            '😜',
+            '👅',
+            '😏',
+            '🥵',
+            ...special,
+            ...favorite,
+            ...group,
+            ...fun,
+          ]),
+        ];
+      if (cat === 'Love') return [...new Set([...special, ...group])];
+      if (cat === 'People') return [...new Set([hand, ...group])];
+      return group;
     }
-    return Array.from(
-      new Set([
+    const entries = Object.values(library || {}).flat();
+    const toned = new Map(entries.map((entry) => [entry[0], glyph(entry)]));
+    toned.set('👋', hand);
+    const terms = query.split(/\s+/);
+    return [
+      ...new Set([
+        ...(query === 'animated' ? [...animatedGlyphs.map((v) => toned.get(v) || v), ...special, ...fun] : []),
+        ...Object.entries(keywords)
+          .filter(([k]) => k.split(' ').includes(query))
+          .flatMap(([, v]) => v.split(' '))
+          .map((v) => toned.get(v) || v),
+        ...entries.flatMap(([emoji, , variants]) => (emoji === query || variants?.includes(query) ? [query] : [])),
         ...expressions
           .filter(
             (v) =>
               v.glyph === query ||
-              query
-                .split(/\s+/)
-                .every((part) =>
-                  (v.name + ' ' + v.tags + (v.kind === 'duet' ? ' couples' : '')).toLowerCase().includes(part),
-                ),
+              terms.every((part) =>
+                (v.name + ' ' + v.tags + (v.kind === 'duet' ? ' couples' : '')).toLowerCase().includes(part),
+              ),
           )
           .map((v) => v.glyph),
-        ...(query === 'animated' ? librarySets.Animated : []),
         ...Object.entries(keywords)
           .filter(([k]) => k.includes(query))
-          .flatMap(([, v]) => v.split(' ')),
+          .flatMap(([, v]) => v.split(' '))
+          .map((v) => toned.get(v) || v),
         ...Object.entries(library || {}).flatMap(([name, entries]) =>
           entries
-            .filter(
-              ([emoji, title]) =>
-                name.toLowerCase().includes(query) ||
-                emoji === query ||
-                query.split(' ').every((part) => title.includes(part)),
-            )
+            .filter(([, title]) => name.toLowerCase().includes(query) || terms.every((part) => title.includes(part)))
             .map(glyph),
         ),
       ]),
-    );
-  }, [tone, category, library, query, recent, collection]);
+    ];
+  }, [tone, category, library, query, recent]);
   const loaded = items.slice(0, limit);
   const more = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -249,13 +269,19 @@ export function EmojiBoard({
                 value={value}
                 onChange={(e) => {
                   search(e.target.value);
-                  browse(undefined);
                   startGrid();
                 }}
               />
             </label>
-            <button aria-label="Skin tone" className="tone-control" onClick={() => palette(!pal)}>
-              <Gem glyph={tones[tone]} />
+            <button
+              type="button"
+              title="Skin tone"
+              aria-label="Skin tone"
+              aria-expanded={pal}
+              className="tone-control"
+              onClick={() => palette(!pal)}
+            >
+              <span className="tone-dot" style={{ backgroundColor: swatches[tone] }} />
             </button>
             {!select && (
               <button aria-label="Close emoji" onClick={close}>
@@ -264,7 +290,7 @@ export function EmojiBoard({
             )}
           </div>
           {pal && (
-            <div className="tone-picks glass pop">
+            <div className="tone-picks glass pop" role="group" aria-label="Choose skin tone">
               {tones.map((t, i) => (
                 <button
                   key={t}
@@ -272,51 +298,31 @@ export function EmojiBoard({
                   aria-pressed={tone === i}
                   onClick={() => {
                     skin(i);
+                    if (category === -1) choose(0);
                     palette(false);
                     update((d) => {
                       d.skinTone = i;
                     });
                   }}
                 >
-                  <Gem glyph={t} />
+                  <span className="tone-dot" style={{ backgroundColor: swatches[i] }} />
                 </button>
               ))}
             </div>
           )}
-          <div className="expression-tabs" aria-label="Emoji collections">
-            {sets.map(([label, icon]) => (
-              <button
-                key={label}
-                type="button"
-                aria-label={label}
-                aria-pressed={collection === label}
-                onClick={() => {
-                  browse(collection === label ? undefined : label);
-                  search('');
-                  startGrid();
-                }}
-              >
-                <Gem glyph={icon} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
           <div className="emoji-scroll scroll" ref={grid}>
-            {select && !collection && <StickerShelf key={user.id} kind="emoji" select={select} term={query} />}
-            {!collection && (
-              <h4>{query ? 'Search results' : category === -1 ? 'Frequently used' : categories[category]?.[0]}</h4>
+            {select && (category === 0 || !!query) && (
+              <StickerShelf key={user.id} kind="emoji" select={select} term={query} />
             )}
-            <div
-              data-collection={collection}
-              className={'emoji-keys' + (collection ? ' expression-keys' : '')}
-              key={category + query + collection}
-            >
+            <h4>{query ? 'Search results' : category === -1 ? 'Frequently used' : categories[category]?.[0]}</h4>
+            <div className="emoji-keys" key={category + ':' + query}>
               {loaded.map((k) => (
                 <button
                   key={k}
                   type="button"
                   aria-label={expressionMap.get(k)?.name || k}
                   title={expressionMap.get(k)?.name || k}
+                  aria-pressed={picking ? current === k : undefined}
                   className={pop === k ? 'key-jump' : ''}
                   onClick={() => add(k)}
                 >
@@ -331,7 +337,7 @@ export function EmojiBoard({
                 </button>
               </div>
             )}
-            {collection === 'Fun faces' && (
+            {loaded.some((k) => expressionMap.get(k)?.kind === 'fun') && (
               <small className="fun-credit">
                 Fun Emoji by Davis Uche ·{' '}
                 <a href="/expressions/credits.txt" target="_blank" rel="noreferrer">
@@ -348,11 +354,10 @@ export function EmojiBoard({
                   key={title}
                   aria-label={title}
                   disabled={i === 0 && !recent.length}
-                  aria-pressed={!query && !collection && i === category + 1}
+                  aria-pressed={!query && i === category + 1}
                   title={title}
                   onClick={(e) => {
                     e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                    browse(undefined);
                     choose(i - 1);
                     search('');
                     startGrid();
@@ -363,7 +368,7 @@ export function EmojiBoard({
               ))}
             </div>
             {!picking && (
-              <button aria-label="Backspace" onClick={() => insert('')}>
+              <button type="button" aria-label="Backspace" onClick={() => insert('')}>
                 <Delete size={19} />
               </button>
             )}

@@ -243,11 +243,9 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         ? action.message.sticker
         : action.op === 'react'
           ? action.text
-          : action.op === 'decorate'
-            ? action.mark.stamp
-            : action.op === 'stroke'
-              ? action.stroke.stamp
-              : undefined;
+          : action.op === 'stroke'
+            ? action.stroke.stamp
+            : undefined;
     const bundle = action.op === 'send' ? action.message.bundle : undefined;
     if (bundle && action.op === 'send') action.message.text = 'Sticker pack · ' + bundle.name;
     if (bundle || (stickers.length && action.op === 'send' && action.message.kind === 'sticker')) {
@@ -399,6 +397,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       }
     }
     if (!current) {
+      if (action.op === 'react') throw new HttpError('Message unavailable.', 404);
       if (action.op === 'arcade') throw new HttpError('That match is no longer available.', 404);
       return;
     }
@@ -427,6 +426,11 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
     if ('id' in action && action.op !== 'removeStroke') {
       const actionId = action.id;
       const letter = current.room.letters.find((m) => m.id === actionId);
+      if (
+        action.op === 'react' &&
+        (!letter || letter.at <= (a.desk.prefs[peer]?.cleared || 0) || (letter.ephemeral && letter.at <= now - dayMs))
+      )
+        throw new HttpError('Message unavailable.', 404);
       if (letter && letter.at <= (current.room.cleared?.[a.id] || 0)) throw new HttpError('Message unavailable.', 404);
     }
     if (action.op === 'arcade') {
@@ -446,6 +450,23 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         m.at = committed.at;
         stickers[i] = committed;
       }
+    }
+    if (action.op === 'react') {
+      // Publish the resulting value, never a toggle. Keep events in database
+      // commit order, including rapid replacements and removal.
+      const key = action.id;
+      const letter = current.room.letters.find((m) => m.id === key)!;
+      const event = { type: 'reaction', by: a.id, id: key, text: letter.reactions?.[a.id] || '' };
+      const packets = [JSON.stringify({ to: a.id, event: { type: 'refresh', by: peer } })];
+      if (letter.at > (current.room.cleared?.[peer] || 0)) packets.push(JSON.stringify({ to: peer, event }));
+      await tx
+        .update(conversations)
+        .set({ room: current.room, changed: now })
+        .where(where)
+        .returning({
+          updated: sql`(select count(pg_notify('bitchat_events',v)) from unnest(${sql.param(packets)}::text[]) v)`,
+        });
+      return;
     }
     if (action.op === 'read') readTime = now;
     if (delivered) {
@@ -501,7 +522,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
     } else await tx.update(conversations).set({ room: current.room, changed: now }).where(where);
     if (action.op === 'arcade') return current.room.matches?.[action.game];
   });
-  if (delivered || decision === 'duplicate') return decision;
+  if (action.op === 'react' || delivered || decision === 'duplicate') return decision;
   if (action.op === 'read') {
     if (readTime && a.desk.receipts !== false)
       await emit(peer, {

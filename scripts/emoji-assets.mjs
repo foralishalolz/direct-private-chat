@@ -44,6 +44,10 @@ for (const code of rgi) {
   catalog[group].push([code, name.toLowerCase()]);
   known.add(code);
 }
+const standard = new Set(rgi);
+for (const code of known) {
+  if (!standard.has(code)) throw new Error('Invalid emoji in keyboard: ' + code);
+}
 writeFileSync(folder + '/keyboard.json', JSON.stringify(catalog));
 // Consecutive glyphs share a sprite page. A chat only downloads the pages it actually displays.
 const base = 'node_modules/@lobehub/fluent-emoji-3d/assets/';
@@ -61,8 +65,12 @@ const byCode = new Map(
       n,
     ]),
 );
+// Keep tile addresses stable when correcting a name, tone or category.
+const previous = JSON.parse(readFileSync('src/lib/emoji-art.json','utf8'));
+if (previous.some(code=>!byCode.has(code))) throw Error('Missing previously published emoji art');
 const order = [
   ...new Set([
+    ...previous,
     ...love,
     ...'😂 😮 😢 🔥 👍'.split(' '),
     ...Object.values(catalog)
@@ -75,7 +83,7 @@ writeFileSync('src/lib/emoji-art.json', JSON.stringify(order) + '\n');
 const size = 96;
 for (let start = 0; start < order.length; start += 64) {
   const target = folder + '/v1-' + start / 64 + '.webp';
-  if (existsSync(target)) continue;
+  if (existsSync(target) && start+64<=previous.length) continue;
   const tiles = await Promise.all(
     order.slice(start, start + 64).map(async (code, i) => ({
       input: await sharp(base + byCode.get(code))

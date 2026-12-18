@@ -365,7 +365,7 @@ function Settings({ close }: { close: () => void }) {
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.48.0</p>
+      <p className="helper edition">bitchat 2.49.0</p>
     </Sheet>
   );
 }

@@ -51,11 +51,11 @@ html:not(.native-apple) .liquid-gem.has-art::before {
   background-position: var(--pos);
   background-repeat: no-repeat;
 }
-:is(.emoji-keys, .big-emoji, .tap-bar, .stamp-grid, .message-stamp, .stamp-target, .reactions, .ink-piece, .gem-burst)
+:is(.emoji-keys, .big-emoji, .tap-bar, .stamp-grid, .reactions, .ink-piece, .gem-burst)
   .liquid-gem {
   filter: drop-shadow(0 0.04em 0.055em #2300323b) saturate(1.09);
 }
-:is(.big-emoji, .tap-bar, .stamp-grid, .new-stamp, .ink-piece, .emoji-keys button:hover, .key-jump) .liquid-gem::after {
+:is(.big-emoji, .tap-bar, .stamp-grid, .ink-piece, .emoji-keys button:hover, .key-jump) .liquid-gem::after {
   content: '';
   pointer-events: none;
   position: absolute;
@@ -68,7 +68,7 @@ html:not(.native-apple) .liquid-gem.has-art::before {
   background: radial-gradient(ellipse at 30% 40%, #ffffff93, #ffffff18 48%, transparent 72%);
   mix-blend-mode: screen;
 }
-:is(.message-art, .stamp-grid, .ink-piece, .new-stamp, .tap-bar, .reactions, .key-jump)
+:is(.message-art, .stamp-grid, .ink-piece, .tap-bar, .reactions, .key-jump)
   .liquid-gem {
   animation: var(--dance) 2.3s ease-in-out 3;
 }
@@ -169,11 +169,9 @@ html:not(.native-apple) .liquid-gem.has-art::before {
   filter: drop-shadow(0 2px 4px #0002);
 }
 .message-art > .custom-art,
-.message-stamp > .custom-art,
 .ink-piece > .custom-art {
   animation: none;
 }
-.message-stamp,
 .ink-piece {
   position: absolute;
   z-index: 1;
@@ -189,15 +187,6 @@ html:not(.native-apple) .liquid-gem.has-art::before {
 }
 .ink-piece {
   z-index: 0;
-}
-.letter:has(.message-stamp) {
-  margin-block: 19px;
-}
-.letter .msg-bubble:has(.message-stamp) {
-  margin-inline: 15px;
-}
-.letter .msg-bubble:has(.message-stamp) .message-stamp {
-  z-index: 1;
 }
 @keyframes gem-in {
   0% {
@@ -389,25 +378,12 @@ html:not(.native-apple) .liquid-gem.has-art::before {
   height: clamp(174px, calc(31dvh + 37px), 347px);
 }
 .stamp-shelf .emoji-row .stamp-upload,
-.stamp-sheet .place-stamp,
 .gem-cta {
   color: white;
   background: linear-gradient(145deg, #d678ec 0%, #aa40e4 45%, #8c20c1 100%);
   box-shadow:
     inset 0 1px 2px #ffffff90,
     0 3px 12px #a422d53d;
-}
-.stamp-sheet .place-stamp {
-  position: absolute;
-  right: 17px;
-  top: 22px;
-  width: 35px;
-  height: 35px;
-  border-radius: 50%;
-}
-.stamp-sheet:has(.place-stamp) .sheet-x {
-  right: auto;
-  left: 17px;
 }
 .stamp-grid {
   display: grid;
@@ -539,74 +515,6 @@ html:not(.native-apple) .liquid-gem.has-art::before {
   color: var(--pink);
   margin-bottom: 6px;
 }
-.stamp-target {
-  padding: 32px 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 21px;
-  touch-action: none;
-  cursor: move;
-  user-select: none;
-  background: radial-gradient(ellipse at 50% 10%, #c75eff25, transparent), var(--field);
-  isolation: isolate;
-}
-.stamp-target .msg-bubble {
-  max-width: 95%;
-  min-width: 60px;
-  min-height: 38px;
-}
-.mark-sample {
-  max-height: 10dvh;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mark-sample > .custom-art,
-.mark-sample > .love-pack {
-  font-size: 62px;
-}
-.new-stamp {
-  z-index: 3;
-  filter: drop-shadow(0 3px 6px #55048f6b);
-}
-.arrange-row,
-.own-stamps {
-  justify-content: space-between;
-  min-height: 37px;
-  padding: 4px 3px;
-}
-.arrange-row button,
-.arrange-row small,
-.own-stamps small,
-.sliders label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.arrange-row button {
-  font-size: 14px;
-  color: var(--action);
-  font-weight: 600;
-}
-.sliders {
-  gap: 20px;
-  padding: 0 5px 7px;
-}
-.sliders label {
-  flex: 1;
-  min-width: 0;
-  color: var(--sub);
-}
-.sliders input {
-  width: 100%;
-  min-width: 0;
-  accent-color: var(--action);
-}
-.own-stamps {
-  justify-content: flex-start;
-}
-.own-stamps button {
-  font-size: 25px;
-}
 @media (max-height: 580px) {
   .stage .emoji-board .emoji-scroll {
     height: 103px;
@@ -639,8 +547,7 @@ html:not(.native-apple) .liquid-gem.has-art::before {
       .big-emoji,
       .tap-bar,
       .stamp-grid,
-      .message-stamp,
-      .ink-piece,
+            .ink-piece,
       .reactions,
       .mood-options,
       .love-actions,
@@ -666,7 +573,7 @@ html:not(.native-apple) .liquid-gem.has-art::before {
     mix-blend-mode: screen;
   }
   html:not(.native-apple)
-    :is(.big-emoji, .tap-bar, .stamp-grid button:hover, .message-stamp, .key-jump, .emoji-keys button:hover)
+    :is(.big-emoji, .tap-bar, .stamp-grid button:hover, .key-jump, .emoji-keys button:hover)
     .liquid-gem.has-art::after {
     animation: gem-glint 2.5s ease-in-out 3;
   }
@@ -689,10 +596,6 @@ html:not(.native-apple) .liquid-gem.has-art::before {
 }
 :is(.quick-emoji, .mood-options, .love-actions) .liquid-gem {
   animation: var(--dance) 3s ease-in-out 2;
-}
-.stage .stamp-target .msg-bubble.from {
-  background: color-mix(in srgb, var(--text) 10%, var(--panel));
-  box-shadow: inset 0 1px var(--highlight);
 }
 @media (max-width: 350px) {
   .stage .stamp-sheet .sheet-body {

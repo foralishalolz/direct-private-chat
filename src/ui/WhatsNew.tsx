@@ -19,8 +19,8 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       <div className="update-heading">
         <img src="/app-192.png" alt="" />
         <div>
-          <strong>bitchat 2.48.0</strong>
-          <small>Couples · Fun faces · Animated emoji</small>
+          <strong>bitchat 2.49.0</strong>
+          <small>Emoji and message reactions</small>
         </div>
       </div>
       <button
@@ -78,7 +78,7 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
           </span>
           <span>
             <b>More ways to say it</b>
-            <small>3,953 emoji and variants. Hold a message to react or decorate it.</small>
+            <small>3,953 emoji and variants. Hold a message to react to it.</small>
           </span>
           <ChevronRight size={17} />
         </button>
