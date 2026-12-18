@@ -3,6 +3,8 @@ import { Camera, PanelLeftOpen, Maximize2 } from 'lucide-react';
 import { useLiveMode } from './LiveMode';
 import { RichEmoji } from './GlassEmoji';
 import { upload } from './api';
+import { VideoPicker } from './Video';
+import { Film } from 'lucide-react';
 import { Delivery } from './Delivery';
 import { ThemePicker, Wallpaper, effectiveLook } from './Wallpaper';
 import { Results, useScrollback } from './History';
@@ -39,6 +41,7 @@ type Panel =
   | 'Info'
   | 'Themes'
   | 'Photos'
+  | 'Videos'
   | 'Add'
   | 'Effects'
   | 'Couple'
@@ -165,7 +168,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     pref = desk.prefs[id],
     look = effectiveLook(pref, r.bond),
     index = r.vanish ? 7 : themes.findIndex((k) => k === look.theme);
-  const [attachment, attach] = useState<{ url: string; once: boolean; voice?: number }>();
+  const [attachment, attach] = useState<{
+    url: string;
+    once: boolean;
+    voice?: number;
+  }>();
   const [themeOrigin, rememberThemeOrigin] = useState<Panel>('Info');
   function chooseTheme() {
     rememberThemeOrigin(panel);
@@ -287,7 +294,12 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
       toast('Finish this draft first.');
       return;
     }
-    message({ kind: 'sticker', sticker, mini, text: mini ? 'Custom emoji' : 'Sticker' });
+    message({
+      kind: 'sticker',
+      sticker,
+      mini,
+      text: mini ? 'Custom emoji' : 'Sticker',
+    });
     emoji(false);
   }
   function resetComposer() {
@@ -379,7 +391,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   }
   function scroll(smooth = false) {
     const n = list.current;
-    if (n) n.scrollTo({ top: n.scrollHeight, behavior: smooth ? 'smooth' : 'instant' });
+    if (n)
+      n.scrollTo({
+        top: n.scrollHeight,
+        behavior: smooth ? 'smooth' : 'instant',
+      });
   }
   useLayoutEffect(() => {
     const el = input.current;
@@ -406,7 +422,9 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   useEffect(() => {
     const check = () => readVisible();
     const observer = new MutationObserver(check);
-    observer.observe(document.querySelector('.app-canvas') || document.body, { childList: true });
+    observer.observe(document.querySelector('.app-canvas') || document.body, {
+      childList: true,
+    });
     document.addEventListener('visibilitychange', check);
     check();
     return () => {
@@ -573,7 +591,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             send={(note, choose) => {
               if (!choose) message(note);
               else {
-                attach({ url: note.url!, once: false, voice: note.duration ?? 0 });
+                attach({
+                  url: note.url!,
+                  once: false,
+                  voice: note.duration ?? 0,
+                });
                 options();
               }
             }}
@@ -695,7 +717,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             insert={insertEmoji}
             select={edit || attachment ? undefined : sendSticker}
             sharePack={(p) => {
-              message({ kind: 'pack', text: 'Sticker pack · ' + p.name, bundle: p });
+              message({
+                kind: 'pack',
+                text: 'Sticker pack · ' + p.name,
+                bundle: p,
+              });
               emoji(false);
             }}
             selectMany={(tokens) => {
@@ -812,6 +838,18 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           send={(url, onceType) => message({ kind: 'once', url, onceType, text: 'Instant' })}
         />
       )}
+      {panel === 'Videos' && (
+        <Sheet title="Videos" back={() => show('Add')} close={close} locked={false}>
+          <VideoPicker
+            peer={id}
+            close={close}
+            done={(url, caption) => {
+              send(id, { kind: 'video', url, text: 'Video' });
+              if (caption) send(id, { text: caption });
+            }}
+          />
+        </Sheet>
+      )}
       {panel === 'Photos' && (
         <Sheet title="Photos" back={() => show('Add')} close={close}>
           <PhotoGrid
@@ -858,6 +896,9 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           <div className="grouped add-tools">
             <Row icon={<Picture />} onClick={() => show('Photos')}>
               Photos
+            </Row>
+            <Row icon={<Film />} onClick={() => show('Videos')}>
+              Videos
             </Row>
             <Row
               icon={<PenLine />}

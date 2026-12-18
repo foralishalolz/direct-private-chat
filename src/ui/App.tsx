@@ -30,6 +30,7 @@ import './preferences.css';
 import './refresh.css';
 import './adaptive.css';
 import './continuity.css';
+import './workspace.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -95,7 +96,11 @@ function Dock() {
   );
 }
 function DesktopStart() {
-  const { find } = useApp();
+  const { find, groups, rooms, people, open, displayName, unread } = useApp();
+  const recent = Object.keys(rooms)
+    .filter((id) => people[id] && rooms[id].letters.length)
+    .sort((a, b) => (rooms[b].letters.at(-1)?.at || 0) - (rooms[a].letters.at(-1)?.at || 0))
+    .slice(0, 4);
   return (
     <div className="desktop-start full">
       <div className="desktop-welcome">
@@ -108,6 +113,29 @@ function DesktopStart() {
           <Icon name="compose" size={19} />
           New message
         </button>
+        <div className="desktop-shortcuts">
+          <button onClick={() => window.dispatchEvent(new CustomEvent('bc:open-group', { detail: '' }))}>
+            <Icon name="Messages" size={18} /> Groups <span>{groups.length}</span>
+          </button>
+          <button onClick={() => find({ title: 'Find People', mode: 'both' })}>
+            <Icon name="search" size={18} /> Find people
+          </button>
+        </div>
+        {!!recent.length && (
+          <section className="desktop-recent">
+            <h3>Recent conversations</h3>
+            {recent.map((id) => (
+              <button key={id} onClick={() => open(id)}>
+                <Avatar person={people[id]} size={40} />
+                <span>
+                  <b>{displayName(id)}</b>
+                  <small>{unread(id) ? unread(id) + ' unread' : 'Open conversation'}</small>
+                </span>
+                <Icon name="right" size={15} />
+              </button>
+            ))}
+          </section>
+        )}
       </div>
     </div>
   );
@@ -177,16 +205,25 @@ function Navigation({ children }: { children?: ReactNode }) {
   return (
     <>
       <div
-        className={'root-stack full ' + (covered ? 'covered' : '')}
+        className={
+          'root-stack full ' + (covered ? 'covered' : '') + (!chatId && tab !== 'Messages' ? ' workspace-page' : '')
+        }
         inert={covered}
-        style={delta ? { transform: `translateX(calc(-26% + ${delta * 0.26}px))`, transition: 'none' } : undefined}
+        style={
+          delta
+            ? {
+                transform: `translateX(calc(-26% + ${delta * 0.26}px))`,
+                transition: 'none',
+              }
+            : undefined
+        }
       >
         <div className="page-tab full" key={tab}>
           {tab === 'Messages' ? <Inbox /> : tab === 'Moments' ? <Moments /> : tab === 'Phone' ? <Phone /> : <Profile />}
         </div>
         <Dock />
       </div>
-      {!chatId && <DesktopStart />}
+      {!chatId && tab === 'Messages' && <DesktopStart />}
       {chatId && (
         <div
           ref={stack}

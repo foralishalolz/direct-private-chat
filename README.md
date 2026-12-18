@@ -1,8 +1,14 @@
-# bitchat 2.43.0 · BkCho
+# bitchat 2.44.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Desktop and tablet use a denser conversation workspace. The header control switches between a sidebar and full screen. Messages offers All, Unread and Groups views. The preview button, long press and right-click open the same themed mini-conversation. Scroll up for more history and use Quick reply to send without opening the thread. Opening a preview alone does not mark messages read.
+- Choose Videos from the chat attachment menu, or the film button inside a group. Send up to 12 MP4, WebM or MOV files (20 MB each). Playback depends on the browser's codec support. Regular videos can be saved locally after viewing.
+- Group chats have collections for pins, polls, links and videos, searchable member lists, pinning in the inbox, mention suggestions and quick emoji. Group videos remain accessible only to authorized members and the uploader. Mentions insert names into ordinary text.
+- In a connected call, Share supports YouTube, Instagram Reels, Vimeo and direct HTTPS video file links. Direct files synchronize host play, pause and position. Embeds have separate controls. For other websites or synchronized playback of an embed, open the website and share a browser tab with its audio when supported. Screen-sharing adapts to the network.
+
 
 - Live Mode now shows a full draft in the conversation. Send a heartbeat, hug or kiss from the Live bar. These quick reactions disappear after a few seconds.
 - Open Emoji → Stickers → Select stickers, choose up to 24, enter a name and tap Create pack. Tap Share to send that pack in the current chat. A recipient can tap Save pack to keep a copy.
@@ -15,7 +21,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - Recent regular chat photos and voice notes save in your browser as they arrive while the app is active. Availability depends on browser storage. View-once media, Instants, profile photos and disappearing messages stay outside this cache. Use Settings → Clear local media to remove local copies. Clearing site storage can erase your only remaining copy after a server photo expires.
 
 - Hold a conversation or right-click it to preview recent messages and manage the chat. View-once content and hidden messages stay concealed. Tap the name to open the chat. Use Contact Info to save a personal nickname.
-- Desktop chats open full screen. Use Show conversations to keep the inbox alongside a chat. Pins follow the latest message. Unsolicited incoming conversations go to Spam until you reply or move them to Messages.
+- Desktop chats open alongside the inbox. Use the header control to expand to full screen. Pins follow the latest message. Unsolicited incoming conversations go to Spam until you reply or move them to Messages.
 - Sent confirms server acceptance. Delivered confirms that a device acknowledged receipt. Read requires an open, visible chat or an explicit mark-as-read, subject to privacy preferences.
 - In Stickers, import images or a ZIP of up to 500 assets, then choose Select stickers to send a set. Select multiple images under Photos to review the selection, remove items or add a caption.
 

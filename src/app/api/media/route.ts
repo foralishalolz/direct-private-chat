@@ -1,5 +1,5 @@
 import { and, eq, like, lt, sql } from 'drizzle-orm';
-import { db } from '@/db';
+import { db, pool } from '@/db';
 import { media } from '@/db/schema';
 import { check, fail, HttpError, requireAccount, assertScope } from '@/server/access';
 import { eligible } from '@/server/live';
@@ -11,7 +11,8 @@ export async function POST(req: Request) {
     check(req, maxSize);
     const a = await requireAccount();
     const query = new URL(req.url).searchParams,
-      peer = query.get('peer');
+      peer = query.get('peer'),
+      group = query.get('group');
     let mime = req.headers.get('content-type')?.split(';')[0] || '';
     if (
       !(mime === 'text/plain' && query.has('once') && peer && real(peer) && !query.has('total')) &&
@@ -22,6 +23,25 @@ export async function POST(req: Request) {
       assertScope(a, 'Messages');
       await eligible(a, peer);
     }
+    if (group) {
+      if (
+        !real(group) ||
+        peer ||
+        query.has('once') ||
+        query.has('share') ||
+        query.has('instant') ||
+        !mime.startsWith('video/')
+      )
+        throw new HttpError('Invalid group video.');
+      assertScope(a, 'Messages');
+      const allowed = await pool.query(
+        "select 1 from bkcho.chat_members m join bkcho.chat_groups g on g.id=m.gid where m.gid=$1 and m.person=$2 and m.role!='invited' and (not g.announcements or m.role in ('admin','owner'))",
+        [group, a.id],
+      );
+      if (!allowed.rowCount) throw new HttpError('Group unavailable.', 403);
+      mime = 'group:' + mime;
+    }
+    const destination = group || (peer && real(peer) ? peer : null);
     const bytes = Buffer.from(await req.arrayBuffer());
     if (query.has('instant')) {
       if (
@@ -71,7 +91,7 @@ export async function POST(req: Request) {
           .insert(media)
           .values({
             owner: a.id,
-            peer: peer && real(peer) ? peer : null,
+            peer: destination,
             share: query.has('share'),
             once: query.has('once'),
             mime: nextMime,
@@ -92,7 +112,7 @@ export async function POST(req: Request) {
             eq(media.mime, pending),
             eq(media.once, query.has('once')),
             eq(media.share, query.has('share')),
-            sql`${media.peer} is not distinct from ${peer && real(peer) ? peer : null}::uuid`,
+            sql`${media.peer} is not distinct from ${destination}::uuid`,
             sql`octet_length(${media.bytes})=${offset}`,
           ),
         )
@@ -106,7 +126,7 @@ export async function POST(req: Request) {
         owner: a.id,
         bytes,
         mime,
-        peer: peer && real(peer) ? peer : null,
+        peer: destination,
         share: query.has('share'),
         once: query.has('once'),
         created: Date.now(),

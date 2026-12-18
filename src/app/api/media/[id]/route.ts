@@ -32,6 +32,11 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
           and (not m.once or not $5::boolean)
           and ((m.mime not like 'image/%' and m.mime not like 'instant:%') or m.created>$4 or (a.pic=$3 and m.share and not m.once))
           and (m.owner=$2::uuid or (
+            m.mime like 'group:video/%' and not(a.blocked ? $2::text) and not a.banned and exists(
+              select 1 from bkcho.chat_posts t join bkcho.chat_members gm on gm.gid=t.gid and gm.person=$2::uuid and gm.role!='invited'
+              where t.gid=m.peer and t.author=m.owner and t.body='[bc-video:'||m.id::text||']'
+            )
+          ) or (m.mime not like 'group:%' and (
             (m.peer=$2::uuid or m.share) and not (a.blocked ? $2::text)
             and (m.share or a.pic=$3 or exists (
               select 1 from bkcho.conversations c
@@ -49,7 +54,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
                   ))
                 )
             ))
-          ))`,
+          )))`,
       [id, a.id, url, Date.now() - 86400000, req.headers.get('x-bitchat-media') === 'regular'],
     );
     if (!m || (m.owner !== a.id && a.blocked.includes(m.owner))) throw new HttpError('Not found.', 404);
@@ -61,7 +66,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
     }
     if (m.profile && m.mime.startsWith('image/')) await retainAvatar(m.owner, url).catch(() => {});
     const headers = new Headers({
-      'Content-Type': m.mime.replace(/^(?:instant|avatar):/, ''),
+      'Content-Type': m.mime.replace(/^(?:instant|avatar|group):/, ''),
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
       'Cross-Origin-Resource-Policy': 'same-origin',

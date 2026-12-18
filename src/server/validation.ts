@@ -45,7 +45,20 @@ export const message = z
     by: z.string(),
     text,
     kind: z
-      .enum(['photo', 'once', 'audio', 'post', 'request', 'pulse', 'invite', 'game', 'sticker', 'sketch', 'pack'])
+      .enum([
+        'photo',
+        'video',
+        'once',
+        'audio',
+        'post',
+        'request',
+        'pulse',
+        'invite',
+        'game',
+        'sticker',
+        'sketch',
+        'pack',
+      ])
       .optional(),
     url: z.union([source, sid, z.string().regex(/^[A-Za-z -]{3,48}$/)]).optional(),
     duration: z.number().min(0).max(2000).optional(),
@@ -65,7 +78,8 @@ export const message = z
     if (m.bundle) return false;
     if (m.kind === 'sticker') return !!m.sticker && !m.url && !m.fx;
     if (m.sticker || m.mini !== undefined) return false;
-    if (m.kind === 'audio' || m.kind === 'photo' || m.kind === 'once') return source.safeParse(m.url).success;
+    if (m.kind === 'audio' || m.kind === 'photo' || m.kind === 'video' || m.kind === 'once')
+      return source.safeParse(m.url).success;
     return true;
   });
 export const stroke = z.object({
@@ -109,7 +123,11 @@ export const actionSchema = z.union([
     day: z.number().int(),
     attempt: z.number().int().min(0).max(3),
   }),
-  z.object({ op: z.literal('hunt'), stars: z.number().int().min(1).max(12), day: z.number().int() }),
+  z.object({
+    op: z.literal('hunt'),
+    stars: z.number().int().min(1).max(12),
+    day: z.number().int(),
+  }),
   z.object({ op: z.literal('gift'), day: z.number().int() }),
   z.object({
     op: z.literal('arcade'),
@@ -124,8 +142,14 @@ export const actionSchema = z.union([
     species: z.enum(['puppy', 'kitten', 'bunny']),
     name: z.string().trim().min(1).max(24),
   }),
-  z.object({ op: z.literal('petName'), name: z.string().trim().min(1).max(24) }),
-  z.object({ op: z.literal('care'), care: z.enum(['Feed', 'Play', 'Cuddle', 'Rest']) }),
+  z.object({
+    op: z.literal('petName'),
+    name: z.string().trim().min(1).max(24),
+  }),
+  z.object({
+    op: z.literal('care'),
+    care: z.enum(['Feed', 'Play', 'Cuddle', 'Rest']),
+  }),
   z.object({ op: z.literal('scene'), index: z.number().int().min(0).max(2) }),
   z.object({ op: z.literal('outfit'), index: z.number().int().min(0).max(8) }),
   z.object({ op: z.literal('ritual'), day: z.number().int().positive() }),
@@ -154,10 +178,20 @@ export const actionSchema = z.union([
       .refine((v) => (v.theme === 'My Photo' ? !!v.wallpaper : !v.wallpaper)),
   }),
   z.object({ op: z.literal('send'), message }),
-  z.object({ op: z.literal('typing'), stop: z.boolean().optional(), order: z.number().int().optional() }),
-  z.object({ op: z.enum(['read', 'leave', 'beat', 'miss', 'clearInk', 'clear']) }),
+  z.object({
+    op: z.literal('typing'),
+    stop: z.boolean().optional(),
+    order: z.number().int().optional(),
+  }),
+  z.object({
+    op: z.enum(['read', 'leave', 'beat', 'miss', 'clearInk', 'clear']),
+  }),
   z.object({ op: z.literal('edit'), id, text }),
-  z.object({ op: z.literal('react'), id, text: z.union([stamp, z.literal(''), z.literal('HAHA')]) }),
+  z.object({
+    op: z.literal('react'),
+    id,
+    text: z.union([stamp, z.literal(''), z.literal('HAHA')]),
+  }),
   z.object({
     op: z.literal('decorate'),
     id,

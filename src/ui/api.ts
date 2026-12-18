@@ -15,7 +15,12 @@ export async function request<T>(route: string, body?: unknown, signal?: AbortSi
     '/api/' + route,
     body === undefined
       ? { cache: 'no-store', signal }
-      : { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+      : {
+          method: 'POST',
+          signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
   );
   const data = await r.json().catch(() => {
     throw new ApiError('The server is unavailable. Try again shortly.', undefined, r.status);
@@ -33,6 +38,7 @@ export async function upload(
   share = false,
   prepared = false,
   instant = false,
+  group?: string,
 ) {
   let content = file;
   if (!prepared && file.type.startsWith('image/')) {
@@ -50,6 +56,7 @@ export async function upload(
   if (content.size > 20 * 1024 * 1024) throw Error('Choose a file smaller than 20 MB.');
   const q = new URLSearchParams();
   if (peer) q.set('peer', peer);
+  if (group) q.set('group', group);
   if (instant) q.set('instant', '1');
   if (once) q.set('once', '1');
   if (share) q.set('share', '1');

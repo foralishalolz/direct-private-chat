@@ -1,5 +1,6 @@
 import { PackMessage } from './Packs';
 import { Picture } from './Picture';
+import { ChatVideo } from './Video';
 import { activeTouch } from '@/lib/connection';
 import { titles, isGame, matchStatus } from '@/lib/match';
 import { Decorate, Decorations } from './Decorate';
@@ -209,12 +210,17 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
         className="chat-image"
         aria-label="View photo"
         onClick={(e) =>
-          showPhoto({ url: m.url!, temporary: m.ephemeral, preview: e.currentTarget.querySelector('img')?.src })
+          showPhoto({
+            url: m.url!,
+            temporary: m.ephemeral,
+            preview: e.currentTarget.querySelector('img')?.src,
+          })
         }
       >
         <Picture src={m.url!} cache={!m.ephemeral} />
       </button>
     );
+  if (m.kind === 'video') return <ChatVideo src={m.url!} cache={!m.ephemeral} />;
   if (m.kind === 'audio') return <Player cache={!m.ephemeral} src={m.url!} seconds={m.duration || 0} />;
   if (m.kind === 'once') return <OpenOnce m={m} />;
   if (m.kind === 'poll') return <RichEmoji text={m.text} />;
@@ -292,7 +298,15 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
             return;
           }
           act(chatId, { op: 'miss' });
-          send(chatId, { kind: 'pulse', fx: 'Love', text: `Miss you too · ${bond.miss + 1}` }, false);
+          send(
+            chatId,
+            {
+              kind: 'pulse',
+              fx: 'Love',
+              text: `Miss you too · ${bond.miss + 1}`,
+            },
+            false,
+          );
           buzz(60);
         }}
       >
@@ -398,7 +412,7 @@ export const Bubble = memo(
       cancel = useRef(false),
       lastTap = useRef(0);
     const isEmoji = m.kind === 'sticker' || (!m.kind && m.fx !== 'Invisible Ink' && isLargeEmoji(m.text));
-    const photo = m.kind === 'photo',
+    const photo = m.kind === 'photo' || m.kind === 'video',
       reactions = Object.values(m.reactions || {}),
       read = r.reads[chatId],
       parent = m.reply ? quoted || r.letters.find((a) => a.id === m.reply) : undefined;
@@ -475,7 +489,10 @@ export const Bubble = memo(
             stop();
             actions();
           }}
-          style={{ transform: x ? `translateX(${x}px)` : undefined, transition: x ? 'none' : undefined }}
+          style={{
+            transform: x ? `translateX(${x}px)` : undefined,
+            transition: x ? 'none' : undefined,
+          }}
         >
           {x < 0 && (
             <time aria-hidden="true" className="swipe-time" style={{ opacity: Math.min(1, -x / 62) }}>
@@ -521,7 +538,7 @@ export const Bubble = memo(
             )}
             <Content m={m} space={space} />
             {!!m.decorations?.length && <Decorations marks={m.decorations} />}
-            {(m.kind === 'photo' || m.kind === 'audio') && m.fx === 'Invisible Ink' && <InvisibleInk />}
+            {['photo', 'audio', 'video'].includes(m.kind || '') && m.fx === 'Invisible Ink' && <InvisibleInk />}
             <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
               {clock(m.at)}
             </time>

@@ -153,7 +153,7 @@ try {
   await click(p, 'Add');
   assert.deepEqual(
     (await dialog(p).locator('.add-tools button').allTextContents()).map((t) => t.trim()),
-    ['Photos', 'Live Draw', 'Chat options'],
+    ['Photos', 'Videos', 'Live Draw', 'Chat options'],
   );
   await click(dialog(p), 'Close');
   await click(p, 'Open Instants');

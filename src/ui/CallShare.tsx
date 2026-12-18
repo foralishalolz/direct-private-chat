@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { MonitorUp, Play, X, ExternalLink, Link2, MicOff, PhoneOff, Square } from 'lucide-react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { MonitorUp, Play, X, ExternalLink, Link2, MicOff, PhoneOff, Square, Maximize } from 'lucide-react';
 import { watchLink } from '@/lib/watch';
 import { uid } from '@/lib/model';
 import { useApp } from './store';
@@ -31,6 +31,11 @@ export function useCallShare(enabled: boolean) {
     local = useRef<MediaStream | null>(null),
     port = useRef<Transport | null>(null),
     generation = useRef(0);
+  const [playback, setPlayback] = useState<{
+    position: number;
+    paused: boolean;
+    at: number;
+  }>();
   const [media, view] = useState<MediaStream>(),
     [busy, wait] = useState(false);
   const allowed = useRef(enabled);
@@ -58,6 +63,7 @@ export function useCallShare(enabled: boolean) {
     if (tr?.sound?.sender.track) void tr.sound.sender.replaceTrack(null).catch(() => {});
     change();
     view(undefined);
+    setPlayback(undefined);
     show(false);
     wait(false);
   }
@@ -81,7 +87,20 @@ export function useCallShare(enabled: boolean) {
       return;
     }
     try {
-      await tr.video.sender.replaceTrack(screen.getVideoTracks()[0]);
+      const videoTrack = screen.getVideoTracks()[0];
+      videoTrack.contentHint = 'motion';
+      await tr.video.sender.replaceTrack(videoTrack);
+      try {
+        const parameters = tr.video.sender.getParameters();
+        if (parameters.encodings.length) {
+          parameters.encodings[0].maxBitrate = 3500000;
+          parameters.encodings[0].maxFramerate = 30;
+          parameters.degradationPreference = 'maintain-framerate';
+          await tr.video.sender.setParameters(parameters);
+        }
+      } catch {
+        /* Browser congestion control remains enabled. */
+      }
       if (current.current?.id !== s.id) return;
       if (tr.sound && screen.getAudioTracks()[0]) await tr.sound.sender.replaceTrack(screen.getAudioTracks()[0]);
     } catch {
@@ -114,7 +133,7 @@ export function useCallShare(enabled: boolean) {
       }
     };
     channel.onmessage = (event) => {
-      if (port.current !== tr || typeof event.data !== 'string' || event.data.length > 512) return;
+      if (port.current !== tr || typeof event.data !== 'string' || event.data.length > 3000) return;
       let m;
       try {
         m = JSON.parse(event.data);
@@ -123,6 +142,22 @@ export function useCallShare(enabled: boolean) {
       }
       if (typeof m?.id !== 'string' || !/^[-\da-f]{36}$/.test(m.id)) return;
       const s = current.current;
+      if (
+        m.type === 'playback' &&
+        s &&
+        s.id === m.id &&
+        s.joined &&
+        !s.mine &&
+        'native' in (s.link || {}) &&
+        typeof m.url === 'string'
+      ) {
+        try {
+          const v = JSON.parse(m.url);
+          if (typeof v.paused === 'boolean' && Number.isFinite(v.position) && v.position >= 0 && v.position < 86400)
+            setPlayback({ ...v, at: performance.now() });
+        } catch {}
+        return;
+      }
       if (m.type === 'stop' && s?.id === m.id) {
         clear(false);
         return;
@@ -141,14 +176,20 @@ export function useCallShare(enabled: boolean) {
         tell('stop', m.id);
         return;
       }
-      change({ id: m.id, mine: false, joined: false, link, sound: m.url === 'audio' });
+      change({
+        id: m.id,
+        mine: false,
+        joined: false,
+        link,
+        sound: m.url === 'audio',
+      });
       show(false);
     };
   };
   function invite(raw: string) {
     const link = watchLink(raw);
     if (!link) {
-      toast('Use a YouTube video, Short or Instagram Reel link.');
+      toast('Use a YouTube, Vimeo, Reel or direct video file link.');
       return;
     }
     if (!allowed.current || current.current) return;
@@ -167,7 +208,11 @@ export function useCallShare(enabled: boolean) {
     let stream: MediaStream | undefined;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { width: { ideal: 1600 }, frameRate: { ideal: 24, max: 30 } },
+        video: {
+          width: { ideal: 1920, max: 1920 },
+          height: { ideal: 1080, max: 1080 },
+          frameRate: { ideal: 30, max: 30 },
+        },
         audio: true,
       });
       if (token !== generation.current || !allowed.current || current.current) {
@@ -216,7 +261,26 @@ export function useCallShare(enabled: boolean) {
       port.current = null;
     };
   }, []);
-  return { attach, ready: ready && enabled, session, panel, show, media, invite, join, clear, capture, busy };
+  function syncPlayback(position: number, paused: boolean) {
+    const s = current.current;
+    if (s?.mine && s.joined && s.link && 'native' in s.link)
+      tell('playback', s.id, JSON.stringify({ position, paused }));
+  }
+  return {
+    playback,
+    syncPlayback,
+    attach,
+    ready: ready && enabled,
+    session,
+    panel,
+    show,
+    media,
+    invite,
+    join,
+    clear,
+    capture,
+    busy,
+  };
 }
 
 function Stream({ media, mine, volume }: { media: MediaStream; mine: boolean; volume: number }) {
@@ -238,6 +302,7 @@ function Stream({ media, mine, volume }: { media: MediaStream; mine: boolean; vo
       <video
         autoPlay
         playsInline
+        controls={!mine}
         muted={mine}
         ref={ref}
         onPlaying={() => set(false)}
@@ -246,6 +311,109 @@ function Stream({ media, mine, volume }: { media: MediaStream; mine: boolean; vo
       {paused && <button onClick={() => void ref.current?.play()}>Play share</button>}
     </>
   );
+}
+function TogetherVideo({
+  url,
+  mine,
+  share,
+  volume,
+}: {
+  url: string;
+  mine: boolean;
+  share: ReturnType<typeof useCallShare>;
+  volume: number;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [blocked, allow] = useState(false),
+    [failed, fail] = useState(false);
+  const send = () => {
+    const v = video.current;
+    if (v && mine) share.syncPlayback(v.currentTime, v.paused);
+  };
+  const sendLatest = useEffectEvent(send);
+  useEffect(() => {
+    if (!mine) return;
+    const timer = setInterval(() => sendLatest(), 1500);
+    return () => clearInterval(timer);
+  }, [mine]);
+  useEffect(() => {
+    const v = video.current,
+      p = share.playback;
+    if (!v || !p || mine) return;
+    const sync = () => {
+      const duration = v.duration;
+      const target = Math.max(
+        0,
+        Math.min(
+          Number.isFinite(duration) ? duration : 86400,
+          p.position + (p.paused ? 0 : (performance.now() - p.at) / 1000),
+        ),
+      );
+      if (Math.abs(v.currentTime - target) > (p.paused ? 0.15 : 0.75)) v.currentTime = target;
+      if (p.paused) v.pause();
+      else if (v.paused)
+        void v
+          .play()
+          .then(() => allow(false))
+          .catch(() => allow(true));
+    };
+    if (v.readyState >= 1) sync();
+    else {
+      v.addEventListener('loadedmetadata', sync, { once: true });
+      return () => v.removeEventListener('loadedmetadata', sync);
+    }
+  }, [mine, share.playback]);
+  useEffect(() => {
+    if (video.current) video.current.volume = volume;
+  }, [volume]);
+  return (
+    <>
+      <video
+        ref={video}
+        src={url}
+        controls={mine}
+        playsInline
+        preload="auto"
+        onPlay={send}
+        onPause={send}
+        onSeeked={send}
+        onEnded={send}
+        onError={() => fail(true)}
+      />
+      {failed ? (
+        <p>Video could not play. Open its website and share the tab instead.</p>
+      ) : (
+        <small>{mine ? 'You control both players' : 'Playback follows the person who shared the video'}</small>
+      )}
+      {blocked && !mine && (
+        <button
+          onClick={() =>
+            void video.current
+              ?.play()
+              .then(() => allow(false))
+              .catch(() => allow(true))
+          }
+        >
+          Enable playback
+        </button>
+      )}
+      <button
+        onClick={() => {
+          const v = video.current;
+          if (v) void v.requestFullscreen?.().catch(() => {});
+        }}
+      >
+        <Maximize size={16} /> Full screen
+      </button>
+    </>
+  );
+}
+function external(raw: string) {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol === 'https:' && !u.username && !u.password && !u.port) return u.href;
+  } catch {}
+  return '';
 }
 export function Sharing({
   share,
@@ -332,7 +500,7 @@ export function Sharing({
               maxLength={2048}
               value={url}
               onChange={(e) => write(e.target.value)}
-              placeholder="YouTube, Shorts or Instagram Reel"
+              placeholder="YouTube, Vimeo, Reel or MP4/WebM"
               autoComplete="off"
             />
           </div>
@@ -340,10 +508,16 @@ export function Sharing({
             <Play size={16} fill="currentColor" />
             Invite to watch
           </button>
-          <p>
-            Both players open when your friend joins. Each person controls playback. Use screen sharing for synchronized
-            play and pause.
-          </p>
+          {watchLink(url) && 'native' in watchLink(url)! ? (
+            <p>Both players follow your play, pause and seek.</p>
+          ) : (
+            <p>Use screen share for synchronized playback on YouTube, Reels and other websites.</p>
+          )}
+          {!!external(url) && !watchLink(url) && (
+            <a className="share-open-site" href={external(url)} target="_blank" rel="noopener noreferrer">
+              Open video website <ExternalLink size={14} />
+            </a>
+          )}
         </form>
       ) : (
         <div className="shared-stage">
@@ -352,16 +526,20 @@ export function Sharing({
             <p>Waiting for {name} to join…</p>
           ) : s.link ? (
             <>
-              <iframe
-                title={s.link.title}
-                className={s.link.vertical ? 'portrait-player' : ''}
-                src={s.link.embed}
-                referrerPolicy="strict-origin-when-cross-origin"
-                allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-                allowFullScreen
-              />
+              {'native' in s.link ? (
+                <TogetherVideo url={s.link.url} mine={s.mine} share={share} volume={volume} />
+              ) : (
+                <iframe
+                  title={s.link.title}
+                  className={s.link.vertical ? 'portrait-player' : ''}
+                  src={s.link.embed}
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                  allowFullScreen
+                />
+              )}
               <a href={s.link.url} rel="noopener noreferrer" target="_blank">
-                Open on {s.link.title === 'Instagram Reel' ? 'Instagram' : 'YouTube'} <ExternalLink size={14} />
+                Open video website <ExternalLink size={14} />
               </a>
             </>
           ) : null}

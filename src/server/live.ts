@@ -303,7 +303,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       }
     }
     // Never treat a private, view-once or profile upload as ordinary cacheable media.
-    if (action.op === 'send' && (action.message.kind === 'photo' || action.message.kind === 'audio')) {
+    if (action.op === 'send' && ['photo', 'audio', 'video'].includes(action.message.kind || '')) {
       const id = action.message.url?.split('/').at(-1);
       if (!id || !real(id)) throw new HttpError('Invalid attachment.');
       const [file] = await tx
@@ -318,7 +318,11 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
             eq(media.once, false),
           ),
         );
-      if (!file?.mime.startsWith(action.message.kind === 'audio' ? 'audio/' : 'image/'))
+      if (
+        !file?.mime.startsWith(
+          action.message.kind === 'audio' ? 'audio/' : action.message.kind === 'video' ? 'video/' : 'image/',
+        )
+      )
         throw new HttpError('Choose a regular attachment for this chat.', 403);
     }
     if (action.op === 'send' && action.message.kind === 'once') {
@@ -434,13 +438,21 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
     if (delivered) {
       const payload = JSON.stringify({
         to: peer,
-        event: { type: 'message', by: a.id, message: delivered, more: stickers.length ? stickers : undefined },
+        event: {
+          type: 'message',
+          by: a.id,
+          message: delivered,
+          more: stickers.length ? stickers : undefined,
+        },
       });
       const fragments =
         Buffer.byteLength(payload) < 7500
           ? [payload]
           : [delivered, ...stickers].map((message) =>
-              JSON.stringify({ to: peer, event: { type: 'message', by: a.id, message } }),
+              JSON.stringify({
+                to: peer,
+                event: { type: 'message', by: a.id, message },
+              }),
             );
       // Large Unicode messages exceed NOTIFY limits. Send in-order UTF-8-safe envelope parts.
       const frames = fragments.flatMap((frame) => {
@@ -461,7 +473,10 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
           }),
         );
       });
-      const mirror = JSON.stringify({ to: a.id, event: { type: 'refresh', by: peer, sent: delivered.id } });
+      const mirror = JSON.stringify({
+        to: a.id,
+        event: { type: 'refresh', by: peer, sent: delivered.id },
+      });
       await tx
         .update(conversations)
         .set({ room: current.room, changed: now + stickers.length })
@@ -476,7 +491,12 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
   if (delivered || decision === 'duplicate') return decision;
   if (action.op === 'read') {
     if (readTime && a.desk.receipts !== false)
-      await emit(peer, { type: 'activity', kind: 'read', by: a.id, at: readTime }).catch(() => undefined);
+      await emit(peer, {
+        type: 'activity',
+        kind: 'read',
+        by: a.id,
+        at: readTime,
+      }).catch(() => undefined);
   } else if (action.op !== 'clear') await refresh(peer, a.id);
   return decision;
 }

@@ -8,7 +8,12 @@ import { z } from 'zod';
 const uuid = z.uuid(),
   title = z.string().trim().min(1).max(60),
   icon = z.enum(groupIcons),
-  text = z.string().trim().min(1).max(3000);
+  text = z
+    .string()
+    .trim()
+    .min(1)
+    .max(3000)
+    .refine((v) => !v.startsWith('[bc-video:'));
 const setup = {
   title,
   icon,
@@ -16,25 +21,44 @@ const setup = {
   announcements: z.boolean().default(false),
 };
 const schema = z.discriminatedUnion('op', [
-  z.object({ op: z.literal('create'), ...setup, people: z.array(uuid).min(1).max(49) }),
+  z.object({
+    op: z.literal('create'),
+    ...setup,
+    people: z.array(uuid).min(1).max(49),
+  }),
   z.object({ op: z.literal('update'), gid: uuid, ...setup }),
   z.object({
     op: z.enum(['accept', 'leave', 'mute', 'read']),
     gid: uuid,
     through: z.number().int().positive().optional(),
   }),
-  z.object({ op: z.enum(['invite', 'remove', 'promote', 'demote', 'transfer']), gid: uuid, person: uuid }),
+  z.object({
+    op: z.enum(['invite', 'remove', 'promote', 'demote', 'transfer']),
+    gid: uuid,
+    person: uuid,
+  }),
   z.object({
     op: z.literal('send'),
     gid: uuid,
     body: text,
+    video: uuid.optional(),
     reply: uuid.optional(),
     options: z.array(z.string().trim().min(1).max(90)).min(2).max(6).optional(),
   }),
   z.object({ op: z.literal('edit'), gid: uuid, id: uuid, body: text }),
   z.object({ op: z.enum(['delete', 'pin']), gid: uuid, id: uuid }),
-  z.object({ op: z.literal('react'), gid: uuid, id: uuid, reaction: z.enum(reactions) }),
-  z.object({ op: z.literal('vote'), gid: uuid, id: uuid, option: z.number().int().min(0).max(5) }),
+  z.object({
+    op: z.literal('react'),
+    gid: uuid,
+    id: uuid,
+    reaction: z.enum(reactions),
+  }),
+  z.object({
+    op: z.literal('vote'),
+    gid: uuid,
+    id: uuid,
+    option: z.number().int().min(0).max(5),
+  }),
 ]);
 const denied = () => new HttpError('This group is unavailable.', 403);
 const visible = 'not(p.blocked ? $1::uuid::text or p.id=any($2::uuid[])) and not p.banned';
@@ -54,7 +78,7 @@ export async function GET(req: Request) {
  (select count(*)::int from bkcho.chat_members where gid=g.id and role!='invited') as count,
  case when m.role!='invited' then (select count(*)::int from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and t.author<>$1 and t.sent>m.seen and ${visible}) else 0 end unread,
  case when m.role!='invited' then (select t.sent::float8 from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and ${visible} order by t.sent desc limit 1) end as "lastAt",
- case when m.role!='invited' then (select left(t.body,110) from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and ${visible} order by t.sent desc limit 1) end as last
+ case when m.role!='invited' then (select case when t.body like '[bc-video:%' then 'Video' else left(t.body,110) end from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and ${visible} order by t.sent desc limit 1) end as last
  from bkcho.chat_members m join bkcho.chat_groups g on g.id=m.gid
  where m.person=$1 and ($3::uuid is null or g.id=$3)
  and (m.role!='invited' or exists(select from bkcho.accounts p where p.id=m.inviter and ${visible}))
@@ -72,16 +96,36 @@ export async function GET(req: Request) {
     if (!ids.has(a.id)) throw denied();
     const select = `select t.id,t.body,t.author,t.reply,t.sent::float8,t.reactions,t.poll,t.edited,t.pinned from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author join bkcho.chat_members me on me.gid=t.gid and me.person=$1 and me.role!='invited' where t.gid=$3 and ${visible}`;
     const search = (q.get('q') || '').trim().slice(0, 100);
+    const collection = q.get('view');
+    const filter =
+      collection === 'polls'
+        ? ' and t.poll is not null'
+        : collection === 'pins'
+          ? ' and t.pinned'
+          : collection === 'videos'
+            ? " and t.body like '[bc-video:%'"
+            : collection === 'links'
+              ? " and t.body ~* 'https://[^[:space:]]+'"
+              : '';
+
     const [posts, pins] = await Promise.all([
       pool.query<Post>(
-        select + " and t.sent<$4 and ($5::text='' or strpos(lower(t.body),lower($5))>0) order by t.sent desc limit 61",
+        select +
+          filter +
+          " and t.sent<$4 and ($5::text='' or strpos(lower(t.body),lower($5))>0) order by t.sent desc limit 61",
         [...args, before, search],
       ),
       pool.query<Post>(select + ' and t.pinned order by t.sent desc limit 10', args),
     ]);
-    for (const post of [...posts.rows, ...pins.rows])
+    for (const post of [...posts.rows, ...pins.rows]) {
+      const marker = /^\[bc-video:([a-f0-9-]{36})\]$/.exec(post.body);
+      if (marker) {
+        post.video = '/api/media/' + marker[1];
+        post.body = 'Video';
+      }
       for (const map of [post.reactions, post.poll?.votes])
         if (map) for (const id of Object.keys(map)) if (!ids.has(id)) delete map[id];
+    }
     return Response.json(
       {
         group,
@@ -220,10 +264,22 @@ export async function POST(req: Request) {
         )
           throw new HttpError('Reply unavailable.');
         if (b.options && new Set(b.options).size !== b.options.length) throw new HttpError('Choose different options.');
+        if (b.video) {
+          if (
+            b.options ||
+            !(
+              await tx.query(
+                "select 1 from bkcho.media where id=$1 and owner=$2 and peer=$3 and mime like 'group:video/%' and not once and not share and not exists(select 1 from bkcho.chat_posts where gid=$3 and body='[bc-video:'||$1::uuid::text||']')",
+                [b.video, a.id, gid],
+              )
+            ).rowCount
+          )
+            throw new HttpError('Choose a video uploaded to this group.', 403);
+        }
         await tx.query('insert into bkcho.chat_posts(gid,author,body,sent,reply,poll) values($1,$2,$3,$4,$5,$6)', [
           gid,
           a.id,
-          b.body,
+          b.video ? '[bc-video:' + b.video + ']' : b.body,
           now,
           b.reply,
           b.options ? { options: b.options, votes: {} } : null,
@@ -248,7 +304,13 @@ export async function POST(req: Request) {
         } else if (b.op === 'pin') await tx.query('update bkcho.chat_posts set pinned=not pinned where id=$1', [b.id]);
         else if (b.op === 'delete' && (p.author === a.id || admin))
           await tx.query('delete from bkcho.chat_posts where id=$1', [b.id]);
-        else if (b.op === 'edit' && p.author === a.id && !p.poll && (!group.announcements || admin))
+        else if (
+          b.op === 'edit' &&
+          p.author === a.id &&
+          !p.poll &&
+          !p.body.startsWith('[bc-video:') &&
+          (!group.announcements || admin)
+        )
           await tx.query('update bkcho.chat_posts set body=$1,edited=true where id=$2', [b.body, b.id]);
         else throw denied();
       }

@@ -19,7 +19,8 @@
     "test:stickers": "node tests/stickers.mjs",
     "test:tools": "node tests/tools.mjs",
     "test:history": "node tests/history.mjs",
-    "test:api": "node tests/api.mjs"
+    "test:api": "node tests/api.mjs",
+    "test:workspace": "node tests/workspace.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
@@ -74,7 +75,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.43.0",
+  "version": "2.44.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

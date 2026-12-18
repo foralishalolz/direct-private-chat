@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.43.0 · BkCho release guide',
+  title: 'bitchat 2.44.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,11 +46,11 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.43.0 <span>BkCho</span>
+            bitchat 2.44.0 <span>BkCho</span>
           </h1>
           <p>
-            Live Mode stays on until either person ends it. Both people can see draft edits in the open conversation.
-            Select stickers to name and share a pack, or tap Save pack in a message.
+            Browse and reply in a themed conversation preview. Open desktop chats beside the inbox or full screen. Send
+            regular videos, explore group collections and watch direct video links together during calls.
           </p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">

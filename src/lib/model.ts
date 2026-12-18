@@ -1,6 +1,9 @@
 import type { Match, GameKey } from './match';
 export type Details = { pronouns: string; links: string[]; banner: string };
-export type PhotoPolicy = { mode: 'everyone' | 'contacts' | 'except' | 'partner' | 'chosen' | 'none'; ids: string[] };
+export type PhotoPolicy = {
+  mode: 'everyone' | 'contacts' | 'except' | 'partner' | 'chosen' | 'none';
+  ids: string[];
+};
 export const bannerModes = ['account', 'everyone', 'contacts', 'partner', 'none'] as const;
 export type BannerMode = (typeof bannerModes)[number];
 export type ProfileBanner = {
@@ -28,7 +31,11 @@ export type Person = {
 };
 export const scopes = ['Messages', 'Calls', 'Moments', 'Live Draw', 'Couple requests', 'Discovery'] as const;
 export type Scope = (typeof scopes)[number];
-export type Restriction = { scopes: Scope[]; reason: string; until: number | null };
+export type Restriction = {
+  scopes: Scope[];
+  reason: string;
+  until: number | null;
+};
 export type Self = Person & {
   bannerMode?: BannerMode;
   passwordChangedAt?: number;
@@ -46,7 +53,15 @@ export type Lock = {
   appeal?: string;
   reference: string;
 };
-export type Decoration = { id: string; by: string; stamp: string; x: number; y: number; angle: number; size: number };
+export type Decoration = {
+  id: string;
+  by: string;
+  stamp: string;
+  x: number;
+  y: number;
+  angle: number;
+  size: number;
+};
 export type Letter = {
   sending?: boolean;
   sticker?: string;
@@ -60,6 +75,7 @@ export type Letter = {
   text: string;
   kind?:
     | 'photo'
+    | 'video'
     | 'once'
     | 'audio'
     | 'poll'
@@ -148,13 +164,26 @@ export type StreamEvent =
   | { type: 'consent'; by: string; consent: Consent | null }
   | { type: 'presence'; by: string; at: number; activity: string }
   | { type: 'group'; by: string; gid: string }
-  | { type: 'activity'; by: string; kind: 'read' | 'typing' | 'delivered'; at: number; time?: number }
+  | {
+      type: 'activity';
+      by: string;
+      kind: 'read' | 'typing' | 'delivered';
+      at: number;
+      time?: number;
+    }
   | { type: 'selfRead'; by: string; at: number }
   | { type: 'message'; by: string; message: Letter; more?: Letter[] }
   | { type: 'sealed'; by: string; packet: string }
   | { type: 'notes'; by: string }
   | { type: 'refresh' | 'access' | 'gone' | 'flush'; by: string }
-  | { type: 'ink'; by: string; active: boolean; seq: number; stroke?: Stroke; person?: Person };
+  | {
+      type: 'ink';
+      by: string;
+      active: boolean;
+      seq: number;
+      stroke?: Stroke;
+      person?: Person;
+    };
 export type PetSpecies = 'puppy' | 'kitten' | 'bunny';
 export type Care = 'Feed' | 'Play' | 'Cuddle' | 'Rest';
 export type Pet = {
@@ -180,7 +209,12 @@ export type PairRound = {
   at: number;
   by: string;
 };
-export type QuizRound = { question: number; votes: Record<string, number>; round: number; matches: number };
+export type QuizRound = {
+  question: number;
+  votes: Record<string, number>;
+  round: number;
+  matches: number;
+};
 export type Party = {
   source: string;
   title: string;
@@ -191,7 +225,12 @@ export type Party = {
   by: string;
 };
 export type Goal = { id: string; text: string; done: boolean };
-export type Appearance = { theme: string; wallpaper?: string; strength?: number; blurred?: boolean };
+export type Appearance = {
+  theme: string;
+  wallpaper?: string;
+  strength?: number;
+  blurred?: boolean;
+};
 export type Bond = {
   appearance?: Appearance;
   active: boolean;
@@ -204,7 +243,12 @@ export type Bond = {
     beats: Record<string, number>;
     last?: { by: string; icon: string; at: number };
   };
-  affinity?: { day: number; pick: Record<string, number>; attempts: number; matched: boolean };
+  affinity?: {
+    day: number;
+    pick: Record<string, number>;
+    attempts: number;
+    matched: boolean;
+  };
   pet?: Pet;
   togetherSince?: number;
   daily?: { day: number; done: Record<string, string[]>; awarded: string[] };
@@ -332,7 +376,11 @@ export type Signal = {
   data: string;
   at: number;
 };
-export type Friendship = { person: Person; outgoing: boolean; accepted: boolean };
+export type Friendship = {
+  person: Person;
+  outgoing: boolean;
+  accepted: boolean;
+};
 export type Live = {
   partial?: boolean;
   versions?: Record<string, string>;
@@ -343,7 +391,13 @@ export type Live = {
   signals: Signal[];
 };
 export type Boot = { user: Self; desk: Desk; lock?: Lock; live: Live };
-export const emptyLive = (): Live => ({ friendships: [], people: [], rooms: {}, moments: [], signals: [] });
+export const emptyLive = (): Live => ({
+  friendships: [],
+  people: [],
+  rooms: {},
+  moments: [],
+  signals: [],
+});
 export const dayMs = 86400000;
 export const hasPhoto = (src?: string) => !!src && /^\/api\/media\/[a-f0-9-]{36}$/.test(src);
 export function folderFor(
@@ -361,7 +415,11 @@ export function folderFor(
 export const firstName = (p: Person) => p.nick || (p.members ? p.name : p.name.split(' ')[0]);
 export const uid = () => crypto.randomUUID();
 export const real = (id: string) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
-const messageClock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+const messageClock = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
 export function clock(at: number) {
   return messageClock.format(at);
 }
@@ -400,6 +458,7 @@ export function preview(m?: Letter) {
   if (m.kind === 'pack') return 'Sticker pack · ' + m.bundle?.name;
   if (m.kind === 'sticker') return m.mini ? 'Custom emoji' : 'Sticker';
   if (m.kind === 'photo') return 'Photo';
+  if (m.kind === 'video') return 'Video';
   if (m.kind === 'match') return '🎮 ' + m.text;
   if (m.kind === 'request')
     return m.declined ? 'Request declined' : m.matched ? 'Couple request accepted' : 'Couple request';
@@ -415,7 +474,16 @@ export const blankRoom = (): Room => ({
   typing: {},
   drawing: [],
   vanish: false,
-  bond: { active: false, xp: 0, miss: 0, streak: 0, mood: {}, goals: [], memories: [], answers: {} },
+  bond: {
+    active: false,
+    xp: 0,
+    miss: 0,
+    streak: 0,
+    mood: {},
+    goals: [],
+    memories: [],
+    answers: {},
+  },
 });
 export const themes = [
   'Midnight Doodles',

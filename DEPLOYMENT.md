@@ -1,10 +1,13 @@
-# Deploying bitchat 2.43.0
+# Deploying bitchat 2.44.0
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
 ## Database and credentials
 
-Version 2.43 uses the existing 2.42 schema. New and currently accessed profile pictures use the internal avatar media tag. The response strips that tag when serving the image. The storage cleanup job can continue to expire untagged images. Account settings hold sticker pack names and item references. Temporary foreground state uses self-addressed signaling records with the existing expiry. Live Mode consent lives in conversation data. Keys and unsent drafts stay out of persistent storage.
+Group video uploads are marked with a group-scoped MIME tag and linked to a validated post in existing private tables. No schema change is required. Group file reads verify current membership, sender visibility and the committed post.
+
+
+Version 2.44 uses the existing 2.42 schema. New and currently accessed profile pictures use the internal avatar media tag. The response strips that tag when serving the image. The storage cleanup job can continue to expire untagged images. Account settings hold sticker pack names and item references. Temporary foreground state uses self-addressed signaling records with the existing expiry. Live Mode consent lives in conversation data. Keys and unsent drafts stay out of persistent storage.
 
 Run npm run test:continuity on a disposable local database to verify photo retention, search privacy, two-account Live Mode, burst delivery with a dropped response and pack sharing.
 

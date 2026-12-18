@@ -68,6 +68,16 @@ async function download(url: string) {
   if (!r.ok || !/^(image|audio|video)\//.test(r.headers.get('content-type') || '')) throw Error('Media unavailable');
   return r.blob();
 }
+export async function cachedFile(account: string, url: string): Promise<Blob | undefined> {
+  const key = account + ':' + url;
+  const found = hot.get(key);
+  if (found) return found;
+  const copy = await op((s) => s.get(key)).catch(() => undefined);
+  if (copy instanceof Blob) {
+    keep(key, copy);
+    return copy;
+  }
+}
 export function localFile(account: string, url: string, cache = true): Promise<Blob> {
   if (!cache || !account || !url.startsWith('/api/media/')) return download(url);
   const key = account + ':' + url;

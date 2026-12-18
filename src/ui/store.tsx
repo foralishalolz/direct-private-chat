@@ -43,7 +43,13 @@ export type Finder = {
   section?: 'People' | 'Friends' | 'Requests';
   mode?: 'message' | 'call' | 'both' | 'select';
 };
-export type CallState = { id: string; sid: string; incoming: boolean; mini?: boolean; additional?: string };
+export type CallState = {
+  id: string;
+  sid: string;
+  incoming: boolean;
+  mini?: boolean;
+  additional?: string;
+};
 let sound: AudioContext | undefined;
 function tone(note: number) {
   const c = sound;
@@ -65,7 +71,12 @@ const room0 = blankRoom();
 export function useController(instant: number, initial?: Boot) {
   const [openSpace, setOpenSpace] = useState('');
   const [focusMessage, focusOn] = useState(''),
-    [banner, setBanner] = useState<{ id: string; name: string; label: string; key: string } | null>(null);
+    [banner, setBanner] = useState<{
+      id: string;
+      name: string;
+      label: string;
+      key: string;
+    } | null>(null);
   const [now, setNow] = useState(instant);
   const [games, showGames] = useState<ArenaTarget | null>(null);
   const [expired, showLock] = useState(false),
@@ -86,16 +97,19 @@ export function useController(instant: number, initial?: Boot) {
   const [tab, tabTo] = useState<Tab>('Messages'),
     [chatId, setChatId] = useState(''),
     active = useRef('');
-  const [split, setSplit] = useState(false);
+  const [split, setSplit] = useState(true);
   const [closing, setClosing] = useState(false),
     backTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [toastText, setToast] = useState(''),
     toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [finder, find] = useState<Finder | null>(null),
     [extra, setExtra] = useState<Person[]>([]);
-  const [photo, showPhoto] = useState<{ url: string; once?: boolean; temporary?: boolean; preview?: string } | null>(
-    null,
-  );
+  const [photo, showPhoto] = useState<{
+    url: string;
+    once?: boolean;
+    temporary?: boolean;
+    preview?: string;
+  } | null>(null);
   const [viewPost, showPost] = useState(''),
     [story, showStory] = useState(''),
     [register, setRegister] = useState(false);
@@ -142,7 +156,10 @@ export function useController(instant: number, initial?: Boot) {
   for (const [key, ids] of Object.entries(desk.hidden || {}))
     if (rooms[key]) {
       const removed = new Set(ids);
-      rooms[key] = { ...rooms[key], letters: rooms[key].letters.filter((m) => !removed.has(m.id)) };
+      rooms[key] = {
+        ...rooms[key],
+        letters: rooms[key].letters.filter((m) => !removed.has(m.id)),
+      };
     }
   for (const k of blockedIds) delete rooms[k];
   const room = (id: string) => rooms[id] || room0;
@@ -217,7 +234,10 @@ export function useController(instant: number, initial?: Boot) {
   useEffect(() => {
     if (desk.welcomeUntil && !showDiscovery && !state.lock && user.registered) finishWelcome();
   }, [desk.welcomeUntil, showDiscovery, state.lock, user.registered]);
-  const [groupData, setGroups] = useState<{ owner: string; groups: Group[] }>({ owner: '', groups: [] });
+  const [groupData, setGroups] = useState<{ owner: string; groups: Group[] }>({
+    owner: '',
+    groups: [],
+  });
   const groups = groupData.owner === user.id ? groupData.groups : [];
   const groupAlerts = groups.filter((g) => g.role === 'invited' || (!g.muted && g.unread > 0));
   const groupUnread = groupAlerts.reduce((n, g) => n + (g.role === 'invited' ? 1 : g.unread), 0);
@@ -290,7 +310,11 @@ export function useController(instant: number, initial?: Boot) {
     const v = revision.current,
       id = latest.current.user.id;
     try {
-      await request('session', { op: 'save', owner: latest.current.user.id, desk: latest.current.desk });
+      await request('session', {
+        op: 'save',
+        owner: latest.current.user.id,
+        desk: latest.current.desk,
+      });
       if (id === latest.current.user.id) saved.current = v;
       retry.current = 1000;
     } catch (e) {
@@ -487,7 +511,11 @@ export function useController(instant: number, initial?: Boot) {
         setChatId('');
         setBrushTarget('');
       }
-      set({ ...latest.current, user: result.user || latest.current.user, live: result.live });
+      set({
+        ...latest.current,
+        user: result.user || latest.current.user,
+        live: result.live,
+      });
       inspectSignals(result.live.signals);
       setNow(Date.now());
     } catch {
@@ -508,7 +536,11 @@ export function useController(instant: number, initial?: Boot) {
     sequence.current++;
     busy.current++;
     const task = queue.current.then(() =>
-      request<{ match: import('@/lib/match').Match }>('sync', { op: 'room', peer: id, action }),
+      request<{ match: import('@/lib/match').Match }>('sync', {
+        op: 'room',
+        peer: id,
+        action,
+      }),
     );
     queue.current = task.then(
       () => {},
@@ -649,7 +681,11 @@ export function useController(instant: number, initial?: Boot) {
         state.queued = { m, read };
       return;
     }
-    const token: { m: Letter; read: boolean; queued?: { m: Letter; read: boolean } } = { m, read };
+    const token: {
+      m: Letter;
+      read: boolean;
+      queued?: { m: Letter; read: boolean };
+    } = { m, read };
     acknowledgements.current.set(key, token);
     let retry = false;
     void request('sync', { op: 'receipt', owner, peer, id: m.id, read }, AbortSignal.timeout(5000))
@@ -707,11 +743,15 @@ export function useController(instant: number, initial?: Boot) {
     }
     if (action.op === 'undo') {
       const m = room(id).letters.find((m) => m.id === action.id && m.by === user.id);
-      if (m?.url && (m.kind === 'photo' || m.kind === 'audio')) void forget(user.id, m.url);
+      if (m?.url && ['photo', 'audio', 'video'].includes(m.kind || '')) void forget(user.id, m.url);
     }
     if (action.op === 'typing') {
       if (latest.current.desk.typing !== false)
-        void request('sync', { op: 'room', peer: id, action: { ...action, order: Date.now() } }).catch(() => {});
+        void request('sync', {
+          op: 'room',
+          peer: id,
+          action: { ...action, order: Date.now() },
+        }).catch(() => {});
       return;
     }
     if (action.op === 'leave' && !latest.current.live.rooms[id]?.vanish) return;
@@ -853,7 +893,7 @@ export function useController(instant: number, initial?: Boot) {
   }
   function erase(id: string) {
     for (const m of room(id).letters)
-      if (m.url && (m.kind === 'photo' || m.kind === 'audio')) void forget(user.id, m.url);
+      if (m.url && ['photo', 'audio', 'video'].includes(m.kind || '')) void forget(user.id, m.url);
     if (real(id)) void push({ op: 'room', peer: id, action: { op: 'clear' } });
     update((d) => {
       delete d.rooms[id];
@@ -912,7 +952,11 @@ export function useController(instant: number, initial?: Boot) {
       mode: 'select',
       allowGroups: true,
       select: (id) => {
-        send(id, { kind: 'post', url: p.id, text: p.text || 'Shared a moment' });
+        send(id, {
+          kind: 'post',
+          url: p.id,
+          text: p.text || 'Shared a moment',
+        });
         open(id);
       },
     });
@@ -927,7 +971,9 @@ export function useController(instant: number, initial?: Boot) {
     switching.current = true;
     tag.current = '';
     sequence.current++;
-    let result: Boot & { defaults?: Pick<Desk, 'defaultFont' | 'defaultStyle' | 'defaultEffect'> };
+    let result: Boot & {
+      defaults?: Pick<Desk, 'defaultFont' | 'defaultStyle' | 'defaultEffect'>;
+    };
     try {
       result = await request<Boot>('session', body);
       if (['login', 'register', 'logout', 'deleteAccount'].includes(body.op)) {
@@ -942,7 +988,14 @@ export function useController(instant: number, initial?: Boot) {
       switching.current = false;
     }
     if (result.defaults) {
-      set({ ...latest.current, desk: { ...latest.current.desk, defaultEffect: undefined, ...result.defaults } });
+      set({
+        ...latest.current,
+        desk: {
+          ...latest.current.desk,
+          defaultEffect: undefined,
+          ...result.defaults,
+        },
+      });
       return;
     }
     if (result.user && !result.user.registered) ready.current = false;
@@ -1077,7 +1130,12 @@ export function useController(instant: number, initial?: Boot) {
         desk.banners !== false &&
         folderFor(desk.prefs[id], latest.current.live.rooms[id], user.id, people[id]?.friend) === 'Messages'
       )
-        setBanner({ id, key: vote.sid, name: displayName(id), label: 'Invited you to Live Mode' });
+        setBanner({
+          id,
+          key: vote.sid,
+          name: displayName(id),
+          label: 'Invited you to Live Mode',
+        });
       else setBanner((old) => (old?.id === id && old.label === 'Invited you to Live Mode' ? null : old));
       return;
     }
@@ -1246,7 +1304,9 @@ export function useController(instant: number, initial?: Boot) {
       if (document.hidden || paused.current || switching.current || !ready.current || offline.current) return;
       const old = latest.current.user.id;
       try {
-        const { owner } = await request<{ owner: string | null }>('session', { op: 'check' });
+        const { owner } = await request<{ owner: string | null }>('session', {
+          op: 'check',
+        });
         if (old !== latest.current.user.id || switching.current) return;
         if (!owner) recover();
         else if (owner !== old) void tickPoll();
@@ -1436,9 +1496,18 @@ export function useController(instant: number, initial?: Boot) {
       if (!offline.current && !paused.current && ready.current && revision.current !== saved.current)
         navigator.sendBeacon(
           '/api/session',
-          new Blob([JSON.stringify({ op: 'save', owner: latest.current.user.id, desk: latest.current.desk })], {
-            type: 'application/json',
-          }),
+          new Blob(
+            [
+              JSON.stringify({
+                op: 'save',
+                owner: latest.current.user.id,
+                desk: latest.current.desk,
+              }),
+            ],
+            {
+              type: 'application/json',
+            },
+          ),
         );
     };
     document.addEventListener('visibilitychange', visibility);

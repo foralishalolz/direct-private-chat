@@ -17,6 +17,8 @@ import {
   PinOff,
   Mail,
   MailOpen,
+  Ellipsis,
+  UsersRound,
 } from 'lucide-react';
 import { match, type Folder, type Person, preview, stamp, firstName } from '@/lib/model';
 import { useApp } from './store';
@@ -184,7 +186,10 @@ function Conversation({
         aria-current={chatId === p.id ? 'true' : undefined}
         className="convo-inner"
         aria-label={displayName(id)}
-        style={{ transform: `translateX(${offset}px)`, transition: drag === null ? undefined : 'none' }}
+        style={{
+          transform: `translateX(${offset}px)`,
+          transition: drag === null ? undefined : 'none',
+        }}
         onPointerDown={down}
         onPointerUp={finish}
         onPointerCancel={finish}
@@ -243,6 +248,14 @@ function Conversation({
           </span>
         </span>
       </button>
+      <button
+        className="convo-peek-button"
+        aria-label={'Preview ' + displayName(id)}
+        title="Preview chat"
+        onClick={more}
+      >
+        <Ellipsis size={18} />
+      </button>
     </div>
   );
 }
@@ -257,6 +270,7 @@ export default function Inbox() {
     [showFilters, toggleFilters] = useState(false),
     [q, setQ] = useState(''),
     [reveal, setReveal] = useState('');
+  const [scope, setScope] = useState<'All' | 'Unread' | 'Groups'>('All');
   const [selected, select] = useState(''),
     [confirm, setConfirm] = useState('');
   const { directory, remember, friendships } = useApp();
@@ -264,7 +278,11 @@ export default function Inbox() {
   const query = q.trim().toLowerCase(),
     term = query.replace(/^@/, '');
   const [page, next] = useState(0);
-  const [network, loaded] = useState<{ term: string; people: Person[]; more: boolean }>({
+  const [network, loaded] = useState<{
+    term: string;
+    people: Person[];
+    more: boolean;
+  }>({
     term: '',
     people: [],
     more: false,
@@ -329,6 +347,7 @@ export default function Inbox() {
       people[id] &&
       (rooms[id].letters.length || rooms[id].consent || rooms[id].bond.active || rooms[id].drawing.length) &&
       folder(id) === filter &&
+      (scope !== 'Unread' || unread(id) > 0) &&
       (!query ||
         displayName(id).toLowerCase().includes(query) ||
         matches.some((p) => p.id === id) ||
@@ -403,6 +422,7 @@ export default function Inbox() {
                       role="menuitemradio"
                       onClick={() => {
                         setFilter(f);
+                        setScope('All');
                         toggleFilters(false);
                         setQ('');
                       }}
@@ -456,6 +476,15 @@ export default function Inbox() {
             )}
           </div>
           <Search value={q} onChange={search} mic placeholder="Search chats and people" />
+          {filter === 'Messages' && !query && (
+            <div className="inbox-views" aria-label="Conversation filters">
+              {(['All', 'Unread', 'Groups'] as const).map((v) => (
+                <button key={v} aria-pressed={scope === v} onClick={() => setScope(v)}>
+                  {v === 'Groups' && <UsersRound size={15} />} {v}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {term && filter === 'Messages' && (
           <div className="directory-results home-people">
@@ -466,7 +495,14 @@ export default function Inbox() {
                 <PersonRow
                   key={p.id}
                   p={p}
-                  select={() => find({ title: 'Find People', mode: 'both', query: q, profileId: p.id })}
+                  select={() =>
+                    find({
+                      title: 'Find People',
+                      mode: 'both',
+                      query: q,
+                      profileId: p.id,
+                    })
+                  }
                   trailing={
                     <>
                       {!canMessage && <small>Private</small>}
@@ -513,68 +549,83 @@ export default function Inbox() {
         )}
         {query && <Results folder={filter} query={query} close={() => setQ('')} />}
 
-        <GroupChats query={query} hidden={filter !== 'Messages'} />
-        {!!pins.length && (
+        <GroupChats
+          query={query}
+          hidden={filter !== 'Messages'}
+          onlyUnread={!query && scope === 'Unread'}
+          showAll={scope === 'Groups'}
+        />
+        {(scope !== 'Groups' || query) && !!pins.length && (
           <div className="pinned-grid">
             {pins.map((id) => (
               <Pinned key={id} p={people[id]} more={() => more(id)} />
             ))}
           </div>
         )}
-        <div className={'conversations ' + (pins.length ? 'with-pins' : '')}>
-          {!!pins.length && !!rows.length && (
-            <h2 className="conversation-title">
-              <Icon name="Messages" size={18} />
-              Conversations
-            </h2>
-          )}
-          {rows.map((id) => (
-            <Conversation
-              key={id}
-              p={people[id]}
-              reveal={reveal}
-              setReveal={setReveal}
-              more={() => more(id)}
-              pin={() => pin(id)}
-              mute={() => mute(id)}
-              remove={() => remove(id)}
-            />
-          ))}
-          {showDiscovery && !ids.length && !results.length && !query && !desk.history && filter === 'Messages' ? (
-            <div className="welcome-inbox">
-              <div className="message-emblem">
-                <span>
-                  <img src="/app-192.png" width="90" height="90" alt="" />
-                </span>
-                <i>
-                  <Icon name="Messages" size={64} />
-                  <em>•••</em>
-                </i>
-              </div>
-              <h2>Say hello, {firstName(user)}</h2>
-              <p>Search for someone to start your first conversation.</p>
-              <button className="primary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
-                Find Someone
-              </button>
-              <button className="blue" onClick={() => (user.registered ? link(true) : setRegister(true))}>
-                {user.registered ? 'Share My Profile' : 'Create Account'}
-              </button>
-            </div>
-          ) : (
-            !ids.length &&
-            !results.length && (
-              <Empty
-                icon={query ? <Icon name="search" size={44} /> : <InboxIcon size={47} />}
-                text={query ? 'No results' : filter === 'Messages' ? 'No direct messages' : 'No conversations here'}
+        {(scope !== 'Groups' || query) && (
+          <div className={'conversations ' + (pins.length ? 'with-pins' : '')}>
+            {!!pins.length && !!rows.length && (
+              <h2 className="conversation-title">
+                <Icon name="Messages" size={18} />
+                Conversations
+              </h2>
+            )}
+            {rows.map((id) => (
+              <Conversation
+                key={id}
+                p={people[id]}
+                reveal={reveal}
+                setReveal={setReveal}
+                more={() => more(id)}
+                pin={() => pin(id)}
+                mute={() => mute(id)}
+                remove={() => remove(id)}
               />
-            )
-          )}
-        </div>
+            ))}
+            {showDiscovery && !ids.length && !results.length && !query && !desk.history && filter === 'Messages' ? (
+              <div className="welcome-inbox">
+                <div className="message-emblem">
+                  <span>
+                    <img src="/app-192.png" width="90" height="90" alt="" />
+                  </span>
+                  <i>
+                    <Icon name="Messages" size={64} />
+                    <em>•••</em>
+                  </i>
+                </div>
+                <h2>Say hello, {firstName(user)}</h2>
+                <p>Search for someone to start your first conversation.</p>
+                <button className="primary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
+                  Find Someone
+                </button>
+                <button className="blue" onClick={() => (user.registered ? link(true) : setRegister(true))}>
+                  {user.registered ? 'Share My Profile' : 'Create Account'}
+                </button>
+              </div>
+            ) : (
+              !ids.length &&
+              !results.length && (
+                <Empty
+                  icon={query ? <Icon name="search" size={44} /> : <InboxIcon size={47} />}
+                  text={
+                    query
+                      ? 'No results'
+                      : scope === 'Unread'
+                        ? 'All caught up'
+                        : filter === 'Messages'
+                          ? 'No direct messages'
+                          : 'No conversations here'
+                  }
+                />
+              )
+            )}
+          </div>
+        )}
       </div>
       {notifications && <Notifications close={() => setNotifications(false)} />}
       {share && <ProfileLink close={() => link(false)} />}
       {selected && people[selected] && rooms[selected] && (
-        <ChatPreview peer={selected} close={() => select('')}>
+        <ChatPreview key={selected} peer={selected} close={() => select('')}>
           {!people[selected].friend && <FriendButton person={people[selected]} />}
           <Row
             icon={unread(selected) ? <MailOpen /> : <Mail />}
@@ -595,7 +646,9 @@ export default function Inbox() {
           <Row
             icon={current.folder && current.folder !== 'Messages' ? <ArchiveRestore /> : <Archive />}
             onClick={() => {
-              pref(selected, { folder: filter === 'Messages' ? 'Archived' : 'Messages' });
+              pref(selected, {
+                folder: filter === 'Messages' ? 'Archived' : 'Messages',
+              });
               select('');
             }}
           >

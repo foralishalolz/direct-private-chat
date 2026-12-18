@@ -6,7 +6,14 @@ import { request } from './api';
 import { useApp } from './store';
 import { clock, dayLabel, type Letter } from '@/lib/model';
 type Thread = { thread: string; peer?: string; title: string; stamp: number };
-type Item = { id: string; sender: string; name: string; body: string; stamp: number; image?: string };
+type Item = {
+  id: string;
+  sender: string;
+  name: string;
+  body: string;
+  stamp: number;
+  image?: string;
+};
 type Page = { messages: Item[]; more: boolean };
 type Hit = Thread & { id: string; body: string };
 export function useScrollback(
@@ -14,6 +21,7 @@ export function useScrollback(
   ref: RefObject<HTMLDivElement | null>,
   live: Letter[],
   target?: string,
+  peer?: string,
 ) {
   const { error, focusOn, desk, chatId } = useApp();
   const [gap, markGap] = useState('');
@@ -34,7 +42,7 @@ export function useScrollback(
   const windowSize = Math.max(limit, start < 0 ? Math.min(120, live.length) : Math.min(120, live.length - start));
   const recent = live.slice(-windowSize),
     keys = useMemo(() => new Set(live.map((m) => m.id)), [live]),
-    hidden = new Set(desk.hidden?.[chatId]);
+    hidden = new Set(desk.hidden?.[peer || chatId]);
   const past = old
     .filter((i) => !keys.has(i.id) && !hidden.has(i.id))
     .map((i) => ({

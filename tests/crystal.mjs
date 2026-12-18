@@ -187,7 +187,8 @@ try {
   await other.locator('.crystal.scene-16').waitFor();
   await other.setViewportSize({ width: 667, height: 320 });
   await shot(other, 'iosCompact');
-  await click(web, 'Show conversations');
+  if (await web.getByRole('button', { name: 'Show conversations', exact: true }).count())
+    await click(web, 'Show conversations');
   await web.locator('.convo-inner').first().click();
   await web.getByRole('button', { name: 'Contact Info' }).filter({ hasText: 'Max Miller' }).waitFor();
   for (const width of [320, 375, 430, 768, 900, 1080, 1920]) {

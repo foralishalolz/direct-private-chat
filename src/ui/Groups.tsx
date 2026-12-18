@@ -11,7 +11,12 @@ import {
   X,
   VolumeX,
   Check,
+  Link2,
+  MessageCircle,
+  Smile,
 } from 'lucide-react';
+import { ChatVideo, VideoPicker } from './Video';
+import { Film } from 'lucide-react';
 import { isSolo, Gem, RichEmoji } from './GlassEmoji';
 import { request, ApiError } from './api';
 import { useApp } from './store';
@@ -27,11 +32,30 @@ function badge(g: Group) {
     </span>
   );
 }
-export default function Groups({ query, hidden }: { query: string; hidden?: boolean }) {
-  const { groups, error, toast, now } = useApp();
+export default function Groups({
+  query,
+  hidden,
+  onlyUnread = false,
+  showAll = false,
+}: {
+  query: string;
+  hidden?: boolean;
+  onlyUnread?: boolean;
+  showAll?: boolean;
+}) {
+  const { groups, error, toast, now, desk, chatId } = useApp();
   const [selected, open] = useState(''),
     [creating, create] = useState(false),
     [list, show] = useState(false);
+  const previousChat = useRef(chatId);
+  useEffect(() => {
+    if (chatId && chatId !== previousChat.current) {
+      open('');
+      show(false);
+      create(false);
+    }
+    previousChat.current = chatId;
+  }, [chatId]);
   useEffect(() => {
     const view = (ev: Event) => {
       const id = (ev as CustomEvent<string>).detail;
@@ -60,14 +84,22 @@ export default function Groups({ query, hidden }: { query: string; hidden?: bool
       return false;
     }
   }
-  const filtered = groups.filter((g) => g.title.toLowerCase().includes(query));
+  const sorted = [...groups].sort(
+    (a, b) => Number(!!desk.prefs[b.id]?.pin) - Number(!!desk.prefs[a.id]?.pin) || (b.lastAt || 0) - (a.lastAt || 0),
+  );
+  const filtered = sorted.filter(
+    (g) => g.title.toLowerCase().includes(query) && (!onlyUnread || g.unread > 0 || g.role === 'invited'),
+  );
   const total = groups.reduce((n, g) => n + (g.role === 'invited' ? 1 : g.muted ? 0 : g.unread), 0);
   const row = (g: Group) => (
     <div key={g.id} className="club-row">
       <button onClick={() => (g.role === 'invited' ? show(true) : open(g.id))}>
         {badge(g)}
         <span>
-          <strong>{g.title}</strong>
+          <strong>
+            {g.title}
+            {desk.prefs[g.id]?.pin && <Pin size={12} />}
+          </strong>
           <small>{g.role === 'invited' ? 'Group invitation' : g.last || g.count + ' members'}</small>
         </span>
         {g.lastAt && g.role !== 'invited' ? <time>{stamp(g.lastAt, now)}</time> : null}
@@ -99,14 +131,17 @@ export default function Groups({ query, hidden }: { query: string; hidden?: bool
           </button>
         </div>
       )}
-      {!hidden && (query ? filtered : filtered.slice(0, 3)).map(row)}
+      {!hidden && (query || showAll || onlyUnread ? filtered : filtered.slice(0, 3)).map(row)}
+      {!hidden && showAll && !filtered.length && (
+        <Empty icon={<UsersRound size={28} />} text="No groups yet" detail="Start a private group with friends." />
+      )}
       {list && !selected && !creating && (
         <Sheet className="club-list" title="Groups" close={() => show(false)} large>
           <button className="primary" onClick={() => create(true)}>
             <Plus size={18} />
             New group
           </button>
-          {groups.map(row)}
+          {sorted.map(row)}
           {!groups.length && (
             <Empty icon={<UsersRound />} text="No groups yet" detail="Invite friends to start a group." />
           )}
@@ -120,7 +155,8 @@ export default function Groups({ query, hidden }: { query: string; hidden?: bool
 type Props = { close: () => void; submit: (b: Command) => Promise<boolean> };
 function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
   const [memberQuery, findMember] = useState('');
-  const { friendships, user } = useApp();
+  const { friendships, user, people: profiles, desk, pref } = useApp();
+  const [rosterQuery, filterRoster] = useState('');
   const g = detail?.group,
     owner = g?.role === 'owner',
     admin = owner || !g || g.role === 'admin';
@@ -141,8 +177,16 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
   return (
     <Sheet className="club-editor" title={g ? 'Group info' : 'New group'} large back={close} close={close}>
       <div className="club-settings">
+        <div className="group-hero">
+          <span className="club-icon">
+            <Gem glyph={icon} />
+          </span>
+          <strong>{title || 'New group'}</strong>
+          <small>{g ? g.count + ' members · ' + g.role : 'Choose an icon and invite friends'}</small>
+        </div>
         {admin ? (
           <>
+            <h4>Group icon</h4>
             <div className="club-icons rail">
               {groupIcons.map((v) => (
                 <button key={v} aria-pressed={icon === v} onClick={() => choose(v)}>
@@ -186,47 +230,89 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
               Mute unread badges
               <Switch label="Mute unread badges" on={g.muted} toggle={() => run({ op: 'mute' })} />
             </div>
+            <div className="group-setting-row">
+              Pin group in Messages
+              <Switch
+                label="Pin group"
+                on={!!desk.prefs[g.id]?.pin}
+                toggle={() =>
+                  pref(g.id, {
+                    pin: desk.prefs[g.id]?.pin ? undefined : Date.now(),
+                  })
+                }
+              />
+            </div>
             <h4>Members · {g.count}</h4>
-            {detail.members.map((m) => (
-              <div key={m.id} className="club-member">
-                <span>
-                  {m.id === user.id ? 'You' : m.name}
-                  <small>{m.role}</small>
-                </span>
-                {admin && m.id !== user.id && m.role !== 'owner' && (owner || m.role !== 'admin') && (
-                  <select
-                    aria-label={'Manage ' + m.name}
-                    value=""
-                    onChange={(e) => {
-                      const op = e.target.value;
-                      if (
-                        !['remove', 'transfer'].includes(op) ||
-                        confirm(op === 'transfer' ? 'Make ' + m.name + ' the owner?' : 'Remove ' + m.name + '?')
-                      )
-                        void run({ op, person: m.id });
-                    }}
-                  >
-                    <option value="" disabled>
-                      Manage
-                    </option>
-                    {owner && m.role !== 'invited' && (
-                      <>
-                        <option value={m.role === 'admin' ? 'demote' : 'promote'}>
-                          {m.role === 'admin' ? 'Remove admin' : 'Make admin'}
-                        </option>
-                        <option value="transfer">Transfer ownership</option>
-                      </>
-                    )}
-                    <option value="remove">{m.role === 'invited' ? 'Cancel invite' : 'Remove'}</option>
-                  </select>
-                )}
-              </div>
-            ))}
+            <input
+              aria-label="Find group member"
+              placeholder="Find a member"
+              value={rosterQuery}
+              onChange={(e) => filterRoster(e.target.value)}
+            />
+            {detail.members
+              .filter((m) => m.name.toLowerCase().includes(rosterQuery.toLowerCase()))
+              .map((m) => (
+                <div key={m.id} className="club-member">
+                  <Avatar
+                    person={
+                      profiles[m.id] || {
+                        id: m.id,
+                        name: m.name,
+                        username: '',
+                        pic: '',
+                      }
+                    }
+                    size={36}
+                  />
+                  <span>
+                    {m.id === user.id ? 'You' : m.name}
+                    <small>
+                      {m.role === 'owner'
+                        ? 'Owner'
+                        : m.role === 'admin'
+                          ? 'Admin'
+                          : m.role === 'invited'
+                            ? 'Invited'
+                            : 'Member'}
+                    </small>
+                  </span>
+                  {admin && m.id !== user.id && m.role !== 'owner' && (owner || m.role !== 'admin') && (
+                    <select
+                      aria-label={'Manage ' + m.name}
+                      value=""
+                      onChange={(e) => {
+                        const op = e.target.value;
+                        if (
+                          !['remove', 'transfer'].includes(op) ||
+                          confirm(op === 'transfer' ? 'Make ' + m.name + ' the owner?' : 'Remove ' + m.name + '?')
+                        )
+                          void run({ op, person: m.id });
+                      }}
+                    >
+                      <option value="" disabled>
+                        Manage
+                      </option>
+                      {owner && m.role !== 'invited' && (
+                        <>
+                          <option value={m.role === 'admin' ? 'demote' : 'promote'}>
+                            {m.role === 'admin' ? 'Remove admin' : 'Make admin'}
+                          </option>
+                          <option value="transfer">Transfer ownership</option>
+                        </>
+                      )}
+                      <option value="remove">{m.role === 'invited' ? 'Cancel invite' : 'Remove'}</option>
+                    </select>
+                  )}
+                </div>
+              ))}
           </>
         )}
         {admin && (
           <>
-            <h4>Invite friends{people.length ? ' · ' + people.length + ' selected' : ''}</h4>
+            <h4>
+              Invite friends
+              {people.length ? ' · ' + people.length + ' selected' : ''}
+            </h4>
             {candidates.length > 4 && (
               <input
                 type="search"
@@ -260,7 +346,19 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
               <button
                 className="primary"
                 disabled={busy || !people.length || !title.trim()}
-                onClick={() => run({ op: 'create', title, description, icon, announcements, people }, true)}
+                onClick={() =>
+                  run(
+                    {
+                      op: 'create',
+                      title,
+                      description,
+                      icon,
+                      announcements,
+                      people,
+                    },
+                    true,
+                  )
+                }
               >
                 Create group
               </button>
@@ -292,11 +390,16 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
   );
 }
 function Thread({ id, close, submit }: Props & { id: string }) {
-  const { user, error, streaming, now } = useApp();
+  const { user, error, streaming, now, people, toast } = useApp();
   const [data, put] = useState<GroupDetail>(),
     [settings, manage] = useState(false),
     [q, search] = useState(''),
     [searching, find] = useState(false);
+  const [collection, setCollection] = useState<'chat' | 'pins' | 'polls' | 'links' | 'videos'>('chat');
+  const [loadedView, setLoadedView] = useState('');
+  const loadingView = loadedView !== q + '|' + collection;
+  const [emoji, showEmoji] = useState(false),
+    [videos, showVideos] = useState(false);
   const [text, type] = useState(''),
     [reply, quote] = useState<Post>(),
     [edit, change] = useState<Post>(),
@@ -324,14 +427,14 @@ function Thread({ id, close, submit }: Props & { id: string }) {
     }
     const seq = ++serial.current;
     try {
-      const args = new URLSearchParams({ id, q });
+      const args = new URLSearchParams({ id, q, view: collection });
       if (older && data?.messages.length) args.set('before', String(data.messages[0].sent));
       const next = await request<GroupDetail>('groups?' + args);
       if (serial.current !== seq) return;
       if (older && data) {
         anchor.current = scroll.current!.scrollHeight - scroll.current!.scrollTop;
         next.messages.push(...data.messages);
-      } else if (data && previousSearch.current === q && next.more && next.messages.length) {
+      } else if (data && previousSearch.current === q + '|' + collection && next.more && next.messages.length) {
         const first = next.messages[0].sent;
         const prefix = data.messages.filter((p) => p.sent < first);
         if (prefix.length && data.messages.some((p) => p.sent === first)) {
@@ -339,8 +442,9 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           next.more = data.more;
         }
       }
-      previousSearch.current = q;
+      previousSearch.current = q + '|' + collection;
       put(next);
+      setLoadedView(q + '|' + collection);
     } catch (e) {
       if (seq === serial.current) {
         error(e);
@@ -360,9 +464,11 @@ function Thread({ id, close, submit }: Props & { id: string }) {
   const markGroup = useEffectEvent(() => {
     const through = data?.messages.at(-1)?.sent;
     if (
+      loadingView ||
       !through ||
       !data?.group.unread ||
       q ||
+      collection !== 'chat' ||
       settings ||
       document.hidden ||
       !atBottom.current ||
@@ -379,7 +485,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
   const [away, showDown] = useState(false);
   useEffect(() => {
     markGroup();
-  }, [data, q, settings, away]);
+  }, [data, q, settings, away, collection, loadingView]);
   const reload = useEffectEvent(() => load());
   useEffect(() => {
     const fresh = (e?: Event) => {
@@ -398,7 +504,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       window.removeEventListener('bc:group', fresh);
       document.removeEventListener('visibilitychange', fresh);
     };
-  }, [id, q, streaming]);
+  }, [id, q, streaming, collection]);
   useLayoutEffect(() => {
     const el = scroll.current;
     if (!el) return;
@@ -417,10 +523,20 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       </Sheet>
     );
   if (settings) return <Editor detail={data} close={() => manage(false)} submit={submit} />;
-  const { group: g, messages, members, pins } = data,
+  const { group: g, members, pins } = data,
+    messages = loadingView ? [] : data.messages,
     admin = g.role === 'admin' || g.role === 'owner',
     canPost = admin || !g.announcements;
   const names = new Map(members.map((m) => [m.id, m.name]));
+  const mention = text.match(/(?:^|\s)@([^\s@]{0,24})$/)?.[1];
+  const suggestions =
+    mention === undefined
+      ? []
+      : members
+          .filter(
+            (m) => m.id !== user.id && m.role !== 'invited' && m.name.toLowerCase().includes(mention.toLowerCase()),
+          )
+          .slice(0, 5);
   const send = async () => {
     if (busy || !text.trim()) return;
     wait(true);
@@ -435,34 +551,79 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       atBottom.current = true;
       find(false);
       search('');
+      setCollection('chat');
+      showEmoji(false);
     }
     wait(false);
     requestAnimationFrame(() => input.current?.focus());
   };
   return (
-    <Sheet large title={g.title} close={close} className="club-thread" back={close}>
+    <Sheet
+      large
+      title={g.title}
+      close={close}
+      className="club-thread group-redesign"
+      back={close}
+      tools={
+        <div className="group-header-tools">
+          <button
+            aria-label="Search group"
+            onClick={() => {
+              find(!searching);
+              search('');
+            }}
+          >
+            <Search size={19} />
+          </button>
+          <button aria-label="Group info" onClick={() => manage(true)}>
+            <Settings2 size={18} />
+          </button>
+        </div>
+      }
+    >
       <div className="club-top">
-        <button onClick={() => manage(true)}>
+        <button className="group-identity" onClick={() => manage(true)}>
           {badge(g)}
-          {g.count} {g.count === 1 ? 'member' : 'members'}
+          <span>
+            <strong>{g.title}</strong>
+            <small>
+              {g.count} {g.count === 1 ? 'member' : 'members'}
+              {g.announcements ? ' · Announcements' : ''}
+            </small>
+          </span>
+          <ChevronRight size={14} />
         </button>
-        <button
-          aria-label="Search group"
-          onClick={() => {
-            find(!searching);
-            search('');
-          }}
-        >
-          <Search size={19} />
-        </button>
-        <button aria-label="Group info" onClick={() => manage(true)}>
-          <Settings2 size={21} />
-        </button>
+      </div>
+      <div className="group-tabs" aria-label="Group content">
+        {(
+          [
+            ['chat', 'Chat', MessageCircle],
+            ['pins', 'Pinned', Pin],
+            ['polls', 'Polls', ChartNoAxesColumn],
+            ['links', 'Links', Link2],
+            ['videos', 'Videos', Film],
+          ] as const
+        ).map(([value, label, Symbol]) => (
+          <button
+            key={value}
+            aria-pressed={collection === value}
+            onClick={() => {
+              setCollection(value);
+              search('');
+              find(false);
+              atBottom.current = true;
+            }}
+          >
+            <Symbol size={15} />
+            {label}
+            {value === 'pins' && pins.length > 0 && <small>{pins.length}</small>}
+          </button>
+        ))}
       </div>
       {searching && (
         <input autoFocus placeholder="Search group messages" value={q} onChange={(e) => search(e.target.value)} />
       )}
-      {pins.length > 0 && (
+      {collection === 'chat' && pins.length > 0 && (
         <details className="club-pins">
           <summary>
             <Pin size={13} /> {pins.length} pinned · {pins[0].body.slice(0, 35)}
@@ -471,8 +632,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
             <button
               key={p.id}
               onClick={() => {
-                find(true);
-                search(p.body.slice(0, 90));
+                setCollection('pins');
               }}
             >
               {p.body}
@@ -487,16 +647,32 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           const n = e.currentTarget;
           atBottom.current = n.scrollHeight - n.scrollTop - n.clientHeight < 80;
           showDown(!atBottom.current);
-          if (n.scrollTop < 65 && data.more && !atBottom.current && !paging.current) void load(true);
+          if (!loadingView && n.scrollTop < 65 && data.more && !atBottom.current && !paging.current) void load(true);
         }}
       >
-        {readingUp && (
+        {(readingUp || loadingView) && (
           <p className="helper" role="status">
             Loading…
           </p>
         )}
-        {!messages.length && (
-          <Empty icon={<UsersRound />} text={q ? 'No results' : 'Start the conversation'} detail={g.description} />
+        {!loadingView && !messages.length && (
+          <Empty
+            icon={<UsersRound size={28} />}
+            text={
+              q
+                ? 'No results'
+                : collection === 'pins'
+                  ? 'No pinned messages'
+                  : collection === 'polls'
+                    ? 'No polls yet'
+                    : collection === 'links'
+                      ? 'No shared links'
+                      : collection === 'videos'
+                        ? 'No videos yet'
+                        : 'Start the conversation'
+            }
+            detail={collection === 'chat' ? g.description : ''}
+          />
         )}
         {messages.map((p, i) => {
           const mine = p.author === user.id,
@@ -511,7 +687,14 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                 <span className="club-face">
                   <Avatar
                     size={28}
-                    person={{ id: p.author, name: names.get(p.author) || 'Former member', pic: '', username: '' }}
+                    person={
+                      people[p.author] || {
+                        id: p.author,
+                        name: names.get(p.author) || 'Former member',
+                        pic: '',
+                        username: '',
+                      }
+                    }
                   />
                 </span>
               )}
@@ -527,6 +710,29 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                   {clock(p.sent)}
                 </time>
               </button>
+              {p.video && (
+                <div className="group-video">
+                  <ChatVideo src={p.video} />
+                </div>
+              )}
+              {collection === 'links' &&
+                Array.from(p.body.matchAll(/https:\/\/[^\s<>]+/g))
+                  .slice(0, 4)
+                  .map((m, i) => (
+                    <button
+                      key={i}
+                      className="group-copy-link"
+                      onClick={() => {
+                        void navigator.clipboard
+                          .writeText(m[0])
+                          .then(() => toast('Link copied'))
+                          .catch(() => toast('Could not copy link'));
+                      }}
+                    >
+                      <Link2 size={15} />
+                      <span>{m[0]}</span>Copy
+                    </button>
+                  ))}
               {p.poll?.options.map((v, i) => (
                 <button
                   key={i}
@@ -536,6 +742,15 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                 >
                   {v}
                   <b>{Object.values(votes).filter((o) => o === i).length}</b>
+                  <i
+                    aria-hidden
+                    style={{
+                      width:
+                        (100 * Object.values(votes).filter((o) => o === i).length) /
+                          Math.max(1, Object.keys(votes).length) +
+                        '%',
+                    }}
+                  />
                 </button>
               ))}
               {Object.keys(p.reactions).length > 0 && (
@@ -566,7 +781,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                       Reply
                     </button>
                   )}
-                  {canPost && mine && !p.poll && (
+                  {canPost && mine && !p.poll && !p.video && (
                     <button
                       onClick={() => {
                         type(p.body);
@@ -608,9 +823,71 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           Latest messages ↓
         </button>
       )}
-      {canPost ? (
+      {videos && canPost && (
+        <Sheet title="Send group videos" close={() => showVideos(false)}>
+          <VideoPicker
+            group={id}
+            close={() => showVideos(false)}
+            done={async (url, caption) => {
+              if (
+                !(await run({
+                  op: 'send',
+                  body: 'Video',
+                  video: url.split('/').at(-1),
+                }))
+              )
+                throw Error('Could not send video.');
+              if (caption) await run({ op: 'send', body: caption });
+            }}
+          />
+        </Sheet>
+      )}
+      {canPost && collection === 'chat' ? (
         <>
           <div className="club-compose">
+            {!!suggestions.length && (
+              <div className="group-mentions">
+                {suggestions.map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => {
+                      type(text.replace(/@[^\s@]*$/, '@' + m.name + ' '));
+                      input.current?.focus();
+                    }}
+                  >
+                    <Avatar
+                      person={
+                        people[m.id] || {
+                          id: m.id,
+                          name: m.name,
+                          username: '',
+                          pic: '',
+                        }
+                      }
+                      size={27}
+                    />
+                    {m.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {emoji && (
+              <div className="group-emoji">
+                {['😀', '😂', '🥹', '❤️', '💜', '🔥', '👍', '👀', '🎉', '✨', '😭', '🫂', '💋', '🌸'].map((v) => (
+                  <button
+                    key={v}
+                    aria-label={'Insert ' + v}
+                    onClick={() => {
+                      type(text + v);
+                      showEmoji(false);
+                      input.current?.focus();
+                    }}
+                  >
+                    <Gem glyph={v} />
+                  </button>
+                ))}
+              </div>
+            )}
             {(reply || edit) && (
               <button
                 onClick={() => {
@@ -664,13 +941,19 @@ function Thread({ id, close, submit }: Props & { id: string }) {
               disabled={busy}
               onChange={(e) => type(e.target.value)}
             />
+            <button type="button" aria-label="Send group videos" onClick={() => showVideos(true)}>
+              <Film size={19} />
+            </button>
+            <button type="button" aria-label="Group emoji" aria-pressed={emoji} onClick={() => showEmoji(!emoji)}>
+              <Smile size={20} />
+            </button>
             <button disabled={busy || !text.trim() || poll?.some((v) => !v.trim())} aria-label="Send to group">
               <Send size={18} />
             </button>
           </form>
         </>
       ) : (
-        <p className="helper">Only admins can post.</p>
+        <p className="helper">{canPost ? 'Choose Chat to send a message' : 'Only admins can post.'}</p>
       )}
     </Sheet>
   );

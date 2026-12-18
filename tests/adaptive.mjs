@@ -19,8 +19,17 @@ const post = async (c, path, data, status = 200, headers = {}) => {
 };
 async function create(name) {
   const c = await request.newContext({ baseURL });
-  const profile = { name, username: 'qa_' + randomUUID().slice(0, 8), bio: '', pic: '' };
-  const boot = await post(c, 'session', { op: 'register', profile, password: pass });
+  const profile = {
+    name,
+    username: 'qa_' + randomUUID().slice(0, 8),
+    bio: '',
+    pic: '',
+  };
+  const boot = await post(c, 'session', {
+    op: 'register',
+    profile,
+    password: pass,
+  });
   users.push({ c, id: boot.user.id, boot });
   return users.at(-1);
 }
@@ -36,7 +45,10 @@ const message = (u, v, text, code = 200) =>
     {
       op: 'room',
       peer: v.id,
-      action: { op: 'send', message: { id: randomUUID(), by: u.id, at: Date.now(), text } },
+      action: {
+        op: 'send',
+        message: { id: randomUUID(), by: u.id, at: Date.now(), text },
+      },
     },
     code,
   );
@@ -86,7 +98,9 @@ try {
     owner: b.id,
     desk: { ...b.boot.desk, prefs: { [a.id]: { pin: 2 }, [c.id]: { pin: 1 } } },
   });
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+  });
   p = await page(a, 1366);
   await openChat(p);
   const status = p.locator('.receipt').last();
@@ -120,10 +134,10 @@ try {
   await status.filter({ hasText: 'Read' }).waitFor();
   await shot(p, 'Web');
   await shot(r, 'Phone');
-  assert.equal(await p.locator('.thread-stack').evaluate((el) => el.clientWidth), 1366);
-  await click(p, 'Show conversations');
+  assert.ok(await p.locator('.thread-stack').evaluate((el) => el.clientWidth < 1366));
   await shot(p, 'Split');
   await click(p, 'Full screen chat');
+  assert.equal(await p.locator('.thread-stack').evaluate((el) => el.clientWidth), 1366);
   await click(r, 'Contact Info');
   await r.getByLabel('Nickname', { exact: true }).fill('Sky');
   await click(dialog(r), 'Save');
@@ -145,7 +159,10 @@ try {
   await r.locator('.pinned').first().click();
   await shot(r, 'PadChat');
   await r.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    Object.defineProperty(document, 'hidden', {
+      value: true,
+      configurable: true,
+    });
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await p.locator('.composer textarea').fill('Available for a call?');
@@ -239,11 +256,23 @@ try {
   await click(r, 'Back');
   await r.locator('.thread-stack').waitFor({ state: 'hidden' });
   const arriving = async (kind, mime, buffer) => {
-    const { url } = await post(a.c, 'media?peer=' + b.id, buffer, 200, { 'Content-Type': mime });
+    const { url } = await post(a.c, 'media?peer=' + b.id, buffer, 200, {
+      'Content-Type': mime,
+    });
     await post(a.c, 'sync', {
       op: 'room',
       peer: b.id,
-      action: { op: 'send', message: { id: randomUUID(), by: a.id, at: Date.now(), kind, text: 'Media test', url } },
+      action: {
+        op: 'send',
+        message: {
+          id: randomUUID(),
+          by: a.id,
+          at: Date.now(),
+          kind,
+          text: 'Media test',
+          url,
+        },
+      },
     });
     return b.id + ':' + url;
   };
@@ -260,7 +289,11 @@ try {
 } finally {
   await browser?.close();
   for (const { c } of users) {
-    await post(c, 'session', { op: 'deleteAccount', password: pass, confirmation: 'DELETE' });
+    await post(c, 'session', {
+      op: 'deleteAccount',
+      password: pass,
+      confirmation: 'DELETE',
+    });
     await c.dispose();
   }
   await pool.end();
