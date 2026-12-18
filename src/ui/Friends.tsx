@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Person } from '@/lib/model';
 import { Sheet, Avatar, Empty } from './UI';
-import { Users, UserPlus, UserCheck, Clock3 } from 'lucide-react';
+import { Users, UserPlus, UserCheck, Clock3, ChevronDown } from 'lucide-react';
 import { request } from './api';
 import { useApp } from './store';
 
@@ -9,13 +9,16 @@ export function FriendButton({
   person,
   compact = false,
   decline = false,
+  profile = false,
 }: {
   person: Person;
   compact?: boolean;
   decline?: boolean;
+  profile?: boolean;
 }) {
   const { friendships, user, joinFor, poll, toast, error } = useApp();
-  const [busy, set] = useState(false);
+  const [busy, set] = useState(false),
+    [menu, toggle] = useState(false);
   const f = friendships.find((v) => v.person.id === person.id);
   const label = decline
     ? 'Decline'
@@ -49,10 +52,27 @@ export function FriendButton({
     } finally {
       await poll();
       set(false);
+      toggle(false);
     }
   };
   if (compact && f?.accepted) return null;
   const Mark = !f ? UserPlus : f.outgoing ? Clock3 : UserCheck;
+  if (profile && (f?.accepted || f?.outgoing))
+    return (
+      <div className="profile-friend-control">
+        <button className="secondary friend-button" aria-expanded={menu} onClick={() => toggle(!menu)} disabled={busy}>
+          <Mark size={17} /> {f.accepted ? 'Friends' : 'Requested'} <ChevronDown size={15} />
+        </button>
+        {menu && (
+          <div className="friend-menu">
+            <button disabled={busy} onClick={() => void action()}>
+              {label}
+            </button>
+            <button onClick={() => toggle(false)}>Cancel</button>
+          </div>
+        )}
+      </div>
+    );
   return (
     <button
       className={compact ? 'soft-icon' : 'secondary friend-button'}
@@ -61,15 +81,20 @@ export function FriendButton({
       disabled={busy}
       onClick={action}
     >
-      {compact ? <Mark size={19} /> : label}
+      {compact ? (
+        <Mark size={19} />
+      ) : (
+        <>
+          {profile && <Mark size={17} />} {label}
+        </>
+      )}
     </button>
   );
 }
 export function FriendsPanel({ pending = false, inspect }: { pending?: boolean; inspect: (p: Person) => void }) {
   const { friendships } = useApp();
   const list = friendships.filter((f) => pending !== f.accepted);
-  if (!list.length && !pending)
-    return <Empty icon={<Users />} text="No friends yet" />;
+  if (!list.length && !pending) return <Empty icon={<Users />} text="No friends yet" />;
   return (
     <>
       {list.map(({ person: p, accepted, outgoing }) => (

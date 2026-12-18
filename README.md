@@ -1,8 +1,11 @@
-# bitchat 2.44.0 · BkCho
+# bitchat 2.45.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Regular direct text messages are recorded in an account-scoped local outbox until the server acknowledges each stable ID. Temporary failures retry automatically, including after reopening the browser. Vanish, view-once messages and unsent drafts are never stored here. If browser storage is disabled or full, keep the app open. Permanent failures remain visible for manual retry.
+- Personal and contact profiles have a compact glass identity card, friendship controls, profile sharing, and a modern song player. Banner editing supports color, title, artist, clip length, caption, zoom and image position. New image banners keep their normalized original for the owner to reframe; viewers receive only the selected crop. Previously cropped images cannot recover discarded pixels.
 
 - Desktop and tablet use a denser conversation workspace. The header control switches between a sidebar and full screen. Messages offers All, Unread and Groups views. The preview button, long press and right-click open the same themed mini-conversation. Scroll up for more history and use Quick reply to send without opening the thread. Opening a preview alone does not mark messages read.
 - Choose Videos from the chat attachment menu, or the film button inside a group. Send up to 12 MP4, WebM or MOV files (20 MB each). Playback depends on the browser's codec support. Regular videos can be saved locally after viewing.

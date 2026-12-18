@@ -19,8 +19,17 @@ export const cardsSchema = z
         subtitle: z.string().trim().max(140).optional(),
         url: safeUrl.optional(),
         asset: z.uuid().optional(),
+        tint: z.enum(['violet', 'rose', 'ocean', 'amber', 'jade', 'neutral']).optional(),
+        crop: z
+          .object({
+            zoom: z.number().min(1).max(3),
+            x: z.number().min(0).max(100),
+            y: z.number().min(0).max(100),
+          })
+          .optional(),
       })
       .refine((card) => {
+        if (card.crop && card.kind !== 'image') return false;
         switch (card.kind) {
           case 'image':
             return !!card.asset && !card.url;
@@ -34,7 +43,10 @@ export const cardsSchema = z
       }),
   )
   .max(8)
-  .refine((cards) => new Set(cards.map((c) => c.id)).size === cards.length);
+  .refine((cards) => new Set(cards.map((c) => c.id)).size === cards.length)
+  .refine(
+    (cards) => new Set(cards.filter((c) => c.crop).map((c) => c.asset)).size === cards.filter((c) => c.crop).length,
+  );
 export async function validateBanners(owner: string, input: unknown) {
   const cards = valid(cardsSchema, input);
   const files = cards.filter((c) => c.asset);

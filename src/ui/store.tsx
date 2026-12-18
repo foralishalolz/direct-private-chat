@@ -30,6 +30,7 @@ import type { Group } from '@/lib/groups';
 import { alerts } from '@/lib/alerts';
 import type { ArenaTarget, ArenaAction } from '@/lib/match';
 import { receiveInk, clearInkState } from './stream';
+import { TextOutbox } from './outbox';
 
 export const tabs = ['Messages', 'Moments', 'Phone', 'Profile'] as const;
 export type Tab = (typeof tabs)[number];
@@ -91,6 +92,10 @@ export function useController(instant: number, initial?: Boot) {
     sequence = useRef(0),
     revision = useRef(0),
     saved = useRef(0);
+  const outbox = useRef(new TextOutbox());
+  const sendingIds = useRef(new Set<string>());
+  const retryPeers = useRef(new Map<string, { until: number }>());
+  const warning = useRef(false);
   const saving = useRef(false),
     queue = useRef(Promise.resolve()),
     savingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -467,7 +472,7 @@ export function useController(instant: number, initial?: Boot) {
         result.live.rooms[id] = current.rooms[id];
       }
       for (const [id, old] of Object.entries(latest.current.live.rooms)) {
-        const failed = old.letters.filter((m) => m.failed);
+        const failed = old.letters.filter((m) => m.failed || m.sending);
         if (!failed.length || removed.current.has(id) || result.user.blocked?.includes(id)) continue;
         const fresh = (result.live.rooms[id] ??= blankRoom());
         if (fresh !== old)
@@ -570,8 +575,9 @@ export function useController(instant: number, initial?: Boot) {
     const owner = latest.current.user.id;
     const op = (body as { action?: Action }).action;
     const plain = sent && op?.op === 'send' && !op.message.kind ? op.message : undefined;
+    if (sent) for (const id of sent.ids || [sent.id]) sendingIds.current.add(id);
     const previous = tail.current;
-    if (plain && previous && previous.peer === sent?.peer && previous.items.length < 20) {
+    if (plain && previous && previous.peer === sent?.peer && previous.items.length < 40) {
       previous.items.push(plain);
       return queue.current;
     }
@@ -584,19 +590,21 @@ export function useController(instant: number, initial?: Boot) {
         payload = { op: 'texts', ...batch };
         sent.ids = batch.items.map((m) => m.id);
       }
+      const deferred = () => !!(plain && sent && retryPeers.current.has(owner + ':' + sent.peer));
       async function commit() {
+        if (plain && (!navigator.onLine || deferred())) throw new Error('Waiting for connection.');
         for (let attempt = 0; ; attempt++) {
           if (latest.current.user.id !== owner || paused.current) throw new Error('Session changed.');
           try {
             return await request<{ at?: number; times?: number[] }>(
               'sync',
               { ...payload, owner },
-              AbortSignal.timeout(12000),
+              AbortSignal.timeout(9000),
             );
           } catch (e) {
             if (
               !sent ||
-              attempt >= 2 ||
+              attempt >= (plain ? 1 : 2) ||
               (e instanceof ApiError && e.status && e.status < 500 && ![408, 429].includes(e.status))
             )
               throw e;
@@ -606,7 +614,8 @@ export function useController(instant: number, initial?: Boot) {
       }
       try {
         const response = await commit();
-        if (sent && response.at) {
+        if (sent && response.at && owner === latest.current.user.id) {
+          for (const id of sent.ids || [sent.id]) outbox.current.remove(owner, id);
           set(
             produce(latest.current, (s) => {
               const letters = s.live.rooms[sent.peer]?.letters;
@@ -617,6 +626,7 @@ export function useController(instant: number, initial?: Boot) {
                 if (at && letter.by === s.user.id) {
                   letter.at = at;
                   delete letter.sending;
+                  delete letter.failed;
                 }
               }
               letters.sort((a, b) => Number(!!a.sending) - Number(!!b.sending) || a.at - b.at);
@@ -627,15 +637,35 @@ export function useController(instant: number, initial?: Boot) {
         pendingSync.current = true;
         if (sent && owner === latest.current.user.id) {
           const ids = new Set(sent.ids ?? [sent.id]);
+          const entries = outbox.current.get(owner).filter((v) => ids.has(v.message.id));
+          const temporary =
+            !(e instanceof ApiError) || !e.status || e.status >= 500 || [401, 408, 429].includes(e.status);
+          const keep = temporary && entries.length > 0;
+          const alreadyWaiting = deferred();
+          const retryKey = owner + ':' + sent.peer;
+          if (keep && !retryPeers.current.has(retryKey)) {
+            retryPeers.current.set(retryKey, { until: Date.now() + 1500 });
+          } else if (!temporary) {
+            for (const v of entries) outbox.current.write({ ...v, failed: true });
+          }
           set(
             produce(latest.current, (d) => {
               for (const m of d.live.rooms[sent!.peer]?.letters ?? [])
                 if (m.sending && ids.has(m.id)) {
-                  delete m.sending;
-                  m.failed = true;
+                  if (keep && entries.some((v) => v.message.id === m.id)) {
+                    // Show pending messages while offline instead of silently dropping them.
+                    delete m.failed;
+                  } else {
+                    delete m.sending;
+                    m.failed = true;
+                  }
                 }
             }),
           );
+          if (keep) {
+            if (!alreadyWaiting) toast('Connection interrupted. Messages will retry automatically.');
+            return;
+          }
           if (!(e instanceof ApiError) || (e.status ?? 0) >= 500) {
             toast('Message not sent. Tap Retry in the chat.');
             return;
@@ -643,6 +673,7 @@ export function useController(instant: number, initial?: Boot) {
         }
         error(e);
       } finally {
+        if (sent) for (const id of sent.ids || [sent.id]) sendingIds.current.delete(id);
         busy.current--;
         if (!busy.current && pendingSync.current) {
           pendingSync.current = false;
@@ -664,6 +695,105 @@ export function useController(instant: number, initial?: Boot) {
     );
     act(peer, { op: 'send', message });
   }
+  const recoverOutbox = useEffectEvent((online = false) => {
+    const state = latest.current;
+    const owner = state.user.id;
+    if (
+      !state.user.registered ||
+      !ready.current ||
+      paused.current ||
+      switching.current ||
+      state.lock ||
+      restricted('Messages')
+    )
+      return;
+    const entries = outbox.current.get(owner);
+    if (!entries.length) return;
+    const pending = entries.filter((v) => {
+      const m = state.live.rooms[v.peer]?.letters.find((l) => l.id === v.message.id);
+      if (m && !m.sending && !m.failed) {
+        outbox.current.remove(owner, m.id);
+        return false;
+      }
+      if (
+        state.desk.hidden?.[v.peer]?.includes(v.message.id) ||
+        state.user.blocked?.includes(v.peer) ||
+        removed.current.has(v.peer)
+      ) {
+        outbox.current.remove(owner, v.message.id);
+        return false;
+      }
+      return true;
+    });
+    const missing = pending.filter((v) => !state.live.rooms[v.peer]?.letters.some((m) => m.id === v.message.id));
+    if (missing.length) {
+      const known = new Set(state.live.people.map((p) => p.id));
+      const profiles = missing.filter((v) => v.name && v.handle && !known.has(v.peer));
+      if (profiles.length)
+        remember(
+          profiles.map((v) => ({
+            id: v.peer,
+            name: v.name!,
+            username: v.handle!,
+            pic: '',
+          })),
+        );
+      set(
+        produce(latest.current, (s) => {
+          for (const v of missing) {
+            const r = (s.live.rooms[v.peer] ??= blankRoom());
+            if (s.live.versions) delete s.live.versions[v.peer];
+            r.letters.push({
+              ...v.message,
+              sending: !v.failed,
+              failed: v.failed,
+            });
+          }
+        }),
+      );
+    }
+    if (!navigator.onLine || document.hidden) return;
+    for (const peer of [...new Set(pending.map((v) => v.peer))]) {
+      const k = owner + ':' + peer;
+      const backoff = retryPeers.current.get(k);
+      if (backoff && !online && Date.now() < backoff.until) continue;
+      if (backoff) retryPeers.current.delete(k);
+      // Replay using stable IDs and original order. Mixed old/new batches are idempotent.
+      for (const v of pending.filter((x) => x.peer === peer && !x.failed)) {
+        if (sendingIds.current.has(v.message.id)) continue;
+        if (latest.current.live.rooms[peer]?.vanish) {
+          outbox.current.write({ ...v, failed: true });
+          set(
+            produce(latest.current, (s) => {
+              const m = s.live.rooms[peer]?.letters.find((m) => m.id === v.message.id);
+              if (m) {
+                delete m.sending;
+                m.failed = true;
+              }
+            }),
+          );
+          continue;
+        }
+        void push({ op: 'room', peer, action: { op: 'send', message: v.message } }, { peer, id: v.message.id });
+      }
+    }
+  });
+  useEffect(() => {
+    if (!user.registered || expired || state.lock) return;
+    const resume = () => recoverOutbox(true);
+    const first = setTimeout(() => recoverOutbox(), 120);
+    const timer = setInterval(() => recoverOutbox(), 1500);
+    window.addEventListener('online', resume);
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+      window.removeEventListener('online', resume);
+      window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [user.id, user.registered, expired, state.lock]);
   // Receipts bypass the media/action queue. Collapse each burst to one
   // acknowledgement per peer. A read also implies successful delivery.
   const acknowledgements = useRef(
@@ -742,6 +872,7 @@ export function useController(instant: number, initial?: Boot) {
       if (action.op === 'couple' && action.on && !allowed('Couple requests')) return;
     }
     if (action.op === 'undo') {
+      outbox.current.remove(latest.current.user.id, action.id);
       const m = room(id).letters.find((m) => m.id === action.id && m.by === user.id);
       if (m?.url && ['photo', 'audio', 'video'].includes(m.kind || '')) void forget(user.id, m.url);
     }
@@ -764,6 +895,16 @@ export function useController(instant: number, initial?: Boot) {
     }
     const network = real(id),
       t = Date.now();
+    if (action.op === 'send' && !action.message.kind && !latest.current.live.rooms[id]?.vanish) {
+      const person = people[id];
+      if (
+        !outbox.current.put(latest.current.user.id, id, action.message, person?.name, person?.username) &&
+        !warning.current
+      ) {
+        warning.current = true;
+        toast('Browser storage is full or disabled. Keep this tab open until messages send.');
+      }
+    }
     const edit = (d: Pick<Desk, 'rooms'>) => {
       const r = (d.rooms[id] ??= blankRoom());
       apply(r, action, actor, actor === id ? latest.current.user.id : id, t, network);
@@ -869,11 +1010,25 @@ export function useController(instant: number, initial?: Boot) {
     if (backTimer.current) clearTimeout(backTimer.current);
     setClosing(false);
     active.current = id;
+    tabTo('Messages');
     setChatId(id);
     find(null);
     showStory('');
     showPost('');
     if (latest.current.desk.prefs[id]?.unread) pref(id, { unread: false });
+  }
+  function switchTab(next: Tab) {
+    if (next !== 'Messages' && active.current) {
+      const id = active.current;
+      if (backTimer.current) clearTimeout(backTimer.current);
+      active.current = '';
+      setChatId('');
+      focusOn('');
+      setBrushTarget('');
+      setClosing(false);
+      act(id, { op: 'leave' });
+    }
+    tabTo(next);
   }
   function back() {
     const id = active.current;
@@ -892,6 +1047,7 @@ export function useController(instant: number, initial?: Boot) {
     );
   }
   function erase(id: string) {
+    outbox.current.forgetPeer(latest.current.user.id, id);
     for (const m of room(id).letters)
       if (m.url && ['photo', 'audio', 'video'].includes(m.kind || '')) void forget(user.id, m.url);
     if (real(id)) void push({ op: 'room', peer: id, action: { op: 'clear' } });
@@ -999,6 +1155,8 @@ export function useController(instant: number, initial?: Boot) {
       return;
     }
     if (result.user && !result.user.registered) ready.current = false;
+    if (body.op === 'deleteAccount')
+      for (const v of outbox.current.get(latest.current.user.id)) outbox.current.remove(v.owner, v.message.id);
     if (result.desk || result.lock) {
       clearInkState();
       setOpenSpace('');
@@ -1574,7 +1732,7 @@ export function useController(instant: number, initial?: Boot) {
     signals: live.signals,
     lock: state.lock,
     tab,
-    tabTo,
+    tabTo: switchTab,
     chatId,
     open,
     back,

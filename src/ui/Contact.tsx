@@ -1,6 +1,5 @@
 import { Picture } from './Picture';
-import { RichEmoji } from './GlassEmoji';
-import { ProfileExtras } from './ProfileEditor';
+import { ProfileHero } from './ProfileHero';
 import { hasPhoto } from '@/lib/model';
 
 import { FriendButton } from './Friends';
@@ -9,7 +8,7 @@ import { useState } from 'react';
 import { Archive, ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin } from 'lucide-react';
 import { useApp } from './store';
 import { themes } from '@/lib/model';
-import { Avatar, Confirm, PersonRow, Row, Sheet, Switch } from './UI';
+import { Confirm, PersonRow, Row, Sheet, Switch } from './UI';
 import { Icon } from './icons';
 import { MatchRows, SafetyRows } from './Safety';
 import { effectiveLook } from './Wallpaper';
@@ -65,22 +64,19 @@ export function Contact({
   return (
     <Sheet title="Contact Info" close={close} large>
       <div className="contact-info">
-        <div className="contact-hero">
-          <button
-            onClick={() =>
-              post ? showStory(post.id) : !p.members && hasPhoto(p.pic) && showPhoto({ url: p.pic, temporary: true })
-            }
-          >
-            <Avatar person={p} size={96} ring={post ? 'story' : ''} />
+        <ProfileHero
+          person={p}
+          story={!!post}
+          photo={() => {
+            if (post) showStory(post.id);
+            else if (!p.members && hasPhoto(p.pic)) showPhoto({ url: p.pic, temporary: true });
+          }}
+        />
+        <div className="profile-visitor-actions">
+          <FriendButton person={p} profile />
+          <button className="secondary" onClick={close}>
+            <Icon name="Messages" size={18} /> Message
           </button>
-          <h2>{p.name}</h2>
-          <p>{p.members ? p.members.length + 1 + ' members' : '@' + p.username}</p>
-          {p.bio && (
-            <span>
-              <RichEmoji text={p.bio} />
-            </span>
-          )}
-          <ProfileExtras person={p} />
         </div>
         <form
           className="nick-form"
@@ -105,14 +101,7 @@ export function Contact({
             Save
           </button>
         </form>
-        <div className="connection-buttons">
-          <FriendButton person={p} />
-        </div>
         <div className="contact-actions">
-          <button className="glass" onClick={close}>
-            <Icon name="Messages" size={24} />
-            Message
-          </button>
           <button
             className="glass"
             onClick={() => {
@@ -206,7 +195,12 @@ export function Contact({
               {photos.map((m) => (
                 <button
                   key={m.id}
-                  onClick={(e) => showPhoto({ url: m.url!, preview: e.currentTarget.querySelector('img')?.src })}
+                  onClick={(e) =>
+                    showPhoto({
+                      url: m.url!,
+                      preview: e.currentTarget.querySelector('img')?.src,
+                    })
+                  }
                 >
                   <Picture src={m.url!} alt="Photo" />
                 </button>

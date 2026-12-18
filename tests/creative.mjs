@@ -105,7 +105,7 @@ try {
   await click(p, 'Save banner');
   await p.locator('.card-edit img').waitFor();
   await click(p, 'Music');
-  const wav = Buffer.alloc(44100 + 44);
+  const wav = Buffer.alloc(88200 + 44);
   wav.write('RIFF');
   wav.writeUInt32LE(wav.length - 8, 4);
   wav.write('WAVEfmt ', 8);
@@ -121,7 +121,16 @@ try {
   await p.getByLabel('Upload music').setInputFiles({ name: 'Starlight.wav', mimeType: 'audio/wav', buffer: wav });
   await p.locator('.card-form audio').waitFor();
   await click(p, 'Save banner');
-  await p.locator('.card-edit audio').waitFor();
+  await p.locator('.card-edit audio').waitFor({ state: 'attached' });
+  await click(p, 'Play Starlight');
+  await p.locator('.card-edit').getByRole('button', { name: 'Pause Starlight', exact: true }).waitFor();
+  await click(p, 'Pause Starlight');
+  await click(p, 'Edit Starlight');
+  await click(p, 'Trim saved clip');
+  await p.getByLabel('Clip length', { exact: true }).waitFor();
+  await p.getByLabel('Clip length', { exact: true }).fill('1.1');
+  await click(p, 'Save banner');
+  await p.locator('.card-edit').getByRole('button', { name: 'Play Starlight', exact: true }).waitFor();
   await click(p, 'Fill in the blank');
   await p.getByLabel('Your answer').fill('Night walks');
   await click(p, 'Save banner');

@@ -11,7 +11,7 @@ export async function GET() {
     return Response.json(
       {
         ok: true,
-        release: '2.44.0',
+        release: '2.45.0',
         revision: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12),
       },
       { headers: { 'Cache-Control': 'no-store' } },

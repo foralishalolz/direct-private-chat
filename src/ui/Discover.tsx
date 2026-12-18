@@ -1,5 +1,4 @@
-import { RichEmoji } from './GlassEmoji';
-import { ProfileExtras } from './ProfileEditor';
+import { ProfileHero } from './ProfileHero';
 import { hasPhoto } from '@/lib/model';
 
 import { FriendButton, FriendsPanel } from './Friends';
@@ -76,39 +75,34 @@ export function ProfileLink({ close, back }: { close: () => void; back?: () => v
   );
 }
 function ProfileCard({ person: p, close, back }: { person: Person; close: () => void; back: () => void }) {
-  const { open, showPhoto, startCall, desk, update, user, joinFor, friendships } = useApp(),
+  const { open, showPhoto, startCall, desk, update, user, joinFor, friendships, posts, showPost } = useApp(),
     id = p.id;
   const canMessage = !p.privateAccount || p.friend || friendships.some((f) => f.person.id === id && f.accepted);
   const favorite = desk.favorites.includes(id),
     needsAccount = real(id) && !user.registered;
   return (
-    <Sheet title="Profile" back={back} close={close}>
+    <Sheet title="Profile" back={back} close={close} large className="profile-visitor">
       <div className="found-card">
-        <div className="contact-hero">
-          <button onClick={() => hasPhoto(p.pic) && showPhoto({ url: p.pic, temporary: true })}>
-            <Avatar person={p} size={100} />
-          </button>
-          <h2>{p.name}</h2>
-          <p>@{p.username}</p>
-          {!!p.bio && (
-            <span>
-              <RichEmoji text={p.bio} />
-            </span>
-          )}
-          <ProfileExtras person={p} />
-        </div>
-        <div className="contact-actions">
+        <ProfileHero
+          person={p}
+          photo={() => {
+            if (hasPhoto(p.pic)) showPhoto({ url: p.pic, temporary: true });
+          }}
+        />
+        <div className="profile-visitor-actions">
+          <FriendButton person={p} profile />
           <button
+            className="secondary"
             disabled={!canMessage}
-            className="glass"
             onClick={() => {
               close();
               open(id);
             }}
           >
-            <Icon name="Messages" size={23} />
-            Message
+            <Icon name="Messages" size={18} /> Message
           </button>
+        </div>
+        <div className="contact-actions">
           <button
             disabled={!canMessage}
             className="glass"
@@ -137,9 +131,20 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
             {favorite ? 'Favorited' : 'Favorite'}
           </button>
         </div>
-        <div className="connection-buttons">
-          <FriendButton person={p} />
-        </div>
+        {posts.some((v) => v.by === id && v.highlighted) && (
+          <section className="visitor-highlights">
+            <h4>Highlights</h4>
+            <div className="profile-highlight-rail">
+              {posts
+                .filter((v) => v.by === id && v.highlighted)
+                .map((v) => (
+                  <button key={v.id} onClick={() => showPost(v.id)}>
+                    <img src={v.pic} alt={v.text || 'Highlight'} />
+                  </button>
+                ))}
+            </div>
+          </section>
+        )}
         {needsAccount ? (
           <button
             className="primary"

@@ -13,6 +13,8 @@ export type ProfileBanner = {
   subtitle?: string;
   url?: string;
   asset?: string;
+  tint?: 'violet' | 'rose' | 'ocean' | 'amber' | 'jade' | 'neutral';
+  crop?: { zoom: number; x: number; y: number };
 };
 export type Person = {
   profileBanners?: ProfileBanner[];

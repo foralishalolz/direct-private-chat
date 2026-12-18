@@ -1,11 +1,14 @@
 {
   "name": "bitchat",
-  "release": "2.44.0",
+  "release": "2.45.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Persistent text outbox",
+    "Profile studio",
+    "Reframe and customize banners",
     "Responsive workspace",
     "Themed quick replies",
     "Chat and group videos",

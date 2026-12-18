@@ -13,11 +13,20 @@ export async function POST(req: Request) {
     const bytes = Buffer.from(await req.arrayBuffer());
     if (bytes.length > limit || bytes.length < 44) throw new HttpError('Invalid banner file.');
     if (mime === 'image/jpeg') {
-      const info = await sharp(bytes, { limitInputPixels: 1200 * 400 })
+      const source = new URL(req.url).searchParams.get('source') === '1';
+      const info = await sharp(bytes, {
+        limitInputPixels: source ? 1800 * 1800 : 1200 * 400,
+      })
         .metadata()
         .catch(() => null);
-      if (!info || info.format !== 'jpeg' || info.width !== 1200 || info.height !== 400)
-        throw new HttpError('Use a 1200 × 400 image.');
+      if (
+        !info ||
+        info.format !== 'jpeg' ||
+        !info.width ||
+        !info.height ||
+        (source ? Math.max(info.width, info.height) > 1800 : info.width !== 1200 || info.height !== 400)
+      )
+        throw new HttpError(source ? 'Choose an image up to 1800 pixels per side.' : 'Use a 1200 × 400 image.');
     } else if (
       mime !== 'audio/wav' ||
       bytes.toString('ascii', 0, 4) !== 'RIFF' ||
@@ -57,7 +66,9 @@ export async function GET(req: Request) {
     const unavailable = new HttpError('Banner unavailable.', 404);
     if (!real(owner) || !real(id)) throw unavailable;
     const p = (await visibleProfiles(a.id, [owner])).get(owner);
-    if (!p?.profileBanners?.some((b) => b.asset === id)) throw unavailable;
+    const card = p?.profileBanners?.find((b) => b.asset === id);
+    const original = q.get('edit') === '1';
+    if (!card || (original && owner !== a.id)) throw unavailable;
     const {
       rows: [media],
     } = await pool.query<{ bytes: Buffer; mime: string }>(
@@ -65,11 +76,36 @@ export async function GET(req: Request) {
       [owner, id],
     );
     if (!media) throw unavailable;
+    // Store the full normalized source for owner-only re-cropping. Guests receive
+    // exactly the published framing, never the uncropped original.
+    if (card.kind === 'image' && card.crop && !original) {
+      const info = await sharp(media.bytes).metadata();
+      const width = info.width!,
+        height = info.height!;
+      const { zoom, x, y } = card.crop;
+      const scale = Math.max(1200 / width, 400 / height) * zoom;
+      const w = Math.max(1, Math.min(width, Math.round(1200 / scale)));
+      const h = Math.max(1, Math.min(height, Math.round(400 / scale)));
+      media.bytes = await sharp(media.bytes)
+        .extract({
+          left: Math.max(0, Math.min(width - w, Math.round(((width - w) * x) / 100))),
+          top: Math.max(0, Math.min(height - h, Math.round(((height - h) * y) / 100))),
+          width: w,
+          height: h,
+        })
+        .resize(1200, 400, { fit: 'fill' })
+        .jpeg({ quality: 88 })
+        .toBuffer();
+    }
     const size = media.bytes.length;
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '');
     const start = range ? Number(range[1]) : 0,
       end = range?.[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
-    if (end < start) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+    if (end < start)
+      return new Response(null, {
+        status: 416,
+        headers: { 'Content-Range': 'bytes */' + size },
+      });
     const headers = new Headers({
       'Content-Type': media.mime,
       'Cache-Control': 'private, no-store',
@@ -80,7 +116,10 @@ export async function GET(req: Request) {
       'Content-Security-Policy': "default-src 'none'",
     });
     if (range) headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
-    return new Response(new Uint8Array(media.bytes.subarray(start, end + 1)), { status: range ? 206 : 200, headers });
+    return new Response(new Uint8Array(media.bytes.subarray(start, end + 1)), {
+      status: range ? 206 : 200,
+      headers,
+    });
   } catch (e) {
     return fail(e);
   }

@@ -502,7 +502,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                   quoted={l.reply ? messageById.get(l.reply) : undefined}
                   tail={!next || next.by !== l.by || next.at - l.at > 3600000}
                   start={stamp || prev?.by !== l.by}
-                  receipt={selfLast?.id === l.id}
+                  receipt={selfLast?.id === l.id || !!l.sending}
                   actions={() => {
                     if (!r.letters.some((x) => x.id === l.id)) {
                       select([l.id]);

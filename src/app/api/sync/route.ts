@@ -76,7 +76,7 @@ export async function POST(req: Request) {
           items: z
             .array(message.refine((m) => !m.kind && !m.url && !m.sticker))
             .min(1)
-            .max(20),
+            .max(40),
         }),
         body,
       );
@@ -84,8 +84,18 @@ export async function POST(req: Request) {
       const [first, ...rest] = items;
       const result = await change(a, peer, { op: 'send', message: first }, rest);
       if (result !== 'duplicate')
-        after(() => notifyDevices(peer, { category: 'Messages', from: a.id, kind: 'message' }));
-      return Response.json({ ok: true, at: first.at, times: items.map((m) => m.at) });
+        after(() =>
+          notifyDevices(peer, {
+            category: 'Messages',
+            from: a.id,
+            kind: 'message',
+          }),
+        );
+      return Response.json({
+        ok: true,
+        at: first.at,
+        times: items.map((m) => m.at),
+      });
     }
     if (body.op === 'receipt') {
       const { peer, id, read } = valid(z.object({ peer: z.uuid(), id: z.uuid(), read: z.boolean() }), body);
@@ -97,7 +107,12 @@ export async function POST(req: Request) {
         z.object({
           peer: z.uuid(),
           items: z
-            .array(z.object({ id: z.uuid(), sticker: z.string().max(48).refine(isSticker) }))
+            .array(
+              z.object({
+                id: z.uuid(),
+                sticker: z.string().max(48).refine(isSticker),
+              }),
+            )
             .min(1)
             .max(24),
           reply: z.uuid().optional(),
@@ -115,8 +130,18 @@ export async function POST(req: Request) {
         reply: i === 0 ? reply : undefined,
       }));
       if ((await change(a, peer, { op: 'send', message: first }, rest)) !== 'duplicate')
-        after(() => notifyDevices(peer, { category: 'Messages', from: a.id, kind: 'message' }));
-      return Response.json({ ok: true, at: first.at, times: [first, ...rest].map((m) => m.at) });
+        after(() =>
+          notifyDevices(peer, {
+            category: 'Messages',
+            from: a.id,
+            kind: 'message',
+          }),
+        );
+      return Response.json({
+        ok: true,
+        at: first.at,
+        times: [first, ...rest].map((m) => m.at),
+      });
     }
     if (body.op === 'room') {
       const cmd = valid(actionSchema, body.action);
@@ -136,7 +161,13 @@ export async function POST(req: Request) {
         return Response.json({ ok: true, match });
       }
       if (cmd.op === 'closer' && cmd.intent === 'invite')
-        after(() => notifyDevices(peer, { category: 'Together', from: a.id, kind: 'together' }));
+        after(() =>
+          notifyDevices(peer, {
+            category: 'Together',
+            from: a.id,
+            kind: 'together',
+          }),
+        );
       if (cmd.op === 'send') {
         const group = ['request', 'pulse', 'invite', 'game', 'affection'].includes(cmd.message.kind || '');
         if (match !== 'duplicate')
@@ -156,7 +187,13 @@ export async function POST(req: Request) {
       if (args.type === 'ring') {
         await db
           .insert(callRecords)
-          .values({ id: args.call, caller: a.id, recipient: args.to, started: now, status: 'Ringing' })
+          .values({
+            id: args.call,
+            caller: a.id,
+            recipient: args.to,
+            started: now,
+            status: 'Ringing',
+          })
           .onConflictDoNothing();
       } else if (args.type === 'accept' || args.type === 'reject') {
         await db
@@ -182,7 +219,14 @@ export async function POST(req: Request) {
       await db.insert(signals).values({ ...args, from: a.id, at: now });
       await refresh(args.to, a.id);
       if (args.type === 'ring')
-        after(() => notifyDevices(args.to, { category: 'Calls', kind: 'ring', call: args.call, from: a.id }));
+        after(() =>
+          notifyDevices(args.to, {
+            category: 'Calls',
+            kind: 'ring',
+            call: args.call,
+            from: a.id,
+          }),
+        );
     } else if (body.op === 'publish') {
       assertScope(a, 'Moments');
       const p = valid(postSchema, body.post);

@@ -1,7 +1,7 @@
 import { ChangePassword } from './ChangePassword';
-import { BannerPrivacy, bannerLabels } from './Banners';
-import { RichEmoji } from './GlassEmoji';
-import { ProfileEditor, ProfileExtras } from './ProfileEditor';
+import { Banners, BannerPrivacy, bannerLabels } from './Banners';
+import { ProfileEditor } from './ProfileEditor';
+import { ProfileHero } from './ProfileHero';
 import { MessageDefaults, Audience, Activity, Summary, audienceName } from './Preferences';
 import { Archive, History, Image as ImageIcon, Type } from 'lucide-react';
 import { clearPictures } from './cache';
@@ -365,16 +365,31 @@ function Settings({ close }: { close: () => void }) {
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.41.0</p>
+      <p className="helper edition">bitchat 2.45.0</p>
     </Sheet>
   );
 }
 const sections = ['Highlights', 'Saved', 'My Moments'] as const;
 export default function Profile() {
-  const { showGames, user, posts, desk, update, now, find, showPost, showPhoto, postChange } = useApp();
+  const {
+    showGames,
+    user,
+    posts,
+    desk,
+    update,
+    now,
+    find,
+    showPost,
+    showPhoto,
+    postChange,
+    friendships,
+    friendRequests,
+  } = useApp();
   const [journal, setJournal] = useState(false);
   const [section, setSection] = useState<(typeof sections)[number]>('Highlights'),
-    [modal, set] = useState<'edit' | 'settings' | 'login' | 'register' | 'create' | ''>('');
+    [modal, set] = useState<
+      'edit' | 'settings' | 'login' | 'register' | 'create' | 'share' | 'friends' | 'banners' | ''
+    >('');
   const own = posts.filter((p) => p.by === user.id),
     items =
       section === 'Highlights'
@@ -394,22 +409,27 @@ export default function Profile() {
             <SettingsIcon size={23} strokeWidth={2.15} />
           </Circle>
         </div>
-        <div className="profile-main">
-          <button
-            aria-label={hasPhoto(user.pic) ? 'View profile photo' : 'Add profile photo'}
-            onClick={() => (hasPhoto(user.pic) ? showPhoto({ url: user.pic, temporary: true }) : set('edit'))}
-          >
-            <Avatar person={user} size={100} />
-          </button>
-          <h2>{user.name}</h2>
-          <p>{user.registered ? '@' + user.username : 'Guest'}</p>
-          {user.bio && (
-            <span>
-              <RichEmoji text={user.bio} />
-            </span>
-          )}
-          <ProfileExtras person={user} />
-        </div>
+        <ProfileHero
+          person={user}
+          own
+          editBanners={() => set('banners')}
+          photo={() => (hasPhoto(user.pic) ? showPhoto({ url: user.pic, temporary: true }) : set('edit'))}
+        >
+          <div className="identity-stats">
+            <button onClick={() => set('friends')}>
+              <b>{friendships.filter((v) => v.accepted).length}</b>
+              <span>Friends {friendRequests > 0 && <i>{friendRequests}</i>}</span>
+            </button>
+            <button onClick={() => setSection('Highlights')}>
+              <b>{own.filter((p) => p.highlighted).length}</b>
+              <span>Highlights</span>
+            </button>
+            <button onClick={() => setSection('My Moments')}>
+              <b>{own.filter((p) => now - p.at < dayMs).length}</b>
+              <span>Moments</span>
+            </button>
+          </div>
+        </ProfileHero>
         {user.restriction && (
           <div className="limit-notice">
             <ShieldAlert size={20} />
@@ -429,41 +449,40 @@ export default function Profile() {
             <Pencil size={16} />
             Edit Profile
           </button>
-          <button className="secondary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
-            <Icon name="search" size={19} />
-            People
+          <button className="secondary" onClick={() => set('share')}>
+            <Share size={17} /> Share profile
+          </button>
+          <button
+            className="profile-find"
+            aria-label="Find people"
+            onClick={() => find({ title: 'Find People', mode: 'both' })}
+          >
+            <UserRoundPlus size={19} />
           </button>
         </div>
-        <div className="grouped appearance-row">
-          <Row icon={<Pencil />} onClick={() => setJournal(true)}>
-            Journal and quick notes
-          </Row>
-          {journal && <Notebook initial="note" close={() => setJournal(false)} />}
-          <Row icon={<Icon name="playpad" />} onClick={() => showGames({})}>
-            Play Together
-          </Row>
-          <Row
-            icon={desk.dark ? <Icon name="moon" /> : <Sun />}
-            end={
-              <Switch
-                label="Dark Mode"
-                on={desk.dark}
-                toggle={() =>
-                  update((d) => {
-                    d.dark = !d.dark;
-                  })
-                }
-              />
+        <div className="profile-shortcuts">
+          <button onClick={() => setJournal(true)}>
+            <Pencil size={19} /> Journal
+          </button>
+          <button onClick={() => showGames({})}>
+            <Icon name="playpad" size={20} /> Play together
+          </button>
+          <button
+            onClick={() =>
+              update((d) => {
+                d.dark = !d.dark;
+              })
             }
           >
-            Dark Mode
-          </Row>
-          {!user.registered && (
-            <Row icon={<UserRoundPlus />} onClick={() => set('register')}>
-              Create Account or Sign In
-            </Row>
-          )}
+            {desk.dark ? <Sun size={19} /> : <Moon size={19} />} {desk.dark ? 'Light mode' : 'Dark mode'}
+          </button>
         </div>
+        {journal && <Notebook initial="note" close={() => setJournal(false)} />}
+        {!user.registered && (
+          <button className="secondary" onClick={() => set('register')}>
+            Create Account or Sign In
+          </button>
+        )}
         <Segments options={sections} value={section} onChange={setSection} />
         <div className="picture-grid profile-grid">
           {section === 'My Moments' && (
@@ -501,6 +520,9 @@ export default function Profile() {
             ))}
         {!items.length && section === 'Saved' && <Empty icon={<Bookmark size={34} />} text="No saved moments" />}
       </div>
+      {modal === 'banners' && <Banners back={close} close={close} />}
+      {modal === 'friends' && <FriendList close={close} back={close} />}
+      {modal === 'share' && <ProfileLink close={close} />}
       {modal === 'settings' && <Settings close={close} />}
       {modal === 'edit' && <ProfileEditor close={close} />}
       {(modal === 'login' || modal === 'register') && <Identity mode={modal} close={close} />}

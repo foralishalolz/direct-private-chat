@@ -26,13 +26,21 @@ const colors = [
   ['#89869e', '#2a253d'],
   ['#cb98ff', '#321459'],
 ];
-export function ProfileExtras({ person }: { person: Person }) {
+export function ProfileExtras({
+  person,
+  hideCover,
+  hidePronouns = false,
+}: {
+  person: Person;
+  hideCover?: string;
+  hidePronouns?: boolean;
+}) {
   const d = person.details;
-  if (!d) return <BannerList person={person} />;
+  if (!d) return <BannerList person={person} omit={hideCover} />;
   return (
     <div className="profile-extras">
-      {d.pronouns && <small>{d.pronouns}</small>}
-      <BannerList person={person} />
+      {!hidePronouns && d.pronouns && <small>{d.pronouns}</small>}
+      <BannerList person={person} omit={hideCover} />
       {d.links.map((link) => (
         <a key={link} href={link} target="_blank" rel="noreferrer noopener">
           <Link2 size={16} />
@@ -184,7 +192,13 @@ export function ProfileEditor({ close }: { close: () => void }) {
         >
           {field === 'avatar' ? (
             <div className="create-avatar">
-              <div style={{ background: `linear-gradient(140deg,${colors[color].join(',')})` }}>{initials}</div>
+              <div
+                style={{
+                  background: `linear-gradient(140deg,${colors[color].join(',')})`,
+                }}
+              >
+                {initials}
+              </div>
               <div>
                 {colors.map(([a, b], i) => (
                   <button

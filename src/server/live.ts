@@ -294,12 +294,22 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       const batch = [action.message, ...stickers];
       const existing = new Map(current.room.letters.map((m) => [m.id, m]));
       if (batch.some((m) => existing.has(m.id))) {
+        const unsent: Letter[] = [];
         for (const m of batch) {
           const committed = existing.get(m.id);
-          if (committed?.by !== a.id) throw new HttpError('Message ID conflict.', 409);
+          if (!committed) {
+            unsent.push(m);
+            continue;
+          }
+          if (committed.by !== a.id) throw new HttpError('Message ID conflict.', 409);
           m.at = committed.at;
         }
-        return 'duplicate' as const;
+        if (!unsent.length) return 'duplicate' as const;
+        if (batch.some((m) => m.kind)) throw new HttpError('Message ID conflict.', 409);
+        // Recovered outboxes can overlap a previously committed batch.
+        // Publish only new messages and acknowledge every original ID.
+        action = { op: 'send', message: unsent[0] };
+        stickers = unsent.slice(1);
       }
     }
     // Never treat a private, view-once or profile upload as ordinary cacheable media.
@@ -415,7 +425,8 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
     )
       throw new HttpError('Check your active invitation.', 409);
     if ('id' in action && action.op !== 'removeStroke') {
-      const letter = current.room.letters.find((m) => m.id === action.id);
+      const actionId = action.id;
+      const letter = current.room.letters.find((m) => m.id === actionId);
       if (letter && letter.at <= (current.room.cleared?.[a.id] || 0)) throw new HttpError('Message unavailable.', 404);
     }
     if (action.op === 'arcade') {
@@ -423,7 +434,8 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         throw new HttpError('This turn has changed. Board refreshed.', 409);
     } else apply(current.room, action, a.id, peer, now, true);
     if (action.op === 'send') {
-      delivered = current.room.letters.findLast((m) => m.id === action.message.id && m.by === a.id);
+      const messageId = action.message.id;
+      delivered = current.room.letters.findLast((m) => m.id === messageId && m.by === a.id);
       if (!delivered) throw new HttpError('Message could not be sent.', 409);
       action.message.at = delivered.at;
       for (const [i, m] of stickers.entries()) {
@@ -431,6 +443,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         const committed = current.room.letters.at(-1);
         if (!committed || committed.id !== m.id || committed.by !== a.id)
           throw new HttpError('Could not send the selected stickers.', 409);
+        m.at = committed.at;
         stickers[i] = committed;
       }
     }
