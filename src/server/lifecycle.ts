@@ -101,6 +101,7 @@ export async function blockUser(a: Account, peer: string, block: boolean) {
     const r = record.room;
     r.bond = blankRoom().bond;
     delete r.matches;
+    delete r.consent;
     r.drawing = [];
     r.letters = r.letters.filter(
       (l) => !l.ephemeral && !['request', 'pulse', 'game', 'invite', 'affection'].includes(l.kind || ''),

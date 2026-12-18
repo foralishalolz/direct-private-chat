@@ -1,18 +1,25 @@
+import { Gem } from './GlassEmoji';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Radio, X } from 'lucide-react';
-import type { DraftFrame } from '@/lib/model';
+import type { DraftFrame, Consent } from '@/lib/model';
 import { useApp } from './store';
-import { takeInvite } from './stream';
+
 import { request } from './api';
 
 const encode = (data: Uint8Array) => btoa(String.fromCharCode(...data));
 const decode = (text: string) => Uint8Array.from(atob(text), (v) => v.charCodeAt(0));
+const monotonic = () => performance.now();
 const params = { name: 'ECDH', namedCurve: 'P-256' };
 const asBytes = (text: string) => new TextEncoder().encode(text);
-type State = 'off' | 'confirm' | 'waiting' | 'offer' | 'live';
 type Link = {
   sid: string;
   pair?: CryptoKeyPair;
+  pub?: string;
+  parts: Map<number, string[]>;
+  text?: string;
+  lastSent?: number;
+  privateDraft: boolean;
+  epoch: number;
   key?: CryptoKey;
   remote?: string;
   seq: number;
@@ -32,59 +39,92 @@ async function exchange(pair: CryptoKeyPair, encoded: string) {
     ['encrypt', 'decrypt'],
   );
 }
-// A fresh pair of keys per invitation. Only the two consenting tabs can decode these frames.
-// Nothing in this hook is added to message history, push notifications or draft storage.
+// Consent survives navigation. Keys and unsent text belong to this visible chat only.
 export function useLiveMode(peer: string, occupied: boolean, disabled: boolean) {
-  const { user, streaming, people, toast, allowed } = useApp();
-  const [state, change] = useState<State>('off'),
-    [preview, display] = useState('');
-  const ref = useRef<Link | null>(null),
-    starting = useRef(false);
-  const label = people[peer]?.name;
-  function post(link: Link, kind: DraftFrame['kind'], payload = '', seq = 0) {
-    return request('live', { op: 'draft', peer, sid: link.sid, seq, kind, payload });
-  }
-  function reset(reason = '') {
+  const { user, streaming, displayName, toast, allowed, room, setConsent, poll, buzz } = useApp();
+  const vote = room(peer).consent;
+  const sid = vote?.accepted ? vote.sid : '';
+  const [confirm, ask] = useState(false),
+    [preview, display] = useState(''),
+    [connected, connect] = useState(false);
+  const pendingKey = 'bitchat:stop:' + user.id + ':' + peer;
+  const [pendingEnd, stop] = useState(() => {
+    try {
+      return sessionStorage.getItem(pendingKey) || '';
+    } catch {
+      return '';
+    }
+  });
+  const ending = !!sid && sid === pendingEnd;
+  const [privateDraft, protect] = useState(false),
+    [busy, wait] = useState(false);
+  const [spark, show] = useState<{ emoji: string; own: boolean; at: number }>();
+  const ref = useRef<Link | null>(null);
+  const label = displayName(peer);
+  const active = !!sid;
+  const state = active ? 'live' : vote ? (vote.by === peer ? 'offer' : 'waiting') : confirm ? 'confirm' : 'off';
+  const post = (l: Link, kind: DraftFrame['kind'], payload = '', seq = 0) =>
+    request('live', { op: 'draft', owner: user.id, peer, sid: l.sid, seq, kind, payload }, AbortSignal.timeout(5000));
+  function pause() {
     const l = ref.current;
     ref.current = null;
-    starting.current = false;
     if (l) {
       clearTimeout(l.timer);
-      void post(l, 'end').catch(() => {});
+      void post(l, 'pause', l.pub).catch(() => {});
     }
-    change('off');
+    connect(false);
     display('');
-    if (reason) toast(reason);
+    show(undefined);
   }
-  async function begin(accept = false) {
-    if (starting.current) return;
-    if (occupied) {
-      toast('Start with an empty message box to keep existing drafts private.');
+  async function decide(intent: 'invite' | 'accept' | 'end') {
+    if (busy) return;
+    if (intent === 'end' && !vote) {
+      ask(false);
       return;
     }
-    if (!streaming || !crypto.subtle) {
-      toast('Reconnect to use Live Mode.');
-      return;
+    if (intent !== 'end') {
+      if (occupied) {
+        toast('Clear your draft before starting Live Mode.');
+        return;
+      }
+      if (!allowed('Messages')) return;
+      if (!crypto.subtle) {
+        toast('Use a secure browser for Live Mode.');
+        return;
+      }
+    } else {
+      if (sid) {
+        stop(sid);
+        try {
+          sessionStorage.setItem(pendingKey, sid);
+        } catch {}
+      }
+      pause();
     }
-    if (!allowed('Messages')) return;
-    const l: Link = accept
-      ? ref.current!
-      : { sid: crypto.randomUUID(), last: 0, seq: 0, heard: Date.now(), inflight: 0 };
-    if (!l) return;
-    starting.current = true;
-    ref.current = l;
+    wait(true);
     try {
-      const pair = await crypto.subtle.generateKey(params, true, ['deriveKey']);
-      const pub = encode(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)));
-      l.pair = pair;
-      if (accept) l.key = await exchange(pair, l.remote!);
-      if (ref.current !== l) return;
-      change(accept ? 'live' : 'waiting');
-      await post(l, accept ? 'accept' : 'offer', pub);
+      const result = await request<{ consent: Consent | null }>(
+        'live',
+        { op: 'consent', owner: user.id, intent, peer, sid: vote?.sid ?? crypto.randomUUID() },
+        AbortSignal.timeout(9000),
+      );
+      if (intent === 'end') {
+        stop('');
+        try {
+          sessionStorage.removeItem(pendingKey);
+        } catch {}
+      }
+      setConsent(peer, result.consent);
+      ask(false);
     } catch {
-      if (ref.current === l) reset('Could not start Live Mode.');
+      toast(
+        intent === 'end'
+          ? 'Sharing paused. Reconnect to confirm ending Live Mode.'
+          : 'Could not update Live Mode. Reconnect and retry.',
+      );
+      void poll();
     } finally {
-      starting.current = false;
+      wait(false);
     }
   }
   function pump(l: Link) {
@@ -92,7 +132,7 @@ export function useLiveMode(peer: string, occupied: boolean, disabled: boolean) 
     l.timer = setTimeout(
       async () => {
         l.timer = undefined;
-        if (l !== ref.current || !l.key || l.out === undefined) return;
+        if (ref.current !== l || !l.key || l.out === undefined || document.hidden) return;
         const seq = ++l.seq,
           body = l.out;
         l.out = undefined;
@@ -106,164 +146,289 @@ export function useLiveMode(peer: string, occupied: boolean, disabled: boolean) 
               asBytes(body),
             ),
           );
-          if (ref.current === l) await post(l, 'data', encode(new Uint8Array([...iv, ...bytes])), seq);
+          if (ref.current === l && !document.hidden)
+            await post(l, 'data', encode(new Uint8Array([...iv, ...bytes])), seq);
+          l.lastSent = monotonic();
         } catch {
-          if (ref.current === l) reset('Live Mode disconnected.');
+          if (l === ref.current && seq === l.seq && l.out === undefined) l.lastSent = 0;
         } finally {
           l.inflight--;
           pump(l);
         }
       },
-      l.out ? 55 : 0,
+      l.out ? 18 : 0,
     );
   }
   function share(value: string) {
     const l = ref.current;
-    if (!l?.key || state !== 'live' || disabled || document.hidden) return;
-    const chars = Array.from(value);
-    l.out = chars.length > 1200 ? '…' + chars.slice(-1200).join('') : value;
+    if (!l || l.sid !== sid || disabled || document.hidden) return;
+    if (l.privateDraft) {
+      if (value) return;
+      l.privateDraft = false;
+      protect(false);
+    }
+    l.text = value;
+    l.out = value;
     pump(l);
   }
-  const receive = useEffectEvent(async (e: DraftFrame) => {
-    if (e.by !== peer || document.hidden || disabled || !streaming) return;
+  function flash(emoji: string, own: boolean) {
+    show({ emoji, own, at: monotonic() });
+    if (!own) buzz(35);
+  }
+  function sendSpark(emoji: string) {
     const l = ref.current;
-    if (e.kind === 'offer' && !l && e.payload && state === 'off') {
-      ref.current = { sid: e.sid, remote: e.payload, seq: 0, last: 0, heard: Date.now(), inflight: 0 };
-      change('offer');
-      return;
-    }
-    if (!l || l.sid !== e.sid) return;
-    if (e.kind === 'end') {
-      ref.current = null;
-      clearTimeout(l.timer);
-      reset(state === 'live' ? 'Live Mode ended.' : 'Invitation closed.');
-      return;
-    }
+    if (!l?.key || !connected || disabled || document.hidden) return;
+    flash(emoji, true);
+    void post(l, 'spark', encode(asBytes(emoji))).catch(() => toast('Reconnecting…'));
+  }
+  const receive = useEffectEvent(async (e: DraftFrame) => {
+    const l = ref.current;
+    if (!l || e.by !== peer || e.sid !== l.sid || sid !== l.sid || disabled || document.hidden) return;
     try {
-      if (e.kind === 'accept' && state === 'waiting' && l.pair && !l.key) {
-        const k = await exchange(l.pair, e.payload);
-        if (ref.current !== l) return;
-        if (occupied) {
-          reset('Start again with an empty message box.');
-          return;
+      if (e.kind === 'pause') {
+        if (l.remote !== e.payload) return;
+        l.key = undefined;
+        l.remote = undefined;
+        l.epoch++;
+        display('');
+        connect(false);
+        return;
+      }
+      if ((e.kind === 'hello' || e.kind === 'ack') && l.pair && l.pub) {
+        if (e.payload !== l.remote) {
+          const epoch = ++l.epoch;
+          const key = await exchange(l.pair, e.payload);
+          if (l !== ref.current || epoch !== l.epoch) return;
+          l.remote = e.payload;
+          l.key = key;
+          l.last = 0;
+          l.parts.clear();
+          display('');
+          l.out = l.text;
         }
-        l.key = k;
-        l.heard = Date.now();
-        change('live');
+        l.heard = monotonic();
+        connect(true);
+        if (e.kind === 'hello') await post(l, 'ack', l.pub);
+        pump(l);
         return;
       }
       if (!l.key) return;
       if (e.kind === 'ping') {
-        l.heard = Date.now();
+        if (e.payload !== l.remote) return;
+        l.heard = monotonic();
+        connect(true);
+        if (e.seq < l.seq && l.text !== undefined && !l.inflight) {
+          l.out = l.text;
+          pump(l);
+        }
+        return;
+      }
+      if (e.kind === 'spark') {
+        const emoji = new TextDecoder().decode(decode(e.payload));
+        if (['💗', '🫂', '💋'].includes(emoji)) flash(emoji, false);
         return;
       }
       if (e.kind !== 'data' || e.seq <= l.last) return;
-      const packet = decode(e.payload);
-      const result = await crypto.subtle.decrypt(
+      const parts = l.parts.get(e.seq) ?? [];
+      parts[e.part ?? 0] = e.payload;
+      if (l.parts.size > 10) l.parts.clear();
+      l.parts.set(e.seq, parts);
+      if (parts.filter(Boolean).length !== (e.count ?? 1)) return;
+      const packet = decode(parts.join('')),
+        key = l.key;
+      l.parts.delete(e.seq);
+      const data = await crypto.subtle.decrypt(
         { name: 'AES-GCM', iv: packet.slice(0, 12), additionalData: asBytes(l.sid + peer + e.seq) },
-        l.key,
+        key,
         packet.slice(12),
       );
-      if (ref.current !== l || e.seq <= l.last) return;
-      l.heard = Date.now();
+      if (l !== ref.current || l.key !== key || e.seq <= l.last || document.hidden) return;
+      l.heard = monotonic();
       l.last = e.seq;
-      display(new TextDecoder().decode(result));
+      display(new TextDecoder().decode(data));
+      connect(true);
     } catch {
-      /* Ignore late or invalid frames. */
+      /* An old key or partial frame will be superseded by a fresh snapshot. */
     }
   });
-  useEffect(() => {
-    if (!streaming || disabled) return;
-    const t = setTimeout(() => {
-      const offer = takeInvite(peer);
-      if (offer) void receive(offer);
-    }, 50);
-    return () => clearTimeout(t);
-  }, [streaming, disabled, peer]);
-  const end = useEffectEvent(() => reset());
+  const enter = useEffectEvent(async () => {
+    if (!sid || disabled || document.hidden || !streaming || !crypto.subtle || ref.current) return;
+    const l: Link = {
+      sid,
+      last: 0,
+      seq: 0,
+      heard: monotonic(),
+      inflight: 0,
+      epoch: 0,
+      parts: new Map(),
+      privateDraft: occupied,
+    };
+    ref.current = l;
+    protect(occupied);
+    ask(false);
+    try {
+      const pair = await crypto.subtle.generateKey(params, true, ['deriveKey']);
+      const pub = encode(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)));
+      if (ref.current !== l) return;
+      l.pair = pair;
+      l.pub = pub;
+      await post(l, 'hello', pub);
+    } catch {
+      if (!l.pub && ref.current === l) ref.current = null;
+    }
+  });
+  const leave = useEffectEvent(pause);
   const heartbeat = useEffectEvent(() => {
     const l = ref.current;
-    if (!l) return;
-    if (Date.now() - l.heard > (l.key ? 14000 : 35000)) {
-      reset('Live Mode timed out.');
-      return;
+    if (!l || !l.pub || document.hidden) return;
+    if (l.key && monotonic() - l.heard > 8500) {
+      l.key = undefined;
+      l.remote = undefined;
+      l.epoch++;
+      connect(false);
+      display('');
     }
-    if (l.key)
-      void post(l, 'ping').catch(() => {
-        if (ref.current === l) reset('Live Mode disconnected.');
-      });
+    if (l.key && l.text !== undefined && !l.inflight && l.lastSent === 0) {
+      l.out = l.text;
+      pump(l);
+    }
+    void post(l, l.key ? 'ping' : 'hello', l.pub, l.last).catch(() => {});
   });
   useEffect(() => {
+    if (!sid || disabled || !streaming || ending) return;
     const on = (e: Event) => void receive((e as CustomEvent<DraftFrame>).detail);
-    const leave = () => end(),
-      hide = () => {
-        if (document.hidden) leave();
-      };
+    const hide = () => leave();
+    const resume = () => {
+      if (document.hidden) leave();
+      else void enter();
+    };
     window.addEventListener('bc:draft', on);
-    window.addEventListener('pagehide', leave);
-    document.addEventListener('visibilitychange', hide);
-    const interval = setInterval(heartbeat, 4000);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', resume);
+    const timer = setInterval(heartbeat, 2600);
+    void enter();
     return () => {
-      clearInterval(interval);
+      clearInterval(timer);
       window.removeEventListener('bc:draft', on);
-      window.removeEventListener('pagehide', leave);
-      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', resume);
       leave();
     };
-  }, [peer]);
+  }, [peer, sid, disabled, streaming, ending]);
+  const retryEnd = useEffectEvent(() => {
+    if (ending && !busy && navigator.onLine) void decide('end');
+  });
   useEffect(() => {
-    if (disabled || !streaming) {
-      const t = setTimeout(() => end(), 0);
-      return () => clearTimeout(t);
-    }
-  }, [disabled, streaming]);
-  const active = state === 'live';
+    if (!ending) return;
+    const retry = () => retryEnd();
+    const timer = setInterval(retry, 5000);
+    window.addEventListener('online', retry);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', retry);
+    };
+  }, [ending]);
+  useEffect(() => {
+    if (!spark) return;
+    const t = setTimeout(() => show(undefined), 2200);
+    return () => clearTimeout(t);
+  }, [spark]);
+  const bottom = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = bottom.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [preview]);
   const button = (
     <button
       className="live-switch glass"
       aria-label="Live Mode"
       title="Live Mode"
       aria-pressed={state !== 'off'}
-      onClick={() => (state !== 'off' ? reset() : !streaming ? toast('Connecting to Live Mode…') : change('confirm'))}
+      disabled={busy}
+      onClick={() => (state === 'off' ? ask(true) : void decide('end'))}
     >
       <Radio size={19} />
     </button>
   );
+  const bubble =
+    active && connected && !disabled ? (
+      <div className="live-inline">
+        <div ref={bottom} className="live-preview">
+          <strong>{label}</strong> {preview || <i>Waiting for text…</i>}
+        </div>
+      </div>
+    ) : null;
   const bar =
     state === 'off' ? null : (
       <section className={'live-mode glass ' + state}>
+        {spark && (
+          <div key={spark.at} className="live-spark" role="status">
+            <span>
+              <Gem glyph={spark.emoji} />
+            </span>
+            {spark.own ? 'You' : label}
+          </div>
+        )}
         <header>
           <Radio size={16} />
           <b>
             {active
-              ? 'Live · Sharing drafts'
+              ? ending
+                ? 'Ending · Sharing paused'
+                : disabled
+                  ? 'Live · Paused'
+                  : !streaming
+                    ? 'Live · Reconnecting'
+                    : !connected
+                      ? 'Live · Waiting for ' + label
+                      : privateDraft
+                        ? 'Clear draft to share'
+                        : 'Live · Sharing drafts'
               : state === 'offer'
                 ? label + ' invited you'
                 : state === 'waiting'
                   ? 'Waiting for ' + label
                   : 'Live Mode'}
           </b>
-          <button aria-label={active ? 'End Live Mode' : 'Cancel Live Mode'} onClick={() => reset()}>
+          {active && connected && !disabled && (
+            <div className="live-sparks">
+              {['💗', '🫂', '💋'].map((emoji, i) => (
+                <button
+                  key={emoji}
+                  aria-label={['Send heartbeat', 'Send hug', 'Send kiss'][i]}
+                  onClick={() => sendSpark(emoji)}
+                >
+                  <Gem glyph={emoji} />
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            disabled={busy}
+            aria-label={active ? 'End Live Mode' : 'Cancel Live Mode'}
+            onClick={() => void decide('end')}
+          >
             {active ? 'End' : <X size={17} />}
           </button>
         </header>
-        {active ? (
-          <div className="live-preview">
-            <strong>{label}</strong> {preview || <i>Waiting for text…</i>}
-          </div>
-        ) : (
-          state !== 'waiting' && (
-            <>
-              <p>
-                You’ll both see unsent text, edits and deletions. Only sent messages stay in chat. Leaving ends sharing.
-              </p>
-              <button className="primary" onClick={() => begin(state === 'offer')}>
-                {state === 'offer' ? 'Join Live Mode' : 'Invite to Live Mode'}
-              </button>
-            </>
-          )
+        {!active && state !== 'waiting' && (
+          <>
+            <p>
+              You’ll both see unsent text, edits and deletions while this chat is open. Sharing resumes when you return,
+              until either of you ends it. Drafts aren’t saved.
+            </p>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => void decide(state === 'offer' ? 'accept' : 'invite')}
+            >
+              {state === 'offer' ? 'Join Live Mode' : 'Invite to Live Mode'}
+            </button>
+          </>
         )}
       </section>
     );
-  return { active, share, bar, button, reset };
+  return { active, share, bar, bubble, button };
 }

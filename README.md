@@ -1,8 +1,13 @@
-# bitchat 2.42.0 · BkCho
+# bitchat 2.43.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Live Mode now shows a full draft in the conversation. Send a heartbeat, hug or kiss from the Live bar. These quick reactions disappear after a few seconds.
+- Open Emoji → Stickers → Select stickers, choose up to 24, enter a name and tap Create pack. Tap Share to send that pack in the current chat. A recipient can tap Save pack to keep a copy.
+- Single emoji animate briefly when you open the conversation. Custom emoji stay in place. The Friends tab in Phone lists accepted friends. Search Messages by name or username for other accounts.
+- The app batches rapid text messages. If a temporary error persists after retries, tap Retry on the unsent message. Keep this tab open until sending finishes.
 
 - On a connected one-to-one call, tap Share. Choose a screen, window or tab in the browser prompt. Include tab audio when offered. Sharing starts for the other person only after they join. Either person can stop the share without ending the call. Some mobile browsers can only receive shares.
 - Paste a YouTube video, Short or Instagram Reel link under Share to invite the other person. Joining opens both players. Each player has independent controls. Share a tab for synchronized playback. Embedding depends on the provider and video permissions. The link goes through the call data channel without being added to chat history.
@@ -14,7 +19,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - Sent confirms server acceptance. Delivered confirms that a device acknowledged receipt. Read requires an open, visible chat or an explicit mark-as-read, subject to privacy preferences.
 - In Stickers, import images or a ZIP of up to 500 assets, then choose Select stickers to send a set. Select multiple images under Photos to review the selection, remove items or add a caption.
 
-- Tap the radio icon beside Back in a direct conversation to invite the other person to Live Mode. Start with an empty composer. Both people must agree. Each sees the other’s draft change as they type or delete, including up to the last 1,200 characters. Tap End or leave the conversation to stop. Treat anything you share as visible to the other person, who can capture it.
+- Tap the radio icon beside Back in a direct conversation to invite the other person to Live Mode. Start with an empty composer. Both people must agree. You can see one another’s edits and deletions for up to 5,000 characters while both chats are open. Draft sharing pauses in the background. The agreement persists until either person taps End or blocks the other person. Treat anything you share as visible to the other person, who can capture it.
 - The two tabs negotiate a temporary key for live previews. The server relays encrypted preview frames without storing them in message history. The initial exchange depends on the server. Sent messages follow the existing storage and access rules.
 - Under Messages, choose New group to invite friends. Members can see earlier messages after joining. Each group supports up to 50 members including pending invitations. Choose a title, icon and description. Tap a message to reply, react, edit or delete. Use the chart icon to create polls. Admins can pin messages, remove people and switch to announcements only. Owners can appoint admins or transfer ownership. The last active member leaving deletes the group.
 - Search by name or @username and choose Add friend. Check incoming requests under Notifications or Profile → Friends and requests. You can accept, decline, cancel or remove. The earlier one-way relationships remain inactive and grant no permissions.
@@ -34,7 +39,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 
 - Search this conversation directly beside the Call button. Use Profile → Settings → Message defaults to preview and save a font, text style and bubble or screen effect. Tap Aa for a one-message override. Only regular chat texts inherit the defaults.
-- Edit Profile includes individual editors for the name, username, pronouns, bio, banner and up to three web links. Use the picture controls for a photo or initials avatar. Profile images retain the same 24-hour lifetime as other uploaded photos.
+- Edit Profile includes individual editors for the name, username, pronouns, bio, banner and up to three web links. Use the picture controls for a photo or initials avatar. The current profile photo stays until you change or remove it. Replaced images return to ordinary expiry.
 - Profile photo privacy applies to other users in search, chat, friend lists, live drawing and direct media reads. Everyone is the existing default. Contacts are accepted BitChat friends. Partner visibility checks for an active match. Custom viewers can include non-friends. Changing visibility cannot recall copies someone already saved or override separate posts. Existing authorized moderation access remains in place.
 - Choose a Close Friends list in Settings, then select that audience for a story or Moment. Only selected, current friends can view it. Archive shows archived conversations. Your activity shows recent interactions, saved Moments and likes.
 - One-time text, photo captions and voice recordings use recipient-only media. The server releases each attachment once, clears its bytes and keeps content out of message previews. One-time content can still be captured by a recipient. It is not end-to-end encrypted.

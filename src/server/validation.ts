@@ -30,14 +30,22 @@ const stamp = z
   .string()
   .max(48)
   .refine((s) => isSticker(s) || singleEmoji.test(s));
-const message = z
+export const packSchema = z.object({
+  name: z.string().trim().min(1).max(40),
+  items: z
+    .array(z.string().max(48).refine(isSticker))
+    .min(1)
+    .max(24)
+    .refine((a) => new Set(a).size === a.length),
+});
+export const message = z
   .object({
     id,
     at: z.number(),
     by: z.string(),
     text,
     kind: z
-      .enum(['photo', 'once', 'audio', 'post', 'request', 'pulse', 'invite', 'game', 'sticker', 'sketch'])
+      .enum(['photo', 'once', 'audio', 'post', 'request', 'pulse', 'invite', 'game', 'sticker', 'sketch', 'pack'])
       .optional(),
     url: z.union([source, sid, z.string().regex(/^[A-Za-z -]{3,48}$/)]).optional(),
     duration: z.number().min(0).max(2000).optional(),
@@ -47,11 +55,14 @@ const message = z
     font: z.enum(typefaces).optional(),
     sticker: z.string().refine(isSticker).optional(),
     mini: z.boolean().optional(),
+    bundle: packSchema.optional(),
     onceType: z.enum(['text', 'photo', 'voice', 'instantPhoto', 'instantVideo']).optional(),
     captionUrl: source.optional(),
   })
   .refine((m) => {
     if ((m.onceType || m.captionUrl) && m.kind !== 'once') return false;
+    if (m.kind === 'pack') return !!m.bundle && !m.sticker && !m.url && !m.mini && !m.fx;
+    if (m.bundle) return false;
     if (m.kind === 'sticker') return !!m.sticker && !m.url && !m.fx;
     if (m.sticker || m.mini !== undefined) return false;
     if (m.kind === 'audio' || m.kind === 'photo' || m.kind === 'once') return source.safeParse(m.url).success;
@@ -143,7 +154,8 @@ export const actionSchema = z.union([
       .refine((v) => (v.theme === 'My Photo' ? !!v.wallpaper : !v.wallpaper)),
   }),
   z.object({ op: z.literal('send'), message }),
-  z.object({ op: z.enum(['read', 'typing', 'leave', 'beat', 'miss', 'clearInk', 'clear']) }),
+  z.object({ op: z.literal('typing'), stop: z.boolean().optional(), order: z.number().int().optional() }),
+  z.object({ op: z.enum(['read', 'leave', 'beat', 'miss', 'clearInk', 'clear']) }),
   z.object({ op: z.literal('edit'), id, text }),
   z.object({ op: z.literal('react'), id, text: z.union([stamp, z.literal(''), z.literal('HAHA')]) }),
   z.object({

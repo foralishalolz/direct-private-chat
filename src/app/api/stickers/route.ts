@@ -1,3 +1,4 @@
+import { editPacks } from '@/server/packs';
 import { pool } from '@/db';
 import { check, requireAccount, fail, HttpError, assertScope, type Account } from '@/server/access';
 import { dayMs, real, type Room } from '@/lib/model';
@@ -32,7 +33,8 @@ async function visible(a: Account, id: string) {
     (m) =>
       m.at > since &&
       (!m.ephemeral || m.at > Date.now() - dayMs) &&
-      ((m.by === owner && m.kind === 'sticker' && m.sticker === token) ||
+      ((m.by === owner && m.kind === 'pack' && m.bundle?.items.includes(token)) ||
+        (m.by === owner && m.kind === 'sticker' && m.sticker === token) ||
         m.reactions?.[owner] === token ||
         m.decorations?.some((d) => d.by === owner && d.stamp === token)),
   );
@@ -109,6 +111,10 @@ export async function POST(req: Request) {
     const remove = q.get('remove');
     if (remove) {
       if (!real(remove)) missing();
+      // Removing an item should not leave broken pack entries.
+      await editPacks(a.id, (packs) =>
+        packs.map((p) => ({ ...p, items: p.items.filter((v) => v.slice(2) !== remove) })).filter((p) => p.items.length),
+      );
       // Keep any sent originals so that removing a shortcut never breaks a message.
       await pool.query('delete from bkcho.stickers where id=$1 and owner=$2 and not used', [remove, a.id]);
       await pool.query('update bkcho.stickers set saved=false where id=$1 and owner=$2', [remove, a.id]);

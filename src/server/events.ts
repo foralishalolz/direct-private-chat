@@ -14,11 +14,36 @@ type Hub = {
 };
 const root = globalThis as typeof globalThis & { bitchatHub?: Hub };
 const hub: Hub = (root.bitchatHub ??= { clients: new Map() });
+const parts = new Map<string, string[]>();
 function deliver(m: Notification) {
   if (m.channel !== 'bitchat_events' || !m.payload) return;
   try {
-    const { to, event } = JSON.parse(m.payload) as { to: string; event: StreamEvent };
-    hub.clients.get(to)?.forEach((c) => c.send(event));
+    let { to, event } = JSON.parse(m.payload) as {
+      to: string;
+      event: StreamEvent | { type: 'fragment'; i: number; n: number; data: string; id: string };
+    };
+    if (!hub.clients.has(to)) return;
+    if (event.type === 'fragment') {
+      if (event.n > 10 || event.i < 0 || event.i >= event.n) return;
+      const key = to + event.id;
+      if (parts.size >= 256) parts.clear();
+      const chunks = parts.get(key) ?? [];
+      if (event.i !== chunks.length) {
+        parts.delete(key);
+        return;
+      }
+      chunks.push(event.data);
+      if (chunks.length !== event.n) {
+        parts.set(key, chunks);
+        return;
+      }
+      parts.delete(key);
+      const full = JSON.parse(Buffer.from(chunks.join(''), 'base64').toString()) as { to: string; event: StreamEvent };
+      if (full.to !== to || full.event.type !== 'message') return;
+      event = full.event;
+    }
+    const complete = event;
+    hub.clients.get(to)?.forEach((c) => c.send(complete));
   } catch {
     /* A damaged transient frame must not take down other listeners. */
   }

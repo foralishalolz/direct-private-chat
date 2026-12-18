@@ -1,0 +1,246 @@
+.stage .home-mark,
+.stage.dark .home-mark {
+  background: none;
+  box-shadow: none;
+}
+.home-mark img,
+.stage .chat-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.stage .chat-logo:after {
+  content: none;
+}
+.stage .live-inline {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: min(88%, 510px);
+  margin: 6px 0 6px 4px;
+  background: color-mix(in srgb, var(--field) 94%, #ad7aff 6%);
+  border: 1px solid color-mix(in srgb, var(--action) 36%, transparent);
+  backdrop-filter: blur(18px);
+  border-radius: 20px 20px 20px 5px;
+  padding: 9px 14px;
+}
+.stage .live-inline .live-preview strong {
+  display: block;
+  color: var(--action);
+  margin-bottom: 3px;
+}
+.stage .live-preview {
+  line-height: 1.35;
+  max-height: 20dvh;
+}
+.stage .live-mode.live {
+  padding: 5px 10px;
+  border-radius: 22px;
+}
+.stage .live-mode.live header {
+  gap: 6px;
+  font-size: 13px;
+}
+.stage .live-mode .live-sparks {
+  display: flex;
+  margin-left: auto;
+  gap: 1px;
+}
+.stage .live-mode .live-sparks button {
+  display: grid;
+  place-items: center;
+  min-width: 31px;
+  min-height: 34px;
+  font-size: 19px;
+}
+.stage .live-mode .live-sparks + button {
+  margin-left: 0;
+}
+.live-spark {
+  position: absolute;
+  left: 50%;
+  bottom: 120%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  border-radius: 22px;
+  padding: 10px 14px;
+  background: var(--field);
+  box-shadow: 0 6px 30px #0002;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.live-spark span {
+  font-size: 54px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage:not(.reduced) .live-spark span {
+    animation: live-beat 0.72s ease-in-out 3;
+  }
+  @keyframes live-beat {
+    25%,
+    65% {
+      transform: scale(1.24) rotate(-6deg);
+    }
+    45%,
+    85% {
+      transform: scale(0.94);
+    }
+  }
+}
+.stage .retry-letter {
+  font-size: 13px;
+  color: var(--red);
+  font-weight: 600;
+  min-height: 32px;
+  padding: 2px 8px;
+}
+.stage .typed-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.stage .letter .msg-bubble {
+  max-height: none;
+}
+@container (max-width:365px) {
+  .stage .live-mode.live header {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .stage .live-mode .live-sparks button {
+    min-width: 27px;
+  }
+}
+.stage .message-orbit img {
+  width: 66%;
+  object-fit: contain;
+}
+.stage .chat-header .live-switch[aria-pressed='true'] {
+  background: #137557 !important;
+  color: white !important;
+}
+.stage .home-people {
+  padding: 8px 16px 14px;
+  margin: 4px 0;
+  max-height: 46dvh;
+  min-height: 65px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex-shrink: 0;
+}
+.stage .home-people h4 {
+  font-size: 14px;
+  color: var(--sub);
+  margin: 0 0 6px;
+}
+.stage .home-people .person-row {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stage .home-people .person-row small,
+.stage .home-people > small {
+  color: var(--sub);
+  font-size: 12px;
+}
+.stage .home-people .soft-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: var(--field);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--action);
+}
+.stage .pack-maker,
+.stage .pack-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0 6px;
+  min-height: 38px;
+  max-width: 100%;
+}
+.stage .pack-maker input {
+  background: var(--field);
+  color: var(--text);
+  border-radius: 13px;
+  font-size: 16px;
+  padding: 8px 12px;
+  width: 100px;
+  flex: 1;
+  min-width: 0;
+}
+.stage .pack-maker button,
+.stage .pack-line button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--action);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 34px;
+  padding-inline: 7px;
+  flex: none;
+}
+.stage .pack-line .pack-info {
+  flex: 1;
+  color: var(--text);
+  min-width: 0;
+}
+.stage .pack-info b {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.stage .pack-info small {
+  font-weight: 500;
+  color: var(--sub);
+}
+.stage .pack-info[aria-expanded='true'] svg:last-child {
+  rotate: 90deg;
+}
+.stage .pack-collection {
+  border-bottom: 1px solid color-mix(in srgb, var(--sub) 18%, transparent);
+}
+.stage .pack-message {
+  width: min(224px, 53vw);
+  display: grid;
+  padding: 4px;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.stage .pack-message small {
+  font-size: 13px;
+  opacity: 0.82;
+}
+.stage .pack-message > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  justify-items: center;
+  font-size: clamp(28px, 9vw, 44px);
+  max-height: 180px;
+  overflow-y: auto;
+  gap: 5px;
+  padding: 6px 0;
+}
+.stage .pack-message .love-pack {
+  font-size: 0.9em;
+}
+.stage .pack-message button {
+  min-height: 35px;
+  font-weight: 620;
+  font-size: 14px;
+  letter-spacing: 0;
+  color: inherit;
+  border: 1px solid #ffffff36;
+  border-radius: 13px;
+  background: #ffffff20;
+}
+.stage .pack-message button:disabled {
+  opacity: 0.85;
+}

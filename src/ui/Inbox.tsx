@@ -1,10 +1,11 @@
+import { request } from './api';
 import { RichEmoji } from './GlassEmoji';
 import GroupChats from './Groups';
 import { ChatPreview } from './ChatPreview';
 import { Results } from './History';
 import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from 'react';
 import {
   Archive,
   ArchiveRestore,
@@ -17,9 +18,9 @@ import {
   Mail,
   MailOpen,
 } from 'lucide-react';
-import { type Folder, type Person, preview, stamp, firstName } from '@/lib/model';
+import { match, type Folder, type Person, preview, stamp, firstName } from '@/lib/model';
 import { useApp } from './store';
-import { Avatar, Circle, Confirm, Dots, Empty, PersonRow, Row, Search, usePeople } from './UI';
+import { Avatar, Circle, Confirm, Dots, Empty, PersonRow, Row, Search } from './UI';
 import { Icon } from './icons';
 import { FriendButton } from './Friends';
 import { ProfileLink } from './Discover';
@@ -80,7 +81,7 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
             <Icon name="heart" size={15} />
           </span>
         )}
-        {(news > 0 || typing) && (
+        {((news > 0 && !!last) || typing) && (
           <span className={'peek ' + (typing ? 'dots' : '')}>
             <span>{typing ? <Dots /> : <RichEmoji text={preview(last)} />}</span>
           </span>
@@ -115,7 +116,7 @@ function Conversation({
     r = room(id),
     m = r.letters[r.letters.length - 1] || {
       id: '',
-      text: r.bond.active ? 'Connected' : 'Live drawing',
+      text: r.consent ? 'Live Mode' : r.bond.active ? 'Connected' : 'Live drawing',
       at: r.bond.togetherSince || r.reads[id] || now,
       by: id,
       kind: undefined,
@@ -214,7 +215,7 @@ function Conversation({
         <span className="convo-text">
           <span className="convo-top">
             <strong>{displayName(id)}</strong>
-            {p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000 && (
+            {p.activeMs && p.activity !== 'Away' && now - p.activeMs < 32000 && (
               <i className="online-dot" aria-label="Online" />
             )}
             {r.bond.active && <Icon name="heart" size={15} className="contact-love" />}
@@ -223,7 +224,13 @@ function Conversation({
             <Icon name="right" size={14} />
           </span>
           <span className="convo-preview">
-            {r.typing[id] > now ? (
+            {r.consent && !r.consent.accepted ? (
+              r.consent.by === id ? (
+                'Live Mode invitation'
+              ) : (
+                'Live Mode invite sent'
+              )
+            ) : r.typing[id] > now ? (
               <Dots />
             ) : (
               <>
@@ -252,12 +259,75 @@ export default function Inbox() {
     [reveal, setReveal] = useState('');
   const [selected, select] = useState(''),
     [confirm, setConfirm] = useState('');
-  const matches = usePeople(q),
-    query = q.toLowerCase().trim();
+  const { directory, remember, friendships } = useApp();
+  const found = useEffectEvent(remember);
+  const query = q.trim().toLowerCase(),
+    term = query.replace(/^@/, '');
+  const [page, next] = useState(0);
+  const [network, loaded] = useState<{ term: string; people: Person[]; more: boolean }>({
+    term: '',
+    people: [],
+    more: false,
+  });
+  const [attempt, retrySearch] = useState(0);
+  const [fault, failed] = useState('');
+  const cursor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!term || filter !== 'Messages') return;
+    const c = new AbortController();
+    const t = setTimeout(
+      () => {
+        void request<{ people: Person[] }>(
+          'sync?q=' + encodeURIComponent(term) + '&offset=' + page * 50,
+          undefined,
+          c.signal,
+        )
+          .then(({ people }) => {
+            if (c.signal.aborted) return;
+            found(people);
+            failed('');
+            loaded((prev) => ({
+              term,
+              people: page && prev.term === term ? [...prev.people, ...people] : people,
+              more: people.length === 50 && page < 200,
+            }));
+          })
+          .catch(() => {
+            if (!c.signal.aborted) failed(term);
+          });
+      },
+      page ? 0 : 160,
+    );
+    return () => {
+      clearTimeout(t);
+      c.abort();
+    };
+  }, [term, page, filter, attempt]);
+  const hasMore = network.term === term && network.more;
+  useEffect(() => {
+    if (!cursor.current || !hasMore || fault === term || network.people.length !== (page + 1) * 50) return;
+    const watcher = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          watcher.disconnect();
+          next((n) => n + 1);
+        }
+      },
+      { rootMargin: '120px' },
+    );
+    watcher.observe(cursor.current);
+    return () => watcher.disconnect();
+  }, [hasMore, network, page, fault, term]);
+  const matches = term ? directory.filter((p) => match(p, term)) : [];
+  const search = (text: string) => {
+    next(0);
+    setQ(text);
+    failed('');
+  };
   const ids = Object.keys(rooms).filter(
     (id) =>
       people[id] &&
-      (rooms[id].letters.length || rooms[id].bond.active || rooms[id].drawing.length) &&
+      (rooms[id].letters.length || rooms[id].consent || rooms[id].bond.active || rooms[id].drawing.length) &&
       folder(id) === filter &&
       (!query ||
         displayName(id).toLowerCase().includes(query) ||
@@ -271,9 +341,10 @@ export default function Inbox() {
     .filter((id) => !query && desk.prefs[id]?.pin)
     .sort((a, b) => last(b) - last(a) || desk.prefs[a].pin! - desk.prefs[b].pin!);
   const rows = ids.filter((id) => !pins.includes(id)).sort((a, b) => last(b) - last(a));
-  const results = query
-    ? matches.filter((p) => filter === 'Messages' && !ids.includes(p.id) && folder(p.id) === 'Messages')
-    : [];
+  const results =
+    term && filter === 'Messages' && network.term === term
+      ? [...new Map(network.people.map((p) => [p.id, p])).values()]
+      : [];
   const current = desk.prefs[selected] || {};
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -353,8 +424,7 @@ export default function Inbox() {
             </div>
             <span className="wordmark">
               <span className="chat-logo">
-                <Icon name="Messages" size={27} />
-                <Icon name="heart" size={13} />
+                <img src="/app-192.png" alt="" />
               </span>
               bitchat
             </span>
@@ -385,8 +455,62 @@ export default function Inbox() {
               </button>
             )}
           </div>
-          <Search value={q} onChange={setQ} mic placeholder="Search chats and people" />
+          <Search value={q} onChange={search} mic placeholder="Search chats and people" />
         </div>
+        {term && filter === 'Messages' && (
+          <div className="directory-results home-people">
+            <h4>People</h4>
+            {results.map((p) => {
+              const canMessage = !p.privateAccount || friendships.some((f) => f.accepted && f.person.id === p.id);
+              return (
+                <PersonRow
+                  key={p.id}
+                  p={p}
+                  select={() => find({ title: 'Find People', mode: 'both', query: q, profileId: p.id })}
+                  trailing={
+                    <>
+                      {!canMessage && <small>Private</small>}
+                      <FriendButton compact person={p} />
+                      {canMessage && (
+                        <button className="soft-icon" aria-label={'Message ' + p.name} onClick={() => open(p.id)}>
+                          <Icon name="Messages" size={19} />
+                        </button>
+                      )}
+                    </>
+                  }
+                />
+              );
+            })}
+            {fault === term ? (
+              <button
+                className="secondary"
+                onClick={() => {
+                  failed('');
+                  next(0);
+                  loaded({ people: [], term: '', more: false });
+                  retrySearch((n) => n + 1);
+                }}
+              >
+                Retry search
+              </button>
+            ) : network.term !== term ? (
+              <small>Searching…</small>
+            ) : !results.length ? (
+              <small>No people found</small>
+            ) : null}
+            {hasMore && (
+              <div ref={cursor}>
+                <button
+                  className="secondary"
+                  onClick={() => next((n) => n + 1)}
+                  disabled={network.people.length !== (page + 1) * 50}
+                >
+                  More people
+                </button>
+              </div>
+            )}
+          </div>
+        )}
         {query && <Results folder={filter} query={query} close={() => setQ('')} />}
 
         <GroupChats query={query} hidden={filter !== 'Messages'} />
@@ -416,34 +540,11 @@ export default function Inbox() {
               remove={() => remove(id)}
             />
           ))}
-          {!!results.length && (
-            <div className="directory-results">
-              <h4>People</h4>
-              {results.map((p) => (
-                <PersonRow
-                  key={p.id}
-                  p={p}
-                  select={() =>
-                    p.members ? open(p.id) : find({ title: 'Find People', mode: 'both', query: q, profileId: p.id })
-                  }
-                  trailing={
-                    <>
-                      {!p.members && <FriendButton compact person={p} />}
-                      <button className="soft-icon" aria-label={'Message ' + p.name} onClick={() => open(p.id)}>
-                        <Icon name="Messages" size={19} />
-                      </button>
-                    </>
-                  }
-                />
-              ))}
-            </div>
-          )}
           {showDiscovery && !ids.length && !results.length && !query && !desk.history && filter === 'Messages' ? (
             <div className="welcome-inbox">
               <div className="message-emblem">
                 <span>
-                  <Icon name="Messages" size={94} />
-                  <Icon name="heart" size={40} />
+                  <img src="/app-192.png" width="90" height="90" alt="" />
                 </span>
                 <i>
                   <Icon name="Messages" size={64} />

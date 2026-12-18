@@ -13,11 +13,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
     const { id } = await context.params;
     if (!real(id)) throw new HttpError('Invalid image.', 404);
     const url = '/api/media/' + id;
-    const [profile] = await db
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(eq(accounts.pic, url))
-      .limit(1);
+    const [profile] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.pic, url)).limit(1);
     const [post] = await db
       .select({ owner: moments.owner })
       .from(moments)
@@ -33,12 +29,16 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       .select()
       .from(media)
       .where(and(eq(media.id, id), eq(media.once, false), eq(media.share, true)));
-    if (!m || !(m.owner === profile?.id || m.owner === post?.owner) || !m.mime.startsWith('image/'))
+    if (
+      !m ||
+      !(m.owner === profile?.id || m.owner === post?.owner) ||
+      !m.mime.replace(/^avatar:/, '').startsWith('image/')
+    )
       throw new HttpError('Image unavailable.', 404);
     return new Response(new Uint8Array(m.bytes), {
       headers: {
         'Cache-Control': 'private, no-store',
-        'Content-Type': m.mime,
+        'Content-Type': m.mime.replace(/^avatar:/, ''),
         'X-Content-Type-Options': 'nosniff',
         'Cross-Origin-Resource-Policy': 'same-origin',
         'Content-Security-Policy': "default-src 'none'",

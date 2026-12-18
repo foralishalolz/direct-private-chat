@@ -50,6 +50,8 @@ export type Decoration = { id: string; by: string; stamp: string; x: number; y: 
 export type Letter = {
   sending?: boolean;
   sticker?: string;
+  bundle?: StickerPack;
+  failed?: boolean;
   mini?: boolean;
   decorations?: Decoration[];
   id: string;
@@ -67,6 +69,7 @@ export type Letter = {
     | 'invite'
     | 'game'
     | 'sticker'
+    | 'pack'
     | 'sketch'
     | 'match'
     | 'affection';
@@ -128,16 +131,22 @@ export type Stroke = {
   opacity?: number;
   filled?: boolean;
 };
+export type Consent = { sid: string; by: string; accepted: boolean };
+export type StickerPack = { name: string; items: string[] };
 export type DraftFrame = {
   type: 'draft';
   by: string;
   sid: string;
-  kind: 'offer' | 'accept' | 'data' | 'end' | 'ping';
+  kind: 'hello' | 'ack' | 'data' | 'pause' | 'ping' | 'spark';
+  part?: number;
+  count?: number;
   seq: number;
   payload: string;
 };
 export type StreamEvent =
   | DraftFrame
+  | { type: 'consent'; by: string; consent: Consent | null }
+  | { type: 'presence'; by: string; at: number; activity: string }
   | { type: 'group'; by: string; gid: string }
   | { type: 'activity'; by: string; kind: 'read' | 'typing' | 'delivered'; at: number; time?: number }
   | { type: 'selfRead'; by: string; at: number }
@@ -217,6 +226,7 @@ export type Bond = {
   preferenceGame?: { round: number; votes: Record<string, number> };
 };
 export type Room = {
+  consent?: Consent;
   delivered?: Record<string, number>;
   readTimes?: Record<string, number>;
   established?: boolean;
@@ -267,6 +277,7 @@ export type HistoryItem = {
   seconds: number;
 };
 export type Desk = {
+  stickerPacks?: (StickerPack & { id: string })[];
   profileBanners?: ProfileBanner[];
   bannerMode?: BannerMode;
   passwordChangedAt?: number;
@@ -345,7 +356,7 @@ export function folderFor(
   if (pref?.folder) return pref.folder;
   if (!r || friend || pref?.pin || r.established || r.history || r.bond.active || r.letters.some((m) => m.by === me))
     return 'Messages';
-  return r.letters.length ? 'Spam' : 'Messages';
+  return r.letters.length || (r.consent && r.consent.by !== me && !r.consent.accepted) ? 'Spam' : 'Messages';
 }
 export const firstName = (p: Person) => p.nick || (p.members ? p.name : p.name.split(' ')[0]);
 export const uid = () => crypto.randomUUID();
@@ -386,6 +397,7 @@ export function preview(m?: Letter) {
           ? 'View once message'
           : 'View once photo';
   if (m.kind === 'audio') return `Voice message · ${duration(m.duration || 0)}`;
+  if (m.kind === 'pack') return 'Sticker pack · ' + m.bundle?.name;
   if (m.kind === 'sticker') return m.mini ? 'Custom emoji' : 'Sticker';
   if (m.kind === 'photo') return 'Photo';
   if (m.kind === 'match') return '🎮 ' + m.text;

@@ -63,6 +63,12 @@ export async function dispatch(device: Device, event: Event) {
 }
 export async function notifyDevices(owner: string, event: Event) {
   if (!pushConfig()) return;
+  if (event.kind === 'message' || event.kind === 'together') {
+    const open = await db.execute(
+      sql`select 1 from bkcho.call_signals where "to"=${owner} and "from"=${owner} and at>${Date.now() - 25000} and case when type='view' then data::jsonb->>'peer'=${event.from} else false end limit 1`,
+    );
+    if (open.rowCount) return;
+  }
   const devices = await db
     .select({ device: subscriptions })
     .from(subscriptions)
@@ -89,7 +95,13 @@ export async function notifyDevices(owner: string, event: Event) {
       })
       .from(conversations)
       .where(and(eq(conversations.a, a), eq(conversations.b, b)));
-    if (chat && folderFor(pref, chat.room, owner, chat.friend) !== 'Messages') return;
+    if (
+      chat &&
+      (folderFor(pref, chat.room, owner, chat.friend) !== 'Messages' ||
+        (event.kind === 'message' &&
+          (chat.room.reads[owner] || 0) >= (chat.room.letters.findLast((m) => m.by === event.from)?.at ?? Infinity)))
+    )
+      return;
   }
   await Promise.allSettled(devices.map((d) => dispatch(d.device, event)));
 }

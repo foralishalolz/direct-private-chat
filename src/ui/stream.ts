@@ -1,18 +1,7 @@
-import type { DraftFrame, StreamEvent, Stroke } from '@/lib/model';
+import type { StreamEvent, Stroke } from '@/lib/model';
 import { request } from './api';
 export type BrushFrame = Extract<StreamEvent, { type: 'ink' }>;
 type PaintSubscriber = (frame: BrushFrame) => void;
-const invites = new Map<string, { frame: DraftFrame; expires: number }>();
-export function storeInvite(frame: DraftFrame) {
-  for (const [id, v] of invites) if (v.expires < Date.now()) invites.delete(id);
-  if (frame.kind === 'offer') invites.set(frame.by, { frame, expires: Date.now() + 30000 });
-  if (frame.kind === 'end' && invites.get(frame.by)?.frame.sid === frame.sid) invites.delete(frame.by);
-}
-export function takeInvite(peer: string) {
-  const v = invites.get(peer);
-  invites.delete(peer);
-  return v && v.expires > Date.now() ? v.frame : undefined;
-}
 const listeners = new Set<PaintSubscriber>();
 const recent = new Map<string, { frame: BrushFrame; expires: number }>();
 const orders = new Map<string, number>();
@@ -36,7 +25,6 @@ export function watchInk(peer: string, draw: PaintSubscriber) {
   };
 }
 export function clearInkState() {
-  invites.clear();
   recent.clear();
   orders.clear();
 }

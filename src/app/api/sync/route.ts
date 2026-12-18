@@ -9,7 +9,7 @@ import { and, eq, lt } from 'drizzle-orm';
 import { db } from '@/db';
 import { conversations, moments, signals, callRecords } from '@/db/schema';
 import { account, check, fail, HttpError, lock, requireAccount, self, assertScope, Reconnect } from '@/server/access';
-import { actionSchema, postSchema, signalSchema, valid } from '@/server/validation';
+import { message, actionSchema, postSchema, signalSchema, valid } from '@/server/validation';
 import { change, eligible, search, sync } from '@/server/live';
 import { refresh } from '@/server/events';
 import { isSticker } from '@/lib/stickers';
@@ -23,7 +23,14 @@ export async function GET(req: Request) {
     const held = lock(a);
     if (held) return Response.json({ lock: held });
     const q = new URL(req.url).searchParams.get('q');
-    if (q !== null) return Response.json({ people: await search(a, q.slice(0, 60)) });
+    if (q !== null)
+      return Response.json({
+        people: await search(
+          a,
+          q.slice(0, 60),
+          valid(z.coerce.number().int().min(0).max(10000), new URL(req.url).searchParams.get('offset') || 0),
+        ),
+      });
     // Only validate against this session's already-authorized snapshot. No private response is cached.
     const live = await sync(a);
     // Hash only the authorized representation, after privacy, expiry and clearing rules.
@@ -61,6 +68,25 @@ export async function POST(req: Request) {
     const a = await requireAccount(),
       body = await req.json(),
       now = Date.now();
+    if (body.owner && a.id !== body.owner) throw new HttpError('Session changed.', 403);
+    if (body.op === 'texts') {
+      const { peer, items } = valid(
+        z.object({
+          peer: z.uuid(),
+          items: z
+            .array(message.refine((m) => !m.kind && !m.url && !m.sticker))
+            .min(1)
+            .max(20),
+        }),
+        body,
+      );
+      if (new Set(items.map((m) => m.id)).size !== items.length) throw new HttpError('Duplicate message.');
+      const [first, ...rest] = items;
+      const result = await change(a, peer, { op: 'send', message: first }, rest);
+      if (result !== 'duplicate')
+        after(() => notifyDevices(peer, { category: 'Messages', from: a.id, kind: 'message' }));
+      return Response.json({ ok: true, at: first.at, times: items.map((m) => m.at) });
+    }
     if (body.op === 'receipt') {
       const { peer, id, read } = valid(z.object({ peer: z.uuid(), id: z.uuid(), read: z.boolean() }), body);
       await acknowledge(a, peer, id, read);
@@ -88,15 +114,15 @@ export async function POST(req: Request) {
         text: 'Sticker',
         reply: i === 0 ? reply : undefined,
       }));
-      await change(a, peer, { op: 'send', message: first }, rest);
-      after(() => notifyDevices(peer, { category: 'Messages', from: a.id, kind: 'message' }));
+      if ((await change(a, peer, { op: 'send', message: first }, rest)) !== 'duplicate')
+        after(() => notifyDevices(peer, { category: 'Messages', from: a.id, kind: 'message' }));
       return Response.json({ ok: true, at: first.at, times: [first, ...rest].map((m) => m.at) });
     }
     if (body.op === 'room') {
       const cmd = valid(actionSchema, body.action);
       const peer = valid(z.uuid(), body.peer);
       const match = await change(a, peer, cmd);
-      if (cmd.op === 'arcade' && match) {
+      if (cmd.op === 'arcade' && match && match !== 'duplicate') {
         const invite = cmd.command === 'invite';
         if (invite || (match.status === 'live' && match.players[match.turn] === peer))
           after(() =>
@@ -113,13 +139,14 @@ export async function POST(req: Request) {
         after(() => notifyDevices(peer, { category: 'Together', from: a.id, kind: 'together' }));
       if (cmd.op === 'send') {
         const group = ['request', 'pulse', 'invite', 'game', 'affection'].includes(cmd.message.kind || '');
-        after(() =>
-          notifyDevices(peer, {
-            category: group ? 'Together' : 'Messages',
-            from: a.id,
-            kind: group ? 'together' : 'message',
-          }),
-        );
+        if (match !== 'duplicate')
+          after(() =>
+            notifyDevices(peer, {
+              category: group ? 'Together' : 'Messages',
+              from: a.id,
+              kind: group ? 'together' : 'message',
+            }),
+          );
         return Response.json({ ok: true, at: cmd.message.at });
       }
     } else if (body.op === 'signal') {

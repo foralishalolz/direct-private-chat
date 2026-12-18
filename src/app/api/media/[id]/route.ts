@@ -1,3 +1,4 @@
+import { retainAvatar } from '@/server/images';
 import { visibleProfiles } from '@/server/visibility';
 import { feed } from '@/server/social';
 import { db, pool } from '@/db';
@@ -29,7 +30,7 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
         from bkcho.media m join bkcho.accounts a on a.id=m.owner
         where m.id=$1 and m.mime not like 'partial:%'
           and (not m.once or not $5::boolean)
-          and ((m.mime not like 'image/%' and m.mime not like 'instant:%') or m.created>$4)
+          and ((m.mime not like 'image/%' and m.mime not like 'instant:%') or m.created>$4 or (a.pic=$3 and m.share and not m.once))
           and (m.owner=$2::uuid or (
             (m.peer=$2::uuid or m.share) and not (a.blocked ? $2::text)
             and (m.share or a.pic=$3 or exists (
@@ -58,8 +59,9 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
       } else if (m.share && !(await feed(a)).some((v) => v.post.pic === url))
         throw new HttpError('Moment expired.', 404);
     }
+    if (m.profile && m.mime.startsWith('image/')) await retainAvatar(m.owner, url).catch(() => {});
     const headers = new Headers({
-      'Content-Type': m.mime.replace(/^instant:/, ''),
+      'Content-Type': m.mime.replace(/^(?:instant|avatar):/, ''),
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
       'Cross-Origin-Resource-Policy': 'same-origin',

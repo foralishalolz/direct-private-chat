@@ -33,8 +33,21 @@ export function CookieHelp() {
   );
 }
 export function DeviceBridge() {
-  const { user, people, open, showGames, unreadTotal, room, poll, find, showPost, showStory, blockedIds } =
-    useApp();
+  const {
+    user,
+    chatId,
+    closing,
+    people,
+    open,
+    showGames,
+    unreadTotal,
+    room,
+    poll,
+    find,
+    showPost,
+    showStory,
+    blockedIds,
+  } = useApp();
   const pending = useRef<{ url: string; at: number } | null>(null);
   useEffect(() => {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
@@ -46,6 +59,26 @@ export function DeviceBridge() {
       else void navigator.clearAppBadge().catch(() => {});
     }
   }, [unreadTotal]);
+  const viewing = useEffectEvent(
+    (packet: { account: string; from: string }) =>
+      !!chatId && !closing && !document.hidden && packet.account === user.id && packet.from === chatId,
+  );
+  useEffect(() => {
+    if (!user.registered || !chatId || closing || !navigator.serviceWorker) return;
+    const clear = () => {
+      if (!document.hidden)
+        void navigator.serviceWorker
+          .getRegistration()
+          .then(async (reg) => {
+            for (const n of (await reg?.getNotifications()) || [])
+              if (n.data && viewing(n.data) && ['message', 'together'].includes(n.data.kind)) n.close();
+          })
+          .catch(() => {});
+    };
+    clear();
+    document.addEventListener('visibilitychange', clear);
+    return () => document.removeEventListener('visibilitychange', clear);
+  }, [chatId, closing, user.id, user.registered]);
   const navigate = useEffectEvent(() => {
     const link = pending.current;
     if (!link) return;
@@ -84,6 +117,7 @@ export function DeviceBridge() {
   useEffect(() => {
     if (!user.registered) return;
     const worker = (e: MessageEvent) => {
+      if (e.data?.type === 'bc-view') e.ports[0]?.postMessage(viewing(e.data));
       if (e.data?.type === 'bitchat-open' && typeof e.data.url === 'string') receive(e.data.url);
     };
     navigator.serviceWorker?.addEventListener('message', worker);

@@ -12,6 +12,7 @@ import {
   trigger,
   uid,
   type Boot,
+  type Consent,
   type Desk,
   type Draft,
   type Letter,
@@ -28,7 +29,7 @@ import { request, ApiError, lostAuth } from './api';
 import type { Group } from '@/lib/groups';
 import { alerts } from '@/lib/alerts';
 import type { ArenaTarget, ArenaAction } from '@/lib/match';
-import { storeInvite, receiveInk, clearInkState } from './stream';
+import { receiveInk, clearInkState } from './stream';
 
 export const tabs = ['Messages', 'Moments', 'Phone', 'Profile'] as const;
 export type Tab = (typeof tabs)[number];
@@ -179,11 +180,15 @@ export function useController(instant: number, initial?: Boot) {
   }, [live.rooms, user.id, user.registered, state.lock, expired, desk.prefs]);
   useEffect(() => () => warmMedia('', []), [user.id]);
   const displayName = (id: string) => desk.prefs[id]?.nickname || people[id]?.nick || people[id]?.name || 'Contact';
+  const [visible, showWindow] = useState(true);
+  const currentChat = visible && !closing && !expired && !state.lock ? chatId : '';
   const unread = (id: string) =>
-    Math.max(
-      desk.prefs[id]?.unread ? 1 : 0,
-      room(id).letters.filter((m) => m.at > (room(id).reads[user.id] || 0) && m.by !== user.id).length,
-    );
+    currentChat === id
+      ? 0
+      : Math.max(
+          desk.prefs[id]?.unread ? 1 : 0,
+          room(id).letters.filter((m) => m.at > (room(id).reads[user.id] || 0) && m.by !== user.id).length,
+        );
   const unreadTotal = Object.keys(rooms).reduce((n, id) => n + (folder(id) === 'Messages' ? unread(id) : 0), 0);
   const posts = [...live.moments]
     .filter((p) => !blockedIds.includes(p.by) && (p.highlighted || p.at > now - dayMs))
@@ -242,9 +247,10 @@ export function useController(instant: number, initial?: Boot) {
   }, [user.id, user.registered, streaming, expired, state.lock]);
   const seenKeys = new Set(desk.seenAlerts || []);
   const newNotice = (n: (typeof notices)[number]) =>
+    n.peer !== currentChat &&
     n.at > (desk.alertReadAt || 0) &&
     !seenKeys.has(n.key) &&
-    (n.category !== 'Messages' || n.at > (room(n.peer).reads[user.id] || 0));
+    (!n.key.startsWith('n') || n.at > (room(n.peer).reads[user.id] || 0));
   const alertCount = groupAlerts.length + friendRequests + notices.filter(newNotice).length;
   const hasAlerts = alertCount > 0;
   function set(next: Boot) {
@@ -258,7 +264,13 @@ export function useController(instant: number, initial?: Boot) {
   }
   const error = (e: unknown) => {
     if (e instanceof ApiError && e.code === 'AUTH_REQUIRED') return;
-    toast(e instanceof Error ? e.message : 'Please try again.');
+    toast(
+      e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name)
+        ? 'Connection interrupted. Please retry.'
+        : e instanceof Error
+          ? e.message
+          : 'Please try again.',
+    );
   };
   function buzz(ms = 10) {
     if (latest.current.desk.haptics && typeof navigator !== 'undefined') navigator.vibrate?.(ms);
@@ -347,7 +359,13 @@ export function useController(instant: number, initial?: Boot) {
   function notify(id: string, name: string, last: Letter, category: 'Messages' | 'Together' | 'Games' = 'Messages') {
     if (latest.current.desk.notices?.[category] === false) return;
     const config = latest.current.desk.prefs[id];
-    if (active.current === id || config?.muted || (config?.folder && config.folder !== 'Messages') || inCall.current)
+    if (
+      document.hidden ||
+      active.current === id ||
+      config?.muted ||
+      (config?.folder && config.folder !== 'Messages') ||
+      inCall.current
+    )
       return;
     buzz(22);
     if (latest.current.desk.banners !== false && !document.querySelector('.peek-sheet,.notice-sheet'))
@@ -424,7 +442,16 @@ export function useController(instant: number, initial?: Boot) {
         }
         result.live.rooms[id] = current.rooms[id];
       }
+      for (const [id, old] of Object.entries(latest.current.live.rooms)) {
+        const failed = old.letters.filter((m) => m.failed);
+        if (!failed.length || removed.current.has(id) || result.user.blocked?.includes(id)) continue;
+        const fresh = (result.live.rooms[id] ??= blankRoom());
+        if (fresh !== old)
+          for (const m of failed) if (!fresh.letters.some((other) => other.id === m.id)) fresh.letters.push(m);
+      }
       for (const [id, r] of Object.entries(result.live.rooms)) {
+        const until = latest.current.live.rooms[id]?.typing[id] || 0;
+        if (until > Date.now() && r !== latest.current.live.rooms[id]) r.typing[id] = until;
         const prev = latest.current.live.rooms[id],
           last = r.letters.at(-1);
         if (
@@ -503,13 +530,50 @@ export function useController(instant: number, initial?: Boot) {
       void poll();
     }
   }
-  function push(body: unknown, sent?: { peer: string; id: string; ids?: string[] }) {
+  // Drain adjacent plain-text sends together when a previous write is in flight.
+  const tail = useRef<{ peer: string; items: Letter[] } | null>(null);
+  function push(body: object, sent?: { peer: string; id: string; ids?: string[] }) {
     tag.current = '';
     sequence.current++;
+    const owner = latest.current.user.id;
+    const op = (body as { action?: Action }).action;
+    const plain = sent && op?.op === 'send' && !op.message.kind ? op.message : undefined;
+    const previous = tail.current;
+    if (plain && previous && previous.peer === sent?.peer && previous.items.length < 20) {
+      previous.items.push(plain);
+      return queue.current;
+    }
+    const batch = (tail.current = plain && sent ? { peer: sent.peer, items: [plain] } : null);
     busy.current++;
     queue.current = queue.current.then(async () => {
+      if (batch === tail.current) tail.current = null;
+      let payload = body;
+      if (batch && sent && batch.items.length > 1) {
+        payload = { op: 'texts', ...batch };
+        sent.ids = batch.items.map((m) => m.id);
+      }
+      async function commit() {
+        for (let attempt = 0; ; attempt++) {
+          if (latest.current.user.id !== owner || paused.current) throw new Error('Session changed.');
+          try {
+            return await request<{ at?: number; times?: number[] }>(
+              'sync',
+              { ...payload, owner },
+              AbortSignal.timeout(12000),
+            );
+          } catch (e) {
+            if (
+              !sent ||
+              attempt >= 2 ||
+              (e instanceof ApiError && e.status && e.status < 500 && ![408, 429].includes(e.status))
+            )
+              throw e;
+            await new Promise((resolve) => setTimeout(resolve, attempt ? 900 : 180));
+          }
+        }
+      }
       try {
-        const response = await request<{ at?: number; times?: number[] }>('sync', body, AbortSignal.timeout(15000));
+        const response = await commit();
         if (sent && response.at) {
           set(
             produce(latest.current, (s) => {
@@ -529,6 +593,22 @@ export function useController(instant: number, initial?: Boot) {
         }
       } catch (e) {
         pendingSync.current = true;
+        if (sent && owner === latest.current.user.id) {
+          const ids = new Set(sent.ids ?? [sent.id]);
+          set(
+            produce(latest.current, (d) => {
+              for (const m of d.live.rooms[sent!.peer]?.letters ?? [])
+                if (m.sending && ids.has(m.id)) {
+                  delete m.sending;
+                  m.failed = true;
+                }
+            }),
+          );
+          if (!(e instanceof ApiError) || (e.status ?? 0) >= 500) {
+            toast('Message not sent. Tap Retry in the chat.');
+            return;
+          }
+        }
         error(e);
       } finally {
         busy.current--;
@@ -540,19 +620,39 @@ export function useController(instant: number, initial?: Boot) {
     });
     return queue.current;
   }
+  function retryMessage(peer: string, letter: Letter) {
+    if (!letter.failed || letter.by !== latest.current.user.id || !allowed('Messages')) return;
+    const message = { ...letter };
+    delete message.failed;
+    set(
+      produce(latest.current, (s) => {
+        const r = s.live.rooms[peer];
+        if (r) r.letters = r.letters.filter((m) => m.id !== letter.id || !m.failed);
+      }),
+    );
+    act(peer, { op: 'send', message });
+  }
   // Receipts bypass the media/action queue. Collapse each burst to one
   // acknowledgement per peer. A read also implies successful delivery.
-  const acknowledgements = useRef(new Map<string, string>());
+  const acknowledgements = useRef(
+    new Map<string, { m: Letter; read: boolean; queued?: { m: Letter; read: boolean } }>(),
+  );
   function receipt(peer: string, m: Letter, read: boolean) {
     const owner = latest.current.user.id,
       key = owner + peer,
       r = latest.current.live.rooms[peer];
     if (!r || m.by !== peer || (r.reads[owner] || 0) >= m.at || (!read && (r.delivered?.[owner] || 0) >= m.at)) return;
     const state = acknowledgements.current.get(key);
-    if (state === m.id + 'r' || (!read && state === m.id + 'd')) return;
-    const token = m.id + (read ? 'r' : 'd');
+    if (state) {
+      if ((state.read || !read) && state.m.at >= m.at) return;
+      if (!state.queued || (read && !state.queued.read) || (read === state.queued.read && state.queued.m.at < m.at))
+        state.queued = { m, read };
+      return;
+    }
+    const token: { m: Letter; read: boolean; queued?: { m: Letter; read: boolean } } = { m, read };
     acknowledgements.current.set(key, token);
-    void request('sync', { op: 'receipt', peer, id: m.id, read }, AbortSignal.timeout(8000))
+    let retry = false;
+    void request('sync', { op: 'receipt', owner, peer, id: m.id, read }, AbortSignal.timeout(5000))
       .then(() => {
         if (latest.current.user.id !== owner) return;
         set(
@@ -565,8 +665,17 @@ export function useController(instant: number, initial?: Boot) {
         );
       })
       .catch(() => {
-        if (acknowledgements.current.get(key) === token) acknowledgements.current.delete(key);
+        retry = true;
         if (latest.current.user.id === owner) tag.current = '';
+      })
+      .finally(() => {
+        acknowledgements.current.delete(key);
+        if (latest.current.user.id !== owner || paused.current) return;
+        if (token.queued) receipt(peer, token.queued.m, token.queued.read);
+        else if (retry)
+          setTimeout(() => {
+            if (latest.current.user.id === owner && !document.hidden && !paused.current) void poll();
+          }, 750);
       });
   }
   const deliverNew = useEffectEvent(() => {
@@ -601,12 +710,13 @@ export function useController(instant: number, initial?: Boot) {
       if (m?.url && (m.kind === 'photo' || m.kind === 'audio')) void forget(user.id, m.url);
     }
     if (action.op === 'typing') {
-      if (latest.current.desk.typing !== false) void request('sync', { op: 'room', peer: id, action }).catch(() => {});
+      if (latest.current.desk.typing !== false)
+        void request('sync', { op: 'room', peer: id, action: { ...action, order: Date.now() } }).catch(() => {});
       return;
     }
     if (action.op === 'leave' && !latest.current.live.rooms[id]?.vanish) return;
     if (action.op === 'read') {
-      if (document.hidden || active.current !== id || document.querySelector('[data-layer]')) return;
+      if (document.hidden || active.current !== id || document.querySelector('[data-layer]:not(.emoji-board)')) return;
       const r = latest.current.live.rooms[id],
         m = r?.letters.findLast((l) => l.by === id);
       if (m) receipt(id, m, true);
@@ -915,22 +1025,60 @@ export function useController(instant: number, initial?: Boot) {
     toast(on ? 'User blocked' : 'User unblocked');
     void poll();
   }
+  const typingOrder = useRef(new Map<string, number>());
+  function setConsent(id: string, consent: Consent | null) {
+    if (removed.current.has(id) || latest.current.user.blocked?.includes(id)) return;
+    if (polling.current) {
+      sequence.current++;
+      pendingSync.current = true;
+    }
+    tag.current = '';
+    set(
+      produce(latest.current, (d) => {
+        const room = (d.live.rooms[id] ??= blankRoom());
+        if (d.live.versions) delete d.live.versions[id];
+        if (consent) room.consent = consent;
+        else delete room.consent;
+        room.typing[id] = 0;
+      }),
+    );
+  }
   const incoming = useEffectEvent((event: StreamEvent) => {
     if (switching.current) return;
     const id = event.by;
-    if (
-      event.type === 'draft' &&
-      id !== active.current &&
-      !blockedIds.includes(id) &&
-      !document.hidden &&
-      people[id] &&
-      !desk.prefs[id]?.muted &&
-      !inCall.current
-    ) {
-      storeInvite(event);
-      if (event.kind === 'offer' && desk.notices?.Messages !== false && desk.banners !== false)
-        setBanner({ id, key: event.sid, name: people[id].name, label: 'Invited you to Live Mode' });
-      if (event.kind === 'end') setBanner((old) => (old?.key === event.sid ? null : old));
+    if (event.type === 'presence') {
+      if (blockedIds.includes(id)) return;
+      set(
+        produce(latest.current, (d) => {
+          const p = d.live.people.find((p) => p.id === id);
+          if (p?.friend && (!p.activeMs || p.activeMs <= event.at)) {
+            p.activeMs = event.at;
+            p.activity = event.activity;
+          }
+        }),
+      );
+      setNow(Date.now());
+      return;
+    }
+    if (event.type === 'consent') {
+      if (blockedIds.includes(id)) return;
+      const vote = event.consent;
+      setConsent(id, vote);
+      if (!people[id]) void poll();
+      if (
+        vote?.by === id &&
+        !vote.accepted &&
+        id !== active.current &&
+        !document.hidden &&
+        people[id] &&
+        !desk.prefs[id]?.muted &&
+        !inCall.current &&
+        desk.notices?.Messages !== false &&
+        desk.banners !== false &&
+        folderFor(desk.prefs[id], latest.current.live.rooms[id], user.id, people[id]?.friend) === 'Messages'
+      )
+        setBanner({ id, key: vote.sid, name: displayName(id), label: 'Invited you to Live Mode' });
+      else setBanner((old) => (old?.id === id && old.label === 'Invited you to Live Mode' ? null : old));
       return;
     }
     if (event.type === 'group' || event.type === 'draft' || event.type === 'sealed' || event.type === 'notes') {
@@ -949,8 +1097,13 @@ export function useController(instant: number, initial?: Boot) {
       return;
     }
     if (event.type === 'activity') {
-      if (blockedIds.includes(id) || !latest.current.live.rooms[id]) return;
+      if (blockedIds.includes(id) || (!latest.current.live.rooms[id] && (id !== active.current || !people[id]))) return;
       const typing = event.kind === 'typing';
+      if (typing && event.time) {
+        const before = typingOrder.current.get(id) || 0;
+        if (event.time < before && before - event.time < 30000) return;
+        typingOrder.current.set(id, event.time);
+      }
       if (!typing && polling.current) {
         sequence.current++;
         pendingSync.current = true;
@@ -967,8 +1120,8 @@ export function useController(instant: number, initial?: Boot) {
       }
       set(
         produce(latest.current, (s) => {
-          const room = s.live.rooms[id];
-          if (typing) room.typing[id] = Date.now() + 4000;
+          const room = (s.live.rooms[id] ??= blankRoom());
+          if (typing) room.typing[id] = event.at ? Date.now() + 4000 : 0;
           else {
             (room.delivered ??= {})[id] = Math.max(room.delivered?.[id] || 0, event.at);
             if (event.kind === 'read' && event.at >= (room.reads[id] || 0)) {
@@ -1011,6 +1164,7 @@ export function useController(instant: number, initial?: Boot) {
           target.typing[id] = 0;
         }),
       );
+      if (document.hidden || active.current !== id) receipt(id, m, false);
       if (
         folderFor(latest.current.desk.prefs[id], latest.current.live.rooms[id], latest.current.user.id, p.friend) ===
         'Messages'
@@ -1141,7 +1295,13 @@ export function useController(instant: number, initial?: Boot) {
       };
       stream.onmessage = (e) => {
         last = Date.now();
-        const event = JSON.parse(e.data) as StreamEvent & { sent?: string };
+        let event: StreamEvent & { sent?: string };
+        try {
+          event = JSON.parse(e.data);
+        } catch {
+          void tickPoll();
+          return;
+        }
         if (event.sent && latest.current.live.rooms[event.by]?.letters.some((m) => m.id === event.sent)) return;
         incoming(event);
         if (!['refresh', 'gone', 'access', 'flush'].includes(event.type)) return;
@@ -1178,30 +1338,40 @@ export function useController(instant: number, initial?: Boot) {
     }, 380);
     return () => clearTimeout(t);
   }, []);
+  const tabId = useRef('');
   const activity = call ? 'On a call' : games ? 'Playing' : 'Online';
   useEffect(() => {
     if (!user.registered || hold) return;
+    tabId.current ||= uid();
+    const frame = (hidden: boolean) => ({
+      op: 'presence',
+      owner: user.id,
+      tab: tabId.current,
+      peer: hidden || !real(chatId) || closing ? null : chatId,
+      activity: hidden ? 'Away' : activity,
+    });
     function ping() {
-      void request('social', { op: 'presence', activity: document.hidden ? 'Away' : activity }).catch(() => {});
+      showWindow(!document.hidden);
+      void request('social', frame(document.hidden)).catch(() => {});
     }
     function out() {
-      navigator.sendBeacon(
-        '/api/social',
-        new Blob([JSON.stringify({ op: 'presence', activity: 'Away' })], { type: 'application/json' }),
-      );
+      navigator.sendBeacon?.('/api/social', new Blob([JSON.stringify(frame(true))], { type: 'application/json' }));
     }
-    ping();
+    const timer = setTimeout(ping, 0);
     const id = setInterval(() => {
       if (!document.hidden) ping();
-    }, 25000);
+    }, 12000);
     document.addEventListener('visibilitychange', ping);
     window.addEventListener('pagehide', out);
+    window.addEventListener('pageshow', ping);
     return () => {
+      clearTimeout(timer);
       clearInterval(id);
       document.removeEventListener('visibilitychange', ping);
       window.removeEventListener('pagehide', out);
+      window.removeEventListener('pageshow', ping);
     };
-  }, [user.registered, user.id, activity, hold]);
+  }, [user.registered, user.id, activity, hold, chatId, closing]);
   useEffect(() => {
     if (!banner) return;
     const timer = setTimeout(() => setBanner(null), 4200);
@@ -1345,6 +1515,8 @@ export function useController(instant: number, initial?: Boot) {
     pref,
     send,
     sendStickers,
+    retryMessage,
+    setConsent,
     act,
     auth,
     register,

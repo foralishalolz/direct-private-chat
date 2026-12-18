@@ -7,7 +7,7 @@ import { Avatar, Circle, Empty, PersonRow, Row, Search, Segments, Sheet, usePeop
 import { Icon } from './icons';
 import './phone.css';
 
-const options = ['Recents', 'Users'] as const;
+const options = ['Recents', 'Friends'] as const;
 function CallDetail({ id, close }: { id: string; close: () => void }) {
   const { desk, people, open, update, now, startCall } = useApp(),
     p = people[id],
@@ -170,21 +170,21 @@ function Recents() {
         </div>
       ))}
       {!list.length && <Empty icon={<Clock size={43} />} text={missed ? 'No missed calls' : 'No recent calls'} />}
-      {info && <CallDetail id={info} close={() => details('')} />}
+      {info && people[info] && <CallDetail id={info} close={() => details('')} />}
     </>
   );
 }
-function Users() {
+function Friends() {
   const { startCall, open } = useApp(),
     [q, set] = useState('');
-  const list = usePeople(q, true).filter((p) => !p.members);
+  const list = usePeople(q, true).filter((p) => p.friend && !p.members);
   return (
     <div className="phone-users">
       <Search value={q} onChange={set} placeholder="Search name or username" />
       {list.map((p) => (
         <PersonRow key={p.id} p={p} select={() => open(p.id)} call={() => startCall(p.id)} />
       ))}
-      {!list.length && <Empty icon={<Icon name="search" size={43} />} text="No people found" />}
+      {!list.length && <Empty icon={<Icon name="search" size={43} />} text="No matching friends" />}
     </div>
   );
 }
@@ -204,7 +204,7 @@ export default function Phone() {
       </div>
       <Segments options={options} value={section} onChange={select} />
       <div key={section} className="phone-section">
-        {section === 'Recents' ? <Recents /> : <Users />}
+        {section === 'Recents' ? <Recents /> : <Friends />}
       </div>
     </div>
   );

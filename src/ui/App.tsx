@@ -29,6 +29,7 @@ import './crystal.css';
 import './preferences.css';
 import './refresh.css';
 import './adaptive.css';
+import './continuity.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -99,8 +100,7 @@ function DesktopStart() {
     <div className="desktop-start full">
       <div className="desktop-welcome">
         <span className="message-orbit glass">
-          <Icon name="Messages" size={70} />
-          <Icon name="heart" size={27} />
+          <img src="/app-192.png" alt="" />
         </span>
         <h2>Your messages</h2>
         <p>Choose a conversation or start a new one.</p>
@@ -248,8 +248,7 @@ function Home() {
     <div className="landing full scroll">
       <div className="home-hero">
         <div className="home-mark">
-          <Icon name="Messages" size={96} />
-          <Icon name="heart" size={38} />
+          <img src="/app-192.png" alt="" />
         </div>
         <h1>bitchat</h1>
         <p>

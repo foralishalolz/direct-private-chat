@@ -76,8 +76,9 @@ export function ProfileLink({ close, back }: { close: () => void; back?: () => v
   );
 }
 function ProfileCard({ person: p, close, back }: { person: Person; close: () => void; back: () => void }) {
-  const { open, showPhoto, startCall, desk, update, user, joinFor } = useApp(),
+  const { open, showPhoto, startCall, desk, update, user, joinFor, friendships } = useApp(),
     id = p.id;
+  const canMessage = !p.privateAccount || p.friend || friendships.some((f) => f.person.id === id && f.accepted);
   const favorite = desk.favorites.includes(id),
     needsAccount = real(id) && !user.registered;
   return (
@@ -98,6 +99,7 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
         </div>
         <div className="contact-actions">
           <button
+            disabled={!canMessage}
             className="glass"
             onClick={() => {
               close();
@@ -108,6 +110,7 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
             Message
           </button>
           <button
+            disabled={!canMessage}
             className="glass"
             onClick={() => {
               close();
@@ -265,22 +268,27 @@ export default function Discover() {
           </span>
         </button>
         <FriendButton compact person={p} />
-        <button
-          className="soft-icon"
-          title={'Message ' + p.name}
-          aria-label={'Message ' + p.name}
-          onClick={() => choose(p, 'chat')}
-        >
-          <Icon name="Messages" size={19} />
-        </button>
-        <button
-          className="soft-icon"
-          title={'Call ' + p.name}
-          aria-label={'Call ' + p.name}
-          onClick={() => choose(p, 'call')}
-        >
-          <Icon name="Phone" size={17} />
-        </button>
+        {(!p.privateAccount || p.friend || friendships.some((f) => f.person.id === p.id && f.accepted)) && (
+          <>
+            {' '}
+            <button
+              className="soft-icon"
+              title={'Message ' + p.name}
+              aria-label={'Message ' + p.name}
+              onClick={() => choose(p, 'chat')}
+            >
+              <Icon name="Messages" size={19} />
+            </button>
+            <button
+              className="soft-icon"
+              title={'Call ' + p.name}
+              aria-label={'Call ' + p.name}
+              onClick={() => choose(p, 'call')}
+            >
+              <Icon name="Phone" size={17} />
+            </button>
+          </>
+        )}
         {remove && (
           <button
             className="muted"
@@ -373,12 +381,7 @@ export default function Discover() {
               <div className="person-list">{recent.map((p) => row(p, true))}</div>
             </>
           )}
-          {!term && !recent.length && (
-            <Empty
-              icon={<SearchIcon size={39} />}
-              text="Find people"
-            />
-          )}
+          {!term && !recent.length && <Empty icon={<SearchIcon size={39} />} text="Find people" />}
           {!!term &&
             !matches.length &&
             (term || !recent.length) &&
@@ -388,10 +391,7 @@ export default function Discover() {
                 Searching…
               </div>
             ) : (
-              <Empty
-                icon={<SearchIcon size={39} />}
-                text="No results"
-              />
+              <Empty icon={<SearchIcon size={39} />} text="No results" />
             ))}
         </>
       ) : mode === 'Friends' ? (

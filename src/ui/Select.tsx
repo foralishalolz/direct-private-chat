@@ -20,7 +20,11 @@ export function Selection({ messages, close }: { messages: Letter[]; close: () =
     wait(true);
     try {
       for (const m of saved) {
-        if (m.kind === 'sticker' && m.sticker) {
+        if (m.kind === 'pack' && m.bundle) {
+          const items: string[] = [];
+          for (const v of m.bundle.items) items.push(customStamp.test(v) ? tokenFor(await copySticker(v)) : v);
+          send(id, { kind: 'pack', text: m.text, bundle: { name: m.bundle.name, items: [...new Set(items)] } });
+        } else if (m.kind === 'sticker' && m.sticker) {
           const sticker = customStamp.test(m.sticker) ? tokenFor(await copySticker(m.sticker)) : m.sticker;
           send(id, { kind: 'sticker', sticker, mini: m.mini, text: m.text });
         } else if (m.kind === 'photo' && m.url) {

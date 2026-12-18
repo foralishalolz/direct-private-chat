@@ -29,7 +29,30 @@ export async function POST(req: Request) {
       b = await req.json();
     if (b.op === 'presence') {
       const activity = valid(z.enum(['Online', 'Playing', 'On a call', 'Away']), b.activity);
-      await pool.query('update bkcho.accounts set active_ms=$2, activity=$3 where id=$1', [a.id, Date.now(), activity]);
+      const tab = valid(z.uuid(), b.tab ?? a.id);
+      if (b.owner && b.owner !== a.id) throw new HttpError('Session changed.', 403);
+      const peer = valid(z.uuid().nullish(), b.peer);
+      const at = Date.now();
+      // An away tab must not hide another visible phone or desktop.
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`select id from bkcho.accounts where id=${a.id} for update`);
+        // Reuse the short-lived signal inbox. Self-addressed view signals
+        // expire with signaling and are never routed to a call or another account.
+        await tx.execute(
+          sql`delete from bkcho.call_signals where "to"=${a.id} and "from"=${a.id} and "call"=${tab} and type='view'`,
+        );
+        if (activity !== 'Away')
+          await tx.execute(sql`insert into bkcho.call_signals("to","from","call",at,type,data)
+          values(${a.id},${a.id},${tab},${at},'view',${JSON.stringify({ activity, peer: peer ?? null })})`);
+        await tx.execute(sql`with changed as (
+         update bkcho.accounts set active_ms=${at}, activity=coalesce((select data::jsonb->>'activity' from bkcho.call_signals
+         where "to"=${a.id} and "from"=${a.id} and type='view' and at>${at - 32000} order by at desc limit 1),'Away')
+         where id=${a.id} returning id,active_ms,activity,desk,blocked)
+         select pg_notify('bitchat_events',json_build_object('to',p.id,'event',
+         json_build_object('type','presence','by',u.id,'at',u.active_ms,'activity',u.activity))::text)
+         from changed u join bkcho.edges e on e.friend=u.id join bkcho.accounts p on p.id=e.person
+         where coalesce(u.desk->>'presence','true')!='false' and not(p.blocked ? u.id::text) and not(u.blocked ? p.id::text)`);
+      });
     } else {
       const peer = valid(z.uuid(), b.peer);
       if (b.op === 'sealed') {

@@ -19,11 +19,22 @@ self.addEventListener('push', (event) => {
     packet = event.data?.json() || {};
   } catch {}
   const body = labels[packet.kind] || 'New activity in bitchat.';
-  event.waitUntil(
-    self.registration.showNotification('bitchat', {
+  event.waitUntil((async()=>{
+    if(packet.account&&packet.from&&['message','together'].includes(packet.kind)){
+      const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      const opened=await Promise.all(clients.filter(c=>c.visibilityState==='visible').map(c=>new Promise(resolve=>{
+        const channel=new MessageChannel();
+        const finish=result=>{clearTimeout(deadline);channel.port1.close();resolve(result)};
+        const deadline=setTimeout(()=>finish(false),240);
+        channel.port1.onmessage=e=>finish(e.data===true);
+        try{c.postMessage({type:'bc-view',from:packet.from,account:packet.account},[channel.port2])}catch{finish(false)}
+      })));
+      if(opened.some(Boolean))return;
+    }
+    await self.registration.showNotification('bitchat', {
       body,
-      icon: '/app-192.png',
-      badge: '/badge.png',
+      icon: '/app-192.png?v=243',
+      badge: '/badge.png?v=243',
       timestamp: packet.at || Date.now(),
       tag: `bc-${packet.category}-${packet.from}`,
       data: {
@@ -35,8 +46,8 @@ self.addEventListener('push', (event) => {
       },
       renotify: true,
       requireInteraction: packet.kind === 'ring',
-    }),
-  );
+    });
+  })());
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

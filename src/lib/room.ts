@@ -17,7 +17,8 @@ export type Action =
   | PlayAction
   | { op: 'appearance'; look: NonNullable<Bond['appearance']> }
   | { op: 'send'; message: Letter }
-  | { op: 'read' | 'leave' | 'typing' | 'beat' | 'miss' | 'clearInk' | 'clear' }
+  | { op: 'typing'; stop?: boolean; order?: number }
+  | { op: 'read' | 'leave' | 'beat' | 'miss' | 'clearInk' | 'clear' }
   | { op: 'edit' | 'react'; id: string; text: string }
   | { op: 'decorate'; id: string; mark: Omit<Decoration, 'by'> }
   | { op: 'peel'; id: string; markId: string }

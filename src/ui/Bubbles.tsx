@@ -1,3 +1,4 @@
+import { PackMessage } from './Packs';
 import { Picture } from './Picture';
 import { activeTouch } from '@/lib/connection';
 import { titles, isGame, matchStatus } from '@/lib/match';
@@ -195,6 +196,7 @@ function OpenOnce({ m }: { m: Letter }) {
 function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
   const { chatId, room, act, user, posts, people, showPost, showPhoto, toast, showGames, now, send, buzz } = useApp();
   const bond = room(chatId).bond;
+  if (m.kind === 'pack' && m.bundle) return <PackMessage m={m} />;
   if (m.kind === 'sticker' && m.sticker)
     return (
       <span className={'message-art ' + (m.mini ? 'mini' : '')}>
@@ -385,10 +387,10 @@ export const Bubble = memo(
     space: (page?: string) => void;
     removed: boolean;
   }) {
-    const { room, chatId, people, user, buzz } = useApp();
+    const { room, chatId, people, user, buzz, retryMessage } = useApp();
     const r = room(chatId),
       mine = m.by === user.id,
-      group = !!people[chatId].members,
+      group = !!people[chatId]?.members,
       author = people[m.by];
     const [x, shift] = useState(0),
       init = useRef({ x: 0, y: 0 }),
@@ -534,7 +536,12 @@ export const Bubble = memo(
             )}
           </div>
         </div>
-        {(m.edited || receipt) && (
+        {m.failed && (
+          <button className="retry-letter" onClick={() => retryMessage(chatId, m)}>
+            Not sent · Retry
+          </button>
+        )}
+        {!m.failed && (m.edited || receipt) && (
           <small className="receipt" suppressHydrationWarning>
             {m.edited && (receipt ? 'Edited · ' : 'Edited')}
             {receipt &&

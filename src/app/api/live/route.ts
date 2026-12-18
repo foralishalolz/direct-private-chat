@@ -1,3 +1,4 @@
+import { consent, relay } from '@/server/drafts';
 import { db } from '@/db';
 import { sessions } from '@/db/schema';
 import { and, eq, gt } from 'drizzle-orm';
@@ -12,16 +13,6 @@ import type { StreamEvent } from '@/lib/model';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
-const draft = z.object({
-  peer: z.uuid(),
-  sid: z.uuid(),
-  kind: z.enum(['offer', 'accept', 'data', 'end', 'ping']),
-  seq: z.number().int().nonnegative(),
-  payload: z
-    .string()
-    .max(6900)
-    .regex(/^[A-Za-z0-9+/=]*$/),
-});
 const frame = z.object({
   peer: z.uuid(),
   active: z.boolean(),
@@ -38,14 +29,14 @@ const frame = z.object({
 
 export async function POST(req: Request) {
   try {
-    check(req, 12000);
+    check(req, 44000);
     const a = await requireAccount();
     const body = await req.json();
+    if (body.owner && body.owner !== a.id) throw new HttpError('Session changed.', 403);
+    if (body.op === 'consent') return Response.json({ consent: await consent(a, body) });
     assertScope(a, 'Messages');
     if (body.op === 'draft') {
-      const { peer, ...packet } = valid(draft, body);
-      await eligible(a, peer);
-      await emit(peer, { type: 'draft', by: a.id, ...packet });
+      await relay(a, body);
       return Response.json({ ok: true });
     }
     assertScope(a, 'Live Draw');
@@ -116,19 +107,41 @@ export async function GET(req: Request) {
         };
         dispose = close;
         req.signal.addEventListener('abort', close, { once: true });
+        // Share a session check among concurrent events, preserving arrival order.
+        // A burst must not exhaust the pool or overtake an earlier message.
+        let verifying = false;
+        let pending: StreamEvent[] = [];
+        const flush = async () => {
+          verifying = true;
+          try {
+            while (!closed && pending.length) {
+              const batch = pending;
+              pending = [];
+              if (!(await validConnection())) {
+                close();
+                return;
+              }
+              for (const frame of batch) write('data: ' + JSON.stringify(frame));
+            }
+          } catch {
+            close();
+          } finally {
+            verifying = false;
+          }
+        };
         const send = (e: StreamEvent) => {
           if (closed) return;
           if ((controller.desiredSize ?? 0) < -50) {
             close();
             return;
           }
-          if (e.type === 'message' || e.type === 'draft') {
-            void validConnection()
-              .then((s) => {
-                if (s) write('data: ' + JSON.stringify(e));
-                else close();
-              })
-              .catch(close);
+          if (e.type === 'message' || e.type === 'draft' || e.type === 'consent') {
+            if (pending.length > 256) {
+              close();
+              return;
+            }
+            pending.push(e);
+            if (!verifying) void flush();
             return;
           }
           write('data: ' + JSON.stringify(e));

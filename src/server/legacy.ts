@@ -1,4 +1,5 @@
 import { after } from 'next/server';
+import { retainAvatar } from './images';
 import { pool } from '@/db';
 import { encode, same, HttpError, type Account } from './access';
 
@@ -65,11 +66,13 @@ async function restoreMedia(id: string, base: string, headers: Record<string, st
         `insert into bkcho.media(id,owner,share,mime,bytes,created) values($1,$2,$3,'image/webp',$4,$5) on conflict do nothing`,
         [f.id, f.owner, avatar, bytes, Date.now()],
       );
-      if (avatar)
+      if (avatar) {
         await pool.query("update bkcho.accounts set pic=$1 where id=$2 and pic='/media/sunset.webp'", [
           '/api/media/' + f.id,
           id,
         ]);
+        await retainAvatar(id, '/api/media/' + f.id);
+      }
     }),
   );
 }

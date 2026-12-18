@@ -54,7 +54,7 @@ export function onlyEmoji(s: string) {
 export const RichEmoji = memo(function RichEmoji({ text, animated = false }: { text: string; animated?: boolean }) {
   let n = 0;
   const parts = text.split(split);
-  if (parts.length === 1 && !animated) return text;
+  if ((parts.length === 1 && !animated) || parts.length > 501) return text;
   return parts.map((chunk, i) => {
     if (!chunk) return null;
     if (i % 2 === 1)
@@ -65,7 +65,7 @@ export const RichEmoji = memo(function RichEmoji({ text, animated = false }: { t
       ) : (
         <Gem key={i} glyph={chunk} />
       );
-    if (!animated) return chunk;
+    if (!animated || text.length > 600) return chunk;
     const chars = segmenter ? Array.from(segmenter.segment(chunk), (c) => c.segment) : [...chunk];
     return chars.map((c) => (
       <span key={n} style={{ animationDelay: Math.min(n++, 48) * 0.042 + 's' }}>

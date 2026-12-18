@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { ListChecks, Plus, Trash2, Check, Upload, Search, Film, Sticker, X } from 'lucide-react';
 import { pack, tokenFor, stickerLimit, stickerTypes, type StickerItem } from '@/lib/stickers';
+import { Collections } from './Packs';
 import { Stamp } from './GlassEmoji';
 import { libraryRequest, saveSticker } from './sticker-upload';
 import { useApp } from './store';
@@ -10,12 +11,14 @@ let cache: { owner: string; items: StickerItem[] } | undefined;
 export function StickerShelf({
   select,
   kind,
+  sharePack,
   selectMany,
   term,
 }: {
   select: PickStamp;
   term?: string;
   kind: StickerItem['kind'];
+  sharePack?: (p: import('@/lib/model').StickerPack) => void;
   selectMany?: (tokens: string[]) => void;
 }) {
   const { toast, desk, user } = useApp();
@@ -284,7 +287,10 @@ export function StickerShelf({
               <button
                 aria-label="Select stickers"
                 aria-pressed={!!chosen}
-                onClick={() => choose(chosen ? undefined : [])}
+                onClick={() => {
+                  choose(chosen ? undefined : []);
+                  grid.current?.scrollTo({ top: 0 });
+                }}
               >
                 <ListChecks size={19} />
               </button>
@@ -315,6 +321,20 @@ export function StickerShelf({
             }}
             className="emoji-scroll scroll"
           >
+            {!editing && (
+              <Collections
+                pick={pick}
+                key={user.id}
+                share={sharePack}
+                selected={chosen}
+                query={query}
+                finish={() => {
+                  choose(undefined);
+                  search('');
+                  grid.current?.scrollTo({ top: 0 });
+                }}
+              />
+            )}
             {!items && !error && <p>Loading…</p>}
             {!!mine?.length && (
               <>

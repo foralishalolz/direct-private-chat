@@ -1,3 +1,4 @@
+import { retainAvatar } from './images';
 import { customStamp, isPack } from '@/lib/stickers';
 import { protectProfiles } from './visibility';
 import { feed, friendshipList } from './social';
@@ -20,9 +21,10 @@ export async function bootstrap(a: Account): Promise<Boot> {
   if (held) return { lock: held, user: self(a), desk: seedDesk(), live: emptyLive() };
   // Accounts from the blue release start on black once. Later light mode choices persist.
   const desk = a.desk.palette === 'violet' ? a.desk : { ...a.desk, dark: true, palette: 'violet' as const };
+  delete desk.stickerPacks;
   desk.moments = [];
   desk.rooms = {};
-  const live = await sync(a);
+  const [live] = await Promise.all([sync(a), retainAvatar(a.id, a.pic).catch(() => {})]);
   // Send the visible window first. Preserve unread messages and actionable invitations.
   for (const r of Object.values(live.rooms)) {
     if (r.letters.length <= 48) continue;
@@ -43,13 +45,16 @@ const publicFields = {
   privateAccount: sql<boolean>`coalesce(${accounts.desk}->>'privateAccount'='true',false)`,
 };
 const unlocked = () => or(isNull(accounts.reason), lt(accounts.until, Date.now()));
-export async function search(a: Account, q: string) {
+export async function search(a: Account, q: string, offset = 0) {
   const raw = q.trim().replace(/^@/, '');
   if (!raw) return [];
   const term = '%' + raw.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
   const visible = sql`not (coalesce(${accounts.restriction}->'scopes','[]'::jsonb) ? 'Discovery' and coalesce((${accounts.restriction}->>'until')::bigint,9223372036854775807)>${Date.now()})`;
   const found = await db
-    .select(publicFields)
+    .select({
+      ...publicFields,
+      friend: sql<boolean>`exists(select from bkcho.edges where person=${a.id} and friend=${accounts.id})`,
+    })
     .from(accounts)
     .where(
       and(
@@ -66,7 +71,9 @@ export async function search(a: Account, q: string) {
     .orderBy(
       sql`case when lower(${accounts.username})=${raw.toLowerCase()} then 0 when lower(${accounts.name})=${raw.toLowerCase()} then 1 else 2 end`,
       asc(accounts.name),
+      asc(accounts.id),
     )
+    .offset(offset)
     .limit(50);
   return protectProfiles(a.id, found);
 }
@@ -81,7 +88,7 @@ export async function sync(a: Account): Promise<Live> {
         db
           .select()
           .from(signals)
-          .where(and(eq(signals.to, a.id), gt(signals.at, now - 50000)))
+          .where(and(eq(signals.to, a.id), ne(signals.from, a.id), gt(signals.at, now - 50000)))
           .orderBy(asc(signals.at)),
         feed(a),
         friendshipList(a),
@@ -155,7 +162,7 @@ export async function sync(a: Account): Promise<Live> {
       username,
       friend,
       privateAccount,
-      ...(presence && friend && rooms[id] ? { activeMs, activity } : {}),
+      ...(presence && friend ? { activeMs, activity } : {}),
     }),
   ) as Person[];
   for (const { id, name, pic, username } of posts)
@@ -198,7 +205,11 @@ export async function eligible(a: Account, peer: string, query: Pick<typeof db, 
     throw new HttpError('This account is unavailable.', 404);
 }
 export async function change(a: Account, peer: string, action: Action | ArenaAction, stickers: Letter[] = []) {
-  if (stickers.length && (action.op !== 'send' || action.message.kind !== 'sticker'))
+  if (
+    stickers.length &&
+    (action.op !== 'send' ||
+      (action.message.kind !== 'sticker' && (action.message.kind || stickers.some((m) => m.kind))))
+  )
     throw new HttpError('Select stickers first.');
   const canLeave =
     action.op === 'leave' ||
@@ -213,7 +224,14 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
   if ((action.op === 'send' && action.message.kind === 'request') || (action.op === 'couple' && action.on))
     assertScope(a, 'Couple requests');
   if (action.op === 'typing') {
-    if (a.desk.typing !== false) await emit(peer, { type: 'activity', kind: 'typing', by: a.id, at: Date.now() });
+    if (a.desk.typing !== false)
+      await emit(peer, {
+        type: 'activity',
+        kind: 'typing',
+        by: a.id,
+        at: action.stop ? 0 : Date.now(),
+        time: action.order,
+      });
     return;
   }
   let delivered: import('@/lib/model').Letter | undefined;
@@ -230,8 +248,11 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
             : action.op === 'stroke'
               ? action.stroke.stamp
               : undefined;
-    if (stickers.length) {
-      const ids = stickers.flatMap((m) => (m.sticker && customStamp.test(m.sticker) ? [m.sticker.slice(2)] : []));
+    const bundle = action.op === 'send' ? action.message.bundle : undefined;
+    if (bundle && action.op === 'send') action.message.text = 'Sticker pack · ' + bundle.name;
+    if (bundle || (stickers.length && action.op === 'send' && action.message.kind === 'sticker')) {
+      const selected = bundle ? bundle.items.map((sticker) => ({ sticker })) : stickers;
+      const ids = selected.flatMap((m) => (m.sticker && customStamp.test(m.sticker) ? [m.sticker.slice(2)] : []));
       const assets = ids.length
         ? await tx.execute(
             sql`update bkcho.stickers set used=true where id in (${sql.join(
@@ -243,7 +264,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       const allowed = new Set(
         assets.rows.map((asset) => (String(asset.mime).startsWith('video/') ? 'v:' : 's:') + asset.id),
       );
-      if (stickers.some((m) => !m.sticker || (!isPack(m.sticker) && !allowed.has(m.sticker))))
+      if (selected.some((m) => !m.sticker || (!isPack(m.sticker) && !allowed.has(m.sticker))))
         throw new HttpError('Choose items from your library.', 403);
     }
     if (action.op === 'send' && stamp && isPack(stamp)) {
@@ -267,6 +288,20 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         .values({ a: one, b: two, room: blankRoom(), changed: Date.now() })
         .onConflictDoNothing();
     const [current] = await tx.select().from(conversations).where(where).for('update');
+    // A response may be lost after commit. Reuse the original order and timestamps
+    // on retry without publishing a second event or claiming media twice.
+    if (current && action.op === 'send') {
+      const batch = [action.message, ...stickers];
+      const existing = new Map(current.room.letters.map((m) => [m.id, m]));
+      if (batch.some((m) => existing.has(m.id))) {
+        for (const m of batch) {
+          const committed = existing.get(m.id);
+          if (committed?.by !== a.id) throw new HttpError('Message ID conflict.', 409);
+          m.at = committed.at;
+        }
+        return 'duplicate' as const;
+      }
+    }
     // Never treat a private, view-once or profile upload as ordinary cacheable media.
     if (action.op === 'send' && (action.message.kind === 'photo' || action.message.kind === 'audio')) {
       const id = action.message.url?.split('/').at(-1);
@@ -401,23 +436,44 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         to: peer,
         event: { type: 'message', by: a.id, message: delivered, more: stickers.length ? stickers : undefined },
       });
-      const frame =
+      const fragments =
         Buffer.byteLength(payload) < 7500
-          ? payload
-          : JSON.stringify({ to: peer, event: { type: 'refresh', by: a.id } });
+          ? [payload]
+          : [delivered, ...stickers].map((message) =>
+              JSON.stringify({ to: peer, event: { type: 'message', by: a.id, message } }),
+            );
+      // Large Unicode messages exceed NOTIFY limits. Send in-order UTF-8-safe envelope parts.
+      const frames = fragments.flatMap((frame) => {
+        if (Buffer.byteLength(frame) < 7500) return [frame];
+        const data = Buffer.from(frame).toString('base64'),
+          id = crypto.randomUUID();
+        return Array.from({ length: Math.ceil(data.length / 6000) }, (_, i) =>
+          JSON.stringify({
+            to: peer,
+            event: {
+              type: 'fragment',
+              by: a.id,
+              id,
+              i,
+              n: Math.ceil(data.length / 6000),
+              data: data.slice(i * 6000, i * 6000 + 6000),
+            },
+          }),
+        );
+      });
       const mirror = JSON.stringify({ to: a.id, event: { type: 'refresh', by: peer, sent: delivered.id } });
       await tx
         .update(conversations)
         .set({ room: current.room, changed: now + stickers.length })
         .where(where)
         .returning({
-          sent: sql`pg_notify('bitchat_events', ${frame})`,
+          sent: sql`(select count(pg_notify('bitchat_events',v)) from unnest(${sql.param(frames)}::text[]) v)`,
           mirrored: sql`pg_notify('bitchat_events', ${mirror})`,
         });
     } else await tx.update(conversations).set({ room: current.room, changed: now }).where(where);
     if (action.op === 'arcade') return current.room.matches?.[action.game];
   });
-  if (delivered) return decision;
+  if (delivered || decision === 'duplicate') return decision;
   if (action.op === 'read') {
     if (readTime && a.desk.receipts !== false)
       await emit(peer, { type: 'activity', kind: 'read', by: a.id, at: readTime }).catch(() => undefined);

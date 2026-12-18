@@ -204,6 +204,7 @@ export async function POST(req: Request) {
       // A client can finish onboarding, but cannot restart or extend it.
       d.welcomeUntil = d.welcomeUntil ? a.desk.welcomeUntil : undefined;
       // Independent edits and privacy changes must survive a stale tab's general save.
+      delete d.stickerPacks;
       delete d.details;
       delete d.profileBanners;
       delete d.passwordChangedAt;
@@ -216,7 +217,7 @@ export async function POST(req: Request) {
       await db
         .update(accounts)
         .set({
-          desk: sql`${JSON.stringify(d)}::jsonb || jsonb_strip_nulls(jsonb_build_object('profileBanners',${accounts.desk}->'profileBanners','passwordChangedAt',${accounts.desk}->'passwordChangedAt','bannerMode',${accounts.desk}->'bannerMode','defaultStyle',${accounts.desk}->'defaultStyle','defaultFont',${accounts.desk}->'defaultFont','defaultEffect',${accounts.desk}->'defaultEffect','details',${accounts.desk}->'details','photoPolicy',${accounts.desk}->'photoPolicy','closeFriends',${accounts.desk}->'closeFriends'))`,
+          desk: sql`${JSON.stringify(d)}::jsonb || jsonb_strip_nulls(jsonb_build_object('stickerPacks',${accounts.desk}->'stickerPacks','profileBanners',${accounts.desk}->'profileBanners','passwordChangedAt',${accounts.desk}->'passwordChangedAt','bannerMode',${accounts.desk}->'bannerMode','defaultStyle',${accounts.desk}->'defaultStyle','defaultFont',${accounts.desk}->'defaultFont','defaultEffect',${accounts.desk}->'defaultEffect','details',${accounts.desk}->'details','photoPolicy',${accounts.desk}->'photoPolicy','closeFriends',${accounts.desk}->'closeFriends'))`,
         })
         .where(eq(accounts.id, a.id));
       return Response.json({ ok: true });
@@ -252,11 +253,31 @@ export async function POST(req: Request) {
       const data = valid(profile, body.profile);
       if (data.pic && data.pic !== a.pic) await verifyPublicImage(a.id, data.pic);
       const details = valid(detailsSchema.optional(), body.details);
-      const [result] = await db
-        .update(accounts)
-        .set({ ...data, ...(details ? { desk: sql`${accounts.desk} || ${JSON.stringify({ details })}::jsonb` } : {}) })
-        .where(eq(accounts.id, a.id))
-        .returning();
+      const result = await db.transaction(async (tx) => {
+        const [old] = await tx.select({ pic: accounts.pic }).from(accounts).where(eq(accounts.id, a.id)).for('update');
+        if (!old) throw new Reconnect();
+        if (data.pic) {
+          const saved =
+            await tx.execute(sql`update bkcho.media set mime=case when mime like 'image/%' then 'avatar:'||mime else mime end
+           where owner=${a.id} and id=${data.pic.slice('/api/media/'.length)} and share and not once and
+           (mime like 'image/%' or mime like 'avatar:image/%') returning id`);
+          if (!saved.rowCount) throw new HttpError('Photo unavailable. Choose a new profile photo.');
+        }
+        if (old.pic !== data.pic && old.pic.startsWith('/api/media/')) {
+          await tx.execute(
+            sql`update bkcho.media set mime=substr(mime,8) where owner=${a.id} and id=${old.pic.slice('/api/media/'.length)} and mime like 'avatar:image/%'`,
+          );
+        }
+        const [result] = await tx
+          .update(accounts)
+          .set({
+            ...data,
+            ...(details ? { desk: sql`${accounts.desk} || ${JSON.stringify({ details })}::jsonb` } : {}),
+          })
+          .where(eq(accounts.id, a.id))
+          .returning();
+        return result;
+      });
       return Response.json({ user: self(result) });
     }
     throw new HttpError('Invalid request.');

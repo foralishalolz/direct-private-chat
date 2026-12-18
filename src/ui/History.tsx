@@ -27,7 +27,12 @@ export function useScrollback(
     cursor = useRef(''),
     alive = useRef(true);
   const index = target ? live.findIndex((m) => m.id === target) : -1;
-  const recent = live.slice(-limit),
+  // Keep the first rendered letter in place while bursts arrive or the user
+  // reads further back. A full snapshot may prepend older rows after startup.
+  const [first] = useState(() => live.at(-Math.min(36, live.length))?.id);
+  const start = first ? live.findIndex((m) => m.id === first) : -1;
+  const windowSize = Math.max(limit, start < 0 ? Math.min(120, live.length) : Math.min(120, live.length - start));
+  const recent = live.slice(-windowSize),
     keys = useMemo(() => new Set(live.map((m) => m.id)), [live]),
     hidden = new Set(desk.hidden?.[chatId]);
   const past = old
@@ -63,9 +68,9 @@ export function useScrollback(
   async function earlier(around?: string) {
     const el = ref.current;
     if (!el || busy.current) return;
-    if (!around && limit < live.length) {
+    if (!around && windowSize < live.length) {
       anchor.current = el.scrollHeight - el.scrollTop;
-      expand((n) => n + 100);
+      expand(windowSize + 100);
       return;
     }
     if (!thread || (!more && !around)) return;
@@ -129,7 +134,7 @@ export function useScrollback(
     gap,
     newer,
     boundary: past.length,
-    more: limit < live.length || (!!thread && more),
+    more: windowSize < live.length || (!!thread && more),
     old,
   };
 }

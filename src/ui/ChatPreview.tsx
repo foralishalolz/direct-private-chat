@@ -21,7 +21,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [latest]);
-  const online = p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000;
+  const online = p.activeMs && p.activity !== 'Away' && now - p.activeMs < 32000;
   const status =
     r.typing[peer] > now
       ? 'Typing…'

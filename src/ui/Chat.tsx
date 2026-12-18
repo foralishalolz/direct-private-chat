@@ -56,7 +56,7 @@ function ChatHeader({ info, live }: { info: () => void; live: ReactNode }) {
   }
   const { back, displayName, split, setSplit, chatId: id, people, startCall, room, now, unreadTotal } = useApp(),
     p = people[id];
-  const online = p.activeMs && p.activity !== 'Away' && now - p.activeMs < 50000;
+  const online = p.activeMs && p.activity !== 'Away' && now - p.activeMs < 32000;
   const activity =
     room(id).typing[id] > now
       ? 'Typing…'
@@ -194,7 +194,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   const input = useRef<HTMLTextAreaElement>(null),
     list = useRef<HTMLDivElement>(null),
     bottom = useRef(true),
-    lastType = useRef(-2500);
+    lastType = useRef(0);
   const [selected, select] = useState<string[] | null>(null);
   const {
     letters: m,
@@ -212,6 +212,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     chosen = m.find((l) => l.id === target);
   const messageById = new Map(m.map((v) => [v.id, v]));
   const selfLast = m.findLast((l) => l.by === user.id);
+  const received = m.findLast((l) => l.by === id)?.id;
   const lastEffect = useRef(last?.id);
   const close = () => show('');
   function space(initial = '') {
@@ -246,7 +247,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     if (live.active) live.share(v);
     if (live.active || r.vanish || !v) drafts.delete(draftKey);
     else drafts.set(draftKey, v);
-    if (!live.active && v && real(id) && typeTime() - lastType.current > 2400) {
+    if (!live.active && !v && lastType.current) {
+      lastType.current = 0;
+      act(id, { op: 'typing', stop: true });
+    }
+    if (!live.active && v && real(id) && (!lastType.current || typeTime() - lastType.current > 1500)) {
       lastType.current = typeTime();
       act(id, { op: 'typing' });
     }
@@ -403,13 +408,12 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     const observer = new MutationObserver(check);
     observer.observe(document.querySelector('.app-canvas') || document.body, { childList: true });
     document.addEventListener('visibilitychange', check);
-    const frame = requestAnimationFrame(check);
+    check();
     return () => {
-      cancelAnimationFrame(frame);
       observer.disconnect();
       document.removeEventListener('visibilitychange', check);
     };
-  }, [last?.id, panel, closing, drawing, call, gap, jump, now]);
+  }, [received, panel, closing, drawing, call, gap, jump, now]);
   const onLastMessage = useEffectEvent(() => {
     if (bottom.current || last?.by === user.id) scroll();
 
@@ -424,7 +428,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   });
   useLayoutEffect(() => {
     onLastMessage();
-  }, [last?.id, typing, r.bond.active, r.vanish]);
+  }, [last?.id, received, typing, r.bond.active, r.vanish]);
 
   return (
     <div className={`chat full crystal scene-${index} ${r.vanish ? 'vanish' : ''} `}>
@@ -503,6 +507,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               <h3>{displayName(id)}</h3>
             </div>
           )}
+          {live.bubble}
           {typing && !live.active && (
             <div className="typing-bubble">
               <Dots />
@@ -598,6 +603,17 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 aria-label="bitchat"
                 onFocus={() => emoji(false)}
                 maxLength={5000}
+                onPaste={(e) => {
+                  const el = e.currentTarget;
+                  const size =
+                    el.value.length -
+                    (el.selectionEnd - el.selectionStart) +
+                    e.clipboardData.getData('text/plain').length;
+                  if (size > 5000) {
+                    e.preventDefault();
+                    toast('That paste would exceed 5,000 characters. Send it in parts.');
+                  }
+                }}
                 value={draft}
                 onChange={(e) => text(e.target.value)}
                 onKeyDown={(e) => {
@@ -678,6 +694,10 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             close={() => emoji(false)}
             insert={insertEmoji}
             select={edit || attachment ? undefined : sendSticker}
+            sharePack={(p) => {
+              message({ kind: 'pack', text: 'Sticker pack · ' + p.name, bundle: p });
+              emoji(false);
+            }}
             selectMany={(tokens) => {
               sendStickers(id, tokens, reply?.id);
               setReply('');

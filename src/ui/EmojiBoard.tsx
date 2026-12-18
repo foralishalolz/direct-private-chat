@@ -72,6 +72,7 @@ export function EmojiBoard({
   close,
   insert,
   select,
+  sharePack,
   selectMany,
   initial = 'faces',
   picking = false,
@@ -79,6 +80,7 @@ export function EmojiBoard({
   close: () => void;
   insert: (key: string) => void;
   select?: PickStamp;
+  sharePack?: (p: import('@/lib/model').StickerPack) => void;
   selectMany?: (tokens: string[]) => void;
   initial?: 'faces' | 'sticker';
   picking?: boolean;
@@ -183,7 +185,7 @@ export function EmojiBoard({
         </div>
       )}
       {tab !== 'faces' && select ? (
-        <StickerShelf key={user.id + tab} kind={tab} select={select} selectMany={selectMany} />
+        <StickerShelf key={user.id + tab} kind={tab} select={select} selectMany={selectMany} sharePack={sharePack} />
       ) : (
         <>
           <div className="emoji-row">
