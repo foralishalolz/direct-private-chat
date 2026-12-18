@@ -91,14 +91,16 @@ try {
   await p.locator('.convo-inner').first().waitFor();
   await shot(p, 'HomePC');
   await shot(r, 'HomePhone');
-  await r.getByRole('button', { name: 'Preview Aster' }).click();
+  await r.locator('.convo-inner').filter({ hasText: 'Aster' }).click({ button: 'right' });
   const dlg = dialog(r);
-  await dlg.getByLabel('Quick reply', { exact: true }).waitFor();
+  await dlg.locator('.peek-letter').last().waitFor();
+  assert.equal(await dlg.getByLabel('Quick reply', { exact: true }).count(), 0);
   assert.equal(await r.locator('.chat.full').count(), 0);
   await r.locator('.peek-log').evaluate((n) => (n.scrollTop = 0));
   await dlg.locator('.peek-letter').count();
   await dlg.locator('.peek-letter').filter({ hasText: 'History 0' }).waitFor({ timeout: 15000 });
   await shot(r, 'PreviewHistory');
+  await dlg.locator('.peek-letter').filter({ hasText: 'History 0' }).dblclick();
   await dlg.getByLabel('Quick reply', { exact: true }).fill('Reply from preview');
   await btn(dlg, 'Send quick reply').click();
   await dlg.getByText('Reply from preview', { exact: false }).first().waitFor();
@@ -131,6 +133,7 @@ try {
   await p.locator('.thread-stack').waitFor({ state: 'hidden' });
   await click(r, 'Back');
   await r.locator('.thread-stack').waitFor({ state: 'hidden' });
+  await p.locator('.inbox-views').getByRole('button', { name: 'Groups', exact: true }).click();
   await click(p, 'New group');
   await p.getByPlaceholder('Group name').fill('Studio');
   await p.locator('.club-pick').first().click();

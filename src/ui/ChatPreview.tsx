@@ -1,16 +1,124 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, CheckCheck, ChevronDown, Send, Reply, X, MoreHorizontal } from 'lucide-react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type PointerEvent,
+  type MouseEvent,
+} from 'react';
+import { Check, CheckCheck, ChevronDown, Send, Reply, X, SmilePlus } from 'lucide-react';
 import { clock, dayLabel, preview, themes, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Sheet, Avatar } from './UI';
-import { RichEmoji } from './GlassEmoji';
+import { RichEmoji, Stamp } from './GlassEmoji';
 import { Wallpaper, effectiveLook } from './Wallpaper';
 import { useScrollback } from './History';
 
+// Use the same gestures for a mouse, touch screen and pen. Scrolls must not
+// open a reply or reaction, and a native touch context menu must not open twice.
+function PreviewLetter({
+  children,
+  className,
+  onReply,
+  onReact,
+}: {
+  children: ReactNode;
+  className: string;
+  onReply?: () => void;
+  onReact?: () => void;
+}) {
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const start = useRef({ x: 0, y: 0, cancelled: true });
+  const lastTap = useRef(0);
+  function stop() {
+    clearTimeout(hold.current);
+    hold.current = undefined;
+  }
+  function cancel() {
+    stop();
+    start.current.cancelled = true;
+    lastTap.current = 0;
+  }
+  useEffect(() => () => clearTimeout(hold.current), []);
+  function down(e: PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || e.button !== 0 || (e.target as Element).closest('button,a')) return;
+    stop();
+    start.current = { x: e.clientX, y: e.clientY, cancelled: false };
+    if (onReact)
+      hold.current = setTimeout(() => {
+        cancel();
+        onReact();
+      }, 420);
+  }
+  return (
+    <div
+      className={className}
+      tabIndex={onReply || onReact ? 0 : undefined}
+      onPointerDown={down}
+      onPointerMove={(e) => {
+        if (Math.abs(e.clientX - start.current.x) > 9 || Math.abs(e.clientY - start.current.y) > 9) cancel();
+      }}
+      onPointerCancel={cancel}
+      onPointerLeave={(e) => {
+        if (e.buttons) cancel();
+      }}
+      onPointerUp={(e) => {
+        stop();
+        if (start.current.cancelled || (e.target as Element).closest('button,a')) return;
+        if (e.pointerType !== 'mouse') {
+          const time = Date.now();
+          if (lastTap.current && time - lastTap.current < 350) {
+            lastTap.current = 0;
+            onReply?.();
+          } else lastTap.current = time;
+        }
+      }}
+      onDoubleClick={(e) => {
+        if (!(e.target as Element).closest('button,a') && !start.current.cancelled) onReply?.();
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        cancel();
+        onReact?.();
+      }}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' && onReply) {
+          e.preventDefault();
+          onReply();
+        } else if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && onReact) {
+          e.preventDefault();
+          onReact();
+        }
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+const quickReactions = ['❤️', '😂', '😮', '😢', '🔥', '👍'];
+const extraReactions = ['🥰', '🥹', '😭', '😆', '😍', '😜', '🥺', '🤍', '💋', '🫶', '✨', '💀', '😡', '👀', '🎉', '👎'];
+
 // Opening the preview alone leaves read state untouched. Explicit replies mark the conversation read.
 export function ChatPreview({ peer, close, children }: { peer: string; close: () => void; children: ReactNode }) {
-  const { people, room, user, desk, displayName, now, open, send, markRead, allowed, blockedIds, retryMessage } =
-    useApp();
+  const {
+    people,
+    room,
+    user,
+    desk,
+    displayName,
+    now,
+    open,
+    send,
+    markRead,
+    allowed,
+    blockedIds,
+    retryMessage,
+    act,
+    buzz,
+  } = useApp();
   const r = room(peer),
     p = people[peer],
     name = displayName(peer),
@@ -22,8 +130,10 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
   const [away, scrollUp] = useState(false),
     [draft, write] = useState(''),
     [reply, quote] = useState<Letter>(),
-    [actions, toggle] = useState(true);
-  const field = useRef<HTMLInputElement>(null);
+    [reaction, reactTo] = useState<Letter>(),
+    [expanded, expand] = useState(false);
+  const field = useRef<HTMLInputElement>(null),
+    panelPressed = useRef(false);
   const {
     letters: items,
     earlier,
@@ -45,18 +155,49 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
           ? 'Last seen ' + dayLabel(p.activeMs, now).toLowerCase() + ' at ' + clock(p.activeMs)
           : '';
   const canReply = !r.vanish && !blockedIds.includes(peer) && (!p.privateAccount || p.friend);
+  const activeIds = new Set(r.letters.map((m) => m.id));
+  const target = reaction && r.letters.find((m) => m.id === reaction.id);
+  useLayoutEffect(() => {
+    if (reply) {
+      field.current?.focus({ preventScroll: true });
+      if (stick.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+    }
+  }, [reply]);
+  function beginReply(m: Letter) {
+    panelPressed.current = false;
+    reactTo(undefined);
+    quote(m);
+  }
+  function beginReaction(m: Letter) {
+    panelPressed.current = false;
+    quote(undefined);
+    expand(false);
+    reactTo(m);
+    buzz(18);
+  }
+  function guardPanel(e: MouseEvent) {
+    if (!panelPressed.current && e.detail !== 0) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+  function react(value: string) {
+    if (!target || !canReply || !allowed('Messages')) return;
+    act(peer, { op: 'react', id: target.id, text: value });
+    reactTo(undefined);
+    buzz();
+  }
   function publish() {
-    if (!draft.trim() || !canReply || !allowed('Messages')) return;
+    if (!reply || !draft.trim() || !canReply || !allowed('Messages')) return;
     markRead(peer);
     stick.current = true;
     send(peer, { text: draft.trim(), reply: reply?.id });
     write('');
     quote(undefined);
     scrollUp(false);
-    field.current?.focus();
   }
   return (
-    <Sheet title={name} close={close} className="peek-sheet quick-preview">
+    <Sheet title={name} close={close} className="peek-sheet quick-preview" guardOpeningClick>
       <div className={'peek-card crystal scene-' + index}>
         <Wallpaper look={{ ...look, theme: r.vanish ? themes[7] : look.theme }} />
         <div className="quick-peek-head">
@@ -73,14 +214,6 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
               <strong>{name}</strong>
               {status && <small>{status}</small>}
             </span>
-          </button>
-          <button
-            className="peek-menu-toggle"
-            aria-label="Conversation actions"
-            aria-expanded={actions}
-            onClick={() => toggle(!actions)}
-          >
-            <MoreHorizontal size={20} />
           </button>
         </div>
         <div
@@ -108,7 +241,9 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
           {items.map((m, i) => {
             const mine = m.by === user.id,
               day = dayLabel(m.at, now),
-              hidden = m.ephemeral || m.fx === 'Invisible Ink' || m.kind === 'once';
+              hidden = m.ephemeral || m.fx === 'Invisible Ink' || m.kind === 'once',
+              interactive = !hidden && !m.sending && !m.failed && canReply && !r.vanish,
+              selected = reply?.id === m.id || reaction?.id === m.id;
             return (
               <div key={m.id}>
                 {(!i || dayLabel(items[i - 1].at, now) !== day) && (
@@ -116,15 +251,10 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                     <span>{day}</span>
                   </div>
                 )}
-                <div
-                  className={'peek-letter' + (mine ? ' own' : '')}
-                  onContextMenu={(e) => {
-                    if (!hidden && canReply) {
-                      e.preventDefault();
-                      quote(m);
-                      field.current?.focus();
-                    }
-                  }}
+                <PreviewLetter
+                  className={'peek-letter' + (mine ? ' own' : '') + (selected ? ' targeted' : '')}
+                  onReply={interactive ? () => beginReply(m) : undefined}
+                  onReact={interactive && activeIds.has(m.id) ? () => beginReaction(m) : undefined}
                 >
                   {m.reply && (
                     <small className="peek-quote">{preview(items.find((v) => v.id === m.reply)) || 'Reply'}</small>
@@ -146,19 +276,14 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                       Retry
                     </button>
                   )}
-                  {!hidden && canReply && (
-                    <button
-                      className="peek-reply"
-                      aria-label="Reply to message"
-                      onClick={() => {
-                        quote(m);
-                        field.current?.focus();
-                      }}
-                    >
-                      <Reply size={15} />
-                    </button>
+                  {!hidden && Object.values(m.reactions || {}).length > 0 && (
+                    <span className="peek-message-reactions">
+                      {Object.entries(m.reactions || {}).map(([id, value]) => (
+                        <Stamp key={id} value={value} label="Reaction" />
+                      ))}
+                    </span>
                   )}
-                </div>
+                </PreviewLetter>
               </div>
             );
           })}
@@ -168,7 +293,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
             </div>
           )}
         </div>
-        {away && (
+        {away && !reply && !target && (
           <button
             className="peek-jump"
             aria-label="Latest message"
@@ -183,9 +308,65 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
             <ChevronDown size={20} />
           </button>
         )}
-        {canReply ? (
+        {target && canReply && (
+          <div
+            className="peek-reactions"
+            role="group"
+            aria-label="React to message"
+            onPointerDownCapture={() => {
+              panelPressed.current = true;
+            }}
+            onClickCapture={guardPanel}
+          >
+            <div className="peek-reaction-title">
+              <span>{preview(target)}</span>
+              <button aria-label="Close reactions" onClick={() => reactTo(undefined)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div className="peek-reaction-grid">
+              {quickReactions.map((value) => (
+                <button
+                  key={value}
+                  aria-label={'React ' + value}
+                  aria-pressed={target.reactions?.[user.id] === value}
+                  onClick={() => react(value)}
+                >
+                  <Stamp value={value} />
+                </button>
+              ))}
+              <button aria-label="More emoji" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+                <SmilePlus size={21} />
+              </button>
+            </div>
+            {expanded && (
+              <div className="peek-reaction-grid extra">
+                {extraReactions.map((value) => (
+                  <button
+                    key={value}
+                    aria-label={'React ' + value}
+                    aria-pressed={target.reactions?.[user.id] === value}
+                    onClick={() => react(value)}
+                  >
+                    <Stamp value={value} />
+                  </button>
+                ))}
+              </div>
+            )}
+            {target.reactions?.[user.id] && (
+              <button className="peek-remove-reaction" onClick={() => react('')}>
+                Remove reaction
+              </button>
+            )}
+          </div>
+        )}
+        {reply && canReply && (
           <form
             className="peek-composer"
+            onPointerDownCapture={() => {
+              panelPressed.current = true;
+            }}
+            onClickCapture={guardPanel}
             onSubmit={(e) => {
               e.preventDefault();
               publish();
@@ -195,7 +376,14 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
               <div className="quick-quote">
                 <Reply size={14} />
                 <span>{preview(reply)}</span>
-                <button type="button" aria-label="Cancel reply" onClick={() => quote(undefined)}>
+                <button
+                  type="button"
+                  aria-label="Cancel reply"
+                  onClick={() => {
+                    quote(undefined);
+                    write('');
+                  }}
+                >
                   <X size={15} />
                 </button>
               </div>
@@ -204,7 +392,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
               <input
                 ref={field}
                 aria-label="Quick reply"
-                placeholder="Reply without opening…"
+                placeholder="Message"
                 value={draft}
                 maxLength={5000}
                 onChange={(e) => write(e.target.value)}
@@ -214,11 +402,9 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
               </button>
             </div>
           </form>
-        ) : (
-          <div className="peek-unavailable">Open chat to reply</div>
         )}
       </div>
-      {actions && <div className="grouped peek-actions">{children}</div>}
+      <div className="grouped peek-actions">{children}</div>
     </Sheet>
   );
 }

@@ -258,6 +258,7 @@ export function Sheet({
   large = false,
   locked = false,
   onDismiss,
+  guardOpeningClick = false,
 }: {
   title: string;
   close: () => void;
@@ -268,11 +269,13 @@ export function Sheet({
   large?: boolean;
   locked?: boolean;
   onDismiss?: () => void;
+  guardOpeningClick?: boolean;
 }) {
   const [out, setOut] = useState(false),
     [drag, setDrag] = useState(0),
     start = useRef(0),
-    root = useRef<HTMLDivElement>(null);
+    root = useRef<HTMLDivElement>(null),
+    pressed = useRef(false);
   function dismiss() {
     if (out || locked) return;
     onDismiss?.();
@@ -295,6 +298,17 @@ export function Sheet({
     <div
       data-layer
       className={'sheet-layer ' + (out ? 'sheet-out ' : '') + className}
+      onPointerDownCapture={() => {
+        pressed.current = true;
+      }}
+      onClickCapture={(e) => {
+        // A long-press can open a sheet while the original touch is still
+        // held. Ignore its retargeted release click, not the next real tap.
+        if (guardOpeningClick && !pressed.current && e.detail !== 0) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) dismiss();
       }}

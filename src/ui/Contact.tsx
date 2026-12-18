@@ -1,11 +1,12 @@
 import { Picture } from './Picture';
 import { ProfileHero } from './ProfileHero';
+import { NicknameEditor } from './Nickname';
 import { hasPhoto } from '@/lib/model';
 
 import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useState } from 'react';
-import { Archive, ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin, Tag } from 'lucide-react';
 import { useApp } from './store';
 import { themes } from '@/lib/model';
 import { Confirm, PersonRow, Row, Sheet, Switch } from './UI';
@@ -45,10 +46,11 @@ export function Contact({
     current = desk.prefs[id] || {},
     archived = current.folder === 'Archived',
     pin = !!current.pin;
-  const [nickname, setNickname] = useState(current.nickname || '');
+  const [editingName, editName] = useState(false);
   const [confirm, setConfirm] = useState(false),
     post = posts.find((v) => v.by === id && v.story);
   const photos = r.letters.filter((m) => m.kind === 'photo' && !m.ephemeral && m.url).reverse();
+  if (editingName) return <NicknameEditor peer={id} close={() => editName(false)} />;
   if (confirm)
     return (
       <Confirm
@@ -71,36 +73,21 @@ export function Contact({
             if (post) showStory(post.id);
             else if (!p.members && hasPhoto(p.pic)) showPhoto({ url: p.pic, temporary: true });
           }}
-        />
+        >
+          {current.nickname && (
+            <button className="personal-name" aria-label="Change nickname" onClick={() => editName(true)}>
+              <Tag size={14} />
+              <span>{current.nickname}</span>
+              <ChevronRight size={14} />
+            </button>
+          )}
+        </ProfileHero>
         <div className="profile-visitor-actions">
           <FriendButton person={p} profile />
           <button className="secondary" onClick={close}>
             <Icon name="Messages" size={18} /> Message
           </button>
         </div>
-        <form
-          className="nick-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            pref(id, { nickname: nickname.trim() || undefined });
-            setNickname(nickname.trim());
-            close();
-          }}
-        >
-          <label>
-            Nickname
-            <input
-              maxLength={40}
-              aria-label="Nickname"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              placeholder={p.name}
-            />
-          </label>
-          <button className="blue" disabled={nickname.trim() === (current.nickname || '')}>
-            Save
-          </button>
-        </form>
         <div className="contact-actions">
           <button
             className="glass"

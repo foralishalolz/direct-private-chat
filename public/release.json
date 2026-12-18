@@ -1,11 +1,15 @@
 {
   "name": "bitchat",
-  "release": "2.45.0",
+  "release": "2.46.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Compact profiles without a blank cover",
+    "Double-tap preview replies and hold-to-react",
+    "Optional personal nicknames",
+    "Group creation in Groups view",
     "Persistent text outbox",
     "Profile studio",
     "Reframe and customize banners",

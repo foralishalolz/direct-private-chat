@@ -96,7 +96,7 @@ function Dock() {
   );
 }
 function DesktopStart() {
-  const { find, groups, rooms, people, open, displayName, unread } = useApp();
+  const { find, rooms, people, open, displayName, unread } = useApp();
   const recent = Object.keys(rooms)
     .filter((id) => people[id] && rooms[id].letters.length)
     .sort((a, b) => (rooms[b].letters.at(-1)?.at || 0) - (rooms[a].letters.at(-1)?.at || 0))
@@ -114,9 +114,6 @@ function DesktopStart() {
           New message
         </button>
         <div className="desktop-shortcuts">
-          <button onClick={() => window.dispatchEvent(new CustomEvent('bc:open-group', { detail: '' }))}>
-            <Icon name="Messages" size={18} /> Groups <span>{groups.length}</span>
-          </button>
           <button onClick={() => find({ title: 'Find People', mode: 'both' })}>
             <Icon name="search" size={18} /> Find people
           </button>

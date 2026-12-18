@@ -13,7 +13,7 @@ import { Private } from './Private';
 import { Selection, Saved } from './Select';
 import { CalendarClock, Gift, BookOpen, Bookmark, ListChecks, LockKeyhole, CheckCircle2 } from 'lucide-react';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { CircleDashed, Image as Picture, Palette, PenLine, Keyboard, X } from 'lucide-react';
+import { CircleDashed, Image as Picture, Palette, PenLine, Keyboard, X, Tag } from 'lucide-react';
 import { fonts, typefaces, preview, real, screenEffects, themes, uid, type Draft, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Icon } from './icons';
@@ -24,6 +24,7 @@ import { PhotoGrid } from './Photos';
 import { RecordNote } from './Audio';
 import { Bubble, Tapbacks, Timestamp } from './Bubbles';
 import { Contact } from './Contact';
+import { NicknameEditor } from './Nickname';
 import { cssName, EffectPicker, ScreenEffect } from './Effects';
 import './chat.css';
 
@@ -39,6 +40,7 @@ type Panel =
   | 'Saved'
   | 'Private'
   | 'Info'
+  | 'Nickname'
   | 'Themes'
   | 'Photos'
   | 'Videos'
@@ -787,6 +789,9 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               Chat theme & wallpaper
             </Row>
 
+            <Row icon={<Tag />} onClick={() => show('Nickname')}>
+              {pref?.nickname ? 'Change nickname' : 'Set nickname'}
+            </Row>
             <Row icon={<Gift />} onClick={() => show('capsule')}>
               Time capsule
             </Row>
@@ -829,6 +834,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
       {panel === 'Info' && (
         <Contact options={() => show('Menu')} close={close} theme={chooseTheme} space={() => space()} />
       )}
+      {panel === 'Nickname' && <NicknameEditor peer={id} close={close} back={() => show('Menu')} />}
       {panel === 'Themes' && <ThemePicker close={close} back={() => show(themeOrigin)} />}
       {panel === 'Couple' && r.bond.active && couple(page, close)}
       {panel === 'Instants' && (

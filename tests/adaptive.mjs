@@ -139,7 +139,9 @@ try {
   await click(p, 'Full screen chat');
   assert.equal(await p.locator('.thread-stack').evaluate((el) => el.clientWidth), 1366);
   await click(r, 'Contact Info');
-  await r.getByLabel('Nickname', { exact: true }).fill('Sky');
+  await click(dialog(r), 'Chat options');
+  await click(dialog(r), 'Set nickname');
+  await r.getByRole('textbox', { name: 'Nickname', exact: true }).fill('Sky');
   await click(dialog(r), 'Save');
   await r.locator('.name-chip').filter({ hasText: 'Sky' }).waitFor();
   await click(r, 'Back');

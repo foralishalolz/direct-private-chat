@@ -578,3 +578,117 @@
     inset 0 0 0 1px color-mix(in srgb, var(--banner-soft) 20%, transparent),
     0 12px 35px #09021720;
 }
+
+/* A cover is optional, not a reserved placeholder. */
+.stage .identity-glass.no-cover {
+  background:
+    radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--banner-tone) 14%, transparent), transparent 72%),
+    var(--panel);
+}
+.stage .identity-glass.no-cover .identity-body {
+  padding-top: 17px;
+}
+.stage .identity-glass.no-cover .identity-line {
+  margin-top: 0;
+  align-items: center;
+}
+.stage .identity-add-banner,
+.stage .personal-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 32px;
+  color: var(--action);
+  background: color-mix(in srgb, var(--action) 10%, var(--field));
+  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+  margin-top: 11px;
+}
+.stage .identity-name .identity-add-banner {
+  margin-top: 7px;
+  min-height: 28px;
+  padding: 5px 9px;
+}
+.stage .personal-name span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage .personal-name svg {
+  flex: none;
+}
+.stage .identity-body .profile-extras:empty {
+  display: none;
+}
+
+.stage .nickname-editor {
+  display: grid;
+  gap: 12px;
+  padding: 5px 4px 14px;
+}
+.stage .nickname-hero {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 17px;
+  border-radius: 23px;
+  background: radial-gradient(ellipse at top, var(--halo), transparent 85%), var(--field);
+  box-shadow: inset 0 0 0 1px var(--border);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.stage .nickname-hero strong {
+  font-size: 19px;
+  max-width: 100%;
+}
+.stage .nickname-hero small {
+  color: var(--sub);
+  font-size: 12px;
+}
+.stage .nickname-editor > label {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--sub);
+}
+.stage .nickname-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  color: var(--action);
+}
+.stage .nickname-input:focus-within {
+  border-color: var(--action);
+}
+.stage .nickname-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  font-size: 16px;
+  background: transparent;
+  color: var(--text);
+}
+.stage .nickname-input button {
+  display: grid;
+  place-items: center;
+  color: var(--sub);
+  width: 28px;
+  height: 32px;
+}
+.stage .nickname-editor > .helper {
+  margin: 0 0 4px;
+  text-align: left;
+}
+.stage .nickname-editor > .nickname-remove {
+  padding: 10px;
+  font-size: 13px;
+  color: var(--red);
+}

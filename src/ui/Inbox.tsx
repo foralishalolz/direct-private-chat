@@ -17,7 +17,6 @@ import {
   PinOff,
   Mail,
   MailOpen,
-  Ellipsis,
   UsersRound,
 } from 'lucide-react';
 import { match, type Folder, type Person, preview, stamp, firstName } from '@/lib/model';
@@ -37,7 +36,8 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
     news = unread(p.id),
     post = posts.find((m) => m.story && m.by === p.id && now - m.at < 86400000);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null),
-    held = useRef(false);
+    held = useRef(false),
+    origin = useRef({ x: 0, y: 0 });
   function stop() {
     if (timer.current) clearTimeout(timer.current);
   }
@@ -61,16 +61,23 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         held.current = false;
+        origin.current = { x: e.clientX, y: e.clientY };
         timer.current = setTimeout(() => {
           held.current = true;
           more();
         }, 425);
       }}
+      onPointerMove={(e) => {
+        if (Math.abs(e.clientX - origin.current.x) > 8 || Math.abs(e.clientY - origin.current.y) > 8) {
+          stop();
+          held.current = true;
+        }
+      }}
       onPointerCancel={stop}
       onPointerUp={stop}
       onPointerLeave={stop}
       onClick={(e) => {
-        if (held.current) return;
+        if (held.current && e.detail !== 0) return;
         if (post && (e.target as Element).closest('.avatar')) showStory(post.id);
         else open(p.id);
       }}
@@ -147,7 +154,10 @@ function Conversation({
   function move(e: PointerEvent<HTMLButtonElement>) {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
     const d = e.clientX - start.current.x;
-    if (Math.abs(d) > 6 || Math.abs(e.clientY - start.current.y) > 8) stop();
+    if (Math.abs(d) > 6 || Math.abs(e.clientY - start.current.y) > 8) {
+      stop();
+      moved.current = true;
+    }
     if (Math.abs(d) > 8 || drag !== null) {
       moved.current = true;
       setDrag(Math.min(94, Math.max(-180, start.current.offset + d)));
@@ -194,8 +204,8 @@ function Conversation({
         onPointerUp={finish}
         onPointerCancel={finish}
         onPointerMove={move}
-        onClick={() => {
-          if (!moved.current) {
+        onClick={(e) => {
+          if (!moved.current || e.detail === 0) {
             if (reveal) setReveal('');
             else open(id);
           }
@@ -203,6 +213,7 @@ function Conversation({
         onContextMenu={(e) => {
           e.preventDefault();
           stop();
+          moved.current = true;
           more();
         }}
         onKeyDown={(e) => {
@@ -247,14 +258,6 @@ function Conversation({
             )}
           </span>
         </span>
-      </button>
-      <button
-        className="convo-peek-button"
-        aria-label={'Preview ' + displayName(id)}
-        title="Preview chat"
-        onClick={more}
-      >
-        <Ellipsis size={18} />
       </button>
     </div>
   );

@@ -118,7 +118,7 @@ export default function Groups({
   );
   return (
     <>
-      {!hidden && !query && (
+      {!hidden && showAll && !query && (
         <div className="club-bar">
           <button onClick={() => show(true)}>
             <UsersRound size={19} />

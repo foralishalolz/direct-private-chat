@@ -25,17 +25,19 @@ export function ProfileHero({
   const cover = person.profileBanners?.find((v) => v.kind === 'image' && v.asset);
   const tint = person.profileBanners?.find((v) => v.tint)?.tint || 'violet';
   return (
-    <section className="identity-glass" data-tint={tint}>
-      <div className="identity-cover">
-        {cover && <img src={bannerUrl(person.id, cover.asset!)} alt={cover.title} />}
-        <div className="identity-cover-sheen" />
-        {own && editBanners && (
-          <button className="identity-edit-cover" aria-label="Edit banners" onClick={editBanners}>
-            <ImagePlus size={16} /> Banners
-          </button>
-        )}
-        {cover?.subtitle && <span className="identity-cover-caption">{cover.subtitle}</span>}
-      </div>
+    <section className={'identity-glass' + (cover ? '' : ' no-cover')} data-tint={tint}>
+      {cover && (
+        <div className="identity-cover">
+          <img src={bannerUrl(person.id, cover.asset!)} alt={cover.title} />
+          <div className="identity-cover-sheen" />
+          {own && editBanners && (
+            <button className="identity-edit-cover" aria-label="Edit banners" onClick={editBanners}>
+              <ImagePlus size={16} /> Banners
+            </button>
+          )}
+          {cover.subtitle && <span className="identity-cover-caption">{cover.subtitle}</span>}
+        </div>
+      )}
       <div className="identity-body">
         <div className="identity-line">
           <button
@@ -60,6 +62,11 @@ export function ProfileHero({
               <small className="identity-private">
                 <LockKeyhole size={12} /> Private account
               </small>
+            )}
+            {!cover && own && editBanners && (
+              <button className="identity-add-banner" aria-label="Edit banners" onClick={editBanners}>
+                <ImagePlus size={14} /> Banners
+              </button>
             )}
           </div>
         </div>

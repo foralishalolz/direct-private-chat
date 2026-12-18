@@ -143,7 +143,8 @@ try {
     requests,
   );
   await p.getByRole('button', { name: 'Profile', exact: true }).first().click();
-  await p.locator('.identity-glass').waitFor();
+  await p.locator('.identity-glass.no-cover').waitFor();
+  assert.equal(await p.locator('.identity-cover').count(), 0);
   assert.equal(await p.locator('.thread-stack').count(), 0);
   assert.ok(await p.locator('.identity-glass').evaluate((n) => n.clientWidth > 450));
   await shot(p, 'Desktop');
@@ -206,7 +207,8 @@ try {
   assert.equal((await get(a.c)).user.profileBanners[1].title, 'New title');
   // Phone contact profile from the chat's identity, with friendship action.
   await r.locator('.chat-header .identity').click();
-  await r.locator('.identity-glass').waitFor();
+  await r.locator('.identity-cover img').waitFor();
+  assert.equal(await r.locator('.identity-glass.no-cover').count(), 0);
   await btn(r, 'Friends').waitFor();
   await shot(r, 'ContactPhone');
   await click(r, 'Friends');

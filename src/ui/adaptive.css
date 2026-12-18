@@ -83,34 +83,6 @@
 .stage .inbox-scroll:has(.club-row) .conversations > .empty-state {
   display: none;
 }
-.stage .nick-form {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--field);
-  padding: 12px 15px;
-  border-radius: 18px;
-  margin: 10px 0;
-  font-size: 14px;
-}
-.nick-form label {
-  flex: 1;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-width: 0;
-}
-.nick-form input {
-  background: none;
-  border: 0;
-  min-width: 0;
-  flex: 1;
-  font-size: 16px;
-}
-.nick-form button {
-  font-weight: 600;
-  min-height: 30px;
-}
 .stage .chat-header .split-switch,
 .stage .activity-text:empty {
   display: none;

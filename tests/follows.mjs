@@ -180,6 +180,7 @@ try {
   );
   await p.reload();
   await r.reload();
+  await p.locator('.inbox-views').getByRole('button', { name: 'Groups', exact: true }).click();
   await click(p, 'New group');
   await p.getByPlaceholder('Group name').fill('Midnight Club');
   await p.locator('.club-pick').first().click();
