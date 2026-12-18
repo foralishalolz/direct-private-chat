@@ -33,8 +33,8 @@ self.addEventListener('push', (event) => {
     }
     await self.registration.showNotification('bitchat', {
       body,
-      icon: '/app-192.png?v=251',
-      badge: '/badge.png?v=251',
+      icon: '/app-192.png?v=252',
+      badge: '/badge.png?v=252',
       timestamp: packet.at || Date.now(),
       tag: `bc-${packet.category}-${packet.from}`,
       data: {

@@ -183,7 +183,11 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
             <Gem glyph={icon} />
           </span>
           <strong>{title || 'New group'}</strong>
-          <small>{g ? g.count + ' members · ' + g.role : 'Choose an icon and invite friends'}</small>
+          {g && (
+            <small>
+              {g.count} {g.count === 1 ? 'member' : 'members'} · {g.role}
+            </small>
+          )}
         </div>
         {admin ? (
           <>
@@ -1063,7 +1067,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           )}
         </>
       ) : (
-        <p className="helper">{canPost ? 'Choose Chat to send a message' : 'Only admins can post.'}</p>
+        !canPost && <p className="helper">Only admins can post.</p>
       )}
     </Sheet>
   );

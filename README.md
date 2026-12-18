@@ -1,8 +1,12 @@
-# bitchat 2.51.0 · BkCho
+# bitchat 2.52.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Violet light and dark themes, a new desktop welcome screen and more compact controls across phones and tablets.
+- Visible Live Mode chats temporarily listen for encrypted drafts over short HTTPS requests if the event stream drops. Drafts remain in memory. Sharing still requires both participants to opt in. Test against a disposable local database with `npm run test:live-backup` and `npm run test:live-recovery`.
+- Temporary send failures retry quietly. Queued messages show a retry action in the conversation.
 
 - Select a sticker or emoji image, tap Remove background and refine the result with Erase or Restore. Compare with the original using the eye button. Use cutout prepares a transparent PNG and Save uploads the selected version. For animated files and videos, a cutout uses one frame. Multiple photos and ZIP imports offer optional automatic cutouts of still images. Files with no detectable subject are skipped in this mode.
 

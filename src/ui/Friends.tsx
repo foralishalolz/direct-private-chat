@@ -122,9 +122,6 @@ export function FriendList({ close, back }: { close: () => void; back: () => voi
   }
   return (
     <Sheet title="Friends and requests" close={close} back={back}>
-      <p className="helper">
-        Friendship starts when someone accepts a request. Private accounts only receive chats and calls from friends.
-      </p>
       {friendships.some((f) => !f.accepted) && <h4>Requests</h4>}
       <FriendsPanel pending inspect={inspect} />
       <h4>Friends</h4>

@@ -388,7 +388,6 @@ export default function Call({ call }: { call: CallState }) {
                   </Row>
                 ))}
               </div>
-              <p className="helper">Your callback reminder will appear in bitchat.</p>
             </>
           )}
         </Sheet>

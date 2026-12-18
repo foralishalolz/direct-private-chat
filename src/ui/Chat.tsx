@@ -136,13 +136,9 @@ function ChatHeader({ info, live }: { info: () => void; live: ReactNode }) {
           <Icon name="Phone" size={19} />
         </Circle>
       </div>
-      {searching && (
+      {searching && !!query.trim() && (
         <div className="thread-results glass scroll">
-          {query.trim() ? (
-            <Results query={query} peer={id} close={stop} />
-          ) : (
-            <p className="helper">Search this conversation</p>
-          )}
+          <Results query={query} peer={id} close={stop} />
         </div>
       )}
     </header>
@@ -478,6 +474,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     onLastMessage();
   }, [last?.id, received, typing, r.bond.active, r.vanish]);
 
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (el && bottom.current && live.connected) el.scrollTop = el.scrollHeight;
+  }, [live.preview, live.connected]);
+
   return (
     <div className={`chat full crystal scene-${index} ${r.vanish ? 'vanish' : ''} `}>
       <Wallpaper look={r.vanish ? { theme: themes[7] } : look} />
@@ -654,7 +655,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 rows={1}
                 className={'face-' + cssName(font)}
                 readOnly={attachment?.voice != null}
-                placeholder={attachment?.voice != null ? 'Voice note' : attachment ? 'Add a caption' : 'bitchat'}
+                placeholder={attachment?.voice != null ? 'Voice note' : attachment ? 'Add a caption' : 'Message'}
                 aria-label="bitchat"
                 onFocus={() => emoji(false)}
                 maxLength={5000}

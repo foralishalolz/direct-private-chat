@@ -19,6 +19,9 @@ import { Share, Ban, ShieldAlert } from 'lucide-react';
 import {
   Bookmark,
   CircleUserRound,
+  Camera,
+  Grid3X3,
+  ImagePlus,
   LogOut,
   Moon,
   Pencil,
@@ -32,7 +35,7 @@ import {
 } from 'lucide-react';
 import { dayMs, hasPhoto } from '@/lib/model';
 import { useApp } from './store';
-import { Avatar, Circle, Empty, Row, Search, Segments, Sheet, Switch } from './UI';
+import { Avatar, Circle, Row, Search, Sheet, Switch } from './UI';
 
 import { CreateMoment } from './Moments';
 
@@ -100,7 +103,7 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
             </label>
           </>
         ) : (
-          <h1>bitchat</h1>
+          <img className="auth-mark" src="/app-192.png" alt="bitchat" width="54" height="54" />
         )}
         {
           <label>
@@ -131,7 +134,7 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
             />
           </label>
         }
-        {login && (
+        {login && error && (
           <p className="helper">
             Use your original username and password for earlier chats. If you registered the same name again, add .new
             to open the newer account.
@@ -145,8 +148,7 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
         )}
         {!login && (
           <p className="helper">
-            Your name and username appear in search. You can limit photo visibility in Settings. Messages are private to
-            participants. Staff can review chats for moderation, and access is logged.
+            Your name and username are searchable. Staff can review chats for moderation. Access is logged.
           </p>
         )}
         <button className="primary" disabled={loading}>
@@ -365,14 +367,15 @@ function Settings({ close }: { close: () => void }) {
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      <p className="helper edition">bitchat 2.51.0</p>
+      <p className="helper edition">bitchat 2.52.0</p>
     </Sheet>
   );
 }
-const sections = ['Highlights', 'Saved', 'My Moments'] as const;
+const sections = ['My Moments', 'Highlights', 'Saved'] as const;
+const galleryIcons = [Grid3X3, Star, Bookmark];
 export default function Profile() {
   const { user, posts, desk, now, find, showPost, showPhoto, postChange, friendships, friendRequests } = useApp();
-  const [section, setSection] = useState<(typeof sections)[number]>('Highlights'),
+  const [section, setSection] = useState<(typeof sections)[number]>('My Moments'),
     [modal, set] = useState<
       'edit' | 'settings' | 'login' | 'register' | 'create' | 'share' | 'friends' | 'banners' | ''
     >('');
@@ -383,6 +386,10 @@ export default function Profile() {
         : section === 'Saved'
           ? posts.filter((p) => desk.saved.includes(p.id))
           : own.filter((p) => now - p.at < dayMs);
+  function addMoment() {
+    if (section === 'Highlights' && own.some((p) => now - p.at < dayMs && !p.highlighted)) setSection('My Moments');
+    else set('create');
+  }
   function close() {
     set('');
   }
@@ -391,6 +398,9 @@ export default function Profile() {
       <div className="padded-page scroll full">
         <div className="title-line">
           <h1>Profile</h1>
+          <Circle label="Edit banners" onClick={() => set('banners')}>
+            <ImagePlus size={21} />
+          </Circle>
           <Circle label="Settings" onClick={() => set('settings')}>
             <SettingsIcon size={23} strokeWidth={2.15} />
           </Circle>
@@ -398,24 +408,24 @@ export default function Profile() {
         <ProfileHero
           person={user}
           own
-          editBanners={() => set('banners')}
           photo={() => (hasPhoto(user.pic) ? showPhoto({ url: user.pic, temporary: true }) : set('edit'))}
-        >
-          <div className="identity-stats">
-            <button onClick={() => set('friends')}>
-              <b>{friendships.filter((v) => v.accepted).length}</b>
-              <span>Friends {friendRequests > 0 && <i>{friendRequests}</i>}</span>
-            </button>
-            <button onClick={() => setSection('Highlights')}>
-              <b>{own.filter((p) => p.highlighted).length}</b>
-              <span>Highlights</span>
-            </button>
-            <button onClick={() => setSection('My Moments')}>
-              <b>{own.filter((p) => now - p.at < dayMs).length}</b>
-              <span>Moments</span>
-            </button>
-          </div>
-        </ProfileHero>
+          stats={
+            <div className="identity-stats">
+              <button onClick={() => set('friends')}>
+                <b>{friendships.filter((v) => v.accepted).length}</b>
+                <span>Friends {friendRequests > 0 && <i>{friendRequests}</i>}</span>
+              </button>
+              <button onClick={() => setSection('Highlights')}>
+                <b>{own.filter((p) => p.highlighted).length}</b>
+                <span>Highlights</span>
+              </button>
+              <button onClick={() => setSection('My Moments')}>
+                <b>{own.filter((p) => now - p.at < dayMs).length}</b>
+                <span>Moments</span>
+              </button>
+            </div>
+          }
+        />
         {user.restriction && (
           <div className="limit-notice">
             <ShieldAlert size={20} />
@@ -451,42 +461,65 @@ export default function Profile() {
             Create Account or Sign In
           </button>
         )}
-        <Segments options={sections} value={section} onChange={setSection} />
-        <div className="picture-grid profile-grid">
-          {section === 'My Moments' && (
-            <button aria-label="New Moment" className="profile-add" onClick={() => set('create')}>
-              <Plus />
-            </button>
-          )}
-          {items.map((p) => (
-            <button key={p.id} title={p.text || 'Moment'} onClick={() => showPost(p.id)}>
-              <img src={p.pic} alt={p.text} />
-              {p.highlighted && <Star size={15} fill="white" />}
-            </button>
-          ))}
-        </div>
-        {section === 'Highlights' && (
-          <button
-            className="new-highlight"
-            onClick={() =>
-              own.some((p) => now - p.at < dayMs && !p.highlighted) ? setSection('My Moments') : set('create')
-            }
-          >
-            <Plus size={17} />
-            Add Highlight
-          </button>
-        )}
-        {section === 'My Moments' &&
-          own
-            .filter((p) => now - p.at < dayMs)
-            .map((p) => (
-              <button className="highlight-button" key={p.id} onClick={() => postChange(p.id, 'highlight')}>
-                <img src={p.pic} alt="" />
-                {p.highlighted ? 'Remove from Highlights' : 'Add to Highlights'}
-                <Star className="blue" fill={p.highlighted ? 'currentColor' : 'none'} size={19} />
+        <div className="gallery-tabs" role="group" aria-label="Profile collections">
+          {sections.map((name, i) => {
+            const Symbol = galleryIcons[i];
+            return (
+              <button key={name} aria-pressed={section === name} onClick={() => setSection(name)}>
+                <Symbol size={19} />
+                {name}
               </button>
-            ))}
-        {!items.length && section === 'Saved' && <Empty icon={<Bookmark size={34} />} text="No saved moments" />}
+            );
+          })}
+        </div>
+        <div key={section} className="collection-body">
+          {!items.length ? (
+            <div className="collection-empty">
+              <span className="collection-emblem" aria-hidden>
+                {section === 'Saved' ? <Bookmark /> : section === 'Highlights' ? <Star /> : <Camera />}
+              </span>
+              <h3>
+                {section === 'Saved'
+                  ? 'No saved moments'
+                  : section === 'Highlights'
+                    ? 'No highlights yet'
+                    : 'No moments yet'}
+              </h3>
+              {section !== 'Saved' && (
+                <button className="primary" onClick={addMoment}>
+                  <Plus size={18} />
+                  {section === 'Highlights' ? 'Add Highlight' : 'New Moment'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="picture-grid profile-grid">
+              {section !== 'Saved' && (
+                <button className="profile-add" onClick={addMoment}>
+                  <Plus size={25} />
+                  <span>{section === 'Highlights' ? 'Add Highlight' : 'New Moment'}</span>
+                </button>
+              )}
+              {items.map((p) => (
+                <div key={p.id} className="moment-tile">
+                  <button title={p.text || 'Moment'} onClick={() => showPost(p.id)}>
+                    <img loading="lazy" src={p.pic} alt={p.text || 'Moment'} />
+                  </button>
+                  {section !== 'Saved' && (
+                    <button
+                      className="tile-star"
+                      aria-label={p.highlighted ? 'Remove from Highlights' : 'Add to Highlights'}
+                      aria-pressed={!!p.highlighted}
+                      onClick={() => postChange(p.id, 'highlight')}
+                    >
+                      <Star size={16} fill={p.highlighted ? 'currentColor' : 'none'} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
       {modal === 'banners' && <Banners back={close} close={close} />}
       {modal === 'friends' && <FriendList close={close} back={close} />}

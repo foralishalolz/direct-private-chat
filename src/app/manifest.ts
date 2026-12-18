@@ -6,11 +6,11 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Messages, moments and calls.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#050307',
-    theme_color: '#050307',
+    background_color: '#100e1d',
+    theme_color: '#100e1d',
     icons: [
-      { src: '/app-192.png?v=251', sizes: '192x192', type: 'image/png' },
-      { src: '/app-512.png?v=251', sizes: '512x512', type: 'image/png' },
+      { src: '/app-192.png?v=252', sizes: '192x192', type: 'image/png' },
+      { src: '/app-512.png?v=252', sizes: '512x512', type: 'image/png' },
     ],
   };
 }

@@ -570,9 +570,9 @@ export const Bubble = memo(
             {m.edited && (receipt ? 'Edited · ' : 'Edited')}
             {receipt &&
               (m.sending ? (
-                now - m.at > 8000 ? (
+                now - m.at > 3000 ? (
                   <button className="retry-letter" onClick={() => window.dispatchEvent(new Event('bc:retry-outbox'))}>
-                    Waiting for connection · Retry now
+                    Queued · Retry now
                   </button>
                 ) : (
                   <b>Sending…</b>

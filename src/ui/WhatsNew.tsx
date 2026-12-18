@@ -19,8 +19,8 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       <div className="update-heading">
         <img src="/app-192.png" alt="" />
         <div>
-          <strong>bitchat 2.51.0</strong>
-          <small>Faster sending and sticker packs</small>
+          <strong>bitchat 2.52.0</strong>
+          <small>Violet design and smoother Live Mode</small>
         </div>
       </div>
       <button
@@ -45,7 +45,6 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
           </span>
           <span>
             <b>Push notifications</b>
-            <small>Choose which updates reach your device.</small>
           </span>
           <ChevronRight size={17} />
         </button>
@@ -78,7 +77,7 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
           </span>
           <span>
             <b>More ways to say it</b>
-            <small>Try 32 new expressions or remove the background from a sticker or emoji.</small>
+            <small>Sticker packs and cutouts</small>
           </span>
           <ChevronRight size={17} />
         </button>

@@ -112,7 +112,13 @@ export class LiveDraftLink {
     this.revision++;
     this.attempts = 0;
     this.report();
-    this.pump(true);
+    // A very fast typist must still publish intermediate edits. Coalesce
+    // successive changes into a frame without restarting the delay on each key.
+    if (this.timer && this.sentRevision === this.revision - 1) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+    }
+    this.pump();
   }
 
   close() {
@@ -181,7 +187,7 @@ export class LiveDraftLink {
   }
 
   private announce(force = false) {
-    if (!this.available || !this.pub || this.stopped || this.announcing || (!force && now() - this.lastControl < 1000))
+    if (!this.available || !this.pub || this.stopped || this.announcing || (!force && now() - this.lastControl < 720))
       return;
     this.lastControl = now();
     this.announcing = true;
@@ -212,7 +218,7 @@ export class LiveDraftLink {
 
   private tick() {
     if (this.stopped || !this.available) return;
-    if (this.remote && now() - this.heard > 5200) {
+    if (this.remote && now() - this.heard > 7200) {
       // A temporarily silent stream is not a new endpoint. Keep its sequence
       // and key, but hide the stale preview until a peer handshake arrives.
       this.effective = false;
@@ -221,7 +227,7 @@ export class LiveDraftLink {
       return;
     }
     if (!this.remote) this.announce();
-    else if (now() - this.lastControl >= 1350) this.heartbeat();
+    else if (now() - this.lastControl >= 1650) this.heartbeat();
     this.pump();
   }
 
@@ -244,7 +250,7 @@ export class LiveDraftLink {
     const delay =
       this.sentRevision === this.revision
         ? Math.max(0, Math.min(1600, 260 * Math.pow(2, Math.min(3, this.attempts - 1))) - (now() - this.attemptAt))
-        : 20;
+        : 24;
     this.timer = setTimeout(() => {
       this.timer = undefined;
       void this.transmit();
@@ -308,7 +314,7 @@ export class LiveDraftLink {
       if (e.kind === 'hello' || e.kind === 'ack') {
         if (!e.payload || e.payload.length > 100) return;
         const old = this.remote;
-        if (old && old.id !== id && now() - this.heard < 2700) return;
+        if (old && old.id !== id && now() - this.heard < 2000) return;
         if (!old || old.id !== id || old.pub !== e.payload) {
           if (this.negotiation?.id === id && this.negotiation.pub === e.payload) {
             if (e.kind === 'hello') this.negotiation.hello = true;

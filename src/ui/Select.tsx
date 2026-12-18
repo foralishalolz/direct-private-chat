@@ -124,7 +124,7 @@ export function Saved({ close }: { close: () => void }) {
   return (
     <Sheet title="Saved messages" close={close}>
       <div className="notebook">
-        {!items.length && <p>Select messages in the chat and tap the bookmark to save them.</p>}
+        {!items.length && <p>No saved messages</p>}
         {items.map((m) => (
           <article key={m.id}>
             <small>{new Date(m.at).toLocaleString()}</small>

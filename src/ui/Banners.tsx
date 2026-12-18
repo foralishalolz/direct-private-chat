@@ -16,7 +16,6 @@ import {
   LockKeyhole,
   Users,
   EyeOff,
-  Link2,
   Upload,
   Play,
   Pause,
@@ -74,7 +73,6 @@ export function BannerPrivacy({ back, close }: Page) {
   };
   return (
     <Sheet title="Profile banner privacy" className="glass-page" back={back} close={close} large>
-      <p className="setting-caption">Choose who sees your photos, songs, social profiles and prompts in Banners.</p>
       <div className="grouped card-policy">
         {bannerModes.map((mode, i) => {
           const I = [LockKeyhole, Globe, Users, Heart, EyeOff][i];
@@ -622,7 +620,7 @@ function BannerForm({
                 {field('Music link', url, link, 512, 'https://…')}
               </>
             )}
-            <small>Share a song link or a clip of up to 30 seconds from audio you can share.</small>
+            <small>Audio clips · Up to 30 seconds</small>
             {field('Song title', title, set)}
             {field('Artist', subtitle, sub, 140)}
             {!!audio && field('Full song link (optional)', url, link, 512, 'https://…')}
@@ -758,7 +756,6 @@ export function Banners({ back, close }: Page) {
         <ChevronRight size={16} />
       </button>
       <h4>On your profile</h4>
-      {!cards.length && <p className="setting-caption">Add a song, a cover photo or something you’re into.</p>}
       {cards.map((card, i) => (
         <div key={card.id} className="card-edit">
           <CardContent card={card} owner={user.id} />
@@ -823,9 +820,6 @@ export function Banners({ back, close }: Page) {
           })}
         </div>
       )}
-      <p className="setting-caption">
-        <Link2 size={14} /> Social banners can link to Instagram, TikTok, YouTube or another profile.
-      </p>
     </Sheet>
   );
 }

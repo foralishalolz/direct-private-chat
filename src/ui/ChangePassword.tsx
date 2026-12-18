@@ -80,7 +80,7 @@ export function ChangePassword({ back, close }: { back: () => void; close: () =>
           }
         }}
       >
-        <p>Use this password to sign in to BitChat. Choose at least 10 characters.</p>
+        <p>At least 10 characters.</p>
         <details>
           <summary>How to create a strong password</summary>
           <p>Use a unique passphrase made of several unrelated words, or generate one in your password manager.</p>

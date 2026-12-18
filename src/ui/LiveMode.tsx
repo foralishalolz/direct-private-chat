@@ -4,7 +4,7 @@ import { Radio, X, Pause, Play, CheckCircle2 } from 'lucide-react';
 import type { DraftFrame, Consent } from '@/lib/model';
 import { useApp } from './store';
 import { LiveDraftLink, liveSparks } from './live-drafts';
-import { request } from './api';
+import { ApiError, request, wait as sleep } from './api';
 
 // Consent belongs to the conversation. Only the visible composer owns the
 // temporary keys and local draft; none of that plaintext enters storage.
@@ -32,7 +32,19 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
   const local = useRef<{ sid: string; private: boolean; text: string } | null>(null);
   const label = displayName(peer);
   const active = !!sid;
-  const connected = streaming && linkStatus.connected && !disabled && !paused && !ending;
+  const [backup, setBackup] = useState(false);
+  const available = streaming || backup;
+  const connected = available && linkStatus.connected && !disabled && !paused && !ending;
+  // Avoid flashing an update or announcing a status change on every keystroke.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!connected || !linkStatus.pending) return;
+    const timer = setTimeout(() => setSlow(true), 1100);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [connected, linkStatus.pending]);
   const state = active ? 'live' : vote ? (vote.by === peer ? 'offer' : 'waiting') : confirm ? 'confirm' : 'off';
 
   function leave() {
@@ -72,13 +84,22 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
       }
       leave();
     }
+    const body = { op: 'consent', owner: user.id, intent, peer, sid: vote?.sid ?? crypto.randomUUID() };
     wait(true);
     try {
-      const result = await request<{ consent: Consent | null }>(
-        'live',
-        { op: 'consent', owner: user.id, intent, peer, sid: vote?.sid ?? crypto.randomUUID() },
-        AbortSignal.timeout(9000),
-      );
+      const update = () => request<{ consent: Consent | null }>('live', body, AbortSignal.timeout(5200));
+      const result = await update().catch(async (e) => {
+        // Accept and end are scoped to a specific invitation. Retrying a new
+        // invite after an ambiguous response could undo the other person's decline.
+        if (
+          intent === 'invite' ||
+          !navigator.onLine ||
+          (e instanceof ApiError && e.status && e.status < 500 && ![408, 429].includes(e.status))
+        )
+          throw e;
+        await sleep(300);
+        return update();
+      });
       if (intent === 'end') {
         stop('');
         try {
@@ -87,12 +108,10 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
       }
       setConsent(peer, result.consent);
       ask(false);
-    } catch {
-      toast(
-        intent === 'end'
-          ? 'Sharing paused. Reconnect to confirm ending Live Mode.'
-          : 'Could not update Live Mode. Reconnect and retry.',
-      );
+    } catch (e) {
+      if (intent !== 'end')
+        toast(e instanceof ApiError && e.status && e.status < 500 ? e.message : 'Check your connection and try again.');
+
       void poll();
     } finally {
       wait(false);
@@ -141,7 +160,7 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
       user.id,
       peer,
       data.private ? '' : data.text,
-      (wire) => request('live', { op: 'draft', owner: user.id, peer, sid, ...wire }, AbortSignal.timeout(4500)),
+      (wire) => request('live', { op: 'draft', owner: user.id, peer, sid, ...wire }, AbortSignal.timeout(3200)),
       (value) => {
         if (link.current === next && !document.hidden) display(value);
       },
@@ -153,14 +172,14 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
       },
     );
     link.current = next;
-    void next.start(streaming);
+    void next.start(available);
   });
   const receive = useEffectEvent((e: DraftFrame) => {
     if (!disabled && !paused && !ending && !document.hidden) void link.current?.receive(e);
   });
   const exit = useEffectEvent(leave);
   const transport = useEffectEvent(() => {
-    link.current?.setAvailable(streaming);
+    link.current?.setAvailable(available);
     if (!link.current) enter();
   });
   const reset = useEffectEvent(() => {
@@ -195,7 +214,68 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
   }, [peer, sid, disabled, paused, ending]);
   useEffect(() => {
     transport();
-  }, [streaming]);
+  }, [available]);
+  const recover = useEffectEvent(() => void poll());
+  useEffect(() => {
+    if (!sid || disabled || ending || paused || streaming) return;
+    let stopped = false,
+      generation = 0;
+    let current: AbortController | undefined;
+    async function listen(run: number) {
+      let failures = 0;
+      while (!stopped && run === generation && !document.hidden && navigator.onLine) {
+        const abort = new AbortController();
+        current = abort;
+        const timeout = setTimeout(() => abort.abort(), 9200);
+        setBackup(true);
+        try {
+          const result = await request<{ frames: DraftFrame[] }>(
+            'live',
+            {
+              op: 'listen',
+              owner: user.id,
+              peer,
+              sid,
+            },
+            abort.signal,
+          );
+          if (stopped || generation !== run || document.hidden) return;
+          failures = 0;
+          for (const frame of result.frames) receive(frame);
+        } catch (e) {
+          if (stopped || generation !== run) return;
+          if (e instanceof ApiError && [401, 403, 409].includes(e.status || 0)) {
+            setBackup(false);
+            recover();
+            return;
+          }
+          if (++failures > 1) setBackup(false);
+          await sleep(Math.min(3600, 220 * 2 ** Math.min(4, failures - 1)));
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+    }
+    const resume = () => {
+      generation++;
+      current?.abort();
+      if (document.hidden || !navigator.onLine) setBackup(false);
+      else void listen(generation);
+    };
+    const timer = setTimeout(resume, 420);
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('online', resume);
+    window.addEventListener('offline', resume);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      current?.abort();
+      setBackup(false);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('online', resume);
+      window.removeEventListener('offline', resume);
+    };
+  }, [sid, user.id, peer, disabled, ending, paused, streaming]);
   const retryEnd = useEffectEvent(() => {
     if (ending && !busy && navigator.onLine) void decide('end');
   });
@@ -234,12 +314,12 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
   );
   const bubble =
     active && connected ? (
-      <div className={'live-inline' + (preview ? ' writing' : '')}>
+      <div className={'live-inline' + (preview ? ' writing' : '')} aria-hidden={!preview}>
         <div className="live-draft-label">
-          <span className="live-draft-dot" /> {label} <small>Live draft</small>
+          <span className="live-draft-dot" /> {label}
         </div>
         <div ref={bottom} className="live-preview">
-          {preview ? <RichEmoji text={preview} /> : <i>Waiting for text…</i>}
+          {preview && <RichEmoji text={preview} />}
         </div>
       </div>
     ) : null;
@@ -250,15 +330,15 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
         ? 'Sharing paused'
         : disabled
           ? 'Paused'
-          : !streaming
+          : !available
             ? 'Reconnecting'
             : !connected
               ? 'Waiting for ' + label
               : privateDraft
                 ? 'Clear draft to share'
-                : linkStatus.pending
-                  ? 'Sharing drafts'
-                  : 'Synced'
+                : slow && linkStatus.pending
+                  ? 'Sharing…'
+                  : 'Live together'
     : state === 'offer'
       ? label + ' invited you'
       : state === 'waiting'
@@ -277,10 +357,9 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
         )}
         <header>
           <span className="live-state-icon">
-            {connected && !linkStatus.pending && !privateDraft ? <CheckCircle2 size={15} /> : <Radio size={16} />}
+            {connected && !slow && !privateDraft ? <CheckCircle2 size={15} /> : <Radio size={16} />}
           </span>
           <div className="live-state-copy" role="status">
-            {active && <small>LIVE MODE</small>}
             <b>{description}</b>
           </div>
           {active && !ending && (
@@ -316,10 +395,7 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
         </header>
         {!active && state !== 'waiting' && (
           <>
-            <p>
-              You’ll both see unsent text, edits and deletions while this chat is open. Pause whenever you need privacy,
-              or end sharing altogether. Drafts aren’t saved.
-            </p>
+            <p>You’ll both see unsent text, edits and deletions while this chat is open. Drafts aren’t saved.</p>
             <button
               className="primary"
               disabled={busy}
@@ -331,5 +407,5 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
         )}
       </section>
     );
-  return { active, share, bar, bubble, button, connected };
+  return { active, share, bar, bubble, button, connected, preview };
 }

@@ -159,7 +159,8 @@ try {
   await click(p, 'Live Mode');
   await click(p, 'Invite to Live Mode');
   await click(r, 'Join Live Mode');
-  await p.locator('.live-preview').waitFor();
+  await p.locator('.live-mode[data-connected="true"]').waitFor();
+  assert.equal(await p.locator('.live-preview').isVisible(), false);
   const unicode = '橘'.repeat(4990) + 'Testing';
   await field.fill(unicode);
   await r.locator('.live-preview').filter({ hasText: 'Testing' }).waitFor();
@@ -170,12 +171,12 @@ try {
   await r.locator('.live-preview').waitFor({ state: 'hidden' });
   assert((await room()).consent.accepted);
   await hide(false);
-  await r.locator('.live-preview').waitFor();
+  await r.locator('.live-mode[data-connected="true"]').waitFor();
   await click(p, 'Send hug');
   await r.locator('.live-spark').waitFor();
   await p.reload();
   await openChat(p);
-  await p.locator('.live-preview').waitFor();
+  await p.locator('.live-mode[data-connected="true"]').waitFor();
   await field.fill('after reload');
   await r.locator('.live-preview').filter({ hasText: 'after reload' }).waitFor();
   await field.fill('');

@@ -411,7 +411,6 @@ export function StickerShelf({
                 share={sharePack}
                 selected={chosen}
                 query={query}
-                mode={makingPack}
                 start={(tokens) => {
                   makePack(true);
                   choose(tokens);
@@ -429,7 +428,7 @@ export function StickerShelf({
             {!items && !error && <p>Loading…</p>}
             {!!mine?.length && (
               <>
-                <h4>{editing ? 'Choose an item to remove' : 'Saved · + Add images or ZIP'}</h4>
+                <h4>{editing ? 'Choose an item to remove' : 'Saved'}</h4>
                 <div className="stamp-grid">
                   {mine.slice(0, limit).map((item) => (
                     <button
@@ -461,7 +460,7 @@ export function StickerShelf({
                 <Sticker />
                 <span>
                   <b>Add stickers</b>
-                  <small>Images, videos or ZIP · up to 500 files</small>
+                  <small>Images, videos or ZIP</small>
                 </span>
                 <Upload size={18} />
               </button>

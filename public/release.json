@@ -1,11 +1,15 @@
 {
   "name": "bitchat",
-  "release": "2.51.0",
+  "release": "2.52.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Social profiles with a Moments gallery, shared highlights and one-tap favorites",
+    "Violet light and dark themes, simplified controls and a new desktop welcome screen",
+    "Live Mode recovers over HTTPS when event streams are interrupted",
+    "Quieter outbox retries and inline draft previews",
     "Independent message queues and instant commit acknowledgements",
     "Persistent reconnect recovery for text, stickers, packs and regular attachment references",
     "Create, edit and share sticker packs with friends",

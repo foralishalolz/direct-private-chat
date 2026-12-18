@@ -1,9 +1,10 @@
+import { useApp } from './store';
 import { Avatar } from './UI';
 import { RichEmoji } from './GlassEmoji';
 import { ProfileExtras } from './ProfileEditor';
 import { bannerUrl } from './banner-media';
 import { hasPhoto, type Person } from '@/lib/model';
-import { Camera, LockKeyhole, ImagePlus } from 'lucide-react';
+import { Camera, LockKeyhole } from 'lucide-react';
 import type { ReactNode } from 'react';
 import './profile-studio.css';
 
@@ -12,14 +13,14 @@ export function ProfileHero({
   own = false,
   story = false,
   photo,
-  editBanners,
+  stats,
   children,
 }: {
   person: Person;
   own?: boolean;
   story?: boolean;
   photo: () => void;
-  editBanners?: () => void;
+  stats?: ReactNode;
   children?: ReactNode;
 }) {
   const cover = person.profileBanners?.find((v) => v.kind === 'image' && v.asset);
@@ -30,11 +31,6 @@ export function ProfileHero({
         <div className="identity-cover">
           <img src={bannerUrl(person.id, cover.asset!)} alt={cover.title} />
           <div className="identity-cover-sheen" />
-          {own && editBanners && (
-            <button className="identity-edit-cover" aria-label="Edit banners" onClick={editBanners}>
-              <ImagePlus size={16} /> Banners
-            </button>
-          )}
           {cover.subtitle && <span className="identity-cover-caption">{cover.subtitle}</span>}
         </div>
       )}
@@ -42,10 +38,11 @@ export function ProfileHero({
         <div className="identity-line">
           <button
             className="identity-avatar"
+            disabled={!own && !story && !hasPhoto(person.pic)}
             aria-label={own && !hasPhoto(person.pic) ? 'Add profile photo' : 'View profile photo'}
             onClick={photo}
           >
-            <Avatar person={person} size={84} ring={story ? 'story' : ''} />
+            <Avatar person={person} size={86} ring={story ? 'story' : ''} />
             {own && (
               <span className="identity-camera">
                 <Camera size={14} />
@@ -63,11 +60,7 @@ export function ProfileHero({
                 <LockKeyhole size={12} /> Private account
               </small>
             )}
-            {!cover && own && editBanners && (
-              <button className="identity-add-banner" aria-label="Edit banners" onClick={editBanners}>
-                <ImagePlus size={14} /> Banners
-              </button>
-            )}
+            {stats}
           </div>
         </div>
         {person.bio && (
@@ -77,6 +70,25 @@ export function ProfileHero({
         )}
         {children}
         <ProfileExtras person={person} hideCover={cover?.id} hidePronouns />
+      </div>
+    </section>
+  );
+}
+
+// The feed already enforces the viewer's access. Never infer private counts.
+export function VisibleHighlights({ id }: { id: string }) {
+  const { posts, showPost } = useApp();
+  const highlights = posts.filter((v) => v.by === id && v.highlighted);
+  if (!highlights.length) return null;
+  return (
+    <section className="visitor-highlights">
+      <h4>Highlights</h4>
+      <div className="profile-highlight-rail rail">
+        {highlights.map((v) => (
+          <button key={v.id} onClick={() => showPost(v.id)}>
+            <img loading="lazy" src={v.pic} alt={v.text || 'Highlight'} />
+          </button>
+        ))}
       </div>
     </section>
   );

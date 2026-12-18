@@ -1,6 +1,6 @@
 import { Bin } from './icons';
 import { useState } from 'react';
-import { Clock, Info, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Plus, Star } from 'lucide-react';
+import { Info, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Plus, Star } from 'lucide-react';
 import { clock, dayLabel, duration, firstName, real, stamp } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Circle, Empty, PersonRow, Row, Search, Segments, Sheet, usePeople } from './UI';
@@ -120,27 +120,36 @@ function Recents() {
     });
   return (
     <>
-      <div className="phone-label">
-        <h3>Favorites</h3>
-        <button aria-label="Add favorite" onClick={pick}>
-          <Plus size={21} strokeWidth={2.4} />
+      {visible.length ? (
+        <>
+          <div className="phone-label">
+            <h3>Favorites</h3>
+            <button aria-label="Add favorite" onClick={pick}>
+              <Plus size={21} strokeWidth={2.4} />
+            </button>
+          </div>
+          <div className="favorite-rail rail">
+            {visible.map((id) => (
+              <button
+                onClick={() => startCall(id)}
+                key={id}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  details(id);
+                }}
+              >
+                <Avatar person={people[id]} size={64} />
+                {firstName(people[id])}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <button className="first-favorite" aria-label="Add favorite" onClick={pick}>
+          <Plus size={17} />
+          Add favorite
         </button>
-      </div>
-      <div className="favorite-rail rail">
-        {visible.map((id) => (
-          <button
-            onClick={() => startCall(id)}
-            key={id}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              details(id);
-            }}
-          >
-            <Avatar person={people[id]} size={64} />
-            {firstName(people[id])}
-          </button>
-        ))}
-      </div>
+      )}
       <div className="phone-label">
         <h3>{missed ? 'Missed Calls' : 'Recent Calls'}</h3>
         <button onClick={() => select(!missed)}>{missed ? 'Show All' : 'Missed'}</button>
@@ -169,7 +178,17 @@ function Recents() {
           </button>
         </div>
       ))}
-      {!list.length && <Empty icon={<Clock size={43} />} text={missed ? 'No missed calls' : 'No recent calls'} />}
+      {!list.length && (
+        <div className="collection-empty">
+          <span className="collection-emblem">{missed ? <PhoneMissed /> : <PhoneCall />}</span>
+          <h3>{missed ? 'No missed calls' : 'No recent calls'}</h3>
+          {!missed && (
+            <button className="primary" onClick={() => find({ title: 'New Call', mode: 'call' })}>
+              Start a call
+            </button>
+          )}
+        </div>
+      )}
       {info && people[info] && <CallDetail id={info} close={() => details('')} />}
     </>
   );

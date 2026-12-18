@@ -182,13 +182,7 @@ export function Audience({ close, back, circle = false }: Page & { circle?: bool
           </div>
           {!people.length && (
             <p className="helper">
-              {loading
-                ? 'Loading…'
-                : q
-                  ? 'No matches'
-                  : onlyFriends
-                    ? 'Your BitChat friends will appear here.'
-                    : 'Search for a person to add.'}
+              {loading ? 'Loading…' : q ? 'No matches' : onlyFriends ? 'No friends yet' : 'Search people'}
             </p>
           )}
         </>
@@ -275,13 +269,9 @@ export function MessageDefaults({ close, back }: Page) {
         </div>
         {screenEffects.includes(fx) && <ScreenEffect key={preview + fx} name={fx} text={example} />}
       </div>
-      <p className="setting-caption">
-        New texts use these defaults. Tap Aa to change the style or hold Send to choose an effect for one message.
-      </p>
       {options('Font', typefaces, font, face, 'font')}
       {options('Text style', fonts, style, type, 'style')}
       {options('Send effect', ['Automatic', 'None', ...bubbleEffects, ...screenEffects], fx, effect)}
-      <p className="setting-caption">Automatic adds effects to phrases like “Happy birthday”. None turns them off.</p>
       {issue && (
         <p role="alert" className="helper danger">
           {issue}
@@ -303,7 +293,6 @@ export function Activity({ close, back, archive = false }: Page & { archive?: bo
     <Sheet title={archive ? 'Archive' : 'Your activity'} large close={close} back={back} className="glass-page">
       {archive ? (
         <>
-          <p className="setting-caption">Archived chats stay here until you move them back to Messages.</p>
           {!archived.length && <Empty text="No archived chats" icon={<ArchiveRestore size={38} />} />}
           <div className="grouped">
             {archived.map((id) => (

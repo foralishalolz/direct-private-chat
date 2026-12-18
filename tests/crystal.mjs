@@ -106,8 +106,8 @@ try {
     await other
       .locator('.mine.msg-bubble')
       .first()
-      .evaluate((e) => getComputedStyle(e).backgroundColor),
-    'rgb(132, 42, 205)',
+      .evaluate((e) => getComputedStyle(e).backgroundImage.includes('linear-gradient')),
+    true,
   );
   assert(
     await other
@@ -169,13 +169,19 @@ try {
   await shot(other, 'iosChat');
   await click(other, 'Back');
   await click(other, 'Profile');
-  await other.getByRole('switch', { name: 'Dark Mode', exact: true }).click();
+  await click(other, 'Settings');
+  await other.getByRole('switch', { name: 'Dark mode', exact: true }).click();
+  await click(other.getByRole('dialog').last(), 'Back');
+  await other.locator('.activity-settings').waitFor({ state: 'hidden' });
   await other.locator('.stage:not(.dark)').waitFor();
   await shot(other, 'iosLightProfile');
   await other.reload();
   await other.locator('.stage:not(.dark)').waitFor();
   await click(other, 'Profile');
-  await other.getByRole('switch', { name: 'Dark Mode', exact: true }).click();
+  await click(other, 'Settings');
+  await other.getByRole('switch', { name: 'Dark mode', exact: true }).click();
+  await click(other.getByRole('dialog').last(), 'Back');
+  await other.locator('.activity-settings').waitFor({ state: 'hidden' });
   await other.locator('.stage.dark').waitFor();
   await shot(other, 'iosDarkProfile');
   await click(other, 'Messages');

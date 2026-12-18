@@ -1,0 +1,2025 @@
+/* Shared violet surfaces. Keep individual chat themes and user photos independent. */
+main.stage {
+  --bg: #f5f3fc;
+  --panel: #fdfcff;
+  --raised: #fff;
+  --cell: #eeebfa;
+  --text: #211a38;
+  --sub: #675e7c;
+  --muted: #807695;
+  --border: #4a32751c;
+  --field: #5a419510;
+  --wash: #eae4fc;
+  --action: #6840c9;
+  --action-fill: #7245dc;
+  --brand: linear-gradient(118deg, #9861ef, #7244d7 72%, #6b41d3);
+  --incoming: #fff;
+  --glass: #ffffffc7;
+  --highlight: #ffffffed;
+  --crystal: linear-gradient(150deg, #ffffffa6, transparent 74%), var(--glass);
+  --shadow: 0 3px 14px #4221710b, inset 0 0 0 1px #5d409315, inset 0 1px 1px var(--highlight);
+  --edge: var(--shadow);
+  --red: #c53653;
+  --green: #149774;
+  --bloom:
+    radial-gradient(ellipse 76% 300px at 15% -45px, #dccbfdac, transparent),
+    radial-gradient(ellipse 66% 250px at 102% 0%, #f2c9ee66, transparent), var(--bg);
+  --violet-fog: linear-gradient(153deg, #fbf9ff, #eeeaff);
+  --glow: #9163ff30;
+  --float: 0 10px 28px #41277815;
+  --spring: cubic-bezier(0.22, 0.82, 0.26, 1);
+  background: var(--bg);
+}
+main.stage.dark {
+  --bg: #100e1d;
+  --panel: #191628;
+  --raised: #221e35;
+  --cell: #27223e;
+  --text: #f9f7ff;
+  --sub: #bab3d1;
+  --muted: #a49bbd;
+  --border: #dbd1ff1c;
+  --field: #d0baff14;
+  --wash: #292145;
+  --action: #c2a4ff;
+  --action-fill: #7951de;
+  --brand: linear-gradient(118deg, #9855dc, #7545dc 68%, #7046d2);
+  --incoming: #29263f;
+  --glass: #27233ad9;
+  --highlight: #ffffff16;
+  --crystal: linear-gradient(154deg, #ffffff09, transparent 68%), var(--glass);
+  --shadow: 0 3px 10px #09051a18, inset 0 0 0 1px #dbd1ff1a, inset 0 1px 1px #ffffff0b;
+  --edge: var(--shadow);
+  --red: #ff8199;
+  --green: #50ddac;
+  --bloom:
+    radial-gradient(ellipse 96% 340px at 4% -56px, #6a45b54c, transparent),
+    radial-gradient(ellipse 62% 270px at 100% -20px, #7b387327, transparent), var(--bg);
+  --violet-fog: linear-gradient(154deg, #2b2347, #1c192f);
+  --glow: #a879ff30;
+  --float: 0 12px 36px #07051335;
+}
+.stage .app-canvas,
+.stage .root-stack,
+.stage .page-tab {
+  background: var(--bg);
+}
+.stage .app-canvas button {
+  transition:
+    background-color 0.17s ease,
+    color 0.17s ease,
+    scale 0.19s var(--spring),
+    box-shadow 0.2s ease,
+    opacity 0.16s ease;
+}
+.stage .app-canvas button:active:not(:disabled) {
+  scale: 0.966;
+}
+.stage .app-canvas button:is(.circle, .sheet-x, .sheet-back, .send-btn, .soft-icon):active:not(:disabled) {
+  scale: 0.89;
+}
+.stage .app-canvas :focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+.stage .app-canvas :is(input, textarea):focus-visible {
+  outline: none;
+}
+.stage .app-canvas :is(.search-input, .compose-input, .group-input):focus-within {
+  box-shadow:
+    inset 0 0 0 1.4px color-mix(in srgb, var(--action) 55%, transparent),
+    0 0 0 3px var(--glow);
+}
+.stage .app-canvas .primary:not(.danger, .red, .hangup) {
+  background: var(--brand);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 #ffffff35,
+    0 4px 13px var(--glow);
+  font-weight: 640;
+}
+.stage .app-canvas .secondary:not(.danger, .red) {
+  background: var(--field);
+  color: var(--action);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-weight: 620;
+}
+.stage .app-canvas .secondary:not(.danger, .red),
+.stage .app-canvas .primary:not(.danger, .red) {
+  letter-spacing: -0.017em;
+}
+.stage .app-canvas .circle.glass {
+  color: var(--text);
+  background: var(--crystal);
+  box-shadow: var(--edge);
+}
+.stage .app-canvas .app-glyph {
+  flex-shrink: 0;
+}
+.stage .app-canvas .avatar .initials,
+.stage .cluster > i {
+  background:
+    radial-gradient(ellipse at 14% -22%, #ffffff47, transparent 60%),
+    linear-gradient(140deg, hsl(calc(250 + var(--h, 0) * 0.22) 74% 68%), hsl(calc(245 + var(--h, 0) * 0.13) 55% 47%));
+  box-shadow:
+    inset 0 1px 0 #ffffff30,
+    inset 0 0 0 1px #ffffff12;
+  font-weight: 620;
+}
+.stage .avatar > img {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+/* The brand, entry and empty desktop pane */
+.stage .app-canvas :is(.landing, .desktop-start) {
+  background-color: #211440;
+  background-image: linear-gradient(180deg, #130d2800 40%, #180d392e 100%), url('/media/violet-silk.webp');
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  isolation: isolate;
+}
+.stage:not(.dark) .app-canvas .desktop-start {
+  background-image: linear-gradient(168deg, #f8f6ffed, #eee4ffe2 55%, #f6f3ffb3), url('/media/violet-silk.webp');
+  color: var(--text);
+}
+.stage .app-canvas .landing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-content: safe center;
+  gap: clamp(33px, 7vh, 62px);
+  padding: calc(var(--top) + 42px) 24px calc(var(--safe) + 42px);
+  min-height: 0;
+}
+.stage .app-canvas .landing::before {
+  display: none;
+}
+.stage .app-canvas .landing .home-hero {
+  margin: 0;
+  text-align: center;
+  padding: 0;
+}
+.stage .app-canvas .landing .home-actions {
+  width: min(100%, 320px);
+  padding: 0;
+  gap: 13px;
+  margin: 0;
+  box-shadow: none;
+  background: none;
+  backdrop-filter: none;
+}
+.stage .app-canvas .landing .home-actions button {
+  min-height: 50px;
+  height: 52px;
+  border-radius: 19px;
+  gap: 9px;
+  font-weight: 630;
+  font-size: 16px;
+}
+.stage .app-canvas .landing .home-actions .primary,
+.stage.dark .desktop-start .welcome-controls .primary {
+  background: #fbfaff;
+  color: #502793;
+  box-shadow:
+    0 5px 25px #13062e1f,
+    inset 0 1px 0 white;
+}
+.stage .app-canvas .landing .home-actions .secondary,
+.stage.dark .desktop-start .welcome-controls .secondary {
+  background: #ffffff1c;
+  box-shadow:
+    inset 0 0 0 1px #ffffff40,
+    inset 0 1px 0 #ffffff19;
+  color: white;
+  backdrop-filter: blur(18px);
+}
+.stage .app-canvas .landing .home-hero h1,
+.stage .desktop-welcome h2 {
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-weight: 740;
+  letter-spacing: -0.07em;
+  line-height: 1.1;
+  font-size: clamp(45px, 6vw, 59px);
+  margin: 0;
+  color: inherit;
+}
+.stage .desktop-welcome h2 {
+  font-size: 40px;
+}
+.stage .brand-halo {
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 148px;
+  height: 148px;
+  isolation: isolate;
+}
+.stage .brand-halo img {
+  width: 82%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 15px #b179ff52);
+}
+.stage .brand-halo::before {
+  content: '';
+  position: absolute;
+  inset: -49%;
+  z-index: -1;
+  background: radial-gradient(ellipse, #cf81ff33, transparent 68%);
+  pointer-events: none;
+}
+.stage .brand-halo i {
+  position: absolute;
+  inset: 19% -20%;
+  border-radius: 100%;
+  transform: rotate(-29deg);
+  border: 1px solid #dec2ff42;
+  z-index: -1;
+}
+.stage .brand-halo i:nth-child(2) {
+  transform: rotate(-29deg) scale(1.21);
+  opacity: 0.42;
+}
+.stage .brand-halo .glint {
+  position: absolute;
+  color: #fff4ff;
+  fill: currentColor;
+  stroke-width: 1;
+  filter: drop-shadow(0 0 7px #fff);
+}
+.stage .brand-halo .glint-one {
+  top: 5%;
+  right: -8%;
+}
+.stage .brand-halo .glint-two {
+  bottom: 2%;
+  left: 1%;
+}
+.stage .desktop-welcome {
+  padding: clamp(22px, 4vw, 45px) 15px;
+  width: min(100%, 510px);
+  gap: 0;
+}
+.stage .desktop-welcome .brand-halo {
+  width: 112px;
+  height: 112px;
+}
+.stage .desktop-welcome .welcome-controls {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 30px;
+}
+.stage .desktop-welcome .welcome-controls button {
+  border-radius: 16px;
+  margin: 0;
+  width: auto;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 17px;
+  font-size: 14px;
+}
+.stage .recent-faces {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 30px 0 0;
+}
+.stage .recent-faces button {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  width: 72px;
+}
+.stage .recent-faces button > span {
+  position: relative;
+  border-radius: 50%;
+  padding: 3px;
+  box-shadow:
+    inset 0 0 0 1px #e5cbff70,
+    0 3px 10px #11063416;
+  background: #ffffff0a;
+}
+.stage .recent-faces i {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  min-width: 18px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  border-radius: 12px;
+  background: #e564a8;
+  color: #fff;
+  font-style: normal;
+}
+.stage .recent-faces b {
+  font-size: 12px;
+  font-weight: 540;
+  max-width: 72px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.stage .auth-mark {
+  margin: 0 auto 18px;
+  object-fit: contain;
+}
+@media (max-height: 540px) {
+  .stage .app-canvas .landing,
+  .stage .desktop-welcome {
+    gap: 11px;
+    padding-block: 15px;
+  }
+  .stage .app-canvas .brand-halo {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 6px;
+  }
+  .stage .app-canvas .landing .home-hero h1,
+  .stage .desktop-welcome h2 {
+    font-size: 32px;
+  }
+  .stage .app-canvas .landing .home-actions button {
+    min-height: 41px;
+    height: 41px;
+  }
+  .stage .desktop-welcome .welcome-controls,
+  .stage .recent-faces {
+    margin-top: 10px;
+  }
+}
+/* Navigation and inbox */
+.stage .app-canvas :is(.page-tab, .inbox, .inbox-scroll, .moments-page, .profile, .phone-page, .padded-page) {
+  background: var(--bloom);
+}
+.stage .app-canvas .inbox .inbox-heading,
+.stage .app-canvas .title-line {
+  background: transparent;
+}
+.stage .app-canvas :is(.message-headline, .title-line) h1 {
+  font-size: clamp(29px, 7.9vw, 34px);
+  line-height: 1.17;
+  font-weight: 730;
+  letter-spacing: -0.054em;
+}
+.stage .app-canvas .inbox-heading .toolbar {
+  margin-bottom: 17px;
+}
+.stage .app-canvas .toolbar .wordmark {
+  font-size: 20px;
+  letter-spacing: -0.052em;
+  font-weight: 730;
+}
+.stage .app-canvas .toolbar .wordmark .chat-logo {
+  width: 27px;
+  height: 27px;
+}
+.stage .app-canvas .toolbar .circle,
+.stage .app-canvas .title-line .circle {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+}
+.stage .app-canvas .toolbar .circle svg,
+.stage .app-canvas .title-line .circle svg {
+  width: 21px;
+  height: 21px;
+}
+.stage .app-canvas .inbox .message-headline {
+  margin-bottom: 13px;
+}
+.stage .app-canvas .find-cta {
+  color: var(--action);
+  font-size: 13px;
+  font-weight: 620;
+  gap: 6px;
+  border-radius: 16px;
+  background: var(--field);
+  padding: 8px 11px;
+}
+.stage .app-canvas .search-input {
+  background: var(--field);
+  border-radius: 16px;
+  min-height: 42px;
+  color: var(--sub);
+  box-shadow: inset 0 0 0 1px var(--border);
+  gap: 8px;
+  transition: box-shadow 0.18s;
+}
+.stage .app-canvas .search-input input {
+  font-size: 16px;
+  color: var(--text);
+}
+.stage .app-canvas .inbox .inbox-views {
+  padding: 0;
+  gap: 4px;
+  border-radius: 15px;
+  background: var(--field);
+  margin: 13px 0 10px;
+  border: 4px solid transparent;
+}
+.stage .app-canvas .inbox-views button {
+  flex: 1;
+  min-height: 32px;
+  border-radius: 11px;
+  background: none;
+  font-size: 13px;
+  font-weight: 580;
+  box-shadow: none;
+  padding: 6px 7px;
+}
+.stage .app-canvas .inbox-views button[aria-pressed='true'],
+.stage .app-canvas .segments > i {
+  background: var(--raised);
+  box-shadow:
+    var(--edge),
+    0 1px 4px #2b165417;
+  color: var(--action);
+  font-weight: 680;
+}
+.stage .app-canvas .inbox .pinned-grid {
+  background: var(--violet-fog);
+  border-radius: 24px;
+  box-shadow: var(--edge);
+  padding-inline: 12px;
+  row-gap: 20px;
+}
+.stage .app-canvas .inbox .pinned-grid:has(.peek) {
+  row-gap: 34px;
+}
+.stage .app-canvas .pin-name {
+  font-weight: 560;
+  font-size: 13px;
+}
+.stage .app-canvas .inbox .pin-photo .avatar {
+  box-shadow:
+    0 4px 16px #25044422,
+    0 0 0 2px var(--panel);
+  border-radius: 50%;
+}
+.stage .app-canvas .conversation-title {
+  font-size: 13px;
+  letter-spacing: 0.015em;
+  color: var(--sub);
+  font-weight: 620;
+  margin-top: 18px;
+}
+.stage .app-canvas .conversations .convo-inner {
+  min-height: 74px;
+  border-radius: 18px;
+}
+.stage .app-canvas .convo-top strong {
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  font-size: 16px;
+}
+.stage .app-canvas .convo-top time {
+  font-size: 12px;
+  font-weight: 460;
+  color: var(--muted);
+}
+.stage .app-canvas .convo-preview {
+  font-size: 14px;
+  line-height: 1.32;
+  color: var(--sub);
+}
+.stage .app-canvas .conversations .convo-inner[aria-current='true'] {
+  background: color-mix(in srgb, var(--action) 12%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--glow);
+}
+.stage .app-canvas .convo-inner .contact-love {
+  color: #e97abd;
+}
+.stage .app-canvas :is(.online-dot, .status-dot) {
+  background: var(--green);
+}
+.stage .app-canvas .unread-dot {
+  background: var(--action);
+  box-shadow: 0 0 8px var(--glow);
+}
+.stage .app-canvas .welcome-inbox .hello-mark {
+  width: 80px;
+  height: 80px;
+  border-radius: 28px;
+  display: grid;
+  place-items: center;
+  background: var(--violet-fog);
+  color: var(--action);
+  box-shadow: var(--edge);
+  position: relative;
+  margin: 0 auto 18px;
+}
+.stage .hello-mark svg + svg {
+  position: absolute;
+  bottom: 13px;
+  right: 13px;
+  color: #e774ba;
+}
+.stage .app-canvas .welcome-inbox h2 {
+  letter-spacing: -0.045em;
+  font-size: 23px;
+  margin-bottom: 15px;
+}
+.stage .app-canvas .root-stack .dock.glass {
+  background: var(--crystal);
+  box-shadow: var(--edge), var(--float);
+}
+.stage .app-canvas .dock .dock-puck {
+  background: color-mix(in srgb, var(--action) 15%, transparent);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.stage .app-canvas .root-stack .dock button {
+  font-weight: 550;
+  color: var(--sub);
+  letter-spacing: -0.005em;
+}
+.stage .app-canvas .root-stack .dock button[aria-current='page'] {
+  color: var(--action);
+  font-weight: 670;
+}
+.stage .app-canvas .dock button[aria-current='page'] .app-glyph {
+  fill: color-mix(in srgb, var(--action) 17%, transparent);
+  stroke-width: 2;
+}
+.stage .app-canvas .dock .badge,
+.stage .app-canvas .top-notifications > i {
+  background: #d7478b;
+  color: white;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+@media (min-width: 900px) {
+  .stage .app-canvas {
+    --rail: 78px;
+    --list: clamp(320px, 28vw, 405px);
+  }
+  .stage .app-canvas .root-stack .dock.glass {
+    background: var(--panel);
+    box-shadow: inset -1px 0 var(--border);
+    padding: 20px 8px;
+    gap: 11px;
+    backdrop-filter: none;
+  }
+  .stage .app-canvas .root-stack .dock button {
+    height: 60px;
+    border-radius: 18px;
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .stage .app-canvas .root-stack .dock button[aria-current='page'] {
+    background: var(--wash);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .stage .app-canvas .root-stack .dock button span > svg {
+    width: 22px;
+    height: 22px;
+  }
+  .stage .app-canvas .inbox-heading {
+    padding-top: 22px;
+  }
+  .stage .app-canvas .inbox .search-input input {
+    font-size: 14px;
+  }
+  .stage .app-canvas .inbox .message-headline h1 {
+    font-size: 29px;
+  }
+  .stage .app-canvas .conversations .convo-inner > .avatar {
+    --dim: 46px !important;
+  }
+  .stage .app-canvas .root-stack.workspace-page .page-tab > .full {
+    max-width: none;
+  }
+  .stage .app-canvas .workspace-page .page-tab .padded-page {
+    max-width: none;
+    width: 100%;
+    padding-inline: max(32px, calc((100% - 780px) / 2));
+  }
+  .stage .app-canvas .workspace-page .moments-page .padded-page {
+    padding-inline: max(32px, calc((100% - 660px) / 2));
+  }
+}
+@media (max-width: 899px) {
+  .stage .app-canvas .root-stack .dock button span > svg {
+    height: 23px;
+    width: 23px;
+  }
+  .stage .app-canvas .dock-wrap {
+    padding-inline: 14px;
+  }
+  .stage .app-canvas .root-stack .dock button {
+    font-size: 11px;
+  }
+  .stage .app-canvas .root-stack .dock.glass {
+    border-radius: 32px;
+  }
+}
+@media (min-width: 640px) and (max-width: 899px) {
+  .stage .app-canvas .page-tab .padded-page,
+  .stage .app-canvas .inbox-scroll {
+    padding-inline: max(22px, calc((100% - 650px) / 2));
+  }
+  .stage .app-canvas .inbox .pinned-grid {
+    padding-inline: 8%;
+  }
+}
+/* Conversation and compact preview. Leave selected wallpapers unchanged. */
+.stage .app-canvas .scene-16 {
+  --paper: linear-gradient(150deg, #f7f5ffed, #f5f2ffda), url('/media/violet-silk.webp') center/cover;
+  --accent: #8b50df;
+  --accent2: #6740ca;
+  --sent: #7241d9;
+  --recv: var(--incoming);
+}
+.stage.dark .app-canvas .scene-16 {
+  --paper: linear-gradient(162deg, #100e1df0, #130f26dd 50%, #130e2ace), url('/media/violet-silk.webp') center/cover;
+  --accent: #9051dd;
+  --accent2: #7043d3;
+}
+.stage .app-canvas .crystal.scene-16 .wallpaper,
+.stage .app-canvas .peek-card .wallpaper.scene-16,
+.stage .app-canvas .look-preview.scene-16 {
+  background: var(--paper);
+}
+.stage .app-canvas .crystal.scene-16 {
+  background: var(--bg);
+}
+.stage .app-canvas .crystal.scene-16 .chat-header.compact {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 96%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 80%, transparent) 65%,
+    transparent
+  );
+}
+.stage .app-canvas .crystal.scene-16 .chat-header .glass {
+  color: var(--text);
+  background: var(--crystal);
+  box-shadow: var(--edge);
+}
+.stage .app-canvas .chat-header .thread-lookup input {
+  font-size: 16px;
+}
+.stage .app-canvas .chat-person .name-chip b {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.stage .app-canvas .scene-16 .activity-text {
+  color: var(--sub);
+}
+.stage .app-canvas .crystal .header-pic .avatar {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--glass),
+    0 2px 8px #230d4822;
+}
+.stage .app-canvas .crystal.scene-16 .letter .msg-bubble:not(.big-emoji, .photo-bubble),
+.stage .app-canvas .peek-card:has(.scene-16) .peek-letter:not(.big-emoji) {
+  box-shadow:
+    0 2px 4px #210c5a07,
+    inset 0 1px 0 #ffffff12;
+  line-height: 1.35;
+}
+.stage .app-canvas .crystal.scene-16 .letter .msg-bubble.mine:not(.big-emoji, .photo-bubble),
+.stage .app-canvas .peek-card:has(.scene-16) .peek-letter.own {
+  background: linear-gradient(128deg, var(--accent), var(--accent2) 92%);
+  color: white;
+}
+.stage .app-canvas .crystal.scene-16 .letter .msg-bubble.from:not(.big-emoji, .photo-bubble) {
+  background: var(--incoming);
+  color: var(--text);
+}
+.stage .app-canvas .crystal.scene-16 .timestamp,
+.stage .app-canvas .club-day {
+  font-size: 12px;
+  letter-spacing: 0.005em;
+  font-weight: 550;
+  background: var(--glass);
+  padding: 5px 11px;
+  width: fit-content;
+  border-radius: 24px;
+  box-shadow: var(--edge);
+  margin-inline: auto;
+  color: var(--sub);
+}
+.stage .app-canvas .crystal .receipt {
+  font-size: 11.5px;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.stage .app-canvas .crystal.scene-16 .composer .compose-input {
+  min-height: 46px;
+  border-radius: 24px;
+  padding: 6px;
+  background: var(--glass);
+  box-shadow: var(--edge), var(--float);
+}
+.stage .app-canvas .crystal.scene-16 .composer .compose-input:focus-within {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--action) 48%, transparent),
+    var(--float);
+}
+.stage .app-canvas .crystal.scene-16 .compose-input textarea {
+  font-size: 16px;
+  padding-left: 10px;
+}
+.stage .app-canvas .crystal.scene-16 .compose-input textarea::placeholder {
+  color: var(--muted);
+}
+.stage .app-canvas .crystal.scene-16 .composer > .circle {
+  width: 44px;
+  height: 44px;
+  color: var(--action);
+  background: var(--crystal);
+  box-shadow: var(--edge), var(--float);
+}
+.stage .app-canvas .crystal.scene-16 .compose-input :is(.emoji-toggle, .audio-icon, .format-a) {
+  color: var(--action);
+}
+.stage .app-canvas :is(.compose-input, .club-send, .group-input) .send-btn {
+  background: var(--brand);
+  color: white;
+  box-shadow:
+    0 2px 9px #5631b533,
+    inset 0 1px 1px #ffffff4a;
+}
+.stage .app-canvas .crystal .chat-header .live-switch[aria-pressed='true'] {
+  background: var(--brand);
+  color: white;
+  box-shadow: 0 0 0 3px var(--glow);
+}
+.stage .app-canvas .live-mode.glass {
+  max-width: 540px;
+  background: var(--crystal);
+  border-radius: 22px;
+  box-shadow: var(--edge), var(--float);
+}
+.stage .app-canvas .live-mode.live {
+  padding: 5px 9px;
+  max-width: 460px;
+}
+.stage .app-canvas .live-mode.live[data-connected='true'] {
+  background: linear-gradient(120deg, #b880ff1f, transparent 72%), var(--glass);
+  box-shadow:
+    inset 0 0 0 1px var(--glow),
+    var(--float);
+}
+.stage .app-canvas .live-mode .live-state-icon {
+  color: var(--action);
+}
+.stage .app-canvas .live-mode .live-state-copy b {
+  font-size: 12px;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.stage .app-canvas .live-mode .live-controls button {
+  border-radius: 50%;
+}
+.stage .app-canvas .live-mode.live header > button:last-child {
+  color: var(--red);
+  font-size: 12px;
+}
+.stage .app-canvas .live-mode p {
+  font-size: 13px;
+  line-height: 1.44;
+  color: var(--sub);
+  margin: 8px 0 13px;
+}
+.stage .app-canvas .live-inline:not(.writing) {
+  display: none;
+}
+.stage .app-canvas .live-inline.writing {
+  border: none;
+  background: var(--glass);
+  box-shadow:
+    inset 0 0 0 1px var(--glow),
+    0 4px 16px #2d164911;
+  color: var(--text);
+  padding: 10px 14px;
+  max-width: min(83%, 540px);
+  border-radius: 19px 19px 19px 6px;
+}
+.stage .app-canvas .live-preview {
+  font-size: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.stage .app-canvas .live-inline.writing .live-preview::after {
+  height: 1em;
+  width: 2px;
+  color: var(--action);
+  background: currentColor;
+}
+.stage .app-canvas .live-draft-dot {
+  background: var(--action);
+  box-shadow: 0 0 0 3px var(--glow);
+}
+.stage .app-canvas .live-spark {
+  background: var(--glass);
+  box-shadow: var(--edge), var(--float);
+  color: var(--text);
+}
+.stage .app-canvas .crystal .receipt .retry-letter {
+  color: var(--action);
+}
+.stage .app-canvas :is(.peek-card, .emoji-board, .format-tray, .ink-tools, .stamp-shelf) {
+  border-color: var(--border);
+}
+.stage .app-canvas .peek-actions.grouped,
+.stage .app-canvas .peek-card {
+  box-shadow: var(--edge), var(--float);
+}
+.stage .app-canvas .peek-actions.grouped {
+  background: var(--crystal);
+  border-radius: 24px;
+}
+.stage .app-canvas :is(.emoji-board, .format-tray) {
+  background: var(--violet-fog);
+  color: var(--text);
+  box-shadow: var(--edge);
+}
+.stage .app-canvas .pack-collection {
+  padding: 5px;
+  border-radius: 17px;
+  background: var(--field);
+  margin-bottom: 8px;
+  border: none;
+}
+.stage .app-canvas .pack-message button {
+  background: #ffffff22;
+  color: inherit;
+  font-weight: 620;
+  border-radius: 13px;
+}
+.stage .app-canvas .from .pack-message button {
+  background: var(--field);
+  color: var(--action);
+}
+/* Sheets, contextual menus and controls */
+.stage .app-canvas .sheet-layer:not(.quick-preview, .club-thread) {
+  background: #0d082c55;
+  backdrop-filter: blur(12px) saturate(115%);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+}
+.stage .app-canvas .sheet-layer:not(.quick-preview, .club-thread) > .sheet {
+  background: linear-gradient(165deg, #aa7aff0f, transparent 34%), var(--panel);
+  color: var(--text);
+  box-shadow:
+    var(--edge),
+    0 18px 70px #0b092c36;
+}
+.stage .app-canvas .sheet-head > strong,
+.stage .app-canvas .sheet-head h2 {
+  font-weight: 660;
+  letter-spacing: -0.029em;
+}
+.stage .app-canvas .sheet-head :is(.sheet-back, .sheet-x) {
+  color: var(--text);
+  background: var(--field);
+  border-radius: 50%;
+}
+.stage .app-canvas .sheet .grabber {
+  background: color-mix(in srgb, var(--sub) 38%, transparent);
+}
+.stage .app-canvas .grouped,
+.stage .app-canvas .sheet-body .grouped {
+  background: var(--raised);
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.stage .app-canvas .action-row {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.017em;
+}
+.stage .app-canvas .action-row:not(.danger) > svg:first-child:not(.muted) {
+  color: var(--action);
+  width: 20px;
+  height: 20px;
+}
+.stage .app-canvas .action-row.danger {
+  color: var(--red);
+}
+.stage .app-canvas .action-row > .muted {
+  color: var(--muted);
+}
+.stage .app-canvas .person-row {
+  border-color: var(--border);
+}
+.stage .app-canvas .person-pick b {
+  font-weight: 610;
+}
+.stage .app-canvas :is(.filter-menu.glass, .context-menu, .tap-menu, .ink-tools.glass) {
+  background: var(--crystal);
+  color: var(--text);
+  border-radius: 21px;
+  box-shadow: var(--edge), var(--float);
+}
+.stage .app-canvas .filter-menu button[aria-checked='true'] {
+  color: var(--action);
+}
+.stage .app-canvas .switch {
+  background: color-mix(in srgb, var(--sub) 27%, transparent);
+  box-shadow: inset 0 1px 3px #1b10371a;
+  padding: 3px;
+  height: 30px;
+  width: 50px;
+}
+.stage .app-canvas .switch i {
+  width: 24px;
+  height: 24px;
+  background: white;
+  box-shadow: 0 1px 4px #0f062e33;
+}
+.stage .app-canvas .switch.checked {
+  background: var(--action-fill);
+}
+.stage .app-canvas .switch.checked i {
+  transform: translateX(20px);
+}
+.stage .app-canvas input[type='range'] {
+  accent-color: var(--action-fill);
+}
+.stage .app-canvas .segments {
+  height: 42px;
+  background: var(--field);
+  border-radius: 16px;
+}
+.stage .app-canvas .segments > i {
+  border-radius: 13px;
+}
+.stage .app-canvas .segments button {
+  color: var(--sub);
+  letter-spacing: -0.01em;
+  font-size: 13px;
+}
+.stage .app-canvas .segments button[aria-pressed='true'] {
+  color: var(--action);
+  font-weight: 650;
+}
+.stage .app-canvas .form-block label {
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--sub);
+}
+.stage .app-canvas .form-block input,
+.stage .app-canvas .club-settings :is(input, textarea):not([type='range']) {
+  color: var(--text);
+  background: var(--field);
+  border-radius: 15px;
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-size: 16px;
+  font-weight: 450;
+}
+.stage .app-canvas .form-block input:focus,
+.stage .app-canvas .club-settings :is(input, textarea):focus {
+  box-shadow:
+    inset 0 0 0 1px var(--action),
+    0 0 0 3px var(--glow);
+}
+.stage .app-canvas .helper {
+  line-height: 1.42;
+  font-size: 13px;
+}
+.stage .app-canvas .sheet .helper:not(.danger) {
+  color: var(--sub);
+}
+.stage .app-canvas .empty-state {
+  color: var(--sub);
+  font-size: 15px;
+}
+.stage .app-canvas .empty-state > svg {
+  color: var(--action);
+  stroke-width: 1.55;
+}
+.stage .app-canvas .ios-alert,
+.stage .app-canvas > .toast {
+  box-shadow: var(--edge), var(--float);
+}
+/* Profile, calls, friends, stories and shared spaces */
+.stage .app-canvas .identity-glass {
+  border: 1px solid var(--border);
+  box-shadow: var(--float);
+  border-radius: 26px;
+  background: var(--violet-fog);
+}
+.stage .app-canvas .identity-glass.no-cover {
+  background: radial-gradient(ellipse at 0% 0%, var(--glow), transparent 64%), var(--violet-fog);
+}
+.stage .app-canvas .identity-name h2 {
+  letter-spacing: -0.038em;
+  font-weight: 690;
+}
+.stage .app-canvas .identity-stats {
+  border-color: var(--border);
+  background: var(--field);
+  border-radius: 18px;
+}
+.stage .app-canvas .identity-stats :is(button, span) {
+  background: none;
+}
+.stage .app-canvas .identity-stats b {
+  font-weight: 660;
+}
+.stage .app-canvas :is(.profile-buttons, .profile-visitor-actions) > .secondary {
+  background: var(--raised);
+  box-shadow: var(--edge);
+  border-radius: 15px;
+}
+.stage .app-canvas .profile-buttons > .secondary:first-child {
+  background: var(--brand);
+  color: white;
+}
+.stage .app-canvas .profile-find,
+.stage .app-canvas .identity-camera {
+  background: var(--action-fill);
+  color: #fff;
+}
+.stage .app-canvas .profile-add {
+  border-radius: 18px;
+  color: var(--action);
+  background: var(--field);
+}
+.stage .app-canvas .activity-settings section {
+  border: 0;
+  margin: 14px 0;
+  padding: 0;
+}
+.stage .app-canvas .activity-settings section .action-row {
+  padding: 0 13px;
+}
+.stage .app-canvas .activity-settings section h4 {
+  font-size: 13px;
+  color: var(--sub);
+  font-weight: 560;
+  margin: 20px 10px 8px;
+  letter-spacing: 0.003em;
+}
+.stage .app-canvas .settings-user {
+  background: var(--violet-fog);
+  box-shadow: var(--edge);
+  border-radius: 20px;
+}
+.stage .app-canvas .contact-actions .glass {
+  border-radius: 17px;
+  color: var(--action);
+  box-shadow: var(--edge);
+  background: var(--field);
+}
+.stage .app-canvas .story-rail {
+  padding-block: 12px;
+}
+.stage .app-canvas .post-card {
+  background: var(--panel);
+  border-radius: 22px;
+  box-shadow: var(--edge);
+  overflow: hidden;
+}
+.stage .app-canvas .post-head,
+.stage .app-canvas .post-actions {
+  border-color: var(--border);
+}
+.stage .app-canvas .add-story {
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.stage .app-canvas :is(.phone-page, .moments-page) .title-line > .circle:last-child {
+  background: var(--brand);
+  color: #fff;
+}
+.stage .app-canvas .phone-section .person-row {
+  background: var(--panel);
+  border-radius: 19px;
+  margin: 6px 0;
+  padding: 0 10px;
+}
+.stage .app-canvas :is(.voice-controls, .call-controls) button:not(.hangup) > i {
+  box-shadow: inset 0 0 0 1px #ffffff2b;
+}
+.stage .app-canvas .club-settings .group-hero {
+  background: var(--violet-fog);
+  border-radius: 22px;
+  box-shadow: var(--edge);
+}
+.stage .app-canvas .club-icons button {
+  border: 1px solid transparent;
+  background: var(--field);
+  border-radius: 15px;
+}
+.stage .app-canvas .club-icons button:is(.selected, [aria-pressed='true']) {
+  border-color: var(--action);
+  background: var(--wash);
+}
+.stage .app-canvas .club-row > button {
+  background: var(--panel);
+  box-shadow: var(--edge);
+  margin-bottom: 6px;
+  border-radius: 18px;
+}
+.stage .app-canvas .club-icon {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.stage .app-canvas .club-thread .sheet {
+  background: var(--bloom);
+}
+.stage .app-canvas .group-tabs {
+  background: var(--field);
+  border-radius: 16px;
+}
+.stage .app-canvas .group-tabs button[aria-pressed='true'] {
+  background: var(--raised);
+  border-radius: 12px;
+  color: var(--action);
+}
+.stage .app-canvas .club-item .club-bubble:not(.club-expression) {
+  border-radius: 18px 18px 18px 6px;
+  background: var(--incoming);
+  box-shadow: 0 1px 2px #10062c09;
+}
+.stage .app-canvas .club-item.own .club-bubble:not(.club-expression) {
+  border-radius: 18px 18px 6px 18px;
+  background: var(--brand);
+  color: white;
+}
+.stage .app-canvas .club-send .group-input {
+  background: var(--glass);
+  border-radius: 22px;
+  box-shadow: var(--edge);
+}
+.stage .app-canvas :is(.group-mentions, .club-pins) {
+  border-radius: 16px;
+  border-color: var(--border);
+}
+/* Motion stays short, transform-only, and optional. */
+@media (hover: hover) and (pointer: fine) {
+  .stage
+    .app-canvas
+    :is(
+      .circle,
+      .soft-icon,
+      .action-row,
+      .person-row button,
+      .convo-inner,
+      .pinned,
+      .dock button,
+      .filter-menu button,
+      .pack-line button,
+      .stamp-grid button,
+      .recent-faces button
+    ):not(:disabled):hover {
+    background-color: var(--field);
+  }
+  .stage .app-canvas .convo-inner:not([aria-current='true']):hover {
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .stage .app-canvas .primary:not(:disabled):hover {
+    filter: brightness(1.055);
+  }
+  .stage .app-canvas .recent-faces button:hover {
+    border-radius: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage:not(.reduced) .brand-halo .glint {
+    animation: violet-shine 4.8s ease-in-out infinite;
+  }
+  .stage:not(.reduced) .brand-halo .glint-two {
+    animation-delay: -2.5s;
+  }
+  .stage:not(.reduced) .live-inline.writing {
+    animation: violet-in 0.23s var(--spring);
+  }
+  .stage:not(.reduced) .page-tab:not(:has(.inbox)),
+  .stage:not(.reduced) .sheet-body .pack-selection {
+    animation: violet-in 0.22s var(--spring);
+  }
+  .stage:not(.reduced) .live-mode[data-connected='true'] .live-state-icon {
+    animation: violet-pulse 2.8s ease-in-out infinite;
+  }
+  .stage:not(.reduced) .live-mode .live-sparks button:active {
+    scale: 1.18;
+  }
+}
+@keyframes violet-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes violet-shine {
+  0%,
+  100% {
+    opacity: 0.55;
+    scale: 0.7;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.08;
+  }
+}
+@keyframes violet-pulse {
+  0%,
+  100% {
+    opacity: 0.86;
+    scale: 1;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.09;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .app-canvas *,
+  .stage .app-canvas *:before,
+  .stage .app-canvas *:after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 380px) {
+  .stage .app-canvas .inbox-views button {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .stage .app-canvas .live-mode.live {
+    padding: 4px 6px;
+  }
+  .stage .app-canvas .live-mode .live-controls .live-sparks button {
+    min-width: 25px;
+    width: 25px;
+    font-size: 16px;
+  }
+  .stage .app-canvas .live-mode .live-state-copy b {
+    font-size: 11px;
+  }
+  .stage .app-canvas .live-mode.live header {
+    gap: 3px;
+  }
+  .stage .app-canvas .action-row {
+    font-size: 14px;
+  }
+}
+
+/* Social profile, with a single visual hierarchy even without a cover */
+.stage .app-canvas .inbox-heading::before,
+.stage .app-canvas .inbox-heading::after {
+  content: none;
+}
+.stage .app-canvas .live-mode .live-state-copy b {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.stage .app-canvas .club-send .group-input input {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.stage .app-canvas .club-send .group-input:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--action);
+}
+.stage .app-canvas .club-send button:last-child {
+  background: var(--brand);
+  color: white;
+  border-radius: 50%;
+}
+.stage .app-canvas .group-redesign .group-tabs {
+  padding: 4px;
+  gap: 2px;
+  border: 1px solid var(--border);
+}
+.stage .app-canvas .group-redesign .group-tabs button {
+  background: none;
+  box-shadow: none;
+  height: 51px;
+  gap: 4px;
+  position: relative;
+  justify-content: center;
+}
+.stage .app-canvas .group-redesign .group-tabs button[aria-pressed='true'] {
+  background: var(--panel);
+  box-shadow: var(--edge);
+}
+.stage .app-canvas .group-redesign .group-tabs small {
+  position: absolute;
+  top: 1px;
+  right: 9%;
+  font-size: 10px;
+}
+.stage .app-canvas .club-item.own .club-bubble:not(.club-expression) time {
+  color: #ffffffeb;
+}
+.stage .app-canvas .pack-selection:empty {
+  display: none;
+}
+.stage .app-canvas .profile .title-line {
+  margin-bottom: 21px;
+}
+.stage .app-canvas .identity-glass.no-cover {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  overflow: visible;
+  border-radius: 0;
+}
+.stage .app-canvas .identity-glass.no-cover .identity-body {
+  padding: 0 2px;
+}
+.stage .app-canvas .identity-glass {
+  margin-bottom: 18px;
+}
+.stage .app-canvas .identity-line {
+  gap: clamp(14px, 4vw, 26px);
+}
+.stage .app-canvas .identity-avatar {
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  background: linear-gradient(140deg, #ffc4dd 3%, #e868c3 30%, #8652ff 70%, #a89fff);
+  box-shadow: 0 4px 18px #713ac225;
+}
+.stage .app-canvas .identity-avatar:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.stage .app-canvas .identity-avatar .avatar {
+  border: 3px solid var(--bg);
+  box-sizing: content-box;
+}
+.stage .app-canvas .identity-avatar .identity-camera {
+  width: 29px;
+  height: 29px;
+  right: -1px;
+  bottom: -1px;
+  background: var(--brand);
+  border: 2.5px solid var(--bg);
+}
+.stage .app-canvas .identity-name {
+  padding-block: 2px;
+  min-width: 0;
+}
+.stage .app-canvas .identity-name h2 {
+  font-size: clamp(21px, 5.4vw, 26px);
+  font-weight: 710;
+}
+.stage .app-canvas .identity-name p {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 3px 0 0;
+}
+.stage .app-canvas .identity-line .identity-stats {
+  max-width: 360px;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 3px;
+  margin: 9px 0 0;
+  border: none;
+  align-items: center;
+}
+.stage .app-canvas .identity-line .identity-stats button {
+  padding: 3px 0;
+  min-height: 43px;
+  justify-items: center;
+  border-radius: 11px;
+  align-content: center;
+  gap: 3px;
+}
+.stage .app-canvas .identity-line .identity-stats b {
+  font-size: 19px;
+  line-height: 1.1;
+  color: var(--text);
+}
+.stage .app-canvas .identity-line .identity-stats span {
+  font-size: clamp(10px, 2.75vw, 12px);
+  font-weight: 500;
+  color: var(--sub);
+}
+.stage .app-canvas .identity-stats i {
+  position: absolute;
+  top: -1px;
+  right: 2px;
+  background: #dc4182;
+}
+.stage .app-canvas .identity-bio {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.stage .app-canvas :is(.identity-body, .profile-extras) :empty:is(.profile-extras, .profile-cards) {
+  display: none;
+}
+.stage .app-canvas .profile-buttons {
+  margin: 0 0 22px;
+  gap: 8px;
+}
+.stage .app-canvas .profile-buttons button.profile-find {
+  background: var(--wash);
+  color: var(--action);
+  border-radius: 15px;
+}
+.stage .app-canvas .gallery-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  gap: 3px;
+  margin-bottom: 6px;
+}
+.stage .app-canvas .gallery-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  color: var(--muted);
+  gap: 6px;
+  min-height: 61px;
+  padding: 6px 0 11px;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  font-weight: 560;
+}
+.stage .app-canvas .gallery-tabs button:after {
+  content: '';
+  position: absolute;
+  inset: auto 9% -1px;
+  background: var(--action);
+  border-radius: 4px;
+  height: 2px;
+  transform: scaleX(0);
+  transition: transform 0.22s var(--spring);
+}
+.stage .app-canvas .gallery-tabs button[aria-pressed='true'] {
+  color: var(--action);
+  font-weight: 670;
+}
+.stage .app-canvas .gallery-tabs button[aria-pressed='true']:after {
+  transform: scaleX(1);
+}
+.stage .app-canvas .profile .profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0 0;
+}
+.stage .app-canvas .profile-grid :is(.profile-add, .moment-tile) {
+  position: relative;
+  aspect-ratio: 1/1.12;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 13px;
+  background: var(--field);
+}
+.stage .app-canvas .profile-grid .profile-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  border: 1px dashed var(--border);
+  color: var(--action);
+}
+.stage .app-canvas .moment-tile button:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.stage .app-canvas .moment-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stage .app-canvas .profile .profile-grid .tile-star {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  top: 5px;
+  right: 5px;
+  bottom: auto;
+  left: auto;
+  background: #180d304e;
+  backdrop-filter: blur(10px);
+  border-radius: 50%;
+  color: white;
+}
+.stage .app-canvas .profile-grid .tile-star svg {
+  position: static;
+  filter: none;
+}
+.stage .app-canvas .tile-star[aria-pressed='true'] svg {
+  color: #ffe5a3;
+}
+.stage .app-canvas .collection-empty {
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(34px, 7.5vh, 76px) 12px 40px;
+  gap: 15px;
+}
+.stage .app-canvas .collection-emblem {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  position: relative;
+  width: 69px;
+  height: 69px;
+  background: linear-gradient(140deg, #ffcbe146, #a56bff44), var(--panel);
+  color: var(--action);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 1px #fff5,
+    inset 0 0 0 1px var(--border),
+    0 8px 26px var(--glow);
+}
+.stage .app-canvas .collection-emblem svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.65;
+}
+.stage .app-canvas .collection-emblem::after,
+.stage .app-canvas .collection-emblem::before {
+  position: absolute;
+  content: '';
+  background: linear-gradient(180deg, #ff9dd7, #9863ff);
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+  width: 18px;
+  height: 20px;
+  right: -14px;
+  top: -8px;
+}
+.stage .app-canvas .collection-emblem::before {
+  top: auto;
+  right: auto;
+  bottom: 5px;
+  left: -17px;
+  width: 11px;
+  height: 14px;
+}
+.stage .app-canvas .collection-empty h3 {
+  margin: 5px 0 2px;
+  font-weight: 670;
+  font-size: 19px;
+  letter-spacing: -0.035em;
+}
+.stage .app-canvas .collection-empty .primary {
+  width: auto;
+  height: 41px;
+  min-height: 41px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  gap: 6px;
+  border-radius: 22px;
+  padding: 0 19px;
+  font-size: 14px;
+}
+
+/* Profile visitor actions, friends, notifications, and social controls */
+.stage .app-canvas .profile-visitor .profile-visitor-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 12px 0;
+}
+.stage .app-canvas .profile-visitor .profile-visitor-actions > .secondary:last-child {
+  background: var(--brand);
+  color: #fff;
+}
+.stage .app-canvas .profile-friend-control > .friend-button {
+  width: 100%;
+  background: var(--field);
+  color: var(--text);
+}
+.stage .app-canvas .profile-visitor .contact-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin: 11px 0 20px;
+}
+.stage .app-canvas .profile-visitor .contact-actions .glass {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.22;
+  padding: 9px 2px;
+  min-height: 67px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text);
+  font-weight: 550;
+}
+.stage .app-canvas .profile-visitor .contact-actions .glass svg {
+  color: var(--action);
+  width: 21px;
+  height: 21px;
+}
+.stage .app-canvas .profile-visitor .profile-highlight-rail {
+  gap: 14px;
+  display: flex;
+  padding: 6px 0 14px;
+}
+.stage .app-canvas .profile-highlight-rail button {
+  flex: 0 0 68px;
+  height: 68px;
+  border-radius: 50%;
+  padding: 3px;
+  background: var(--brand);
+}
+.stage .app-canvas .profile-highlight-rail button img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--bg);
+}
+.stage .app-canvas .shared-gallery-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 17px 0 10px;
+}
+.stage .app-canvas .shared-gallery-title h4 {
+  margin: 0;
+}
+.stage .app-canvas .shared-gallery-title button {
+  font-size: 13px;
+  min-height: 32px;
+}
+.stage .app-canvas .contact-info .picture-grid {
+  gap: 4px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.stage .app-canvas .contact-info .picture-grid button {
+  border-radius: 6px;
+}
+.stage .app-canvas :is(.share-id, .edit-images) .avatar {
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 5px var(--action);
+}
+.stage .app-canvas :is(.change-picture, .add-link) {
+  color: var(--action);
+  border-radius: 18px;
+}
+.stage .app-canvas :is(.friend-menu, .notice-clear, .tone-picks, .personal-name, .group-mentions) {
+  background: var(--panel);
+  box-shadow: var(--edge), var(--float);
+  border-radius: 18px;
+}
+.stage .app-canvas :is(.friend-row, .person-list .person-row, .notice-item, .pending-card, .recent-item) {
+  padding-inline: 10px;
+  border-radius: 17px;
+  margin: 4px 0;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.stage .app-canvas .notice-item.fresh {
+  background: var(--wash);
+}
+.stage .app-canvas .notice-pic i {
+  border: 2px solid var(--panel);
+  background: var(--brand);
+  color: white;
+}
+.stage .app-canvas .discover-top {
+  background: var(--panel);
+  padding: 10px;
+  border-radius: 19px;
+  margin-bottom: 12px;
+}
+.stage .app-canvas .first-favorite {
+  margin: 18px 0 9px;
+  font-size: 14px;
+  border-radius: 20px;
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  align-items: center;
+  color: var(--action);
+  background: var(--wash);
+  font-weight: 570;
+}
+.stage .app-canvas .favorite-rail button .avatar {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 3px var(--glow);
+}
+.stage .app-canvas .phone-label {
+  align-items: center;
+}
+.stage .app-canvas .phone-label h3 {
+  font-size: 19px;
+  letter-spacing: -0.035em;
+}
+.stage .app-canvas .phone-label button {
+  min-height: 34px;
+  color: var(--action);
+}
+.stage .app-canvas .calling:not(.with-poster) {
+  background:
+    radial-gradient(ellipse 100% 100% at top, #a175ff3b, transparent 68%),
+    linear-gradient(#1a103d91, #0d081ebd),
+    url('/media/violet-silk.webp') center/cover;
+  color: white;
+}
+.stage .app-canvas .calling .voice-controls button:not(.hangup) > i,
+.stage .app-canvas .calling .minimize {
+  background-color: #ffffff20;
+  border: 1px solid #ffffff22;
+  backdrop-filter: blur(12px);
+}
+.stage .app-canvas :is(.mini-call, .instant-tools, .instant-modes, .lab-modes, .ink-tools.glass) {
+  border-radius: 24px;
+  box-shadow: var(--edge);
+}
+.stage .app-canvas :is(.instant-modes, .lab-modes) button[aria-pressed='true'],
+.stage .app-canvas .lab-send {
+  background: var(--brand);
+  color: white;
+}
+.stage .app-canvas .story-tile .add-story {
+  background: var(--brand);
+  border: 2px solid var(--bg);
+  color: white;
+}
+.stage .app-canvas .moments-page .story-rail {
+  margin-bottom: 14px;
+  border-bottom: 0;
+}
+.stage .app-canvas .moments-page .post-card {
+  margin: 0 var(--gutter) 17px;
+}
+.stage .app-canvas .post-card .post-head {
+  padding-block: 12px;
+}
+.stage .app-canvas .post-actions button {
+  min-width: 37px;
+  min-height: 38px;
+}
+.stage .app-canvas .comment-compose,
+.stage .app-canvas .story-actions input {
+  border-radius: 24px;
+}
+.stage
+  .app-canvas
+  :is(.group-editor, .group-hero, .group-tabs, .club-settings, .profile-buttons, .profile-visitor-actions)
+  button {
+  touch-action: manipulation;
+}
+/* Shared space */
+.stage .app-canvas .couple-space .space-heading {
+  background:
+    linear-gradient(135deg, #40257e7a, #29123f61),
+    url('/media/violet-silk.webp') center 62% / cover;
+  border-radius: 25px;
+  color: white;
+  box-shadow: var(--float);
+  padding: 19px 15px;
+}
+.stage .app-canvas .couple-space .space-heading :is(h2, span:not(.avatar), .streak) {
+  color: white;
+}
+.stage .app-canvas .space-level {
+  margin: 15px 3px;
+}
+.stage .app-canvas .xp-track i {
+  background: linear-gradient(115deg, #9261ed, #e77cb7);
+}
+.stage .app-canvas .love-actions button,
+.stage
+  .app-canvas
+  :is(
+    .goal-summary,
+    .question-card,
+    .watch-banner,
+    .memory-grid button,
+    .game-grid button,
+    .notebook textarea,
+    .note-tools,
+    .center-game .score
+  ) {
+  box-shadow: var(--edge);
+  border-radius: 20px;
+}
+.stage .app-canvas .love-actions button {
+  color: var(--text);
+  background: var(--field);
+}
+.stage .app-canvas .couple-space .question-card {
+  background: var(--violet-fog);
+  color: var(--text);
+}
+.stage .app-canvas .couple-space .question-card :is(small, span) {
+  color: var(--action);
+}
+.stage .app-canvas :is(.watch-banner, .arcade-banner) {
+  border-radius: 22px;
+  overflow: hidden;
+}
+.stage .app-canvas .notebook .note-tabs button {
+  border-radius: 17px;
+}
+.stage .app-canvas .notebook textarea {
+  padding: 15px 16px;
+  line-height: 1.6;
+  background: var(--field);
+}
+.stage .app-canvas .note-tools {
+  padding: 9px 11px;
+  background: var(--panel);
+}
+@media (max-width: 380px) {
+  .stage .app-canvas .identity-line {
+    gap: 10px;
+  }
+  .stage .app-canvas .identity-avatar .avatar {
+    --dim: 65px !important;
+  }
+  .stage .app-canvas .identity-line .identity-stats span {
+    font-size: 9.5px;
+  }
+  .stage .app-canvas .profile-buttons button.secondary {
+    font-size: 12px;
+    gap: 5px;
+    padding: 0 4px;
+  }
+  .stage .app-canvas .profile-visitor .contact-actions .glass {
+    font-size: 11px;
+  }
+  .stage .app-canvas .group-redesign .group-tabs button {
+    font-size: 10px;
+  }
+}
+@media (min-width: 720px) {
+  .stage .app-canvas .profile .identity-avatar .avatar {
+    --dim: 106px !important;
+  }
+  .stage .app-canvas .profile .identity-line .identity-stats {
+    gap: 16px;
+  }
+  .stage .app-canvas .profile .gallery-tabs button {
+    flex-direction: row;
+    gap: 9px;
+    font-size: 14px;
+  }
+  .stage .app-canvas .profile .identity-line .identity-stats :is(button, span) {
+    justify-items: start;
+  }
+  .stage .app-canvas .profile .identity-line .identity-stats span {
+    font-size: 13px;
+  }
+  .stage .app-canvas .profile .identity-line .identity-stats b {
+    font-size: 21px;
+  }
+  .stage .app-canvas .profile .identity-bio {
+    font-size: 16px;
+  }
+  .stage .app-canvas .profile .identity-glass.no-cover {
+    padding: 6px 2px;
+  }
+  .stage .app-canvas .phone-page .phone-section {
+    margin-inline: auto;
+    max-width: 780px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage:not(.reduced) .collection-body,
+  .stage:not(.reduced) .phone-section {
+    animation: violet-in 0.19s var(--spring);
+  }
+}
+.stage.reduced .app-canvas .gallery-tabs button:after {
+  transition: none;
+}
+/* Match the preview to the selected conversation and keep sheet actions close. */
+.stage .app-canvas .quick-preview .peek-card.scene-16 .wallpaper::after {
+  content: none;
+}
+.stage .app-canvas .contact-info {
+  gap: 12px;
+}
+.stage .app-canvas .contact-info .identity-glass {
+  margin: 4px 0;
+}
+.stage .app-canvas .contact-info .profile-visitor-actions {
+  margin: 0;
+}
+.stage .app-canvas .contact-info .shared-actions {
+  margin: 0 0 6px;
+}
+.stage .app-canvas .contact-info .visitor-highlights h4 {
+  margin: 0 0 6px;
+}
+.stage .app-canvas .contact-info .grouped {
+  margin-block: 0;
+}
+.stage .app-canvas .contact-info .grouped + .grouped {
+  margin-top: 0;
+}
+.stage .app-canvas .post-name b {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.stage .app-canvas .post-name {
+  min-width: 0;
+}
+.stage .app-canvas .root-stack .dock .dock-puck {
+  border-radius: 99px;
+}
+.stage .app-canvas .root-stack .dock button {
+  border-radius: 99px;
+}
+@media (min-width: 900px) {
+  .stage .app-canvas .root-stack .dock button {
+    border-radius: 18px;
+  }
+}
+.stage
+  .app-canvas
+  :is(
+    .play-with,
+    .match-list,
+    .game-modes,
+    .arena-state,
+    .board-rules,
+    .arena-player,
+    .challenge-top,
+    .share-invite,
+    .watch-form,
+    .pack-collection,
+    .multi-stamps
+  ) {
+  border-radius: 20px;
+}
+.stage .app-canvas .arcade-hub .arcade-tile {
+  border-radius: 21px;
+  box-shadow: var(--edge);
+  overflow: hidden;
+}
+.stage .app-canvas .arcade-hub .arcade-tile b {
+  letter-spacing: -0.02em;
+}
+.stage .app-canvas .arcade-hub .play-with,
+.stage .app-canvas .arcade-sheet .game-friend {
+  background: var(--violet-fog);
+  box-shadow: var(--edge);
+  border-radius: 19px;
+}
+.stage .app-canvas .arena-player.turn {
+  box-shadow: inset 0 0 0 2px var(--action);
+  background: var(--wash);
+}
+.stage .app-canvas .game-modes button,
+.stage .app-canvas .emoji-board .tone-control {
+  border-radius: 15px;
+}
+.stage .app-canvas .share-layer button:is(.join-watch, .screen-pick) {
+  background: var(--brand);
+  color: white;
+  border-radius: 18px;
+}
+.stage
+  .app-canvas
+  :is(.form-block, .glass-page, .profile-editor, .identity-sheet, .club-settings)
+  :is(input:not([type='range']), textarea, select):focus-visible {
+  box-shadow: inset 0 0 0 1.5px var(--action);
+}
+.stage .app-canvas .ink-tools.glass {
+  border: 1px solid var(--border);
+  box-shadow: var(--edge), var(--float);
+}
+.stage .app-canvas .ink-tools button[aria-pressed='true'] {
+  color: var(--action);
+}

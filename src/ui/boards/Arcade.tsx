@@ -43,7 +43,6 @@ function People({
         <img src={`/media/${game}.webp`} alt="" />
         <div>
           <h2>{titles[game]}</h2>
-          <p>Choose your opponent</p>
         </div>
       </div>
       <div className="game-modes">
@@ -60,12 +59,7 @@ function People({
         {list.map((p) => {
           const active = room(p.id).matches?.[game];
           return (
-            <button
-              className="game-friend"
-              aria-label={'Play with ' + p.name}
-              key={p.id}
-              onClick={() => choose(p.id)}
-            >
+            <button className="game-friend" aria-label={'Play with ' + p.name} key={p.id} onClick={() => choose(p.id)}>
               <Avatar person={p} size={44} />
               <span className="flex1">
                 <b>{p.name}</b>
@@ -372,14 +366,7 @@ export default function Arcade() {
       update((d) => {
         d.practice ??= {};
         d.practice[k] ??= {};
-        d.practice[k]![key] = newBoard(
-          key,
-          uid(),
-          user.id,
-          k === 'solo' ? 'bot' : 'second',
-          Date.now(),
-          true,
-        );
+        d.practice[k]![key] = newBoard(key, uid(), user.id, k === 'solo' ? 'bot' : 'second', Date.now(), true);
       });
     showGames({ mode: k, game: key });
     buzz();
@@ -516,28 +503,16 @@ export default function Arcade() {
                 <button className="primary" onClick={exit}>
                   Back to Chat
                 </button>
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => void run(command(current, 'cancel'))}
-                >
+                <button className="secondary" disabled={busy} onClick={() => void run(command(current, 'cancel'))}>
                   Cancel Invite
                 </button>
               </>
             ) : (
               <>
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() => void run(command(current, 'accept'))}
-                >
+                <button className="primary" disabled={busy} onClick={() => void run(command(current, 'accept'))}>
                   Accept & Play
                 </button>
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => void run(command(current, 'decline'))}
-                >
+                <button className="secondary" disabled={busy} onClick={() => void run(command(current, 'decline'))}>
                   Decline
                 </button>
               </>

@@ -486,11 +486,7 @@ export function Sharing({
               Share screen
             </button>
           ) : null}
-          <p>
-            {available
-              ? 'Choose a window or tab. Include tab audio to share sound.'
-              : 'You can view a shared screen here. Use a video link to watch together on this device.'}
-          </p>
+          <p>{available ? 'Select tab audio to share sound.' : 'This device can receive screen shares.'}</p>
           <label htmlFor="video-input">Video link</label>
           <div>
             <Link2 size={18} />
@@ -508,11 +504,7 @@ export function Sharing({
             <Play size={16} fill="currentColor" />
             Invite to watch
           </button>
-          {watchLink(url) && 'native' in watchLink(url)! ? (
-            <p>Both players follow your play, pause and seek.</p>
-          ) : (
-            <p>Use screen share for synchronized playback on YouTube, Reels and other websites.</p>
-          )}
+          {watchLink(url) && <p>{'native' in watchLink(url)! ? 'Playback synced' : 'Separate playback controls'}</p>}
           {!!external(url) && !watchLink(url) && (
             <a className="share-open-site" href={external(url)} target="_blank" rel="noopener noreferrer">
               Open video website <ExternalLink size={14} />

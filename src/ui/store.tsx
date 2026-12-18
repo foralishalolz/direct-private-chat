@@ -718,7 +718,6 @@ export function useController(instant: number, initial?: Boot) {
           const temporary =
             !(e instanceof ApiError) || !e.status || e.status >= 500 || [401, 408, 425, 429].includes(e.status);
           const keep = temporary && entries.length > 0;
-          const alreadyWaiting = deferred();
           const retryKey = owner + ':' + sent.peer;
           if (keep && !retryPeers.current.has(retryKey)) {
             retryPeers.current.set(retryKey, { until: Date.now() + 1500 });
@@ -739,10 +738,8 @@ export function useController(instant: number, initial?: Boot) {
                 }
             }),
           );
-          if (keep) {
-            if (!alreadyWaiting) toast('Connection interrupted. Messages will retry automatically.');
-            return;
-          }
+          // The queued bubble owns the retry state. Brief outages recover silently.
+          if (keep) return;
           if (!(e instanceof ApiError) || (e.status ?? 0) >= 500) {
             toast('Message not sent. Tap Retry in the chat.');
             return;
@@ -1678,36 +1675,61 @@ export function useController(instant: number, initial?: Boot) {
   useEffect(() => {
     if (!user.registered || hold || typeof EventSource === 'undefined') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let stream: EventSource,
+    let stream: EventSource | undefined,
       last = 0,
+      failures = 0,
+      disposed = false,
       retry: ReturnType<typeof setTimeout> | undefined;
-    function connect() {
-      clearTimeout(retry);
+    function disconnect() {
       stream?.close();
+      stream = undefined;
       connected.current = false;
       setStreaming(false);
+    }
+    function reconnect() {
+      if (disposed || retry || !navigator.onLine) return;
+      const delay = Math.min(6000, 240 * 2 ** Math.min(5, failures++)) + Math.random() * 180;
+      retry = setTimeout(connect, delay);
+    }
+    function connect() {
+      clearTimeout(retry);
+      retry = undefined;
+      if (disposed || !navigator.onLine) return;
+      stream?.close();
       last = Date.now();
-      const source = new EventSource('/api/live');
+      let source: EventSource;
+      try {
+        source = new EventSource('/api/live');
+      } catch {
+        disconnect();
+        reconnect();
+        return;
+      }
       stream = source;
       function ready() {
-        if (source !== stream) return;
+        if (disposed || source !== stream) return;
         last = Date.now();
+        failures = 0;
         if (connected.current) return;
         connected.current = true;
         setStreaming(true);
         void tickPoll();
       }
-      source.onopen = () => {
-        if (source === stream) last = Date.now();
-      };
       source.addEventListener('ready', ready);
       source.addEventListener('pulse', ready);
+      // Recycle before the hosting timeout. A planned rotation keeps the same
+      // keys and active draft until the next stream is ready.
+      source.addEventListener('rotate', () => {
+        if (source === stream) {
+          connect();
+          void tickPoll();
+        }
+      });
       source.onerror = () => {
-        if (source !== stream) return;
-        connected.current = false;
-        setStreaming(false);
-        void tickPoll();
-        if (source.readyState === EventSource.CLOSED) retry = setTimeout(connect, 900);
+        if (disposed || source !== stream) return;
+        disconnect();
+        reconnect();
+        if (failures <= 1) void tickPoll();
       };
       source.onmessage = (e) => {
         if (source !== stream) return;
@@ -1733,19 +1755,26 @@ export function useController(instant: number, initial?: Boot) {
     }
     connect();
     const resume = () => {
-      if (!document.hidden && (Date.now() - last > 14500 || stream.readyState === EventSource.CLOSED)) connect();
+      if (document.hidden || disposed || !navigator.onLine || retry) return;
+      if (!stream || Date.now() - last > 10500 || stream.readyState === EventSource.CLOSED) {
+        disconnect();
+        reconnect();
+      }
     };
-    const watchdog = setInterval(resume, 2500);
+    const watchdog = setInterval(resume, 1600);
+    window.addEventListener('offline', disconnect);
     window.addEventListener('online', connect);
     window.addEventListener('pageshow', resume);
     document.addEventListener('visibilitychange', resume);
     return () => {
+      disposed = true;
+      window.removeEventListener('offline', disconnect);
       clearInterval(watchdog);
       clearTimeout(retry);
       window.removeEventListener('online', connect);
       window.removeEventListener('pageshow', resume);
       document.removeEventListener('visibilitychange', resume);
-      stream.close();
+      stream?.close();
       clearTimeout(timer);
       connected.current = false;
       clearInkState();

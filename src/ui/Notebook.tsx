@@ -145,9 +145,9 @@ export function Notebook({ initial, peer, close }: { initial: Kind; peer?: strin
         <p className="helper">
           {
             {
-              note: 'Only you can see your journal. Send or schedule any entry when you’re ready.',
-              live: 'Both of you can edit. Saved changes appear live.',
-              later: 'Delivered within a minute of your chosen local time, even if you’re offline.',
+              note: 'Private until shared.',
+              live: 'Shared with both of you.',
+              later: 'Scheduled in your local time.',
               capsule:
                 'A surprise for ' + (people[recipient]?.name || 'a friend') + '. Sealed until the time you choose.',
             }[kind]

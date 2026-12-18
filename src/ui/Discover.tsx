@@ -1,4 +1,4 @@
-import { ProfileHero } from './ProfileHero';
+import { ProfileHero, VisibleHighlights } from './ProfileHero';
 import { hasPhoto } from '@/lib/model';
 
 import { FriendButton, FriendsPanel } from './Friends';
@@ -75,7 +75,7 @@ export function ProfileLink({ close, back }: { close: () => void; back?: () => v
   );
 }
 function ProfileCard({ person: p, close, back }: { person: Person; close: () => void; back: () => void }) {
-  const { open, showPhoto, startCall, desk, update, user, joinFor, friendships, posts, showPost } = useApp(),
+  const { open, showPhoto, startCall, desk, update, user, joinFor, friendships } = useApp(),
     id = p.id;
   const canMessage = !p.privateAccount || p.friend || friendships.some((f) => f.person.id === id && f.accepted);
   const favorite = desk.favorites.includes(id),
@@ -131,20 +131,7 @@ function ProfileCard({ person: p, close, back }: { person: Person; close: () => 
             {favorite ? 'Favorited' : 'Favorite'}
           </button>
         </div>
-        {posts.some((v) => v.by === id && v.highlighted) && (
-          <section className="visitor-highlights">
-            <h4>Highlights</h4>
-            <div className="profile-highlight-rail">
-              {posts
-                .filter((v) => v.by === id && v.highlighted)
-                .map((v) => (
-                  <button key={v.id} onClick={() => showPost(v.id)}>
-                    <img src={v.pic} alt={v.text || 'Highlight'} />
-                  </button>
-                ))}
-            </div>
-          </section>
-        )}
+        <VisibleHighlights id={id} />
         {needsAccount ? (
           <button
             className="primary"

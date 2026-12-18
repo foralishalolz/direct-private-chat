@@ -345,7 +345,23 @@ function Clip({ p }: { p: Moment }) {
   );
 }
 function Card({ p }: { p: Moment }) {
-  const { people, desk, now, user, open, share, showStory, postChange, showPhoto, showPost, buzz, toast } = useApp();
+  const {
+    people,
+    desk,
+    now,
+    user,
+    open,
+    share,
+    showStory,
+    postChange,
+    showPhoto,
+    showPost,
+    buzz,
+    toast,
+    displayName,
+    find,
+    tabTo,
+  } = useApp();
   const [report, reporting] = useState(false);
   const owner = people[p.by],
     liked = p.hearts.includes(user.id),
@@ -370,22 +386,25 @@ function Card({ p }: { p: Moment }) {
     } else last.current = t;
   }
   if (!owner) return null;
+  const name = mine ? user.name : displayName(p.by);
+  function profile() {
+    showPost('');
+    if (mine) tabTo('Profile');
+    else find({ title: 'Find People', profileId: p.by });
+  }
   return (
     <article className="post-card">
       <div className="post-head">
         <button
           aria-label={owner.name}
           onClick={() =>
-            ring ? showStory(p.id) : hasPhoto(owner.pic) && showPhoto({ url: owner.pic, temporary: true })
+            ring ? showStory(p.id) : hasPhoto(owner.pic) ? showPhoto({ url: owner.pic, temporary: true }) : profile()
           }
         >
           <Avatar person={owner} size={35} ring={ring ? (desk.seen.includes(p.id) ? 'seen' : 'story') : ''} />
         </button>
-        <button
-          className="post-name"
-          onClick={() => (mine ? hasPhoto(owner.pic) && showPhoto({ url: owner.pic, temporary: true }) : open(p.by))}
-        >
-          <b>{owner.username}</b>
+        <button className="post-name" onClick={profile}>
+          <b>{name}</b>
           <small>{p.place || ago(p.at, now)}</small>
         </button>
         <button title="Post options" className="more-post" onClick={() => setMenu(true)}>
@@ -433,7 +452,7 @@ function Card({ p }: { p: Moment }) {
         </b>
         {p.text && (
           <p>
-            <b>{owner.username}</b> <RichEmoji text={p.text} />
+            <b>{name}</b> <RichEmoji text={p.text} />
           </p>
         )}
         <button onClick={() => discuss(true)}>
@@ -639,7 +658,18 @@ export default function Moments() {
         {feed.map((p) => (
           <Card p={p} key={p.id} />
         ))}
-        {!feed.length && <Empty icon={<Icon name="Moments" size={48} />} text="No new moments" />}
+        {!feed.length && (
+          <div className="collection-empty">
+            <span className="collection-emblem">
+              <ImageIcon />
+            </span>
+            <h3>No new moments</h3>
+            <button className="primary" onClick={() => create(true)}>
+              <Plus size={18} />
+              Share a moment
+            </button>
+          </div>
+        )}
       </div>
       {add && <CreateMoment close={() => create(false)} />}
     </div>

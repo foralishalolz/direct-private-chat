@@ -1,3 +1,4 @@
+import { listenForDraft } from '@/server/live-listen';
 import { consent, relay } from '@/server/drafts';
 import { db } from '@/db';
 import { sessions } from '@/db/schema';
@@ -35,6 +36,13 @@ export async function POST(req: Request) {
     if (body.owner && body.owner !== a.id) throw new HttpError('Session changed.', 403);
     if (body.op === 'consent') return Response.json({ consent: await consent(a, body) });
     assertScope(a, 'Messages');
+    if (body.op === 'listen') {
+      if (a.blocked.includes(body.peer)) throw new HttpError('Unavailable.', 403);
+      return Response.json(
+        { frames: await listenForDraft(a.id, body, req.signal) },
+        { headers: { 'Cache-Control': 'private, no-store' } },
+      );
+    }
     if (body.op === 'draft') {
       await relay(a, body);
       return Response.json({ ok: true });
@@ -89,7 +97,10 @@ export async function GET(req: Request) {
       async start(controller) {
         let closed = false;
         let unsubscribe: (() => void) | undefined;
-        const recycle = setTimeout(() => close(), 260000);
+        const recycle = setTimeout(() => {
+          write('event: rotate\ndata: 1');
+          close();
+        }, 260000);
         let ping: ReturnType<typeof setInterval> | undefined;
         const write = (line: string) => {
           if (!closed) controller.enqueue(encoder.encode(line + '\n\n'));
@@ -165,7 +176,7 @@ export async function GET(req: Request) {
             } catch {
               close();
             }
-          }, 8000);
+          }, 6500);
         } catch {
           close();
         }

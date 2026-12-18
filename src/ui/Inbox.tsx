@@ -567,12 +567,7 @@ export default function Inbox() {
         )}
         {(scope !== 'Groups' || query) && (
           <div className={'conversations ' + (pins.length ? 'with-pins' : '')}>
-            {!!pins.length && !!rows.length && (
-              <h2 className="conversation-title">
-                <Icon name="Messages" size={18} />
-                Conversations
-              </h2>
-            )}
+            {!!pins.length && !!rows.length && <h2 className="conversation-title">Recent</h2>}
             {rows.map((id) => (
               <Conversation
                 key={id}
@@ -587,17 +582,12 @@ export default function Inbox() {
             ))}
             {showDiscovery && !ids.length && !results.length && !query && !desk.history && filter === 'Messages' ? (
               <div className="welcome-inbox">
-                <div className="message-emblem">
-                  <span>
-                    <img src="/app-192.png" width="90" height="90" alt="" />
-                  </span>
-                  <i>
-                    <Icon name="Messages" size={64} />
-                    <em>•••</em>
-                  </i>
-                </div>
+                <span className="hello-mark">
+                  <Icon name="Messages" size={36} />
+                  <Icon name="heart" size={18} />
+                </span>
                 <h2>Say hello, {firstName(user)}</h2>
-                <p>Search for someone to start your first conversation.</p>
+
                 <button className="primary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
                   Find Someone
                 </button>

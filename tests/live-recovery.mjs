@@ -109,7 +109,7 @@ try {
   await preview(r, 'shorter');
   assert.equal(await r.locator('.live-preview').textContent(), 'shorter');
   await draft(p).fill('');
-  await preview(r, 'Waiting for text');
+  await r.locator('.live-inline.writing').waitFor({ state: 'hidden' });
   console.log(
     'Dropped two requests, rapid replacement, multi-part Unicode, deletion and empty snapshot passed:',
     transmissions,
@@ -122,14 +122,14 @@ try {
   await r.context().setOffline(false);
   await preview(p, 'recovered after offline');
   await draft(r).fill('');
-  await preview(p, 'Waiting for text');
+  await p.locator('.live-inline.writing').waitFor({ state: 'hidden' });
   await draft(p).fill('recovered after other browser reload');
   await preview(r, 'other browser reload');
   await r.reload();
   await open(r);
   await preview(r, 'other browser reload');
   await draft(p).fill('');
-  await preview(r, 'Waiting for text');
+  await r.locator('.live-inline.writing').waitFor({ state: 'hidden' });
   await btn(p, 'Pause live sharing').click();
   await draft(p).fill('private while paused');
   await r.waitForTimeout(1000);

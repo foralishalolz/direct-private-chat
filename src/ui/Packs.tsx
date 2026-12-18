@@ -36,7 +36,6 @@ export function Collections({
   finish,
   query,
   start,
-  mode,
 }: {
   pick: (s: string) => void;
   share?: (p: StickerPack) => void;
@@ -44,7 +43,6 @@ export function Collections({
   finish: () => void;
   query: string;
   start: (items: string[]) => void;
-  mode: boolean;
 }) {
   const [packs, load] = useState<Pack[]>([]),
     [expanded, expand] = useState(''),
@@ -108,7 +106,6 @@ export function Collections({
               <Stamp value={v} />
             </button>
           ))}
-          {!selected.length && <small>Choose stickers below to start your pack.</small>}
         </div>
         <div className="pack-maker-input">
           <input
@@ -199,9 +196,6 @@ export function Collections({
               )}
             </section>
           ))}
-      {!packs.length && !query && !mode && (
-        <small className="pack-empty">Make a collection of your favorite stickers to send to friends.</small>
-      )}
     </>
   );
 }

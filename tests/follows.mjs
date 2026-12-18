@@ -139,7 +139,7 @@ try {
   await shot(r, 'LiveMode');
   await shot(p, 'LiveDesktop');
   await field.fill('');
-  await preview.filter({ hasText: 'Waiting for text' }).waitFor();
+  await preview.waitFor({ state: 'hidden' });
   assert(packets.length > 0 && !packets.some((packet) => packet.includes('letters')));
   assert(!JSON.stringify((await get(b.c)).live).includes('letters on screen'));
   await click(r, 'End Live Mode');

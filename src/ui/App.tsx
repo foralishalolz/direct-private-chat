@@ -20,7 +20,7 @@ import Discover from './Discover';
 import { DeleteAccount } from './Safety';
 import { Avatar } from './UI';
 import { DeviceBridge, SessionScreen } from './Session';
-import { PenLine, X } from 'lucide-react';
+import { PenLine, X, ArrowRight, Sparkle } from 'lucide-react';
 import './polish.css';
 import './release.css';
 import './home.css';
@@ -31,6 +31,7 @@ import './refresh.css';
 import './adaptive.css';
 import './continuity.css';
 import './workspace.css';
+import './violet.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -95,40 +96,46 @@ function Dock() {
     </div>
   );
 }
+function BrandMark() {
+  return (
+    <div className="brand-halo" aria-hidden="true">
+      <i />
+      <i />
+      <Sparkle className="glint glint-one" size={16} />
+      <Sparkle className="glint glint-two" size={10} />
+      <img src="/app-192.png" width="112" height="112" alt="" />
+    </div>
+  );
+}
+
 function DesktopStart() {
-  const { find, rooms, people, open, displayName, unread } = useApp();
+  const { find, rooms, people, open, displayName, unread, folder } = useApp();
   const recent = Object.keys(rooms)
-    .filter((id) => people[id] && rooms[id].letters.length)
+    .filter((id) => people[id] && rooms[id].letters.length && folder(id) === 'Messages')
     .sort((a, b) => (rooms[b].letters.at(-1)?.at || 0) - (rooms[a].letters.at(-1)?.at || 0))
     .slice(0, 4);
   return (
     <div className="desktop-start full">
       <div className="desktop-welcome">
-        <span className="message-orbit glass">
-          <img src="/app-192.png" alt="" />
-        </span>
-        <h2>Your messages</h2>
-        <p>Choose a conversation or start a new one.</p>
-        <button className="primary" onClick={() => find({ title: 'New Message', mode: 'message' })}>
-          <Icon name="compose" size={19} />
-          New message
-        </button>
-        <div className="desktop-shortcuts">
-          <button onClick={() => find({ title: 'Find People', mode: 'both' })}>
-            <Icon name="search" size={18} /> Find people
+        <BrandMark />
+        <h2>bitchat</h2>
+        <div className="welcome-controls">
+          <button className="primary" onClick={() => find({ title: 'New Message', mode: 'message' })}>
+            <Icon name="compose" size={18} /> New message
+          </button>
+          <button className="secondary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
+            <Icon name="addPerson" size={18} /> Find people
           </button>
         </div>
         {!!recent.length && (
-          <section className="desktop-recent">
-            <h3>Recent conversations</h3>
+          <section className="recent-faces" aria-label="Recent conversations">
             {recent.map((id) => (
-              <button key={id} onClick={() => open(id)}>
-                <Avatar person={people[id]} size={40} />
+              <button key={id} onClick={() => open(id)} title={displayName(id)}>
                 <span>
-                  <b>{displayName(id)}</b>
-                  <small>{unread(id) ? unread(id) + ' unread' : 'Open conversation'}</small>
+                  <Avatar person={people[id]} size={48} />
+                  {unread(id) > 0 && <i>{Math.min(99, unread(id))}</i>}
                 </span>
-                <Icon name="right" size={15} />
+                <b>{displayName(id)}</b>
               </button>
             ))}
           </section>
@@ -281,19 +288,12 @@ function Home() {
   return (
     <div className="landing full scroll">
       <div className="home-hero">
-        <div className="home-mark">
-          <img src="/app-192.png" alt="" />
-        </div>
+        <BrandMark />
         <h1>bitchat</h1>
-        <p>
-          Messages, voice calls, and moments
-          <br />
-          with your favorite people.
-        </p>
       </div>
       <div className="home-actions">
         <button className="primary" onClick={() => show('login')}>
-          Sign In
+          Sign In <ArrowRight size={18} aria-hidden="true" />
         </button>
         <button className="secondary" onClick={() => show('register')}>
           Create Account

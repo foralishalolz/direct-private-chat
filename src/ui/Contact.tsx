@@ -1,7 +1,7 @@
 import { Picture } from './Picture';
-import { ProfileHero } from './ProfileHero';
+import { ProfileHero, VisibleHighlights } from './ProfileHero';
 import { NicknameEditor } from './Nickname';
-import { hasPhoto } from '@/lib/model';
+import { dayMs, hasPhoto } from '@/lib/model';
 
 import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
@@ -50,7 +50,7 @@ export function Contact({
     startCall,
     showGames,
     showPhoto,
-
+    now,
     posts,
     showStory,
   } = useApp();
@@ -61,7 +61,8 @@ export function Contact({
     pin = !!current.pin;
   const [editingName, editName] = useState(false);
   const [confirm, setConfirm] = useState(false),
-    post = posts.find((v) => v.by === id && v.story);
+    post = posts.find((v) => v.by === id && v.story && now - v.at < dayMs);
+  const [allPhotos, expandPhotos] = useState(false);
   const photos = r.letters.filter((m) => m.kind === 'photo' && !m.ephemeral && m.url).reverse();
   if (editingName) return <NicknameEditor peer={id} close={() => editName(false)} />;
   if (confirm)
@@ -77,7 +78,7 @@ export function Contact({
       />
     );
   return (
-    <Sheet title="Contact Info" close={close} large>
+    <Sheet title="Contact Info" close={close} large className="profile-visitor chat-contact">
       <div className="contact-info">
         <ProfileHero
           person={p}
@@ -137,6 +138,7 @@ export function Contact({
             </>
           )}
         </div>
+        {!p.members && <VisibleHighlights id={id} />}
         <div className="grouped">
           <Row icon={<Icon name="more" />} onClick={options}>
             Chat options
@@ -198,9 +200,16 @@ export function Contact({
         {!p.members && <MatchRows id={id} close={close} space={space} />}
         {!!photos.length && (
           <>
-            <h4>Photos</h4>
+            <div className="shared-gallery-title">
+              <h4>Photos · {photos.length}</h4>
+              {photos.length > 6 && (
+                <button className="blue" onClick={() => expandPhotos(!allPhotos)}>
+                  {allPhotos ? 'Show less' : 'See all'}
+                </button>
+              )}
+            </div>
             <div className="picture-grid">
-              {photos.map((m) => (
+              {(allPhotos ? photos : photos.slice(0, 6)).map((m) => (
                 <button
                   key={m.id}
                   onClick={(e) =>

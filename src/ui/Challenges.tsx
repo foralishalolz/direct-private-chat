@@ -48,7 +48,7 @@ export function DailyTasks({ go }: { go: Go }) {
     <div className="daily-tasks">
       <div className="task-header">
         <b>{n === items.length ? 'A good day together' : `${n} of ${items.length} complete`}</b>
-        <p>Pick what feels right today. Each shared task earns 10 extra XP.</p>
+        <p>+10 XP per shared task</p>
         <div>
           {items.map((v) => (
             <i key={v.id} className={progress(v.id).you ? 'filled' : ''} />
@@ -205,7 +205,7 @@ export function PairGame() {
       <div className="game-intro">
         <div className="memory-art" />
         <h2>Memory Match</h2>
-        <p>Find eight pairs on one shared board. Either of you can turn over a card. Can you finish in 14 moves?</p>
+        <p>Find eight pairs in 14 moves.</p>
         <button className="primary" onClick={start}>
           Start Game
         </button>
