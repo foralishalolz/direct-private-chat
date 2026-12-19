@@ -18,8 +18,28 @@ import './globals.css';
 import StatusGate from '@/ui/StatusGate';
 
 export const metadata: Metadata = {
-  title: 'bitchat',
-  description: 'Messages, calls and moments with your favorite people.',
+  metadataBase: new URL('https://bitchwyat.xyz'),
+  title: {
+    default: 'bitchat — bitchwyat.xyz | Messages, calls and moments',
+    template: '%s · bitchat',
+  },
+  description:
+    'bitchat (bitchwyat.xyz) — messages, voice calls and moments with your favorite people. Chat privately on bitchat xyz.',
+  keywords: ['bitchat', 'bitchwyat', 'bitchat xyz', 'bitchwyat xyz', 'bitchwyat.xyz', 'private chat', 'voice calls'],
+  alternates: { canonical: 'https://bitchwyat.xyz/' },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: 'website',
+    siteName: 'bitchat',
+    title: 'bitchat — bitchwyat.xyz',
+    description: 'Messages, voice calls and moments with your favorite people.',
+    url: 'https://bitchwyat.xyz/',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'bitchat — bitchwyat.xyz',
+    description: 'Messages, voice calls and moments with your favorite people.',
+  },
   icons: { apple: '/app-192.png?v=252' },
   appleWebApp: { capable: true, title: 'bitchat', statusBarStyle: 'default' },
 };
@@ -34,6 +54,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'bitchat', alternateName: ['bitchwyat', 'bitchat xyz', 'bitchwyat xyz'], url: 'https://bitchwyat.xyz/', description: 'Messages, voice calls and moments with your favorite people.' }) }} />
         <StatusGate />
         {children}
       </body>
