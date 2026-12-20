@@ -31,7 +31,7 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
   const { displayName, desk, now, open, room, unread, posts, showStory, chatId } = useApp();
   const r = room(p.id),
     ms = r.letters,
-    last = ms.findLast((m) => m.by === p.id) || ms.at(-1),
+    last = ms.at(-1),
     typing = r.typing[p.id] > now,
     news = unread(p.id),
     post = posts.find((m) => m.story && m.by === p.id && now - m.at < 86400000);
@@ -41,6 +41,7 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
   function stop() {
     if (timer.current) clearTimeout(timer.current);
   }
+  useEffect(() => () => stop(), []);
   return (
     <button
       className="pinned"
@@ -90,9 +91,9 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
             <Icon name="heart" size={15} />
           </span>
         )}
-        {((news > 0 && !!last) || typing) && (
-          <span className={'peek ' + (typing ? 'dots' : '')}>
-            <span>{typing ? <Dots /> : <RichEmoji text={preview(last)} />}</span>
+        {((!!last && desk.previews !== false && (news > 0 || now - last.at < 86400000)) || typing) && (
+          <span key={typing ? 'typing' : last?.id} className={'peek ' + (typing ? 'dots' : '')}>
+            <span>{typing ? <Dots /> : <RichEmoji text={preview(last).slice(0, 70)} />}</span>
           </span>
         )}
       </span>
@@ -141,6 +142,7 @@ function Conversation({
   function stop() {
     if (hold.current) clearTimeout(hold.current);
   }
+  useEffect(() => () => stop(), []);
   function down(e: PointerEvent<HTMLButtonElement>) {
     if (e.button !== 0) return;
     moved.current = false;
@@ -202,7 +204,11 @@ function Conversation({
         }}
         onPointerDown={down}
         onPointerUp={finish}
-        onPointerCancel={finish}
+        onPointerCancel={() => {
+          stop();
+          moved.current = true;
+          setDrag(null);
+        }}
         onPointerMove={move}
         onClick={(e) => {
           if (!moved.current || e.detail === 0) {

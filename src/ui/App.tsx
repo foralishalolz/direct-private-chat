@@ -32,6 +32,7 @@ import './adaptive.css';
 import './continuity.css';
 import './workspace.css';
 import './violet.css';
+import './orchid.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -76,6 +77,8 @@ function Dock() {
         {tabs.map((name) => (
           <button
             key={name}
+            aria-label={name}
+            aria-description={name==='Messages'&&unreadTotal>0?unreadTotal+' unread':undefined}
             aria-current={tab === name ? 'page' : undefined}
             onClick={() => {
               buzz(6);

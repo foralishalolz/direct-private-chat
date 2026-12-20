@@ -1,0 +1,1128 @@
+/* Call surfaces follow the available viewport, including short landscape windows. */
+main.stage .app-canvas .calling.full {
+  --orb: clamp(52px, min(20cqw, 9.8dvh), 82px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding: calc(var(--top) + 18px) 14px max(22px, calc(var(--safe) + 12px));
+  gap: clamp(12px, 2.4dvh, 28px);
+  background:
+    radial-gradient(ellipse at 50% -10%, #673eb9a1, transparent 65%),
+    linear-gradient(174deg, #211538, #0b0717 63%, #04030a);
+  color: white;
+}
+main.stage .app-canvas .calling:is(.incoming, .talking) :is(.caller, .answer-controls, .call-controls) {
+  position: relative;
+  inset: auto;
+  width: 100%;
+}
+main.stage .calling .caller {
+  gap: 6px;
+  grid-row: 1;
+  padding-top: 12px;
+  min-width: 0;
+}
+main.stage .calling .caller > .avatar {
+  box-shadow:
+    inset 0 1px 1px #fff6,
+    0 8px 25px #13032f40,
+    0 0 0 2px #fff2;
+  margin-bottom: 8px;
+  border-radius: 50%;
+}
+main.stage .calling .caller h1 {
+  font-size: clamp(25px, min(7.8cqw, 4.8dvh), 40px);
+  letter-spacing: -0.043em;
+  font-weight: 655;
+  max-width: 100%;
+}
+main.stage .calling .caller p {
+  font-size: 17px;
+  opacity: 1;
+  color: #dfd7f2;
+}
+main.stage .calling.incoming .caller {
+  padding-top: clamp(8px, 8vh, 82px);
+}
+main.stage .calling.incoming .caller h1 {
+  font-size: clamp(30px, 8.5cqw, 49px);
+}
+main.stage .calling.incoming .voice-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+.incoming-portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: -3;
+}
+main.stage .calling.with-poster .poster-dim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0b021cc9, transparent 45%, #0b0318e8);
+  z-index: -2;
+}
+main.stage .calling :is(.minimize, .call-share-trigger) {
+  height: 44px;
+  top: calc(12px + var(--top));
+  border-radius: 28px;
+}
+main.stage .calling .minimize {
+  width: 44px;
+  left: 14px;
+}
+main.stage .calling .call-share-trigger {
+  width: 44px;
+  overflow: hidden;
+  gap: 0;
+  font-size: 0;
+  padding: 0;
+}
+main.stage .calling .call-share-trigger svg {
+  width: 21px;
+  height: 21px;
+}
+main.stage .app-canvas .calling :is(.call-controls, .answer-controls) {
+  grid-row: 3;
+  max-width: 430px;
+}
+main.stage .app-canvas .calling .voice-controls {
+  width: min(100%, 400px);
+  row-gap: clamp(12px, 2.1dvh, 26px);
+}
+main.stage .app-canvas .calling .voice-controls button {
+  grid-area: auto;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  gap: 7px;
+  min-width: 0;
+}
+main.stage .app-canvas .calling .voice-controls i {
+  height: var(--orb);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 1px #ffffff24,
+    0 3px 12px #0001;
+}
+main.stage .app-canvas .calling .voice-controls button[aria-pressed='true'] > i {
+  color: #221537;
+  background: #fdfbff;
+}
+main.stage .app-canvas .calling .voice-controls button.hangup {
+  background: none;
+  color: white;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+}
+main.stage .app-canvas .calling .voice-controls .hangup i {
+  background: #ff4039;
+}
+main.stage .app-canvas .calling .hangup svg,
+main.stage .app-canvas .calling .accept svg {
+  fill: currentColor;
+}
+main.stage .calling .voice-controls button:disabled {
+  opacity: 0.44;
+}
+main.stage .calling .call-center {
+  grid-row: 2;
+  min-height: 0;
+  height: 100%;
+  width: min(100%, 478px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+}
+.sound-level {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 36px;
+}
+.sound-level i {
+  width: 3px;
+  height: 3px;
+  background: #ded0ff;
+  border-radius: 4px;
+  transition: height 0.12s;
+}
+.caption-pill,
+.call-transcript {
+  background: linear-gradient(125deg, #ffffff18, #c2a3ff0d);
+  box-shadow:
+    inset 0 1px 1px #ffffff26,
+    0 0 0 1px #ffffff19;
+  backdrop-filter: blur(16px);
+  color: white;
+}
+.caption-pill {
+  background: #ffffff12;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 26px;
+  font-size: 15px;
+  font-weight: 550;
+  padding: 0 18px;
+}
+.call-transcript {
+  width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+  border-radius: 30px;
+  padding: 12px 18px 16px;
+  animation: orchid-appear 0.32s var(--spring);
+  font-size: 16px;
+  line-height: 1.36;
+}
+.call-transcript:has(.transcript-lines) {
+  height: 100%;
+}
+.call-transcript header,
+.call-transcript form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.call-transcript header {
+  font-size: 15px;
+  color: #dbc3ff;
+  font-weight: 615;
+}
+.call-transcript header button,
+.call-transcript form button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  margin-left: auto;
+  background: #ffffff18;
+  flex-shrink: 0;
+}
+.call-transcript form {
+  background: #110c2366;
+  border-radius: 26px;
+  padding: 3px 4px 3px 15px;
+}
+.call-transcript form input {
+  min-width: 0;
+  flex: 1;
+  background: none;
+  color: white;
+  font-size: 16px;
+}
+.call-transcript form button:not([disabled]),
+.caption-opt button {
+  background: var(--brand);
+  color: white;
+}
+.caption-opt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.caption-opt > *:not(button, select) {
+  grid-column: 1/-1;
+}
+.caption-opt p,
+.call-transcript small {
+  color: #d3cae8;
+  font-size: 14px;
+}
+.caption-opt button,
+.caption-opt select {
+  padding: 8px 12px;
+  border-radius: 22px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 620;
+}
+.caption-opt button:only-of-type:last-child {
+  grid-column-end: -1;
+}
+.caption-opt select {
+  color: white;
+  background: #372659;
+}
+.transcript-lines {
+  flex: 1;
+  overflow: auto;
+  min-height: 55px;
+  font-size: clamp(18px, 5cqw, 25px);
+  font-weight: 570;
+  letter-spacing: -0.027em;
+  overflow-wrap: anywhere;
+}
+.transcript-lines p {
+  margin-bottom: 9px;
+}
+.transcript-lines small {
+  display: block;
+  font-weight: 510;
+  letter-spacing: 0;
+  margin-bottom: 2px;
+}
+.transcript-lines .partial,
+.transcript-lines > span {
+  opacity: 0.7;
+}
+.caption-retry {
+  font-size: 14px;
+  color: #eed5ff;
+  min-height: 38px;
+}
+.stage .app-canvas .calling .shared-stage.video-pair {
+  position: relative;
+  overflow: hidden;
+  background: #06050e;
+  border-radius: 26px;
+}
+.stage .calling .shared-stage.video-pair video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  max-height: 100%;
+  border-radius: 0;
+}
+.video-pair .video-inset,
+.video-pair .video-local {
+  position: absolute;
+  inset: 0;
+}
+.video-pair .video-inset {
+  inset: 14px 14px auto auto;
+  width: min(30%, 170px);
+  aspect-ratio: 3/4;
+  overflow: hidden;
+  border-radius: 19px;
+  box-shadow:
+    0 0 0 2px #fff5,
+    0 3px 25px #03011455;
+}
+.stage .calling .video-pair :is(.video-inset, .video-local) video {
+  transform: scaleX(-1);
+  object-fit: cover;
+}
+.stage .calling .video-pair p {
+  position: absolute;
+  bottom: 7%;
+  background: #0008;
+  padding: 10px 17px;
+  border-radius: 24px;
+}
+@media (min-width: 820px) and (min-height: 552px) {
+  main.stage .app-canvas .calling.full {
+    --orb: 70px;
+    padding-block: 5dvh;
+    gap: 20px;
+  }
+  .incoming-portrait {
+    object-fit: contain;
+    background: #10091f;
+  }
+  main.stage .calling .call-center {
+    max-height: 420px;
+  }
+}
+@media (max-height: 700px) {
+  main.stage .calling.talking .caller > .avatar {
+    display: none;
+  }
+  main.stage .app-canvas .calling.full {
+    gap: 10px;
+    padding-block: calc(var(--top) + 9px) max(10px, var(--safe));
+  }
+  main.stage .calling .caller {
+    padding: 6px 56px 0;
+  }
+  main.stage .calling .caller h1 {
+    font-size: 22px;
+  }
+  main.stage .calling .voice-controls button {
+    gap: 4px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 550px) and (min-width: 550px) {
+  main.stage .app-canvas .calling.full {
+    grid-template-columns: minmax(0, 1fr) minmax(228px, 38%);
+    grid-template-rows: auto minmax(0, 1fr);
+    --orb: clamp(48px, 14dvh, 66px);
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+  main.stage .app-canvas .calling :is(.answer-controls, .call-controls) {
+    grid-column: 2;
+    grid-row: 1/-1;
+    padding-top: 32px;
+  }
+  main.stage .calling .caller {
+    padding: 5px 0 0 48px;
+  }
+  main.stage .calling.incoming .caller {
+    grid-row: 1/-1;
+    padding: 0;
+  }
+  main.stage .app-canvas .calling .call-center {
+    grid-column: 1;
+  }
+  main.stage .calling .call-transcript {
+    border-radius: 20px;
+    padding: 6px 13px 10px;
+  }
+}
+@media (max-height: 480px) and (max-width: 549px) {
+  main.stage .app-canvas .calling.full {
+    display: flex;
+    overflow: auto;
+    gap: 15px;
+  }
+  main.stage .calling .call-center {
+    flex: none;
+    height: auto;
+  }
+  main.stage .calling .call-transcript {
+    max-height: 230px;
+  }
+}
+@keyframes orchid-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(9px);
+  }
+}
+/* The camera stays dark even when the chat uses a light theme. */
+main.stage .app-canvas .sheet-layer.instant-sheet > .sheet.large {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 600px);
+  max-width: none;
+  height: min(100%, 970px);
+  max-height: 100%;
+  background: #06050a;
+  color: white;
+  color-scheme: dark;
+  padding: 0;
+  overflow: hidden;
+}
+main.stage .app-canvas .instant-sheet .sheet-head {
+  background: transparent;
+  box-shadow: none;
+  min-height: 64px;
+  padding: 5px 12px;
+  border: 0;
+  position: relative;
+}
+main.stage .app-canvas .instant-sheet .grabber {
+  display: none;
+}
+main.stage .app-canvas .instant-sheet .sheet-head h2 {
+  font-weight: 750;
+  font-size: 20px;
+  color: white;
+  margin-top: -14px;
+}
+main.stage .app-canvas .instant-sheet .sheet-x {
+  color: white;
+  background: #ffffff15;
+  width: 40px;
+  height: 40px;
+}
+.instant-clock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #d6c5ff;
+  font-weight: 620;
+}
+main.stage .app-canvas .instant-sheet .sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.7dvh, 26px);
+  padding: 8px 12px max(16px, var(--safe));
+  overflow: auto;
+}
+main.stage .instant-sheet .instant-view {
+  background: #100d18;
+  min-height: 128px;
+  border-radius: 28px;
+  isolation: isolate;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+}
+main.stage .instant-sheet .instant-view:not(.reviewing) video {
+  object-fit: cover;
+}
+main.stage .instant-sheet .instant-view.reviewing :is(video, img) {
+  object-fit: contain;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  animation: orchid-appear 0.24s var(--spring);
+}
+main.stage .instant-sheet .instant-view.reviewing {
+  background: #0d0a14;
+}
+main.stage .app-canvas .instant-view .instant-tools {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  top: 14px;
+  padding: 3px;
+  flex-flow: column;
+  gap: 2px;
+  background: #09061675;
+  backdrop-filter: blur(18px);
+  border-radius: 26px;
+}
+main.stage .instant-sheet .instant-tools :is(button, label) {
+  position: relative;
+  width: 41px;
+  height: 41px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  color: white;
+  background: none;
+}
+main.stage .instant-sheet .instant-tools button[aria-pressed='true'] {
+  background: #eee5ff;
+  color: #472381;
+}
+main.stage .instant-sheet .instant-tools select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+  cursor: pointer;
+}
+.instant-tools label:focus-within {
+  outline: 2px solid #cfb2ff;
+}
+main.stage .instant-sheet .instant-status {
+  inset: auto auto 14px 50%;
+  transform: translateX(-50%);
+  font-weight: 560;
+  font-size: 13px;
+  padding: 8px 13px;
+  pointer-events: none;
+}
+main.stage .instant-sheet .instant-info {
+  max-width: 74%;
+  background: #0e091dee;
+  z-index: 4;
+}
+.instant-inset,
+.swap-inset {
+  position: absolute;
+  left: 3.8%;
+  top: 3.8%;
+  width: 29%;
+  aspect-ratio: 0.78;
+  border-radius: 17%;
+  max-height: 37%;
+  overflow: hidden;
+}
+.instant-inset {
+  border: 3px solid #10061a;
+  box-shadow: 0 3px 16px #0003;
+  animation: orchid-appear 0.28s var(--spring);
+}
+.instant-inset canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.swap-inset {
+  align-items: flex-end;
+  justify-content: flex-end;
+  z-index: 3;
+}
+.swap-inset svg {
+  background: #110923bb;
+  border: 1px solid #ffffff40;
+  backdrop-filter: blur(14px);
+  padding: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+main.stage .instant-sheet .instant-controls {
+  gap: clamp(14px, 2.7dvh, 28px);
+  flex: none;
+  padding-block: 4px;
+}
+main.stage .instant-sheet .instant-buttons {
+  justify-content: space-between;
+  gap: 0;
+  width: min(85%, 368px);
+}
+main.stage .instant-sheet .instant-buttons button:not(.shutter) {
+  width: 50px;
+  height: 50px;
+  background: none;
+  color: white;
+}
+main.stage .instant-sheet .instant-buttons button[aria-pressed='true'] {
+  color: #ffe178;
+}
+main.stage .instant-sheet .instant-buttons .shutter {
+  width: clamp(58px, 10.5dvh, 88px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 4px solid #06050a;
+  outline: 4px solid white;
+}
+main.stage .instant-sheet .instant-buttons .rolling {
+  background: #27131c;
+  color: #ff4047;
+}
+main.stage .instant-sheet .instant-buttons button:active {
+  scale: 0.88;
+}
+main.stage .instant-sheet .instant-modes {
+  background: #191622;
+  gap: 2px;
+}
+main.stage .instant-sheet .instant-modes button {
+  padding: 0 17px;
+  min-height: 37px;
+  font-size: 14px;
+  font-weight: 585;
+}
+.instant-review {
+  width: min(100%, 370px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.instant-review button {
+  background: #ffffff14;
+  min-height: 52px;
+  border-radius: 32px;
+  gap: 7px;
+  font-size: 17px;
+  font-weight: 620;
+}
+.instant-review .send-instant {
+  background: var(--brand);
+  color: white;
+}
+.instant-review small {
+  color: #c9c0de;
+  grid-column: 1/-1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+@media (max-width: 700px), (max-height: 550px) {
+  main.stage .app-canvas .sheet-layer.instant-sheet {
+    padding: 0;
+    align-items: stretch;
+    justify-content: center;
+  }
+  main.stage .app-canvas .sheet-layer.instant-sheet > .sheet.large {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    padding-top: var(--top);
+  }
+}
+@media (min-width: 840px) and (min-height: 551px) {
+  main.stage .app-canvas .sheet-layer.instant-sheet > .sheet.large {
+    width: min(880px, 92vw);
+    height: min(90dvh, 810px);
+  }
+  main.stage .app-canvas .instant-sheet .sheet-body {
+    padding: 8px 20px 20px;
+  }
+}
+@media (max-height: 550px) and (min-width: 550px) {
+  main.stage .app-canvas .instant-sheet .sheet-body {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px 14px 10px;
+  }
+  main.stage .instant-sheet .instant-view {
+    height: 100%;
+  }
+  main.stage .instant-sheet .instant-modes button {
+    padding: 0 9px;
+  }
+  main.stage .instant-sheet .instant-review {
+    display: flex;
+    flex-direction: column;
+  }
+  main.stage .instant-review button {
+    width: 90%;
+  }
+  main.stage .instant-sheet .instant-buttons {
+    width: 100%;
+  }
+  main.stage .app-canvas .instant-view .instant-tools {
+    flex-flow: row;
+  }
+}
+@media (max-height: 455px) {
+  main.stage .app-canvas .instant-sheet .sheet-head {
+    min-height: 50px;
+  }
+  main.stage .app-canvas .instant-sheet .sheet-head h2 {
+    font-size: 17px;
+  }
+  main.stage .app-canvas .instant-sheet .sheet-head .instant-clock {
+    bottom: 2px;
+  }
+}
+/* Messages and Calls share a quiet violet neutral with brighter, tactile selections. */
+main.stage {
+  --bg: #faf9ff;
+  --sub: #68627b;
+  --text: #1c1730;
+  --field: #54428712;
+  --panel: #fdfcff;
+  --action: #6934d4;
+  --action-fill: #7942e9;
+  --wash: #eee8ff;
+  --brand: linear-gradient(135deg, #9958f3, #743ee3 68%, #6838d9);
+  --bloom: radial-gradient(ellipse 92% 230px at 40% -124px, #e2d4ff, transparent), var(--bg);
+}
+main.stage.dark {
+  --bg: #0d0b17;
+  --panel: #181526;
+  --sub: #b9b2cd;
+  --text: #faf8ff;
+  --field: #d4c1ff14;
+  --action: #c5a6ff;
+  --action-fill: #8d57ed;
+  --wash: #2c2347;
+  --brand: linear-gradient(130deg, #9b57e5, #7d42ea 62%, #6939d2);
+  --bloom: radial-gradient(ellipse 100% 320px at 35% -128px, #49297688, transparent), var(--bg);
+}
+main.stage .app-canvas :is(.title-line, .message-headline) h1 {
+  letter-spacing: -0.048em;
+  font-weight: 735;
+}
+main.stage .app-canvas .inbox-heading .toolbar {
+  margin-bottom: 13px;
+}
+main.stage .app-canvas .inbox .search-input {
+  border-radius: 14px;
+  min-height: 41px;
+}
+main.stage .app-canvas .search-input:not(:focus-within) {
+  box-shadow: none;
+}
+main.stage .app-canvas .toolbar .circle,
+main.stage .app-canvas .title-line .circle {
+  width: 42px;
+  height: 42px;
+}
+main.stage .app-canvas .inbox .pinned-grid {
+  --portrait: clamp(66px, 20.9vw, 92px);
+  margin: 18px 12px 10px;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  padding: 4px 2px 12px;
+  gap: 20px 6px;
+}
+main.stage .app-canvas .inbox .pinned-grid:has(.peek) {
+  padding-top: 27px;
+  row-gap: 38px;
+}
+main.stage .app-canvas .inbox .pin-photo {
+  width: var(--portrait);
+  height: var(--portrait);
+}
+main.stage .app-canvas .inbox .pin-photo .avatar {
+  --dim: var(--portrait) !important;
+  box-shadow: 0 1px 2px #220a520e;
+}
+main.stage .app-canvas .inbox .pinned .peek {
+  --peek: color-mix(in srgb, var(--panel) 86%, var(--action));
+  left: 50%;
+  bottom: calc(100% - 2px);
+  transform: translateX(-50%);
+  background: var(--peek);
+  max-width: calc(var(--portrait) + 20px);
+  color: var(--text);
+  padding: 5px 10px;
+  line-height: 17px;
+  font-size: 13px;
+  font-weight: 490;
+  letter-spacing: -0.02em;
+  box-shadow:
+    0 2px 8px #13083409,
+    inset 0 1px 0 var(--highlight);
+}
+main.stage .app-canvas .inbox .pinned .peek.dots {
+  left: 70%;
+  padding: 10px 12px;
+  bottom: calc(100% - 3px);
+}
+main.stage .app-canvas .pinned .peek.dots :is(i, b) {
+  background: var(--sub);
+}
+main.stage .app-canvas .inbox .pinned .pin-name {
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: -0.018em;
+  color: var(--sub);
+}
+main.stage .app-canvas .inbox .pinned[aria-current='true'] .pin-name {
+  color: var(--action);
+  font-weight: 660;
+}
+main.stage .app-canvas .inbox .pinned[aria-current='true'] .pin-photo .avatar {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+main.stage .app-canvas .pin-photo .unread-dot {
+  top: 5px;
+  left: 0;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+main.stage .app-canvas .inbox .convo-top > svg.symbol-right {
+  display: block;
+  color: var(--muted);
+  height: 13px;
+  width: 13px;
+}
+main.stage .app-canvas .inbox .convo-text {
+  padding-block: 12px;
+}
+main.stage .app-canvas .inbox .convo-top strong {
+  letter-spacing: -0.026em;
+}
+main.stage .app-canvas .inbox .convo-preview {
+  line-height: 1.28;
+  letter-spacing: -0.014em;
+}
+main.stage .app-canvas .inbox .convo-top time {
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+main.stage .app-canvas .inbox-views button {
+  border-radius: 10px;
+  min-height: 34px;
+}
+main.stage .app-canvas .dock.glass .dock-puck {
+  background: color-mix(in srgb, var(--action) 14%, var(--raised));
+  box-shadow:
+    var(--edge),
+    0 2px 9px #39167510;
+  transition: transform 0.37s cubic-bezier(0.28, 0.9, 0.24, 1.11);
+}
+main.stage .app-canvas .dock button[aria-current='page'] :is(.symbol-Phone, .symbol-Messages, .person-fill) {
+  fill: currentColor;
+}
+main.stage .app-canvas .dock button[aria-current='page'] .app-glyph {
+  animation: orchid-symbol 0.38s cubic-bezier(0.22, 0.88, 0.37, 1.17);
+}
+main.stage .app-canvas .phone-page .phone-label {
+  margin: 19px 0 7px;
+}
+main.stage .app-canvas .phone-page :is(.phone-label h3, .call-day) {
+  font-size: 19px;
+  font-weight: 665;
+  letter-spacing: -0.029em;
+}
+.call-day {
+  margin: 21px 0 7px;
+}
+main.stage .app-canvas .phone-page .phone-label button {
+  border-radius: 20px;
+  padding-inline: 11px;
+  background: var(--field);
+  min-height: 38px;
+}
+main.stage .app-canvas .phone-page .recent-item button:last-child {
+  width: 42px;
+}
+main.stage .app-canvas .phone-page .recent-item {
+  gap: 0;
+}
+main.stage .app-canvas .phone-page .recent-item button:first-child {
+  justify-content: flex-start;
+  gap: 11px;
+}
+main.stage .app-canvas .favorite-rail {
+  padding-top: 6px;
+  gap: 12px;
+}
+main.stage .app-canvas .favorite-rail button {
+  flex: 0 0 72px;
+  overflow: hidden;
+  width: 72px;
+}
+main.stage .app-canvas .favorite-rail .quick-name {
+  color: var(--sub);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+main.stage .app-canvas .phone-page .recent-item b {
+  font-weight: 615;
+  letter-spacing: -0.018em;
+}
+main.stage .app-canvas .phone-page .recent-item time {
+  font-variant-numeric: tabular-nums;
+}
+main.stage .app-canvas .phone-users .soft-icon,
+main.stage .app-canvas .people-sheet .soft-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--field);
+  color: var(--action);
+}
+main.stage .app-canvas :is(.tap-menu, .tap-bar, .filter-menu, .fx-pager).glass {
+  background: var(--crystal);
+  box-shadow: var(--edge), var(--float);
+  backdrop-filter: blur(28px) saturate(145%);
+}
+main.stage .app-canvas .tap-menu .action-row {
+  min-height: 46px;
+}
+main.stage .app-canvas .tap-bar button {
+  transition:
+    scale 0.22s cubic-bezier(0.17, 0.88, 0.39, 1.34),
+    background 0.18s;
+}
+main.stage .app-canvas .tap-bar button[aria-pressed='true'] {
+  background: var(--wash);
+  box-shadow: var(--edge);
+}
+main.stage .app-canvas .tap-bar button:active {
+  scale: 1.17;
+}
+main.stage .app-canvas .effects-modal {
+  background: color-mix(in srgb, var(--bg) 53%, transparent);
+  backdrop-filter: blur(24px) saturate(125%);
+  isolation: isolate;
+}
+main.stage .app-canvas .effects-modal h3 {
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  font-size: 19px;
+}
+main.stage .app-canvas .effects-modal .segments {
+  width: min(95%, 278px);
+}
+main.stage .app-canvas .effects-modal .fx-center {
+  width: 100%;
+  max-width: 580px;
+  align-self: center;
+}
+main.stage .app-canvas .effects-modal .fx-options {
+  gap: 12px;
+}
+main.stage .app-canvas .fx-options > div {
+  min-height: 42px;
+}
+main.stage .app-canvas .fx-options .option-dot {
+  width: 36px;
+  height: 36px;
+  background: color-mix(in srgb, var(--sub) 46%, transparent);
+  box-shadow: inset 0 1px 1px #ffffff34;
+}
+main.stage .app-canvas .fx-pager {
+  border-radius: 28px;
+  margin-bottom: 2dvh;
+  padding: 8px 5px 3px;
+}
+main.stage .app-canvas .fx-pager b {
+  font-size: 15px;
+  letter-spacing: -0.018em;
+}
+main.stage .app-canvas .fx-pager span {
+  gap: 0;
+  margin: 0;
+}
+main.stage .app-canvas .fx-pager span button {
+  width: clamp(16px, 4.7vw, 23px);
+  height: 27px;
+}
+main.stage .app-canvas .fx-pager span button:after {
+  inset: auto;
+  width: 6px;
+  height: 6px;
+  transition: scale 0.24s;
+}
+main.stage .app-canvas .fx-pager span button[aria-pressed='true']:after {
+  scale: 1.28;
+}
+main.stage .app-canvas .fx-pager > button {
+  height: 44px;
+  width: 44px;
+}
+main.stage .app-canvas .effects-modal:has(.screen-effect) .fx-center {
+  padding-top: 12%;
+}
+@keyframes orchid-symbol {
+  0% {
+    transform: scale(0.78);
+  }
+  54% {
+    transform: translateY(-2px) scale(1.13);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  main.stage
+    .app-canvas
+    :is(
+      .soft-icon,
+      .sheet-x,
+      .sheet-back,
+      .circle,
+      .segments button,
+      .inbox-views button,
+      .filter-menu button
+    ):enabled:hover {
+    box-shadow:
+      var(--edge),
+      0 2px 10px #713bd113;
+    color: var(--action);
+  }
+  main.stage
+    .app-canvas
+    :is(.favorite-rail button, .pinned, .voice-controls button):enabled:hover
+    :is(.avatar, i:not(.unread-dot)) {
+    scale: 1.045;
+  }
+  main.stage .app-canvas :is(.favorite-rail button, .pinned, .voice-controls button) :is(.avatar, i:not(.unread-dot)) {
+    transition: scale 0.24s var(--spring);
+  }
+  main.stage .app-canvas :is(.convo-inner, .phone-page .recent-item, .person-row, .tap-menu .action-row):hover {
+    background-color: var(--field);
+  }
+}
+@media (min-width: 900px) {
+  main.stage .app-canvas .inbox .pinned-grid {
+    --portrait: clamp(63px, 5.1vw, 76px);
+  }
+  main.stage .app-canvas .inbox .pinned .peek {
+    font-size: 12px;
+  }
+  main.stage .app-canvas .inbox .pinned .pin-name {
+    font-size: 13px;
+  }
+  main.stage .app-canvas .inbox .convo-text {
+    padding-block: 9px;
+  }
+  main.stage .app-canvas .toolbar .circle,
+  main.stage .app-canvas .title-line .circle {
+    width: 38px;
+    height: 38px;
+  }
+}
+@media (max-height: 520px) {
+  main.stage .app-canvas .effects-modal {
+    padding-block: 9px;
+    gap: 5px;
+  }
+  main.stage .app-canvas .fx-options > div {
+    min-height: 35px;
+  }
+  main.stage .app-canvas .effects-modal .fx-options {
+    gap: 3px;
+  }
+  main.stage .app-canvas .effects-modal .fx-center {
+    padding-top: 0 !important;
+  }
+  main.stage .app-canvas .effects-modal > .circle {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.stage .app-canvas * {
+    transition-duration: 0s !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+main.stage.reduced .app-canvas * {
+  transition-duration: 0s !important;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+}
+main.stage .app-canvas .moment-duo {
+  width: 100%;
+  height: 48px;
+  background: var(--wash);
+  border-radius: 18px;
+  color: var(--action);
+  margin-bottom: 14px;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 590;
+}
+main.stage .app-canvas .effects-modal .fx-center .msg-bubble {
+  height: auto;
+  min-height: 0;
+}
+main.stage .app-canvas .effects-modal .fx-center .msg-bubble:not(.invisible-ink) {
+  overflow: auto;
+}
+main.stage .app-canvas .effects-modal .fx-center .msg-bubble.tail:before {
+  display: none;
+}
+main.stage .app-canvas .effects-modal:focus-visible {
+  outline: none;
+}
+main.stage .app-canvas .chat-send .app-glyph {
+  stroke-width: 2.65;
+}
+@media (max-width: 359px) {
+  main.stage .app-canvas .moments-page .title-line {
+    gap: 5px;
+  }
+  main.stage .app-canvas .moments-page .title-line .circle {
+    width: 36px;
+    height: 36px;
+  }
+}
+/* Preserve the entire scene and the inset, including webcam landscape shots. */
+main.stage .app-canvas .post-body:has(>img){aspect-ratio:auto;}
+main.stage .app-canvas .post-body>img{
+  display:block;width:100%;height:auto;max-height:76dvh;object-fit:contain;
+}
+main.stage .app-canvas .story-frame > img,main.stage .app-canvas .form-block .vault-cover{object-fit:contain}
+main.stage .app-canvas .instant-sheet .instant-view:has(.instant-info) .instant-tools{opacity:.88}
+main.stage .app-canvas .instant-sheet .instant-view:has(.instant-info) .instant-info{max-width:min(68%,355px)}

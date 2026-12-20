@@ -19,8 +19,8 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       <div className="update-heading">
         <img src="/app-192.png" alt="" />
         <div>
-          <strong>bitchat 2.52.0</strong>
-          <small>Violet design and smoother Live Mode</small>
+          <strong>bitchat 2.53.0</strong>
+          <small>Video calls, live captions and Duo</small>
         </div>
       </div>
       <button
@@ -39,6 +39,21 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
         </i>
       </button>
       <div className="grouped">
+        <button
+          onClick={() => {
+            close();
+            find({ title: 'New Call', mode: 'call' });
+          }}
+        >
+          <span className="pref-square">
+            <Icon name="Phone" size={20} />
+          </span>
+          <span>
+            <b>Call a friend</b>
+            <small>Video and live captions</small>
+          </span>
+          <ChevronRight size={17} />
+        </button>
         <button onClick={() => toggle(true)}>
           <span className="pref-square">
             <AlertIcon size={20} />
@@ -76,8 +91,8 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
             <Gem glyph="🥰" />
           </span>
           <span>
-            <b>More ways to say it</b>
-            <small>Sticker packs and cutouts</small>
+            <b>Duo Instants</b>
+            <small>Two photos, one Instant</small>
           </span>
           <ChevronRight size={17} />
         </button>

@@ -1,15 +1,15 @@
 import { Bin } from './icons';
-import { useState } from 'react';
+import { useState, Fragment } from 'react';
 import { Info, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Plus, Star } from 'lucide-react';
 import { clock, dayLabel, duration, firstName, real, stamp } from '@/lib/model';
 import { useApp } from './store';
-import { Avatar, Circle, Empty, PersonRow, Row, Search, Segments, Sheet, usePeople } from './UI';
+import { Avatar, Circle, Empty, PersonRow, Row, Search, Segments, Sheet, useCallContacts } from './UI';
 import { Icon } from './icons';
 import './phone.css';
 
 const options = ['Recents', 'Friends'] as const;
 function CallDetail({ id, close }: { id: string; close: () => void }) {
-  const { desk, people, open, update, now, startCall } = useApp(),
+  const { desk, people, open, update, now, startCall, displayName } = useApp(),
     p = people[id],
     fav = desk.favorites.includes(id);
   const calls = desk.calls.filter((c) => c.person === id);
@@ -18,8 +18,7 @@ function CallDetail({ id, close }: { id: string; close: () => void }) {
       <div className="call-detail">
         <div className="contact-hero">
           <Avatar person={p} size={88} />
-          <h2>{p.name}</h2>
-          <p>@{p.username}</p>
+          <h2>{displayName(id)}</h2>
         </div>
         <div className="contact-actions">
           <button
@@ -92,22 +91,25 @@ function CallDetail({ id, close }: { id: string; close: () => void }) {
   );
 }
 function Recents() {
-  const { people, rooms, desk, find, startCall, update, toast, now, blockedIds } = useApp(),
+  const { people, desk, find, startCall, update, toast, now, blockedIds, displayName, folder } = useApp(),
     [info, details] = useState(''),
     [missed, select] = useState(false);
-  const visible = desk.favorites.filter(
-    (k) =>
-      people[k] &&
-      (people[k].friend || rooms[k]?.letters.length || desk.calls.some((c) => c.person === k && c.seconds > 0)) &&
-      !blockedIds.includes(k) &&
-      real(k),
-  );
+  const contacts = useCallContacts('');
+  const known = new Set(contacts.map((p) => p.id));
+  const favorites = desk.favorites.filter((id) => known.has(id));
+  const visible = favorites.length ? favorites : contacts.slice(0, 8).map((p) => p.id);
   const list = desk.calls.filter(
-    (c) => people[c.person] && !blockedIds.includes(c.person) && real(c.person) && (!missed || c.type === 'missed'),
+    (c) =>
+      people[c.person] &&
+      folder(c.person) !== 'Spam' &&
+      !blockedIds.includes(c.person) &&
+      real(c.person) &&
+      (!missed || c.type === 'missed'),
   );
   const pick = () =>
     find({
       title: 'Add Favorite',
+      callContacts: true,
       mode: 'select',
       select: (id) => {
         if (!desk.favorites.includes(id)) {
@@ -123,7 +125,7 @@ function Recents() {
       {visible.length ? (
         <>
           <div className="phone-label">
-            <h3>Favorites</h3>
+            <h3>{favorites.length ? 'Favorites' : 'Quick call'}</h3>
             <button aria-label="Add favorite" onClick={pick}>
               <Plus size={21} strokeWidth={2.4} />
             </button>
@@ -139,50 +141,56 @@ function Recents() {
                 }}
               >
                 <Avatar person={people[id]} size={64} />
-                {firstName(people[id])}
+                <span className="quick-name">{displayName(id)}</span>
               </button>
             ))}
           </div>
         </>
-      ) : (
-        <button className="first-favorite" aria-label="Add favorite" onClick={pick}>
-          <Plus size={17} />
-          Add favorite
-        </button>
-      )}
+      ) : null}
       <div className="phone-label">
-        <h3>{missed ? 'Missed Calls' : 'Recent Calls'}</h3>
-        <button onClick={() => select(!missed)}>{missed ? 'Show All' : 'Missed'}</button>
+        <h3>{missed ? 'Missed' : list.length ? dayLabel(list[0].at, now) : 'Recents'}</h3>
+        {!!desk.calls.length && <button onClick={() => select(!missed)}>{missed ? 'Show all' : 'Missed'}</button>}
       </div>
-      {list.map((c) => (
-        <div className="recent-item" key={c.id}>
-          <button onClick={() => startCall(c.person)}>
-            <Avatar person={people[c.person]} size={47} />
-            <div>
-              <b className={c.type === 'missed' ? 'danger' : ''}>{people[c.person].name}</b>
-              <small>
-                {c.type === 'missed' ? (
-                  <PhoneMissed size={14} />
-                ) : c.type === 'incoming' ? (
-                  <PhoneIncoming size={14} />
-                ) : (
-                  <PhoneOutgoing size={14} />
-                )}
-                {c.type === 'missed' ? 'Missed' : c.type === 'incoming' ? 'Incoming' : 'Outgoing'}
-              </small>
-            </div>
-            <time>{stamp(c.at, now)}</time>
-          </button>
-          <button aria-label={'Details for ' + people[c.person].name} onClick={() => details(c.person)}>
-            <Info size={21} />
-          </button>
-        </div>
+      {list.map((c, i) => (
+        <Fragment key={c.id}>
+          {!missed && i > 0 && dayLabel(list[i - 1].at, now) !== dayLabel(c.at, now) && (
+            <h3 className="call-day">{dayLabel(c.at, now)}</h3>
+          )}
+          <div className="recent-item">
+            <button onClick={() => startCall(c.person)}>
+              <Avatar person={people[c.person]} size={47} />
+              <div>
+                <b className={c.type === 'missed' ? 'danger' : ''}>{displayName(c.person)}</b>
+                <small>
+                  {c.type === 'missed' ? (
+                    <PhoneMissed size={14} />
+                  ) : c.type === 'incoming' ? (
+                    <PhoneIncoming size={14} />
+                  ) : (
+                    <PhoneOutgoing size={14} />
+                  )}
+                  {c.type === 'missed' ? 'Missed' : c.type === 'incoming' ? 'Incoming' : 'Outgoing'}
+                  {c.seconds > 0 ? ' · ' + duration(c.seconds) : ''}
+                </small>
+              </div>
+              <time>{missed ? stamp(c.at, now) : clock(c.at)}</time>
+            </button>
+            <button aria-label={'Details for ' + people[c.person].name} onClick={() => details(c.person)}>
+              <Info size={21} />
+            </button>
+          </div>
+        </Fragment>
       ))}
       {!list.length && (
         <div className="collection-empty">
           <span className="collection-emblem">{missed ? <PhoneMissed /> : <PhoneCall />}</span>
           <h3>{missed ? 'No missed calls' : 'No recent calls'}</h3>
-          {!missed && (
+          {!missed && !contacts.length && (
+            <button className="primary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
+              Find friends
+            </button>
+          )}
+          {!missed && !!contacts.length && (
             <button className="primary" onClick={() => find({ title: 'New Call', mode: 'call' })}>
               Start a call
             </button>
@@ -196,14 +204,14 @@ function Recents() {
 function Friends() {
   const { startCall, open } = useApp(),
     [q, set] = useState('');
-  const list = usePeople(q, true).filter((p) => p.friend && !p.members);
+  const list = useCallContacts(q);
   return (
     <div className="phone-users">
-      <Search value={q} onChange={set} placeholder="Search name or username" />
+      <Search value={q} onChange={set} placeholder="Search friends" />
       {list.map((p) => (
         <PersonRow key={p.id} p={p} select={() => open(p.id)} call={() => startCall(p.id)} />
       ))}
-      {!list.length && <Empty icon={<Icon name="search" size={43} />} text="No matching friends" />}
+      {!list.length && <Empty icon={<Icon name="search" size={43} />} text="No matching contacts" />}
     </div>
   );
 }
@@ -213,8 +221,8 @@ export default function Phone() {
   return (
     <div className="scroll full padded-page phone-page">
       <div className="title-line">
-        <h1>Phone</h1>
-        <Circle label="Search people" onClick={() => find({ title: 'Find People', mode: 'both' })}>
+        <h1>Calls</h1>
+        <Circle label="Search people" onClick={() => find({ title: 'Friends', mode: 'both', callContacts: true })}>
           <Icon name="search" size={23} />
         </Circle>
         <Circle label="New call" onClick={() => find({ title: 'New Call', mode: 'call' })}>

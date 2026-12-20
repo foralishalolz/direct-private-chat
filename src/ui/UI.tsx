@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, CircleX, Phone, Send, X } from 'lucide-react';
+import { Check, CircleX, Phone, X } from 'lucide-react';
 import { match, real, type Person } from '@/lib/model';
 import { useApp } from './store';
 import { request } from './api';
@@ -174,7 +174,7 @@ export function SendButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label?: string }) {
   return (
     <button aria-label={label} className={'send-btn ' + className} {...props}>
-      {className === 'chat-send' ? <Send size={17} fill="currentColor" /> : <Icon name="arrowUp" size={22} />}
+      <Icon name="arrowUp" size={22} />
     </button>
   );
 }
@@ -468,8 +468,14 @@ export function Search({
     r.onresult = (e) => onChange(e.results[0][0].transcript.replace(/\.$/, ''));
     r.onend = () => setListening(false);
     r.onerror = () => toast('Couldn’t hear you. Check microphone access.');
-    setListening(true);
-    r.start();
+    try {
+      r.start();
+      setListening(true);
+    } catch {
+      setListening(false);
+      toast('Voice search unavailable.');
+      input.current?.focus();
+    }
   }
   return (
     <div className={'search-input ' + (listening ? 'listening' : '')} onClick={() => input.current?.focus()}>
@@ -583,10 +589,33 @@ export function PersonRow({
     </div>
   );
 }
+export function useCallContacts(q: string) {
+  const { directory, blockedIds, folder, desk, rooms, displayName, call } = useApp();
+  const recent = new Map<string, number>();
+  for (const item of desk.calls)
+    if (item.seconds > 0) recent.set(item.person, Math.max(item.at, recent.get(item.person) || 0));
+  const seen = (id: string) => Math.max(rooms[id]?.letters.at(-1)?.at || 0, recent.get(id) || 0);
+  return directory
+    .filter(
+      (p) =>
+        real(p.id) &&
+        !p.members &&
+        !blockedIds.includes(p.id) &&
+        p.id !== call?.id &&
+        p.id !== call?.additional &&
+        folder(p.id) !== 'Spam' &&
+        (p.friend || seen(p.id) > 0) &&
+        (!q.trim() || match(p, q) || displayName(p.id).toLocaleLowerCase().includes(q.trim().toLocaleLowerCase())),
+    )
+    .sort((a, b) => seen(b.id) - seen(a.id) || a.name.localeCompare(b.name));
+}
 export function PeopleSheet() {
   const { finder, find, startCall, open, user, setRegister } = useApp();
   const [q, setQ] = useState('');
-  const list = usePeople(q, true).filter(
+  const local = finder?.callContacts || finder?.mode === 'call';
+  const contacts = useCallContacts(local ? q : '');
+  const matches = usePeople(local ? '' : q, true);
+  const list = (local ? contacts : matches).filter(
     (p) => (!p.members || finder?.allowGroups) && (finder?.section !== 'Friends' || p.friend),
   );
   if (!finder) return null;

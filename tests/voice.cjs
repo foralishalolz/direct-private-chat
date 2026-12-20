@@ -15,7 +15,7 @@ const { chromium } = require('playwright'),
     pass = randomUUID(),
     users = [];
   async function add(i) {
-    const p = await browser.newPage({ viewport: { width: 390, height: 844 }, permissions: ['microphone'] });
+    const p = await browser.newPage({ viewport: { width: 390, height: 844 }, permissions: ['microphone', 'camera'] });
     p.setDefaultTimeout(14000);
     p.on('pageerror', (e) => console.log('Browser error', e.message));
     p.on('response', (r) => {
@@ -41,6 +41,17 @@ const { chromium } = require('playwright'),
         window.capture = stream;
         stream.oninactive = () => clearInterval(timer);
         return stream;
+      };
+      window.SpeechRecognition = class {
+        start() {
+          window.speech = this;
+        }
+        abort() {
+          window.speech = null;
+        }
+        say(transcript, isFinal) {
+          this.onresult({ resultIndex: 0, results: [{ isFinal, 0: { transcript } }] });
+        }
       };
       const PC = RTCPeerConnection;
       window.RTCPeerConnection = class extends PC {
@@ -81,6 +92,17 @@ const { chromium } = require('playwright'),
     });
     assert.ok(s.ok());
     await Promise.all(users.map((x) => x.p.goto(address)));
+    let lostRing = 0;
+    await a.p.route('**/api/sync', (route) => {
+      if (
+        route.request().method() === 'POST' &&
+        route.request().postDataJSON()?.signal?.type === 'ring' &&
+        !lostRing++
+      ) {
+        return route.abort('failed');
+      }
+      return route.continue();
+    });
     await a.p.locator('.convo-inner').first().click();
     await a.p.getByRole('button', { name: 'Voice Call', exact: true }).click();
     await b.p.locator('.pick-up .accept').waitFor();
@@ -105,6 +127,112 @@ const { chromium } = require('playwright'),
     }
     const click = (p, name) => p.getByRole('button', { name, exact: true }).click();
     const trigger = 'Share screen or watch together';
+    const shot = async (name) => {
+      if (process.env.SCREENSHOTS) await a.p.screenshot({ path: '../orchid' + name + '.png' });
+    };
+    await a.p.locator('.caption-pill').waitFor();
+    assert.equal(lostRing, 2);
+    await shot('Call');
+    const before = await a.p.evaluate(() => {
+      const sdp = window.pc.localDescription.sdp;
+      Object.defineProperty(window.pc, 'connectionState', { configurable: true, value: 'disconnected' });
+      window.pc.dispatchEvent(new Event('connectionstatechange'));
+      return sdp;
+    });
+    await a.p.waitForFunction(
+      (old) => window.pc.localDescription?.sdp !== old && window.pc.signalingState === 'stable',
+      before,
+    );
+    await a.p.evaluate(() => {
+      delete window.pc.connectionState;
+      window.pc.dispatchEvent(new Event('connectionstatechange'));
+    });
+    await a.p.locator('.caption-pill').waitFor();
+    console.log('Dropped ring and simulated disconnect with ICE restart recovered');
+    await a.p.evaluate(() => {
+      navigator.mediaDevices.selectAudioOutput = async () => ({
+        deviceId: 'test-speaker',
+        label: 'Test loudspeaker',
+        kind: 'audiooutput',
+      });
+      HTMLMediaElement.prototype.setSinkId = async function (id) {
+        window.routeId = id;
+      };
+    });
+    await click(a.p, 'Speaker');
+    await click(a.p, 'Choose speaker');
+    await a.p.waitForFunction(() => window.routeId === 'test-speaker');
+    await click(a.p, 'Speaker');
+    await click(a.p, 'Device audio');
+    await a.p.waitForFunction(() => window.routeId === '');
+    await click(a.p, 'Speaker');
+    await a.p.getByLabel('Call volume').fill('0.6');
+    await a.p.waitForFunction(() => document.querySelector('audio[data-call]').volume === 0.6);
+    await a.p.locator('.voice-sheet .sheet-x').click();
+    await click(a.p, 'Friends');
+    await a.p.locator('.people-sheet .sheet-x').click();
+    await click(a.p, 'More');
+    await click(a.p, 'Hold');
+    await a.p.waitForFunction(
+      () => !window.pc.getSenders()[0].track.enabled && document.querySelector('audio[data-call]').muted,
+    );
+    await click(a.p, 'Resume call');
+    await click(a.p, 'Live captions');
+    await click(a.p, 'Invite to captions');
+    await b.p.getByText('Join captions', { exact: true }).waitFor();
+    assert(!(await a.p.evaluate(() => window.speech)));
+    await click(b.p, 'Join captions');
+    await a.p.waitForFunction(() => window.speech != null);
+    await a.p.evaluate(() => window.speech.say('On my', false));
+    await b.p.locator('.transcript-lines .partial').waitFor();
+    await a.p.evaluate(() => window.speech.say('On my way home', true));
+    await b.p.locator('.transcript-lines p').filter({ hasText: 'On my way home' }).waitFor();
+    assert.equal(await b.p.locator('.transcript-lines p').count(), 1);
+    await b.p.getByLabel('Type a caption').fill('See you soon!');
+    await click(b.p, 'Send caption');
+    await a.p.locator('.transcript-lines p').filter({ hasText: 'See you soon!' }).waitFor();
+    await shot('Captions');
+    for (const [width, height] of [
+      [320, 568],
+      [768, 1024],
+      [844, 390],
+      [1440, 900],
+    ]) {
+      await a.p.setViewportSize({ width, height });
+      await a.p.waitForTimeout(200);
+      assert(
+        await a.p.evaluate(() =>
+          ['.voice-controls', '.call-transcript'].every((selector) => {
+            const box = document.querySelector(selector).getBoundingClientRect();
+            return box.x >= 0 && box.y >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
+          }),
+        ),
+      );
+      await shot('Transcript' + width);
+    }
+    await a.p.setViewportSize({ width: 390, height: 844 });
+    await click(a.p, 'Mute');
+    await a.p.waitForFunction(() => !window.speech);
+    await click(a.p, 'Mute');
+    await a.p.waitForFunction(() => !!window.speech);
+    await click(b.p, 'Close captions');
+    await a.p.locator('.call-transcript').waitFor({ state: 'detached' });
+    await a.p.waitForFunction(() => !window.speech);
+    console.log('Passed volume, hold, friends, caption consent, live updates, manual captions and mute');
+    await click(a.p, 'Video');
+    await click(b.p, 'Join with camera');
+    for (const { p } of users)
+      await p.waitForFunction(() => document.querySelector('[aria-label="Call video"]')?.readyState >= 2);
+    await shot('Video');
+    await click(b.p, 'Stop video');
+    for (const { p } of users)
+      await p.waitForFunction(() => !window.pc.getSenders().some((s) => s.track?.kind === 'video'));
+    console.log('Passed two-way webcam and stop video');
+    await a.p.setViewportSize({ width: 780, height: 360 });
+    await shot('Landscape');
+    await a.p.setViewportSize({ width: 1250, height: 800 });
+    await shot('Desktop');
+    await a.p.setViewportSize({ width: 390, height: 844 });
     for (const { p } of users) {
       await p.route('https://www.youtube-nocookie.com/**', (r) =>
         r.fulfill({ contentType: 'text/html', body: 'Local player fixture' }),
@@ -144,9 +272,14 @@ const { chromium } = require('playwright'),
     );
     for (const { p } of users)
       await p.route('https://media.example.com/watch.webm', (route) => {
-        const range = route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/);
-        if (!range) return route.fulfill({ body: clip, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes' } });
-        const start = Number(range[1]), end = Math.min(range[2] ? Number(range[2]) : clip.length - 1, clip.length - 1);
+        const range = route
+          .request()
+          .headers()
+          .range?.match(/^bytes=(\d+)-(\d*)$/);
+        if (!range)
+          return route.fulfill({ body: clip, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes' } });
+        const start = Number(range[1]),
+          end = Math.min(range[2] ? Number(range[2]) : clip.length - 1, clip.length - 1);
         return route.fulfill({
           status: 206,
           body: clip.subarray(start, end + 1),
@@ -247,7 +380,7 @@ const { chromium } = require('playwright'),
                 src: v.currentSrc,
                 ready: v.readyState,
                 duration: v.duration,
-                ranges: Array.from({length:v.seekable.length},(_,i) => [v.seekable.start(i),v.seekable.end(i)]),
+                ranges: Array.from({ length: v.seekable.length }, (_, i) => [v.seekable.start(i), v.seekable.end(i)]),
                 error: v.error?.message,
                 t: v.currentTime,
                 paused: v.paused,

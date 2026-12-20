@@ -267,6 +267,11 @@ try {
   await draft.fill('Styled');
   await hold(p);
   await click(dialog(p), 'Send with effect');
+  await click(p, 'Screen');
+  await click(p, 'Heartbeat');
+  await p.waitForTimeout(460);
+  await shot(p, 'Heartbeat');
+  await click(p, 'Bubble');
   await click(p, 'Send with Slam');
   await p.waitForTimeout(440);
   assert.equal((await letters()).at(-1).fx, 'Slam');

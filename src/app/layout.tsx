@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     description: 'Messages, voice calls and moments with your favorite people.',
     images: ['/og-image.png'],
   },
-  icons: { apple: '/app-192.png?v=252' },
+  icons: { apple: '/app-192.png?v=253' },
   appleWebApp: { capable: true, title: 'bitchat', statusBarStyle: 'default' },
 };
 export const viewport: Viewport = {

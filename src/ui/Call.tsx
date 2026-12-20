@@ -4,18 +4,19 @@ import {
   AlarmClock,
   Check,
   ChevronDown,
-  ChevronRight,
   Headphones,
   MicOff,
   Pause,
-  Plus,
+  Captions,
+  Video,
+  Ellipsis,
   Speaker,
   Users,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import { duration, firstName, real, uid } from '@/lib/model';
+import { hasPhoto, duration, firstName, real, uid } from '@/lib/model';
 import { Avatar, Row, Sheet } from './UI';
 import { useApp, type CallState } from './store';
 import { Icon } from './icons';
@@ -24,8 +25,40 @@ import { request } from './api';
 import './caller.css';
 import { useCallShare, Sharing } from './CallShare';
 
+import { Transcript, useCallCaptions } from './CallCaptions';
+
+type AudioPicker = MediaDevices & { selectAudioOutput?: () => Promise<MediaDeviceInfo> };
+function SoundLevel({ receiver }: { receiver?: RTCRtpReceiver }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (
+      !receiver?.getSynchronizationSources ||
+      !ref.current ||
+      ref.current.closest('.reduced') ||
+      matchMedia('(prefers-reduced-motion:reduce)').matches
+    )
+      return;
+    const bars = Array.from(ref.current.children) as HTMLElement[];
+    const timer = setInterval(() => {
+      if (document.hidden || receiver.track.readyState !== 'live') return;
+      const level = receiver.getSynchronizationSources()[0]?.audioLevel || 0;
+      const bar = bars.shift()!;
+      bar.style.height = 3 + Math.min(31, Math.sqrt(level) * 54) + 'px';
+      bar.parentElement?.append(bar);
+      bars.push(bar);
+    }, 95);
+    return () => clearInterval(timer);
+  }, [receiver]);
+  return (
+    <div className="sound-level" ref={ref} aria-hidden>
+      {Array.from({ length: 29 }, (_, i) => (
+        <i key={i} />
+      ))}
+    </div>
+  );
+}
 export default function Call({ call }: { call: CallState }) {
-  const { people, buzz, changeCall, update, find, open, toast, user, send } = useApp(),
+  const { people, buzz, changeCall, update, find, open, toast, user, send, displayName } = useApp(),
     p = people[call.id],
     second = call.additional ? people[call.additional] : undefined;
   const [accepted, answer] = useState(!call.incoming),
@@ -45,9 +78,41 @@ export default function Call({ call }: { call: CallState }) {
     ended = useRef(false),
     [otherSid, setSid] = useState(uid);
   const incoming = call.incoming && !accepted && !terminal(status);
-  const poster = false;
+  const [portraitError, failedPhoto] = useState(false);
+  const [more, menu] = useState(false),
+    [receiver, listen] = useState<RTCRtpReceiver>();
+  const poster = incoming && !portraitError && hasPhoto(p.pic);
+  const canRoute = typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
+  const picker = typeof navigator !== 'undefined' ? (navigator.mediaDevices as AudioPicker) : undefined;
   const share = useCallShare(status === 'Connected' && !held && !second);
 
+  const cc = useCallCaptions(share.ready && !share.panel && !share.session && !call.mini, muted);
+  async function setDevice(id: string) {
+    const elements = Array.from(document.querySelectorAll<HTMLAudioElement>('audio[data-call]'));
+    if (!canRoute || !elements.length) {
+      toast('Choose Speaker in your device audio controls.');
+      return;
+    }
+    try {
+      await Promise.all(elements.map((el) => el.setSinkId(id)));
+      route(id);
+      options(false);
+    } catch {
+      for (const el of elements) void el.setSinkId(output).catch(() => {});
+      toast('Audio output unavailable.');
+    }
+  }
+  async function pickOutput() {
+    try {
+      const target = await picker?.selectAudioOutput?.();
+      if (target) {
+        setSinks((prev) => [target, ...prev.filter((v) => v.deviceId !== target.deviceId)]);
+        await setDevice(target.deviceId);
+      }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast('Choose Speaker in your device audio controls.');
+    }
+  }
   function delay(minutes: number) {
     update((d) => {
       d.reminders = [
@@ -118,6 +183,10 @@ export default function Call({ call }: { call: CallState }) {
     setStatus('Connecting…');
   }
   function addPeer(id: string) {
+    if (call.additional) {
+      toast('Remove the second call first.');
+      return;
+    }
     if (id === p.id) {
       toast('Already on this call.');
       return;
@@ -130,12 +199,9 @@ export default function Call({ call }: { call: CallState }) {
     setSid(uid());
     changeCall({ ...call, additional: id });
   }
-  function add() {
-    find({ title: 'Add Call', mode: 'select', select: addPeer });
-  }
   function audioMenu() {
     options(true);
-    document.querySelectorAll<HTMLAudioElement>('audio[autoplay]').forEach((a) => void a.play().catch(() => {}));
+    document.querySelectorAll<HTMLAudioElement>('audio[data-call]').forEach((a) => void a.play().catch(() => {}));
     navigator.mediaDevices
       ?.enumerateDevices()
       .then((list) => setSinks(list.filter((v) => v.kind === 'audiooutput')))
@@ -161,7 +227,7 @@ export default function Call({ call }: { call: CallState }) {
     const t = setTimeout(() => removeLine(), 1800);
     return () => clearTimeout(t);
   }, [other, call.additional]);
-  const title = second ? firstName(p) + ' & ' + firstName(second) : p.name;
+  const title = second ? firstName(p) + ' & ' + firstName(second) : displayName(p.id);
   const subtitle = held
     ? 'On Hold'
     : status === 'Connected'
@@ -169,68 +235,68 @@ export default function Call({ call }: { call: CallState }) {
       : incoming
         ? 'Ringing…'
         : status;
-  const link = { accepted, held, muted, volume, output };
-  const actions = [
-    { label: 'Mute', icon: <MicOff size={29} strokeWidth={2.5} />, on: muted, click: () => mute(!muted) },
-    {
-      label: 'More',
-      icon: <Users size={30} fill="currentColor" />,
-      on: false,
-      click: () =>
+  const link = { accepted, held, muted, volume, output, onOutputFail: () => route('') };
+  function press(label: string) {
+    switch (label) {
+      case 'Speaker':
+        audioMenu();
+        break;
+      case 'Video':
+        void share.camera();
+        break;
+      case 'Mute':
+        mute(!muted);
+        break;
+      case 'More':
+        menu(true);
+        break;
+      case 'End':
+        end();
+        break;
+      case 'Friends':
         find({
-          title: 'Contacts',
-          mode: 'both',
+          title: 'Friends',
+          callContacts: true,
+          mode: second ? 'select' : 'both',
           voice: addPeer,
           select: (id) => {
             mini();
             open(id);
           },
-        }),
-    },
-    {
-      label: 'Speaker',
-      icon: volume ? <Volume2 size={32} strokeWidth={2.3} fill="currentColor" /> : <VolumeX size={31} />,
-      on: audio || !!output,
-      click: audioMenu,
-    },
-    {
-      label: 'Hold',
-      icon: <Pause size={29} fill="currentColor" strokeWidth={2.5} />,
-      on: held,
-      click: () => hold(!held),
-    },
-    {
-      label: second ? 'Remove' : 'Add Call',
-      icon: second ? <X size={33} /> : <Plus size={34} />,
-      on: !!second,
-      click: second ? () => changeCall({ ...call, additional: undefined }) : add,
-    },
-    {
-      label: 'Message',
-      icon: <Icon name="Messages" size={30} />,
-      on: false,
-      click: () => {
-        mini();
-        open(p.id);
-      },
-    },
+        });
+        break;
+    }
+  }
+  const actions = [
+    { label: 'Speaker', icon: volume ? <Volume2 fill="currentColor" /> : <VolumeX />, on: !!output || audio },
+    { label: 'Video', icon: <Video fill="currentColor" />, disabled: !share.ready || share.busy || !!share.session },
+    { label: 'Mute', icon: <MicOff />, on: muted },
+    { label: 'More', icon: <Ellipsis strokeWidth={3.5} /> },
+    { label: 'End', icon: <Icon name="Phone" /> },
+    { label: 'Friends', icon: <Users fill="currentColor" /> },
   ];
   return (
     <>
       <VoiceLink
         {...link}
-        attach={share.attach}
+        onReceiver={listen}
+        attach={(pc, ch) => {
+          share.attach(pc, ch);
+          cc.attach(ch);
+        }}
         status={setStatus}
         peer={call.id}
         sid={call.sid}
         incoming={call.incoming}
       />
-      {second && <VoiceLink {...link} status={secondStatus} peer={second.id} sid={otherSid} incoming={false} />}
+      {second && (
+        <VoiceLink key={otherSid} {...link} status={secondStatus} peer={second.id} sid={otherSid} incoming={false} />
+      )}
       {call.mini ? (
         <div className="mini-call">
           <button onClick={() => mini(false)}>
             <Icon name="Phone" size={17} />
-            {firstName(p)} · {share.session ? 'Watch invite' : subtitle}
+            {firstName(p)} · {share.session ? (share.session.camera ? 'Video' : 'Watch together') : subtitle}
           </button>
           <button className="hangup" aria-label="End Call" onClick={end}>
             <Icon name="Phone" size={18} />
@@ -248,12 +314,25 @@ export default function Call({ call }: { call: CallState }) {
           role="dialog"
           aria-label={incoming ? 'Incoming call' : 'Audio call'}
         >
+          {poster && (
+            <>
+              <img
+                className="incoming-portrait"
+                onError={() => failedPhoto(true)}
+                alt=""
+                src={p.pic}
+                draggable={false}
+              />
+              <div className="poster-dim" />
+            </>
+          )}
           {!incoming && (
             <button className="minimize" aria-label="Minimize call" onClick={() => mini()}>
               <ChevronDown size={27} />
             </button>
           )}
           <div className="caller">
+            {!second && !poster && <Avatar person={p} size={incoming ? 112 : 76} />}
             {second && (
               <div className="duo-photo">
                 <Avatar person={p} size={46} />
@@ -261,7 +340,7 @@ export default function Call({ call }: { call: CallState }) {
               </div>
             )}
             <span className="voice-label">
-              <Icon name="Phone" size={12} /> {incoming ? 'Incoming call' : 'bitchat Audio'}
+              <Icon name="Phone" size={12} /> Voice call
             </span>
             <h1 className={title.length > 17 ? 'long-name' : ''}>{title}</h1>
             <p aria-live="off">{subtitle}</p>
@@ -271,31 +350,39 @@ export default function Call({ call }: { call: CallState }) {
               </small>
             )}
           </div>
-          <div className={'call-card ' + (held ? 'holding' : '')}>
-            <div className="audio-wave" aria-hidden>
-              {Array.from({ length: 29 }, (_, i) => (
-                <i
-                  key={i}
-                  style={{
-                    animationDelay: (i % 9) * -0.13 + 's',
-                    height: 5 + Math.sin(i * i) * 4 + 16 * Math.sin(i * 0.11) + 'px',
-                  }}
-                />
-              ))}
+          {!incoming && (
+            <div className="call-center">
+              {!cc.setup && !cc.session ? (
+                <>
+                  {status === 'Connected' && !held && <SoundLevel receiver={receiver} />}
+                  {muted && !held && <small>Microphone muted</small>}
+                  {held ? (
+                    <button className="caption-pill" onClick={() => hold(false)}>
+                      Resume call
+                    </button>
+                  ) : (
+                    share.ready &&
+                    !share.session && (
+                      <button className="caption-pill" onClick={() => cc.show(true)}>
+                        <Captions size={19} />
+                        Live captions
+                      </button>
+                    )
+                  )}
+                </>
+              ) : (
+                <Transcript cc={cc} name={firstName(p)} />
+              )}
             </div>
-            <strong>
-              {held
-                ? 'On hold'
-                : muted
-                  ? 'Microphone muted'
-                  : incoming
-                    ? 'Incoming voice call'
-                    : status === 'Connected'
-                      ? 'Connected'
-                      : status}
-            </strong>
-          </div>
-          <Sharing share={share} name={p.name} mute={() => mute(!muted)} muted={muted} volume={volume} end={end} />
+          )}
+          <Sharing
+            share={share}
+            name={displayName(p.id)}
+            mute={() => mute(!muted)}
+            muted={muted}
+            volume={volume}
+            end={end}
+          />
           {incoming ? (
             <div className="answer-controls">
               <div className="respond-row">
@@ -333,11 +420,13 @@ export default function Call({ call }: { call: CallState }) {
                 {actions.map((a) => (
                   <button
                     key={a.label}
-                    aria-label={a.label}
+                    aria-label={a.label === 'End' ? 'End Call' : a.label}
+                    disabled={a.disabled}
+                    className={a.label === 'End' ? 'hangup' : ''}
                     aria-pressed={a.on}
                     onClick={() => {
                       buzz();
-                      a.click();
+                      press(a.label);
                     }}
                   >
                     <i>{a.icon}</i>
@@ -345,9 +434,6 @@ export default function Call({ call }: { call: CallState }) {
                   </button>
                 ))}
               </div>
-              <button className="hangup" title="End Call" aria-label="End Call" onClick={end}>
-                <Icon name="Phone" size={32} />
-              </button>
             </div>
           )}
         </div>
@@ -392,8 +478,57 @@ export default function Call({ call }: { call: CallState }) {
           )}
         </Sheet>
       )}
+      {more && (
+        <Sheet title="Call options" className="voice-sheet" close={() => menu(false)}>
+          <div className="grouped">
+            <Row
+              icon={<Pause />}
+              onClick={() => {
+                menu(false);
+                hold(!held);
+              }}
+            >
+              {held ? 'Resume call' : 'Hold'}
+            </Row>
+            <Row
+              icon={<Icon name="Messages" />}
+              onClick={() => {
+                menu(false);
+                mini();
+                open(p.id);
+              }}
+            >
+              Message
+            </Row>
+            {second && (
+              <Row
+                danger
+                icon={<X />}
+                onClick={() => {
+                  menu(false);
+                  changeCall({ ...call, additional: undefined });
+                }}
+              >
+                Remove {firstName(second)}
+              </Row>
+            )}
+            {share.ready && !share.session && (
+              <Row
+                icon={<Captions />}
+                onClick={() => {
+                  menu(false);
+                  if (cc.session || cc.setup) cc.stop();
+                  else cc.show(true);
+                }}
+              >
+                {cc.session || cc.setup ? 'Stop captions' : 'Live captions'}
+              </Row>
+            )}
+          </div>
+        </Sheet>
+      )}
       {audio && (
-        <Sheet className="voice-sheet" title="Audio" close={() => options(false)}>
+        <Sheet className="voice-sheet" title="Speaker" close={() => options(false)}>
           <div className="grouped">
             <Row
               icon={<Volume2 />}
@@ -412,21 +547,37 @@ export default function Call({ call }: { call: CallState }) {
             >
               Volume
             </Row>
-            <Row icon={<Speaker />} end={output ? null : <Check className="blue" />} onClick={() => route('')}>
-              Device audio
-            </Row>
-            {sinks
-              .filter((s) => s.deviceId && s.deviceId !== 'default')
-              .map((s, i) => (
-                <Row
-                  icon={<Headphones />}
-                  key={s.deviceId}
-                  end={s.deviceId === output ? <Check className="blue" /> : undefined}
-                  onClick={() => route(s.deviceId)}
-                >
-                  {s.label || 'Speaker ' + (i + 1)}
-                </Row>
-              ))}
+            {canRoute && (
+              <Row
+                icon={<Speaker />}
+                end={output ? null : <Check className="blue" />}
+                onClick={() => void setDevice('')}
+              >
+                Device audio
+              </Row>
+            )}
+            {canRoute && picker?.selectAudioOutput && (
+              <Row icon={<Volume2 />} onClick={() => void pickOutput()}>
+                Choose speaker
+              </Row>
+            )}
+            {(!canRoute ||
+              (!picker?.selectAudioOutput && !sinks.some((v) => v.deviceId && v.deviceId !== 'default'))) && (
+              <Row icon={<Speaker />}>Choose Speaker in your device’s audio controls.</Row>
+            )}
+            {canRoute &&
+              sinks
+                .filter((s) => s.deviceId && s.deviceId !== 'default')
+                .map((s, i) => (
+                  <Row
+                    icon={<Headphones />}
+                    key={s.deviceId}
+                    end={s.deviceId === output ? <Check className="blue" /> : undefined}
+                    onClick={() => void setDevice(s.deviceId)}
+                  >
+                    {s.label || 'Speaker ' + (i + 1)}
+                  </Row>
+                ))}
           </div>
         </Sheet>
       )}

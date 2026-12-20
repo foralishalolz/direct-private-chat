@@ -559,6 +559,7 @@ export const screenEffects = [
   'Lasers',
   'Fireworks',
   'Celebration',
+  'Heartbeat',
 ];
 export const emoji = [
   '😂',

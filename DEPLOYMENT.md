@@ -1,4 +1,4 @@
-# Deploying bitchat 2.52.0
+# Deploying bitchat 2.53.0
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
@@ -45,3 +45,8 @@ After deploying, check /api/health, /release, /admin and the main app on the pro
 Enable pg_cron and pg_net before installing the live_tools migration. The bkcho-minute job runs every minute and calls the production /api/tick endpoint only when plans are due. Each database has its own generated signing token in bkcho.job_key. Change the production URL in that job for other sites. Keep this token in the private schema. On a development database with neither extension, run npm run test:tools to exercise the worker directly. Use disposable local data for the test suite. The test:history fixture uses a loopback Supabase Auth stub and requires LEGACY_SUPABASE_URL=http://127.0.0.1:3812 and a placeholder LEGACY_SUPABASE_KEY on the local Next.js server.
 
 The app checks media age on read. Cleanup removes expired media bytes, resets expiring uploaded avatars, and removes posts linked to expired images. It does not delete external storage or backups. Blocking cancels outstanding pair deliveries. Use the staff console to monitor reports and revoke sessions.
+
+
+## Call and camera verification
+
+Run npm run test:voice, npm run test:follows and npm run test:creative against a disposable database and a local server. The voice suite uses WebRTC, simulated camera and microphone inputs, a simulated speech recognizer and a local screen fixture. Before a store release, test two physical devices over different networks with TURN configured, microphone denial, system audio routing, reconnection during a call, front and rear camera ordering, flash and backgrounding. Speech availability, language accuracy and audio routing depend on the browser and device.

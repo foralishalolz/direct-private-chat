@@ -4,9 +4,9 @@ import {
   ZapOff,
   Grid3X3,
   Timer,
-  Camera,
+  ArrowLeftRight,
   SwitchCamera,
-  Video,
+  CircleDot,
   Mic,
   MicOff,
   RotateCcw,
@@ -19,8 +19,57 @@ import { useApp } from './store';
 import { upload } from './api';
 
 const limit = 15;
-type Mode = 'photo' | 'video';
+type Mode = 'photo' | 'video' | 'duo';
 type Shot = { file: Blob; kind: 'instantPhoto' | 'instantVideo' };
+
+function frame(el: HTMLVideoElement, mirrored: boolean) {
+  const c = document.createElement('canvas'),
+    rect = el.getBoundingClientRect();
+  const aspect = rect.width / rect.height || el.videoWidth / el.videoHeight;
+  const w = Math.min(el.videoWidth, el.videoHeight * aspect),
+    h = w / aspect;
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  const g = c.getContext('2d')!;
+  if (mirrored) {
+    g.translate(c.width, 0);
+    g.scale(-1, 1);
+  }
+  g.drawImage(el, (el.videoWidth - w) / 2, (el.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
+  return c;
+}
+function combine(primary: HTMLCanvasElement, secondary?: HTMLCanvasElement) {
+  const c = document.createElement('canvas');
+  c.width = primary.width;
+  c.height = primary.height;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(primary, 0, 0);
+  if (secondary) {
+    const w = c.width * 0.29,
+      h = Math.min(c.height * 0.37, w * 1.29),
+      pad = Math.min(c.height, c.width) * 0.038;
+    const zoom = Math.max(w / secondary.width, h / secondary.height),
+      sw = w / zoom,
+      sh = h / zoom;
+    ctx.beginPath();
+    ctx.roundRect(pad, pad, w, h, w * 0.17);
+    ctx.clip();
+    ctx.drawImage(secondary, (secondary.width - sw) / 2, (secondary.height - sh) / 2, sw, sh, pad, pad, w, h);
+    ctx.lineWidth = Math.max(3, w * 0.043);
+    ctx.strokeStyle = '#110c18';
+    ctx.stroke();
+  }
+  return new Promise<Blob>((resolve, reject) =>
+    c.toBlob((b) => (b ? resolve(b) : reject(Error())), 'image/jpeg', 0.93),
+  );
+}
+function Still({ source }: { source: HTMLCanvasElement }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    ref.current?.getContext('2d')?.drawImage(source, 0, 0);
+  }, [source]);
+  return <canvas ref={ref} width={source.width} height={source.height} />;
+}
 
 function stop(stream?: MediaStream | null) {
   stream?.getTracks().forEach((t) => t.stop());
@@ -30,14 +79,15 @@ export default function Instant({
   peer,
   close,
   send,
-}: {
-  peer: string;
-  close: () => void;
-  send: (url: string, type: Shot['kind']) => void;
-}) {
+  moment,
+}: { close: () => void } & (
+  | { peer: string; send: (url: string, type: Shot['kind']) => void; moment?: never }
+  | { peer?: never; send?: never; moment: (file: Blob) => void }
+)) {
   const { people, buzz } = useApp();
-  const [mode, choose] = useState<Mode>('photo'),
-    [front, flip] = useState(true),
+  const destination = moment ? 'New Moment' : firstName(people[peer]) + ' · View once';
+  const [mode, choose] = useState<Mode>('duo'),
+    [front, flip] = useState(false),
     [sound, mic] = useState(false);
   const [ready, enable] = useState(false),
     [recording, record] = useState(false),
@@ -54,6 +104,14 @@ export default function Instant({
     [grid, guide] = useState(false),
     [delay, timer] = useState(0),
     [count, countdown] = useState(0);
+  const [swapping, setSwapping] = useState(false);
+  const [first, keep] = useState<HTMLCanvasElement>(),
+    [second, keepSecond] = useState<HTMLCanvasElement>(),
+    [preview, view] = useState(''),
+    [remaining, setRemaining] = useState(120),
+    [mirrored, mirror] = useState(false);
+  const timerStart = useRef(Date.now());
+  const revision = useRef(0);
   const camera = useRef<HTMLVideoElement>(null),
     recorder = useRef<MediaRecorder | null>(null);
   const cancelled = useRef(false);
@@ -76,6 +134,21 @@ export default function Instant({
       document.removeEventListener('visibilitychange', hide);
     };
   }, [close]);
+  useEffect(() => {
+    if (mode !== 'duo' || pending) return;
+    const tick = () => setRemaining(Math.max(0, 120 - Math.floor((Date.now() - timerStart.current) / 1000)));
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, [mode, pending]);
+  useEffect(() => {
+    if (!pending) return;
+    const url = URL.createObjectURL(pending.file);
+    const id = requestAnimationFrame(() => view(url));
+    return () => {
+      cancelAnimationFrame(id);
+      URL.revokeObjectURL(url);
+    };
+  }, [pending]);
   useEffect(() => {
     if (pending) return;
     const el = camera.current!;
@@ -102,6 +175,13 @@ export default function Instant({
         await el.play();
         if (dead) return;
         const track = got.getVideoTracks()[0];
+        mirror(track.getSettings().facingMode ? track.getSettings().facingMode === 'user' : front);
+        track.onended = () => {
+          if (!dead) {
+            enable(false);
+            fail('Camera disconnected.');
+          }
+        };
         using(track.getSettings().deviceId || '');
         capable(!!(track.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean })?.torch);
         enable(true);
@@ -150,6 +230,8 @@ export default function Instant({
     if (torch) {
       try {
         await track.applyConstraints({ advanced: [{ torch: !flash } as MediaTrackConstraintSet] });
+        const settings = track.getSettings() as MediaTrackSettings & { torch?: boolean };
+        if (settings.torch === flash) capable(false);
       } catch {
         capable(false);
       }
@@ -178,7 +260,25 @@ export default function Instant({
       clearTimeout(end);
     };
   }, [recording]);
+  function switchCamera() {
+    const nextFront = !front;
+    const other = devices.filter((d) => d.deviceId !== current);
+    const preferred = other.find((d) => (nextFront ? /front|user|selfie/i : /back|environment|rear/i).test(d.label));
+    const next =
+      preferred ||
+      (devices.length > 1 && devices[(devices.findIndex((d) => d.deviceId === current) + 1) % devices.length]);
+    pickDevice(next ? next.deviceId : '');
+    flip(nextFront);
+    restart();
+  }
+  function retake() {
+    keep(undefined);
+    keepSecond(undefined);
+    view('');
+    restart();
+  }
   function restart() {
+    revision.current++;
     countdown(0);
     light(false);
     capable(false);
@@ -189,9 +289,12 @@ export default function Instant({
   }
   async function deliver(shot: Shot) {
     if (!alive.current || lock.current || cancelled.current) return;
+    if (moment) {
+      moment(shot.file);
+      return;
+    }
     lock.current = true;
     wait(true);
-    save(shot);
     fail('');
     try {
       const url = await upload(shot.file, peer, true, false, true, true);
@@ -205,26 +308,39 @@ export default function Instant({
       if (alive.current) wait(false);
     }
   }
+  async function prepare(main: HTMLCanvasElement, inset?: HTMLCanvasElement) {
+    const id = ++revision.current;
+    try {
+      const file = await combine(main, inset);
+      if (alive.current && !cancelled.current && revision.current === id) {
+        if (inset) {
+          keep(main);
+          keepSecond(inset);
+        }
+        save({ file, kind: 'instantPhoto' });
+      }
+    } catch {
+      if (revision.current === id) {
+        fail('Try another photo.');
+        enable(true);
+      }
+    }
+  }
   function snap() {
     const el = camera.current;
     if (!el || !el.videoWidth || lock.current || pending || !ready) return;
     if (!video) {
+      const still = frame(el, mirrored);
+      buzz();
+      if (mode === 'duo' && !first) {
+        keep(still);
+        if (devices.length > 1 || (el.srcObject as MediaStream)?.getVideoTracks()[0]?.getSettings().facingMode)
+          switchCamera();
+        return;
+      }
       enable(false);
-      const c = document.createElement('canvas');
-      c.width = el.videoWidth;
-      c.height = el.videoHeight;
-      c.getContext('2d')!.drawImage(el, 0, 0);
-      c.toBlob(
-        (f) => {
-          if (f) void deliver({ file: f, kind: 'instantPhoto' });
-          else {
-            enable(true);
-            fail('Try another photo.');
-          }
-        },
-        'image/jpeg',
-        0.91,
-      );
+
+      void prepare(first || still, first ? still : undefined);
       return;
     }
     if (recorder.current) {
@@ -258,7 +374,7 @@ export default function Instant({
           fail('Try recording a little longer.');
           return;
         }
-        void deliver({ file: new Blob(data, { type: mimeType.split(';')[0] }), kind: 'instantVideo' });
+        save({ file: new Blob(data, { type: mimeType.split(';')[0] }), kind: 'instantVideo' });
       };
       fail('');
       r.start(300);
@@ -270,13 +386,15 @@ export default function Instant({
       fail('Video recording is unavailable in this browser. Try Photo.');
     }
   }
-  const icon = recording ? (
-    <Square fill="currentColor" size={21} />
-  ) : video ? (
-    <Video size={28} />
-  ) : (
-    <Camera size={29} />
-  );
+  const duo = mode === 'duo';
+  const stamp = String(Math.floor(remaining / 60)) + ':' + String(remaining % 60).padStart(2, '0');
+  const swap = () => {
+    if (!first || !second || busy) return;
+    setSwapping(true);
+    void prepare(second, first).finally(() => {
+      if (alive.current) setSwapping(false);
+    });
+  };
   return (
     <Sheet
       title="Instants"
@@ -284,35 +402,120 @@ export default function Instant({
       large
       close={close}
       locked={busy}
+      tools={
+        <span className="instant-clock">
+          {recording
+            ? '0:' + String(seconds).padStart(2, '0') + ' / 0:15'
+            : duo
+              ? remaining
+                ? stamp
+                : 'Late'
+              : video
+                ? '15s'
+                : '1×'}
+        </span>
+      }
       onDismiss={() => {
         cancelled.current = true;
       }}
     >
-      <div className={'instant-view' + (flash && !torch ? ' screen-light' : '')}>
-        {grid && <span className="instant-grid" aria-hidden />}
+      <div
+        className={
+          'instant-view' + (flash && !torch && !pending ? ' screen-light' : '') + (pending ? ' reviewing' : '')
+        }
+      >
+        {grid && !pending && <span className="instant-grid" aria-hidden />}
         {!!count && <strong className="instant-count">{count}</strong>}
-        <video
-          muted
-          playsInline
-          autoPlay
-          ref={camera}
-          className={front ? 'mirror-camera' : ''}
-          aria-label="Live camera"
-        />
-        <div className="instant-status">
-          {recording ? <b>● 0:{String(seconds).padStart(2, '0')} / 0:15</b> : <>For {firstName(people[peer])}</>}
-        </div>
-        {(issue || busy || !ready) && (
+        {!pending ? (
+          <video
+            muted
+            playsInline
+            autoPlay
+            ref={camera}
+            className={mirrored ? 'mirror-camera' : ''}
+            aria-label="Live camera"
+          />
+        ) : (
+          preview &&
+          (video ? (
+            <video aria-label="Video preview" playsInline controls src={preview} />
+          ) : (
+            <img src={preview} alt="Instant preview" draggable={false} />
+          ))
+        )}
+        {!pending && first && (
+          <div className="instant-inset">
+            <Still source={first} />
+          </div>
+        )}
+        {pending && first && second && (
+          <button className="swap-inset" aria-label="Swap photos" onClick={swap} disabled={busy || swapping}>
+            <ArrowLeftRight size={19} />
+          </button>
+        )}
+        {!pending && (
+          <div className="instant-tools">
+            <button aria-label="Grid" title="Grid" aria-pressed={grid} onClick={() => guide(!grid)}>
+              <Grid3X3 size={19} />
+            </button>
+            <button
+              aria-label="Timer"
+              title="Timer"
+              aria-pressed={!!delay}
+              onClick={() => timer(delay === 0 ? 3 : delay === 3 ? 5 : 0)}
+              disabled={!!count || recording}
+            >
+              {delay ? delay + 's' : <Timer size={20} />}
+            </button>
+            {video && (
+              <button
+                aria-label={audio ? 'Mute microphone' : 'Enable microphone'}
+                disabled={!!count || recording}
+                aria-pressed={audio}
+                onClick={() => {
+                  mic(!sound);
+                  restart();
+                }}
+              >
+                {audio ? <Mic size={19} /> : <MicOff size={19} />}
+              </button>
+            )}
+            {!!devices.length && (
+              <label title="Camera source">
+                <CircleDot size={19} />
+                <select
+                  aria-label="Camera source"
+                  value={current}
+                  disabled={!!count || recording}
+                  onChange={(e) => {
+                    pickDevice(e.target.value);
+                    flip(
+                      !/back|rear|environment/i.test(devices.find((d) => d.deviceId === e.target.value)?.label || ''),
+                    );
+                    restart();
+                  }}
+                >
+                  {devices.map((d, i) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label || 'Camera ' + (i + 1)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+        {!pending && ready && (
+          <div className="instant-status">
+            {duo ? (first ? '2 of 2' : '1 of 2') + ' · ' : ''}
+            {destination}
+          </div>
+        )}
+        {(issue || busy || (!ready && !pending)) && (
           <div className="instant-info" role="status">
-            {busy ? 'Sending Instant…' : issue || 'Starting camera…'}
-            {issue && !busy && (
+            {busy ? 'Sending…' : issue || 'Starting camera…'}
+            {issue && !busy && !pending && (
               <div>
-                {pending && (
-                  <button onClick={() => void deliver(pending)}>
-                    <Send size={17} />
-                    Retry send
-                  </button>
-                )}
                 <button
                   onClick={() => {
                     pickDevice('');
@@ -320,121 +523,90 @@ export default function Instant({
                   }}
                 >
                   <RotateCcw size={17} />
-                  {pending ? 'Retake' : 'Try again'}
+                  Try again
                 </button>
               </div>
             )}
           </div>
         )}
       </div>
-      {ready && !pending && (
-        <div className="instant-tools">
-          <button aria-label={torch ? 'Flash' : 'Screen light'} aria-pressed={flash} onClick={toggleFlash}>
-            {flash ? <Zap size={18} /> : <ZapOff size={18} />}
-            {torch ? 'Flash' : 'Screen light'}
-          </button>
-          <button aria-label="Grid" aria-pressed={grid} onClick={() => guide(!grid)}>
-            <Grid3X3 size={17} />
-            Grid
-          </button>
-          <button
-            aria-label="Timer"
-            aria-pressed={!!delay}
-            onClick={() => timer(delay === 0 ? 3 : delay === 3 ? 5 : 0)}
-            disabled={!!count || recording}
-          >
-            <Timer size={18} />
-            {delay ? delay + 's' : 'Off'}
-          </button>
-          {!!devices.length && (
-            <select
-              title="Camera"
-              aria-label="Camera source"
-              value={current}
-              disabled={!!count || recording}
-              onChange={(e) => {
-                pickDevice(e.target.value);
-                flip(!/back|rear|environment/i.test(devices.find((d) => d.deviceId === e.target.value)?.label || ''));
-                restart();
-              }}
-            >
-              {devices.map((d, i) => (
-                <option key={d.deviceId} value={d.deviceId}>
-                  {d.label || 'Webcam ' + (i + 1)}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-      )}
       <div className="instant-controls">
-        <div className="instant-modes">
-          {(['photo', 'video'] as const).map((m) => (
+        {pending ? (
+          <div className="instant-review">
+            <button disabled={busy || swapping} onClick={retake}>
+              <RotateCcw size={18} />
+              Retake
+            </button>
             <button
-              key={m}
-              aria-pressed={mode === m}
-              disabled={!!count || recording || !!pending || (m === 'video' && !canRecord)}
-              onClick={() => {
-                if (mode !== m) {
-                  choose(m);
-                  // Keep the live feed and torch stable when audio requirements stay unchanged.
-                  if (sound || !ready) restart();
-                  else fail('');
+              disabled={busy || swapping || !preview}
+              className="send-instant"
+              aria-label={moment ? 'Continue to Moment' : 'Send Instant'}
+              onClick={() => void deliver(pending)}
+            >
+              {issue ? 'Retry' : moment ? 'Next' : 'Send'}
+              <Send size={18} />
+            </button>
+            <small>{destination}</small>
+          </div>
+        ) : (
+          <>
+            <div className="instant-buttons">
+              <button
+                aria-label={torch ? 'Flash' : 'Screen light'}
+                title={torch ? 'Flash' : 'Screen light'}
+                aria-pressed={flash}
+                disabled={!ready}
+                onClick={toggleFlash}
+              >
+                {flash ? <Zap fill="currentColor" size={25} /> : <ZapOff size={25} />}
+              </button>
+              <button
+                className={'shutter ' + (video ? 'movie ' : '') + (recording ? 'rolling' : '')}
+                aria-label={
+                  count
+                    ? 'Cancel timer'
+                    : recording
+                      ? 'Stop recording'
+                      : video
+                        ? 'Record video'
+                        : duo
+                          ? first
+                            ? 'Take second photo'
+                            : 'Take first photo'
+                          : 'Take photo'
                 }
-              }}
-            >
-              {m === 'photo' ? 'Photo' : 'Video'}
-            </button>
-          ))}
-        </div>
-        <div className="instant-buttons">
-          {video ? (
-            <button
-              aria-label={audio ? 'Mute microphone' : 'Enable microphone'}
-              disabled={!!count || recording || !!pending}
-              aria-pressed={audio}
-              onClick={() => {
-                mic(!sound);
-                restart();
-              }}
-            >
-              {audio ? <Mic /> : <MicOff />}
-            </button>
-          ) : (
-            <span />
-          )}
-          <button
-            className={'shutter ' + (video ? 'movie ' : '') + (recording ? 'rolling' : '')}
-            aria-label={
-              count
-                ? 'Cancel timer'
-                : recording
-                  ? 'Stop and send video'
-                  : video
-                    ? 'Record video'
-                    : 'Take and send photo'
-            }
-            onClick={() => (count ? countdown(0) : delay && !recording ? countdown(delay) : snap())}
-            disabled={!ready || !!pending}
-          >
-            {icon}
-          </button>
-          <button
-            aria-label="Switch camera"
-            disabled={!!count || recording || !!pending}
-            onClick={() => {
-              if (devices.length > 1) {
-                const next = devices[(devices.findIndex((d) => d.deviceId === current) + 1) % devices.length];
-                pickDevice(next.deviceId);
-              } else pickDevice('');
-              flip(!front);
-              restart();
-            }}
-          >
-            <SwitchCamera />
-          </button>
-        </div>
-        <p>{video ? 'Stop to send, or it sends at 15 seconds.' : 'Tap to take and send a photo.'} Opens once.</p>
+                onClick={() => (count ? countdown(0) : delay && !recording ? countdown(delay) : snap())}
+                disabled={!ready}
+              >
+                {recording ? <Square fill="currentColor" size={22} /> : count ? <Square size={20} /> : null}
+              </button>
+              <button aria-label="Switch camera" disabled={!!count || recording} onClick={switchCamera}>
+                <SwitchCamera size={27} />
+              </button>
+            </div>
+            <div className="instant-modes">
+              {(['photo', 'duo', 'video'] as const)
+                .filter((m) => !moment || m !== 'video')
+                .map((m) => (
+                  <button
+                    key={m}
+                    aria-pressed={mode === m}
+                    disabled={!!count || recording || (m === 'video' && !canRecord)}
+                    onClick={() => {
+                      if (mode === m) return;
+                      choose(m);
+                      keep(undefined);
+                      keepSecond(undefined);
+                      if (sound || !ready) restart();
+                      else fail('');
+                    }}
+                  >
+                    {m === 'photo' ? 'Photo' : m === 'video' ? 'Video' : 'Duo'}
+                  </button>
+                ))}
+            </div>
+          </>
+        )}
       </div>
     </Sheet>
   );

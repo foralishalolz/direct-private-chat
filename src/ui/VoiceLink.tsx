@@ -1,6 +1,6 @@
 import { useEffectEvent, useEffect, useRef } from 'react';
 import type { SharePort } from './CallShare';
-import { request } from './api';
+import { ApiError, request } from './api';
 import { real, type Signal } from '@/lib/model';
 import { useApp } from './store';
 
@@ -25,6 +25,8 @@ type LinkProps = {
   held: boolean;
   volume: number;
   output: string;
+  onOutputFail: () => void;
+  onReceiver?: (track: RTCRtpReceiver) => void;
   status: (s: Status) => void;
 };
 export default function VoiceLink(props: LinkProps) {
@@ -45,9 +47,25 @@ export default function VoiceLink(props: LinkProps) {
     respond = useRef<() => void>(() => {});
   const update = (s: Status) => ref.current.status(s);
   const notice = useEffectEvent(toast);
-  const transmit = useEffectEvent((type: Signal['type'], data = '') =>
-    request('sync', { op: 'signal', signal: { to: peer, call: sid, type, data } }),
-  );
+  const transmit = useEffectEvent(async (type: Signal['type'], data = '') => {
+    const body = { op: 'signal', signal: { to: peer, call: sid, type, data } };
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await request('sync', body, AbortSignal.timeout(5500));
+        return;
+      } catch (error) {
+        if (
+          attempt ||
+          done.current ||
+          ref.current.sid !== sid ||
+          (error instanceof ApiError && error.status && error.status < 500)
+        )
+          throw error;
+        await new Promise((resolve) => setTimeout(resolve, 220));
+        if (done.current || ref.current.sid !== sid) return;
+      }
+    }
+  });
   function controls() {
     local.current?.getAudioTracks().forEach((t) => {
       t.enabled = !ref.current.muted && !ref.current.held;
@@ -60,7 +78,17 @@ export default function VoiceLink(props: LinkProps) {
   useEffect(controls, [muted, held, volume]);
   useEffect(() => {
     const a = audio.current;
-    if (a && 'setSinkId' in a) void a.setSinkId(output).catch(() => notice('Choose the audio output on your device.'));
+    if (!a || a.sinkId === output || !('setSinkId' in a)) return;
+    let active = true;
+    void a.setSinkId(output).catch(() => {
+      if (active) {
+        ref.current.onOutputFail();
+        notice('Choose the audio output on your device.');
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [output]);
   useEffect(() => {
     let disposed = false,
@@ -68,6 +96,35 @@ export default function VoiceLink(props: LinkProps) {
     done.current = false;
     running.current = false;
     const ice: RTCIceCandidateInit[] = [];
+    let reconnect: ReturnType<typeof setTimeout> | undefined,
+      deadline: ReturnType<typeof setTimeout> | undefined,
+      restartCount = 0;
+    const descriptions = new Set<string>();
+    async function offer(pc: RTCPeerConnection, restart = false) {
+      if (pc.signalingState !== 'stable' || disposed || done.current) return;
+      const sdp = await pc.createOffer({ iceRestart: restart });
+      if (disposed || done.current) return;
+      await pc.setLocalDescription(sdp);
+      await transmit('offer', JSON.stringify(pc.localDescription));
+    }
+    function recover(pc: RTCPeerConnection) {
+      if (disposed || done.current || !connected) return;
+      update('Connecting…');
+      deadline ??= setTimeout(() => end('Connection lost'), 22000);
+      if (!incoming && !reconnect && restartCount < 2) {
+        reconnect = setTimeout(
+          () => {
+            reconnect = undefined;
+            if (pc.connectionState !== 'connected' && !done.current && !disposed) {
+              restartCount++;
+              void offer(pc, true).catch(() => {});
+              recover(pc);
+            }
+          },
+          restartCount ? 7500 : 1400,
+        );
+      }
+    }
     function end(s: Status) {
       if (done.current || disposed) return;
       done.current = true;
@@ -75,6 +132,10 @@ export default function VoiceLink(props: LinkProps) {
     }
     function connectedNow() {
       if (disposed || done.current) return;
+      clearTimeout(reconnect);
+      clearTimeout(deadline);
+      reconnect = deadline = undefined;
+      restartCount = 0;
       connected = true;
       update('Connected');
     }
@@ -122,16 +183,19 @@ export default function VoiceLink(props: LinkProps) {
           const primary = pc.getTransceivers().find((t) => t.receiver.track.kind === 'audio');
           if (e.transceiver !== primary) return;
           if (!audio.current) return;
+          ref.current.onReceiver?.(e.receiver);
           audio.current.srcObject = e.streams[0] || new MediaStream([e.track]);
-          void audio.current.play().catch(() => notice('Use Audio to resume sound.'));
+          void audio.current.play().catch(() => notice('Tap Speaker to resume sound.'));
         };
         pc.onicecandidate = (e) => {
           if (e.candidate) void transmit('ice', JSON.stringify(e.candidate.toJSON())).catch(() => {});
         };
         pc.onconnectionstatechange = () => {
           if (pc.connectionState === 'connected') connectedNow();
-          if (pc.connectionState === 'failed') end('Connection lost');
-          if (pc.connectionState === 'disconnected') update('Connecting…');
+          if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+            if (connected) recover(pc);
+            else if (pc.connectionState === 'failed') end('Connection lost');
+          }
         };
         if (incoming) {
           update('Connecting…');
@@ -154,18 +218,21 @@ export default function VoiceLink(props: LinkProps) {
       const pc = rtc.current;
       if (!pc) return;
       if (s.type === 'accept' && !incoming) {
+        if (pc.localDescription) return;
         update('Connecting…');
-        await pc.setLocalDescription(await pc.createOffer());
-        await transmit('offer', JSON.stringify(pc.localDescription));
+        await offer(pc);
       }
       if (s.type === 'ice') {
         const candidate = JSON.parse(s.data);
-        if (pc.remoteDescription) await pc.addIceCandidate(candidate);
+        if (pc.remoteDescription) await pc.addIceCandidate(candidate).catch(() => {});
         else ice.push(candidate);
       }
       if ((s.type === 'offer' && incoming) || (s.type === 'answer' && !incoming)) {
+        if (descriptions.has(s.data)) return;
+        descriptions.add(s.data);
+        if (!incoming && pc.signalingState !== 'have-local-offer') return;
         await pc.setRemoteDescription(JSON.parse(s.data));
-        for (const candidate of ice.splice(0)) await pc.addIceCandidate(candidate);
+        for (const candidate of ice.splice(0)) await pc.addIceCandidate(candidate).catch(() => {});
         if (incoming) {
           if (ref.current.attach)
             for (const t of pc.getTransceivers()) if (t.direction === 'recvonly') t.direction = 'sendrecv';
@@ -196,10 +263,18 @@ export default function VoiceLink(props: LinkProps) {
     return () => {
       disposed = true;
       clearTimeout(kickoff);
+      clearTimeout(reconnect);
+      clearTimeout(deadline);
       clearTimeout(timeout);
       leave();
+      done.current = true;
       window.removeEventListener('pagehide', leave);
-      rtc.current?.close();
+      if (rtc.current) {
+        rtc.current.onconnectionstatechange = null;
+        rtc.current.onicecandidate = null;
+        rtc.current.close();
+        rtc.current = null;
+      }
       local.current?.getTracks().forEach((t) => t.stop());
     };
   }, [peer, sid, incoming]);
@@ -210,8 +285,15 @@ export default function VoiceLink(props: LinkProps) {
     for (const signal of signals) {
       if (signal.call !== sid || signal.from !== peer || seen.current.has(signal.id)) continue;
       seen.current.add(signal.id);
-      pipeline.current = pipeline.current.then(() => handle.current(signal)).catch(() => update('Connection lost'));
+      pipeline.current = pipeline.current
+        .then(() => {
+          if (ref.current.sid === signal.call) return handle.current(signal);
+        })
+        .catch(() => {
+          if (!done.current && ref.current.sid === signal.call && rtc.current?.connectionState !== 'connected')
+            update('Connection lost');
+        });
     }
   }, [signals, sid, peer]);
-  return <audio hidden ref={audio} autoPlay playsInline />;
+  return <audio data-call hidden ref={audio} autoPlay playsInline />;
 }

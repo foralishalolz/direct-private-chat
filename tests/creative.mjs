@@ -193,9 +193,11 @@ try {
   const letters = async () => (await get(b.c)).live.rooms[a.id].letters;
   const fresh = r.locator('.once-photo:enabled').last();
   await click(p, 'Open Instants');
-  await btn(p, 'Take and send photo').waitFor();
+  await click(p, 'Photo');
+  await btn(p, 'Take photo').waitFor();
   await shot(p, 'Instant');
-  await click(p, 'Take and send photo');
+  await click(p, 'Take photo');
+  await click(p, 'Send Instant');
   await fresh.waitFor({ timeout: 12000 });
   const image = (await letters()).at(-1);
   assert.equal(image.onceType, 'instantPhoto');
@@ -210,9 +212,10 @@ try {
   await click(p, 'Open Instants');
   await click(p, 'Video');
   await click(p, 'Record video');
-  await btn(p, 'Stop and send video').waitFor();
+  await btn(p, 'Stop recording').waitFor();
   await p.waitForTimeout(1300);
-  await click(p, 'Stop and send video');
+  await click(p, 'Stop recording');
+  await click(p, 'Send Instant');
   await fresh.waitFor({ timeout: 12000 });
   const video = (await letters()).at(-1);
   assert.equal(video.onceType, 'instantVideo');

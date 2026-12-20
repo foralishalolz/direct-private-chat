@@ -1,3 +1,5 @@
+import dynamic from 'next/dynamic';
+import { upload } from './api';
 import { RichEmoji, Gem } from './GlassEmoji';
 import { hasPhoto } from '@/lib/model';
 import { Bin } from '@/ui/icons';
@@ -7,6 +9,7 @@ import { real } from '@/lib/model';
 import { useEffectEvent, useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   Bookmark,
+  Camera,
   Ellipsis,
   Heart,
   Image as ImageIcon,
@@ -23,6 +26,8 @@ import { Icon } from './icons';
 import { Avatar, Circle, Confirm, Empty, Row, SendButton, Sheet, Switch, useEscape } from './UI';
 import { PhotoGrid } from './Photos';
 import './social.css';
+
+const Instant = dynamic(() => import('./Instant'));
 
 function useStories() {
   const { now, posts, user, people, desk } = useApp();
@@ -557,7 +562,9 @@ export function PostViewer() {
     </Sheet>
   );
 }
-export function CreateMoment({ close }: { close: () => void }) {
+export function CreateMoment({ close, startCamera = false }: { close: () => void; startCamera?: boolean }) {
+  const [camera, shoot] = useState(startCamera),
+    [capture, setCapture] = useState<Blob>();
   const [audience, setAudience] = useState<'friends' | 'mutual' | 'public' | 'close'>('friends');
   const { publish, user, error, toast, desk } = useApp(),
     [pic, choose] = useState(''),
@@ -565,13 +572,22 @@ export function CreateMoment({ close }: { close: () => void }) {
     [place, where] = useState(''),
     [story, include] = useState(true),
     [busy, wait] = useState(false);
+  useEffect(() => {
+    if (capture && pic.startsWith('blob:')) return () => URL.revokeObjectURL(pic);
+  }, [capture, pic]);
+  function resetPhoto() {
+    setCapture(undefined);
+    choose('');
+  }
   async function save() {
     if (!pic || busy) return;
     wait(true);
     try {
+      // Leave Duo photos on-device until the audience and Share are confirmed.
+      const src = capture ? await upload(capture, undefined, false, true, true) : pic;
       await publish({
         id: uid(),
-        pic,
+        pic: src,
         text: text.trim(),
         by: user.id,
         at: Date.now(),
@@ -589,8 +605,20 @@ export function CreateMoment({ close }: { close: () => void }) {
       wait(false);
     }
   }
+  if (camera)
+    return (
+      <Instant
+        moment={(file) => {
+          setCapture(file);
+          choose(URL.createObjectURL(file));
+          setAudience('friends');
+          shoot(false);
+        }}
+        close={() => (startCamera ? close() : shoot(false))}
+      />
+    );
   return (
-    <Sheet title="New Moment" close={close} back={pic ? () => choose('') : undefined}>
+    <Sheet title="New Moment" close={close} locked={busy} back={pic && !busy ? resetPhoto : undefined}>
       {pic ? (
         <div className="form-block">
           <img src={pic} className="vault-cover" alt="Selected photo" />
@@ -629,14 +657,21 @@ export function CreateMoment({ close }: { close: () => void }) {
           </button>
         </div>
       ) : (
-        <PhotoGrid share choose={choose} />
+        <>
+          <button className="moment-duo" onClick={() => shoot(true)}>
+            <Camera size={20} />
+            Duo camera
+          </button>
+          <PhotoGrid share choose={choose} />
+        </>
       )}
     </Sheet>
   );
 }
 export default function Moments() {
   const { posts, now, find, people, user, friendships } = useApp(),
-    [add, create] = useState(false);
+    [add, create] = useState(false),
+    [camera, shoot] = useState(false);
   const friends = new Set(friendships.filter((f) => f.accepted).map((f) => f.person.id));
   const feed = posts.filter(
     (p) =>
@@ -649,6 +684,9 @@ export default function Moments() {
           <h1>Moments</h1>
           <Circle label="Search people" onClick={() => find({ title: 'Find People', mode: 'both' })}>
             <Icon name="search" size={22} />
+          </Circle>
+          <Circle label="Duo camera" onClick={() => shoot(true)}>
+            <Camera size={21} />
           </Circle>
           <Circle label="New Moment" onClick={() => create(true)}>
             <Plus size={24} strokeWidth={2.5} />
@@ -671,6 +709,7 @@ export default function Moments() {
           </div>
         )}
       </div>
+      {camera && <CreateMoment startCamera close={() => shoot(false)} />}
       {add && <CreateMoment close={() => create(false)} />}
     </div>
   );

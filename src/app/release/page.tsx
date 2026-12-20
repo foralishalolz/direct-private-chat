@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.52.0 · BkCho release guide',
+  title: 'bitchat 2.53.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,12 +46,12 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.52.0 <span>BkCho</span>
+            bitchat 2.53.0 <span>BkCho</span>
           </h1>
           <p>
-            Turn a photo into a transparent sticker or emoji. Send one of 32 new expressions or hold a message and choose React. Find playful expressions alongside regular faces in direct and group chats. Regular texts survive temporary interruptions and reloads in a local outbox. Personal and contact profiles
-            now have optional glass banners and friendship controls. Double-tap a preview message to reply, or hold it
-            to add a reaction. Create groups from the Groups view and manage personal nicknames in Chat options.
+            Start a voice call, invite your friend to video or share live captions with their consent. Speaker
+            selection is available on supported devices. Use Duo in Instants to capture both sides of a moment, swap
+            the photos and review before sending. Hold Send to try the Heartbeat effect.
           </p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">

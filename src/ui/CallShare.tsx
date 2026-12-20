@@ -10,6 +10,7 @@ type Session = {
   mine: boolean;
   joined: boolean;
   sound?: boolean;
+  camera?: boolean;
   link?: NonNullable<ReturnType<typeof watchLink>>;
 };
 type Transport = {
@@ -36,6 +37,7 @@ export function useCallShare(enabled: boolean) {
     paused: boolean;
     at: number;
   }>();
+  const [selfie, preview] = useState<MediaStream>();
   const [media, view] = useState<MediaStream>(),
     [busy, wait] = useState(false);
   const allowed = useRef(enabled);
@@ -63,6 +65,7 @@ export function useCallShare(enabled: boolean) {
     if (tr?.sound?.sender.track) void tr.sound.sender.replaceTrack(null).catch(() => {});
     change();
     view(undefined);
+    preview(undefined);
     setPlayback(undefined);
     show(false);
     wait(false);
@@ -73,7 +76,7 @@ export function useCallShare(enabled: boolean) {
     change({ ...s, joined: true });
     show(true);
     if (s.link) return;
-    if (!s.mine) {
+    if (!s.mine && !s.camera) {
       if (!tr.video) {
         clear();
         return;
@@ -88,6 +91,7 @@ export function useCallShare(enabled: boolean) {
     }
     try {
       const videoTrack = screen.getVideoTracks()[0];
+      if (s.camera) view(new MediaStream([tr.video.receiver.track]));
       videoTrack.contentHint = 'motion';
       await tr.video.sender.replaceTrack(videoTrack);
       try {
@@ -112,6 +116,10 @@ export function useCallShare(enabled: boolean) {
   }
   function join() {
     const s = current.current;
+    if (s?.camera && !s.mine && !s.joined) {
+      void camera(s);
+      return;
+    }
     if (s && !s.mine && !s.joined && tell('join', s.id)) void begin(s);
   }
   const attach: SharePort = (pc, channel) => {
@@ -166,7 +174,7 @@ export function useCallShare(enabled: boolean) {
         void begin(s);
         return;
       }
-      if (m.type !== 'screen' && m.type !== 'link') return;
+      if (m.type !== 'screen' && m.type !== 'link' && m.type !== 'camera') return;
       if (s || !allowed.current) {
         tell('stop', m.id);
         return;
@@ -182,6 +190,7 @@ export function useCallShare(enabled: boolean) {
         joined: false,
         link,
         sound: m.url === 'audio',
+        camera: m.type === 'camera',
       });
       show(false);
     };
@@ -201,6 +210,49 @@ export function useCallShare(enabled: boolean) {
     change({ id, mine: true, joined: false, link });
     show(true);
   }
+  async function camera(invite?: Session) {
+    if (!allowed.current || busy || current.current !== invite) return;
+    const token = ++generation.current;
+    wait(true);
+    let stream: MediaStream | undefined;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } },
+        audio: false,
+      });
+      if (token !== generation.current || !allowed.current || current.current !== invite) {
+        stop(stream);
+        return;
+      }
+      const track = stream.getVideoTracks()[0],
+        id = invite?.id || uid();
+      if (!track || !port.current?.video || !tell(invite ? 'join' : 'camera', id)) throw Error();
+      track.onended = () => {
+        if (current.current?.id === id) clear();
+      };
+      local.current = stream;
+      preview(stream);
+      if (invite) void begin(invite);
+      else {
+        change({ id, mine: true, joined: false, camera: true });
+        show(true);
+      }
+    } catch {
+      stop(stream);
+      if (token === generation.current) {
+        if (invite) clear();
+        toast('Camera unavailable. Check camera access.');
+      }
+    } finally {
+      if (token === generation.current) wait(false);
+    }
+  }
+  const expire = useEffectEvent(() => clear());
+  useEffect(() => {
+    if (!session?.camera || session.joined) return;
+    const timer = setTimeout(() => expire(), 35000);
+    return () => clearTimeout(timer);
+  }, [session]);
   async function capture() {
     if (!allowed.current || busy || current.current) return;
     const token = ++generation.current;
@@ -279,11 +331,23 @@ export function useCallShare(enabled: boolean) {
     join,
     clear,
     capture,
+    camera,
+    selfie,
     busy,
   };
 }
 
-function Stream({ media, mine, volume }: { media: MediaStream; mine: boolean; volume: number }) {
+function Stream({
+  media,
+  mine,
+  volume,
+  camera,
+}: {
+  media: MediaStream;
+  mine: boolean;
+  volume: number;
+  camera?: boolean;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
   const [paused, set] = useState(false);
   useEffect(() => {
@@ -302,11 +366,11 @@ function Stream({ media, mine, volume }: { media: MediaStream; mine: boolean; vo
       <video
         autoPlay
         playsInline
-        controls={!mine}
-        muted={mine}
+        controls={!mine && !camera}
+        muted={mine || camera}
         ref={ref}
         onPlaying={() => set(false)}
-        aria-label={mine ? 'Screen preview' : 'Shared screen'}
+        aria-label={camera ? (mine ? 'Your camera' : 'Call video') : mine ? 'Screen preview' : 'Shared screen'}
       />
       {paused && <button onClick={() => void ref.current?.play()}>Play share</button>}
     </>
@@ -445,12 +509,12 @@ export function Sharing({
     return (
       <div className="share-invite">
         <span>
-          {name} invited you to {s.link ? 'watch ' + s.link.title : 'view their screen'}
+          {name} invited you to {s.camera ? 'a video call' : s.link ? 'watch ' + s.link.title : 'view their screen'}
         </span>
         <div>
           <button onClick={() => share.clear()}>Decline</button>
-          <button className="join-watch" onClick={share.join}>
-            Join
+          <button className="join-watch" disabled={share.busy} onClick={share.join}>
+            {s.camera ? 'Join with camera' : 'Join'}
           </button>
         </div>
       </div>
@@ -459,9 +523,14 @@ export function Sharing({
     <div className="share-layer" role="dialog" aria-label="Watch together">
       <div className="share-bar">
         <strong>
-          {s?.link?.title || (s ? (s.mine ? 'Sharing your screen' : name + '’s screen') : 'Watch together')}
+          {s?.camera
+            ? name
+            : s?.link?.title || (s ? (s.mine ? 'Sharing your screen' : name + '’s screen') : 'Watch together')}
         </strong>
-        <button aria-label={s ? 'Stop sharing' : 'Close sharing'} onClick={() => share.clear()}>
+        <button
+          aria-label={s?.camera ? 'Stop video' : s ? 'Stop sharing' : 'Close sharing'}
+          onClick={() => share.clear()}
+        >
           {s ? (
             <>
               <Square fill="currentColor" size={12} />
@@ -512,8 +581,13 @@ export function Sharing({
           )}
         </form>
       ) : (
-        <div className="shared-stage">
-          {media && <Stream media={media} mine={s.mine} volume={volume} />}
+        <div className={'shared-stage' + (s.camera ? ' video-pair' : '')}>
+          {media && <Stream media={media} mine={!s.camera && s.mine} volume={volume} camera={s.camera} />}
+          {s.camera && share.selfie && (
+            <div className={s.joined ? 'video-inset' : 'video-local'}>
+              <Stream camera media={share.selfie} mine volume={0} />
+            </div>
+          )}
           {!s.joined ? (
             <p>Waiting for {name} to join…</p>
           ) : s.link ? (
@@ -535,7 +609,7 @@ export function Sharing({
               </a>
             </>
           ) : null}
-          {s.mine && !s.link && (
+          {s.mine && !s.link && !s.camera && (
             <small>
               {media?.getAudioTracks().length ? 'Screen and tab sound' : 'Screen only'} · Microphone{' '}
               {muted ? 'off' : 'on'}

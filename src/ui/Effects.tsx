@@ -25,9 +25,16 @@ function heart(c: CanvasRenderingContext2D, size: number) {
   c.fill();
   c.restore();
 }
-function frame(c: CanvasRenderingContext2D, w: number, h: number, name: string, text: string, t: number) {
-  const originX = w * 0.73,
-    originY = h * 0.79;
+function frame(
+  c: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  name: string,
+  text: string,
+  t: number,
+  originX: number,
+  originY: number,
+) {
   c.clearRect(0, 0, w, h);
   c.save();
   c.globalAlpha = Math.max(0, Math.min(1, t * 6, (3.65 - t) * 2.5));
@@ -45,16 +52,51 @@ function frame(c: CanvasRenderingContext2D, w: number, h: number, name: string, 
     c.fillStyle = name === 'Celebration' ? '#13081bb0' : '#020513d9';
     c.fillRect(0, 0, w, h);
   }
-  if (name === 'Love') {
+  if (name === 'Heartbeat') {
+    const cx = w * 0.5,
+      cy = h * 0.43;
+    const x = cx + (originX - cx) * Math.exp(-5 * t),
+      y = cy + (originY - cy) * Math.exp(-5 * t);
+    const size = Math.min(w * 0.39, h * 0.24, 185);
+    const pulse = (u: number) => Math.exp(-110 * (u - 0.15) ** 2) + 0.56 * Math.exp(-140 * (u - 0.39) ** 2);
+    const u = t % 0.97;
+    c.save();
+    c.translate(x, y);
+    for (let i = 0; i < 4; i++) {
+      const life = t - 0.97 * i;
+      if (life <= 0 || life >= 1.65) continue;
+      c.save();
+      c.globalAlpha *= Math.sin((Math.PI * life) / 1.65) * 0.55;
+      c.strokeStyle = '#dd93ff';
+      c.lineWidth = 4 * (1 - life / 1.65);
+      c.beginPath();
+      c.arc(0, 0, size * (0.43 + life * 1.38), 0, tau);
+      c.stroke();
+      c.restore();
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = (tau * i) / 24 + t * 0.16,
+        r = size * (0.6 + rand(i) * 0.83 + 0.13 * pulse(u));
+      c.save();
+      c.translate(Math.cos(a) * r, Math.sin(a) * r);
+      c.rotate(a + t * 0.8);
+      c.fillStyle = i % 2 ? '#fff2fc' : '#daabff';
+      const ray = 2 + rand(i + 4) * 6;
+      c.fillRect(-1, -ray, 2, ray * 2);
+      c.fillRect(-ray, -1, ray * 2, 2);
+      c.restore();
+    }
+    heart(c, size * (1 + 0.18 * pulse(u)) * (1 - Math.exp(-8 * t)));
+    c.restore();
+  } else if (name === 'Love') {
     for (let i = 7; i >= 0; i--) {
       const s = t - i * 0.14;
       if (s < 0) continue;
-      const x =
-        originX - (i === 0 ? w * 0.25 : w * rand(i) * 0.62) * Math.min(1, s * 1.7) + 13 * Math.sin(s * 6 + i);
+      const x = originX - (i === 0 ? w * 0.25 : w * rand(i) * 0.62) * Math.min(1, s * 1.7) + 13 * Math.sin(s * 6 + i);
       c.save();
-      c.translate(x, h * 0.8 - h * (s * 0.16 + Math.max(0, s - 0.9) ** 1.4 * 0.28));
+      c.translate(x, originY - h * (s * 0.16 + Math.max(0, s - 0.9) ** 1.4 * 0.28));
       c.rotate(0.16 * Math.sin(i + s * 5));
-      heart(c, (i === 0 ? 205 : 55 * rand(i) + 16) * (1 - Math.exp(-6 * s) * Math.cos(9 * s)));
+      heart(c, (i === 0 ? Math.min(205, w * 0.54) : 55 * rand(i) + 16) * (1 - Math.exp(-6 * s) * Math.cos(9 * s)));
       c.restore();
     }
   } else if (name === 'Balloons') {
@@ -87,6 +129,10 @@ function frame(c: CanvasRenderingContext2D, w: number, h: number, name: string, 
       c.fillStyle = g;
       c.beginPath();
       c.ellipse(0, 0, r, r * 1.2, 0, 0, tau);
+      c.fill();
+      c.fillStyle = '#ffffff99';
+      c.beginPath();
+      c.ellipse(-r * 0.38, -r * 0.72, r * 0.24, r * 0.077, -0.52, 0, tau);
       c.fill();
       c.restore();
     }
@@ -154,10 +200,7 @@ function frame(c: CanvasRenderingContext2D, w: number, h: number, name: string, 
       const s = (t - rand(3 * i) * 0.6 - (i > 13 ? 0.85 : 0)) * 0.73;
       if (s < 0) continue;
       c.save();
-      c.translate(
-        originX + s * (w * rand(i + 22) * 1.3 - originX),
-        originY - s * h * (0.2 + rand(i + 6) * 0.73),
-      );
+      c.translate(originX + s * (w * rand(i + 22) * 1.3 - originX), originY - s * h * (0.2 + rand(i + 6) * 0.73));
       c.scale(0.4 + rand(i), 0.4 + rand(i));
       c.font = '16px sans-serif';
       const label = text.slice(0, 20),
@@ -196,7 +239,11 @@ export function ScreenEffect({
       c = node?.getContext('2d');
     if (!node || !c) return;
     const start = performance.now(),
-      ratio = Math.min(2, window.devicePixelRatio || 1);
+      reduced = !desk.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const anchor = node.parentElement?.querySelector('.fx-center .msg-bubble');
+    let x = 0,
+      y = 0,
+      cancel = 0;
     let id = 0,
       w = 0,
       h = 0;
@@ -204,6 +251,11 @@ export function ScreenEffect({
       if (node.clientWidth !== w || node.clientHeight !== h) {
         w = node.clientWidth;
         h = node.clientHeight;
+        const ratio = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2400000 / Math.max(1, w * h)));
+        const box = anchor?.getBoundingClientRect(),
+          bounds = node.getBoundingClientRect();
+        x = box ? box.left + box.width / 2 - bounds.left : w * 0.73;
+        y = box ? box.top + box.height / 2 - bounds.top : h * 0.79;
         node.width = w * ratio;
         node.height = h * ratio;
         c.scale(ratio, ratio);
@@ -213,11 +265,22 @@ export function ScreenEffect({
         finish.current?.();
         return;
       }
-      frame(c, w, h, name, text, desk.motion ? sec % 3.65 : 1.65);
+      if (!w || !h) {
+        if (!loop) finish.current?.();
+        return;
+      }
+      frame(c, w, h, name, text, reduced ? 1.4 : sec % 3.65, x, y);
+      if (reduced) {
+        if (!loop) cancel = window.setTimeout(() => finish.current?.(), 800);
+        return;
+      }
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(cancel);
+    };
   }, [name, text, loop, desk.motion]);
   return <canvas ref={ref} className="screen-effect full" aria-hidden="true" />;
 }
@@ -247,7 +310,7 @@ export function InvisibleInk() {
       if (unveil.current > t) return;
       c.fillStyle = getComputedStyle(n).getPropertyValue('--bubble');
       c.fillRect(0, 0, w, h);
-      for (let i = 0; i < w * h * 0.16; i++) {
+      for (let i = 0; i < Math.min(4500, w * h * 0.16); i++) {
         c.fillStyle = `rgba(243,248,255,${rand(i + t * 0.00018) * 0.83})`;
         c.fillRect(
           (w * rand(i) + Math.sin(t * 0.003 + i) * 2 + w) % w,
@@ -266,8 +329,18 @@ export function InvisibleInk() {
       }
       c.globalCompositeOperation = 'source-over';
     };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    // Off-screen ink should cost no frames, even in long conversations.
+    step(performance.now() + 56);
+    cancelAnimationFrame(frame);
+    const observer = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry.isIntersecting) frame = requestAnimationFrame(step);
+    });
+    observer.observe(n);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, []);
   return (
     <canvas
@@ -294,7 +367,8 @@ export function InvisibleInk() {
     />
   );
 }
-export const cssName = (s?: string) => s?.toLowerCase().replaceAll(' ', '-') || '';
+// Only bubble effects need a style name. Screen effects render on the canvas.
+export const cssName = (s?: string) => (s && bubbleEffects.includes(s) ? s.toLowerCase().replaceAll(' ', '-') : '');
 export function EffectPicker({
   text,
   edit,
@@ -311,18 +385,37 @@ export function EffectPicker({
     [sel, setSel] = useState(0),
     [key, setKey] = useState(0);
   const start = useRef(0);
+  const { desk } = useApp();
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!dialog.current?.querySelector('input')) dialog.current?.focus({ preventScroll: true });
+  }, []);
   const [writing, setWriting] = useState(!text.trim());
   const screen = tab === 'Screen',
     fx = screen ? screenEffects[index] : bubbleEffects[sel];
   useEscape(close);
   useEffect(() => {
-    if (screen) return;
+    if (screen || !desk.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(() => setKey((n) => n + 1), 2600);
     return () => clearInterval(id);
-  }, [screen]);
+  }, [screen, desk.motion]);
   const move = (n: number) => setIndex((i) => (i + n + screenEffects.length) % screenEffects.length);
   return (
-    <div className="effects-modal full" data-layer role="dialog" aria-label="Send with effect">
+    <div
+      className="effects-modal full"
+      ref={dialog}
+      onKeyDown={(e) => {
+        if (!screen || writing) return;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          move(e.key === 'ArrowLeft' ? -1 : 1);
+        }
+      }}
+      tabIndex={-1}
+      data-layer
+      role="dialog"
+      aria-label="Send with effect"
+    >
       <h3>Send with effect</h3>
       <Segments options={['Bubble', 'Screen'] as const} value={tab} onChange={setTab} />
       {screen && <ScreenEffect name={fx} text={text} loop />}

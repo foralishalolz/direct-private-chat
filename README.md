@@ -1,8 +1,14 @@
-# bitchat 2.52.0 · BkCho
+# bitchat 2.53.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Choose Friends in a call to message a contact or start a second line. Two lines are separate connections to you. Calls and search inside Phone use friends and existing conversations, excluding blocked and spam contacts.
+- Tap Video on a connected one-to-one call and wait for the other person to join with their camera. Stop video leaves the voice connection open. Speaker uses audio output selection where supported. Otherwise select the output on the device.
+- Both people must opt in to live captions. Each device transcribes its own microphone using the browser’s speech service, which may process audio online. Choose Type only for manual captions. Captions are sent through the call’s data channel and never stored by BitChat. Muting pauses capture. Closing the panel, minimizing, holding or sharing ends the caption session.
+- Open Instants inside a chat. Duo captures two perspectives in sequence, switching cameras on supported phones. Take a second pose on a single webcam. Tap the inset to swap photos. The two-minute clock never sends anything. Review and send the combined image as one view-once Instant. Photo and Video also support review and retake. The separate Duo camera in Moments creates a regular photo post with an explicit audience and Share action.
+- Pinned previews, refreshed symbols and a Heartbeat screen effect. Hold Send and choose Send with effect to preview it.
 
 - Violet light and dark themes, a new desktop welcome screen and more compact controls across phones and tablets.
 - Visible Live Mode chats temporarily listen for encrypted drafts over short HTTPS requests if the event stream drops. Drafts remain in memory. Sharing still requires both participants to opt in. Test against a disposable local database with `npm run test:live-backup` and `npm run test:live-recovery`.
@@ -23,7 +29,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 - Live Mode now shows a full draft in the conversation. Send a heartbeat, hug or kiss from the Live bar. These quick reactions disappear after a few seconds.
 - Open Emoji → Stickers → New pack, choose up to 24 stickers, enter a name and tap Create pack. Edit your collection or send it in the current chat or share it with another friend. Recipients can save an independent copy in one transaction.
-- Single emoji animate briefly when you open the conversation. Custom emoji stay in place. The Friends tab in Phone lists accepted friends. Search Messages by name or username for other accounts.
+- Single emoji animate briefly when you open the conversation. Custom emoji stay in place. Phone lists friends and people you have talked to. Search Messages by name or username for other accounts.
 - The app batches rapid text messages in independent conversation queues. A database commit acknowledgement confirms sending even if the HTTP response is interrupted. Regular pending messages retry automatically, with manual retry available.
 
 - On a connected one-to-one call, tap Share. Choose a screen, window or tab in the browser prompt. Include tab audio when offered. Sharing starts for the other person only after they join. Either person can stop the share without ending the call. Some mobile browsers can only receive shares.
@@ -44,7 +50,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - Long chats load a recent window with unread messages and invitations first. Older messages sync in the background. Unchanged rooms stay in browser memory during refresh. New messages and typing activity use the live connection, with periodic reconciliation after network interruptions.
 
 
-- Open Instants from the camera beside the message field. Select a webcam, switch the grid on, or set a three or five second timer. Flash controls the torch on supported devices and Screen light brightens the preview border elsewhere. A photo sends on capture. A video sends when you stop or after 15 seconds. Audio is optional. Camera input comes from the browser and cannot prove a capture is authentic. Only the recipient can fetch the file, once. Leaving closes it. Screenshots and recording are still possible. Unopened Instants expire after 24 hours.
+- Open Instants from the camera beside the message field. Select a webcam, switch the grid on, or set a three or five second timer. Flash controls the torch on supported devices and Screen light brightens the preview border elsewhere. Video recording stops manually or after 15 seconds. Review the capture before sending. Audio is optional. Camera input comes from the browser and cannot prove a capture is authentic. Only the recipient can fetch the file, once. Leaving closes it. Screenshots and recording are still possible. Unopened Instants expire after 24 hours.
 - Use Add → Photos to pick one or more photos. Set the quality, add stickers, draw, adjust text and add a caption. Use photo returns to the composer. The arrow sends immediately. AI portrait blur uses MediaPipe locally and requires a compatible browser. The model loads only on demand.
 - Live Draw includes paper mode, filled shapes, opacity and a collapsible toolbar. XP and levels stay in Love Space.
 - Open Edit Profile → Banners to arrange up to eight covers, music clips, links and prompts. Covers use a 1200 × 400 crop and clips last up to 30 seconds. Default visibility follows account privacy. Choose a different audience under Settings → Profile banner privacy. Attached banners remain available until removed. The cleanup job removes inactive files older than a day.

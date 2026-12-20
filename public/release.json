@@ -1,11 +1,14 @@
 {
   "name": "bitchat",
-  "release": "2.52.0",
+  "release": "2.53.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Two-way video, opt-in live captions, speaker selection on supported devices and call recovery",
+    "Duo Instants with camera switching, swap, retake and review before sending",
+    "Violet call controls, contact shortcuts, pinned previews and a Heartbeat screen effect",
     "Social profiles with a Moments gallery, shared highlights and one-tap favorites",
     "Violet light and dark themes, simplified controls and a new desktop welcome screen",
     "Live Mode recovers over HTTPS when event streams are interrupted",

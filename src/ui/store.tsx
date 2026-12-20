@@ -39,6 +39,7 @@ export type Finder = {
   select?: (id: string) => void;
   voice?: (id: string) => void;
   allowGroups?: boolean;
+  callContacts?: boolean;
   query?: string;
   profileId?: string;
   section?: 'People' | 'Friends' | 'Requests';
@@ -382,8 +383,11 @@ export function useController(instant: number, initial?: Boot) {
     for (const s of signals) {
       if (s.type !== 'ring' || seenSignals.current.has(s.id)) continue;
       seenSignals.current.add(s.id);
-      if (inCall.current || Date.now() - s.at > 36000 || signals.some((e) => e.call === s.call && e.type === 'end'))
+      if (Date.now() - s.at > 36000 || signals.some((e) => e.call === s.call && (e.type === 'end'||e.type==='reject')))continue;
+      if(inCall.current){
+        if(inCall.current.sid!==s.call)void request('sync',{op:'signal',signal:{to:s.from,call:s.call,type:'reject',data:''}}).catch(()=>{});
         continue;
+      }
       changeCall({ id: s.from, sid: s.call, incoming: true });
     }
   }
