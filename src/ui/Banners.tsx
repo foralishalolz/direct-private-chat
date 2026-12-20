@@ -1,26 +1,7 @@
+import { Heart, X } from './symbols';
 import { track } from './range';
 import { useState, useEffect, useRef } from 'react';
-import {
-  Check,
-  ChevronRight,
-  ChevronUp,
-  CirclePlus,
-  Globe,
-  Image as ImageIcon,
-  Heart,
-  Music2,
-  AtSign,
-  TextCursorInput,
-  Pencil,
-  X,
-  LockKeyhole,
-  Users,
-  EyeOff,
-  Upload,
-  Play,
-  Pause,
-  RotateCcw,
-} from 'lucide-react';
+import { Check, ChevronRight, ChevronUp, CirclePlus, Globe, Image as ImageIcon, Music2, AtSign, TextCursorInput, Pencil, LockKeyhole, Users, EyeOff, Upload, Play, Pause, RotateCcw } from 'lucide-react';
 import { bannerModes, uid, type Person, type ProfileBanner, type BannerMode } from '@/lib/model';
 import { useApp } from './store';
 import { Sheet } from './UI';

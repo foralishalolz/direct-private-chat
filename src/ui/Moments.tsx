@@ -1,3 +1,4 @@
+import { Bookmark, Camera, Heart, Plus, X } from './symbols';
 import dynamic from 'next/dynamic';
 import { upload } from './api';
 import { RichEmoji, Gem } from './GlassEmoji';
@@ -7,19 +8,7 @@ import { Report } from './Safety';
 import { Flag } from 'lucide-react';
 import { real } from '@/lib/model';
 import { useEffectEvent, useEffect, useRef, useState, type PointerEvent } from 'react';
-import {
-  Bookmark,
-  Camera,
-  Ellipsis,
-  Heart,
-  Image as ImageIcon,
-  MessageCircle,
-  Plus,
-  Star,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
+import { Ellipsis, Image as ImageIcon, MessageCircle, Star, Volume2, VolumeX } from 'lucide-react';
 import { ago, dayMs, firstName, uid, type Moment } from '@/lib/model';
 import { useApp } from './store';
 import { Icon } from './icons';

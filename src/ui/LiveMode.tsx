@@ -1,6 +1,7 @@
+import { X } from './symbols';
 import { Gem, RichEmoji } from './GlassEmoji';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Radio, X, Pause, Play, CheckCircle2 } from 'lucide-react';
+import { Radio, Pause, Play, CheckCircle2 } from 'lucide-react';
 import type { DraftFrame, Consent } from '@/lib/model';
 import { useApp } from './store';
 import { LiveDraftLink, liveSparks } from './live-drafts';

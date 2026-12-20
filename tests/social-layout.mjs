@@ -84,6 +84,35 @@ try {
     );
     await snap(p, 'profile-' + width);
   }
+  await p.setViewportSize({ width: 390, height: 830 });
+  const slide = async (from, to) => {
+    const nav = p.getByRole('navigation', { name: 'Main' });
+    const points = await Promise.all([from, to].map((name) => button(nav, name).boundingBox()));
+    const [a, b] = points.map((rect) => [rect.x + rect.width / 2, rect.y + rect.height / 2]);
+    await p.mouse.move(...a);
+    await p.mouse.down();
+    await p.mouse.move(b[0], b[1], { steps: 9 });
+    await p.mouse.up();
+    await nav.locator('button[aria-current="page"][aria-label="' + to + '"]').waitFor();
+  };
+  await slide('Profile', 'Phone');
+  await slide('Phone', 'Profile');
+  await click(p, 'Profile menu');
+  await p.locator('.account-action-sheet').waitFor();
+  await p.waitForTimeout(280);
+  assert(await p.locator('.account-action-sheet .sheet').evaluate((el) => el.clientWidth >= 320), 'Profile menu width');
+  await snap(p, 'menu');
+  await dialog(p).getByText('Your dashboard', { exact: true }).click();
+  await p.locator('.metric-pair').waitFor();
+  await p.waitForTimeout(300);
+  await snap(p, 'metrics');
+  await dialog(p).getByText('Live Moments', { exact: true }).click();
+  await p.locator('.social-metrics').waitFor({ state: 'hidden' });
+  await click(p, 'Choose a highlight');
+  await dialog(p).locator('.picture-grid button').first().click();
+  await p.locator('.highlight-strip img').first().waitFor();
+  await click(p, 'My Moments');
+  await click(p, 'Remove from Highlights');
   await click(p, 'Add to Highlights');
   await click(p, 'Highlights');
   await button(p, 'Remove from Highlights').waitFor();
@@ -96,7 +125,17 @@ try {
   await p.locator('.activity-settings').waitFor({ state: 'hidden' });
   await p.setViewportSize({ width: 390, height: 840 });
   await p.locator('.stage:not(.dark)').waitFor();
+  await p.waitForTimeout(330);
   await snap(p, 'light');
+  await click(p, 'Messages');
+  await p.locator('.convo-inner').first().waitFor();
+  await p.waitForTimeout(330);
+  await snap(p, 'list');
+  await p.locator('.convo-inner').first().click();
+  await p.locator('.msg-bubble').first().waitFor();
+  await p.waitForTimeout(330);
+  await snap(p, 'thread');
+  await click(p, 'Back');
   await click(p, 'Moments');
   await p.locator('.post-body').first().waitFor();
   await snap(p, 'feed');
@@ -104,6 +143,9 @@ try {
   await p.locator('.identity-glass').waitFor();
   const visitor = await page(b, 390);
   await visitor.locator('.convo-inner').first().click();
+  await visitor.locator('.msg-bubble').first().waitFor();
+  await visitor.waitForTimeout(330);
+  await snap(visitor, 'thread-dark');
   await click(visitor, 'Contact Info');
   await visitor.locator('.visitor-highlights img').waitFor();
   for (const label of ['Journal', 'Live notes', 'Play together', 'Message'])

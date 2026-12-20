@@ -1,9 +1,10 @@
+import { Send } from './symbols';
 import { useEffect, useState } from 'react';
 import { request } from './api';
 import { Sheet } from './UI';
 import { useApp } from './store';
 import { PhotoGrid } from './Photos';
-import { CalendarClock, ImagePlus, ListChecks, Send, Trash2 } from 'lucide-react';
+import { CalendarClock, ImagePlus, ListChecks, Trash2 } from 'lucide-react';
 type Kind = 'note' | 'live' | 'capsule' | 'later';
 type Plan = {
   id: string;

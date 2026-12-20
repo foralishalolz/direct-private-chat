@@ -1,10 +1,11 @@
+import { Camera, Plus } from './symbols';
 import { useApp } from './store';
 import { Avatar } from './UI';
 import { RichEmoji } from './GlassEmoji';
 import { ProfileExtras } from './ProfileEditor';
 import { bannerUrl } from './banner-media';
 import { hasPhoto, type Person } from '@/lib/model';
-import { Camera, LockKeyhole } from 'lucide-react';
+import { LockKeyhole } from 'lucide-react';
 import type { ReactNode } from 'react';
 import './profile-studio.css';
 
@@ -13,6 +14,7 @@ export function ProfileHero({
   own = false,
   story = false,
   photo,
+  create,
   stats,
   children,
 }: {
@@ -20,10 +22,23 @@ export function ProfileHero({
   own?: boolean;
   story?: boolean;
   photo: () => void;
+  create?: () => void;
   stats?: ReactNode;
   children?: ReactNode;
 }) {
   const cover = person.profileBanners?.find((v) => v.kind === 'image' && v.asset);
+  const music = person.profileBanners?.find((v) => v.kind === 'music');
+  const track = music && (
+    <>
+      <span aria-hidden>
+        <i />
+        <i />
+        <i />
+      </span>
+      <b>{music.title}</b>
+      {music.subtitle && <small>{music.subtitle}</small>}
+    </>
+  );
   const tint = person.profileBanners?.find((v) => v.tint)?.tint || 'violet';
   return (
     <section className={'identity-glass' + (cover ? '' : ' no-cover')} data-tint={tint}>
@@ -36,25 +51,59 @@ export function ProfileHero({
       )}
       <div className="identity-body">
         <div className="identity-line">
-          <button
-            className="identity-avatar"
-            disabled={!own && !story && !hasPhoto(person.pic)}
-            aria-label={own && !hasPhoto(person.pic) ? 'Add profile photo' : 'View profile photo'}
-            onClick={photo}
-          >
-            <Avatar person={person} size={86} ring={story ? 'story' : ''} />
-            {own && (
-              <span className="identity-camera">
-                <Camera size={14} />
-              </span>
+          <div className={'portrait-stack' + (music ? ' has-track' : '')}>
+            {music?.asset ? (
+              <button
+                type="button"
+                className="track-note"
+                aria-label={'Play or pause ' + music.title}
+                onClick={(e) =>
+                  e.currentTarget.closest('.identity-glass')?.querySelector<HTMLButtonElement>('.song-play')?.click()
+                }
+              >
+                {track}
+              </button>
+            ) : music?.url ? (
+              <a
+                className="track-note"
+                href={music.url}
+                target="_blank"
+                rel="noreferrer noopener"
+                aria-label={'Open ' + music.title}
+              >
+                {track}
+              </a>
+            ) : music ? (
+              <span className="track-note">{track}</span>
+            ) : null}
+            <button
+              className="identity-avatar"
+              disabled={!own && !story && !hasPhoto(person.pic)}
+              aria-label={own && !hasPhoto(person.pic) ? 'Add profile photo' : 'View profile photo'}
+              onClick={photo}
+            >
+              <Avatar person={person} size={86} ring={story ? 'story' : ''} />
+              {own && !create && (
+                <span className="identity-camera">
+                  <Camera size={14} />
+                </span>
+              )}
+            </button>
+            {create && (
+              <button className="portrait-create" onClick={create} aria-label="Post a Moment">
+                <Plus size={18} strokeWidth={2.6} />
+              </button>
             )}
-          </button>
+          </div>
           <div className="identity-name">
             <h2>{person.name}</h2>
-            <p>
-              {person.username ? '@' + person.username : 'Guest'}{' '}
-              {person.details?.pronouns && <span> · {person.details.pronouns}</span>}
-            </p>
+            {!own && (
+              <p>
+                {person.username ? '@' + person.username : 'Guest'}{' '}
+                {person.details?.pronouns && <span> · {person.details.pronouns}</span>}
+              </p>
+            )}
+            {own && person.details?.pronouns && <p>{person.details.pronouns}</p>}
             {!own && person.privateAccount && (
               <small className="identity-private">
                 <LockKeyhole size={12} /> Private account

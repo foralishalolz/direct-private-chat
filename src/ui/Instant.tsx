@@ -1,18 +1,6 @@
+import { Grid3X3, Mic, Send } from './symbols';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Zap,
-  ZapOff,
-  Grid3X3,
-  Timer,
-  ArrowLeftRight,
-  SwitchCamera,
-  CircleDot,
-  Mic,
-  MicOff,
-  RotateCcw,
-  Send,
-  Square,
-} from 'lucide-react';
+import { Zap, ZapOff, Timer, ArrowLeftRight, SwitchCamera, CircleDot, MicOff, RotateCcw, Square } from 'lucide-react';
 import { firstName } from '@/lib/model';
 import { Sheet } from './UI';
 import { useApp } from './store';

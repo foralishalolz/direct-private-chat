@@ -1,6 +1,7 @@
+import { Heart } from './symbols';
 import { track } from './range';
 import { useState, type CSSProperties } from 'react';
-import { Check, Heart, ImagePlus, SlidersHorizontal, UsersRound } from 'lucide-react';
+import { Check, ImagePlus, SlidersHorizontal, UsersRound } from 'lucide-react';
 import { themes, hasPhoto, type Appearance, type Bond, type Preference } from '@/lib/model';
 import { PhotoGrid } from './Photos';
 import { useApp } from './store';

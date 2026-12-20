@@ -1,0 +1,87 @@
+.about-bitchat {
+  height: 100dvh;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 38px);
+  background: radial-gradient(ellipse at 90% -12%, #d9c5ff, transparent 56%), #f7f6ff;
+  color: #211b32;
+  --secondary: #5d5473;
+  --sheet: #ffffffa6;
+  --edge: #6541ab16;
+}
+.about-bitchat article {
+  max-width: 530px;
+  margin: auto;
+  padding-block: clamp(10px, 6vh, 70px);
+}
+.about-bitchat h1 {
+  font-size: clamp(34px, 7vw, 46px);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  margin: 20px 0 14px;
+  font-weight: 730;
+}
+.about-bitchat p {
+  font-size: 17px;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  color: var(--secondary);
+}
+.about-bitchat ul {
+  margin: 25px 0;
+  background: var(--sheet);
+  box-shadow:
+    0 3px 18px var(--edge),
+    inset 0 1px 1px #ffffff44;
+  border-radius: 24px;
+  padding: 0 18px;
+}
+.about-bitchat li,
+.about-bitchat a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 56px;
+  font-weight: 570;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.about-bitchat li + li {
+  border-top: 1px solid var(--edge);
+}
+.about-bitchat li svg {
+  width: 21px;
+  flex: none;
+  color: #965bee;
+}
+.about-bitchat a {
+  background: linear-gradient(128deg, #8b4ce3, #6832cf);
+  box-shadow:
+    inset 0 1px 1px #fff7,
+    0 7px 20px #3d227c23;
+  justify-content: center;
+  color: white;
+  border-radius: 32px;
+  min-height: 50px;
+}
+.about-bitchat details {
+  margin-top: 30px;
+  color: var(--secondary);
+}
+.about-bitchat summary {
+  cursor: pointer;
+  font-weight: 540;
+  font-size: 15px;
+  padding-block: 10px;
+}
+.about-bitchat details p {
+  font-size: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  .about-bitchat {
+    background: radial-gradient(ellipse at 90% -12%, #473272, transparent 56%), #100f19;
+    color: #faf8ff;
+    --secondary: #c4bed7;
+    --sheet: #ffffff0c;
+    --edge: #e0ceff21;
+  }
+}

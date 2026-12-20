@@ -1,5 +1,6 @@
+import { X } from './symbols';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { MonitorUp, Play, X, ExternalLink, Link2, MicOff, PhoneOff, Square, Maximize } from 'lucide-react';
+import { MonitorUp, Play, ExternalLink, Link2, MicOff, PhoneOff, Square, Maximize } from 'lucide-react';
 import { watchLink } from '@/lib/watch';
 import { uid } from '@/lib/model';
 import { useApp } from './store';

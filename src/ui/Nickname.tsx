@@ -1,5 +1,6 @@
+import { X } from './symbols';
 import { useState } from 'react';
-import { Tag, X } from 'lucide-react';
+import { Tag } from 'lucide-react';
 import { Sheet, Avatar } from './UI';
 import { useApp } from './store';
 

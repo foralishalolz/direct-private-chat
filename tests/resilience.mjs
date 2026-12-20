@@ -210,6 +210,7 @@ try {
   await r.locator('.identity-cover img').waitFor();
   assert.equal(await r.locator('.identity-glass.no-cover').count(), 0);
   await btn(r, 'Friends').waitFor();
+  assert.equal(await r.locator('a.track-note').getAttribute('href'), 'https://example.com/song');
   await shot(r, 'ContactPhone');
   await click(r, 'Friends');
   await btn(r, 'Remove friend').waitFor();

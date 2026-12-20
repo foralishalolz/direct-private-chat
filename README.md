@@ -1,8 +1,13 @@
-# bitchat 2.53.0 · BkCho
+# bitchat 2.54.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Slide between destinations on the navigation bar or rail. Tap the active tab to return to the top.
+- Open Profile for music, highlights, recent Moments and a private dashboard. It counts likes and comments on your visible posts and highlights. It does not track profile visits.
+- For quick access to settings, saved posts, friends, privacy and archive, use the menu at the top of Profile.
+- The iOS Classic theme uses the same violet backdrop in chat and in previews. Custom themes and photos stay separate.
 
 - Choose Friends in a call to message a contact or start a second line. Two lines are separate connections to you. Calls and search inside Phone use friends and existing conversations, excluding blocked and spam contacts.
 - Tap Video on a connected one-to-one call and wait for the other person to join with their camera. Stop video leaves the voice connection open. Speaker uses audio output selection where supported. Otherwise select the output on the device.

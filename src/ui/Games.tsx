@@ -1,6 +1,7 @@
+import { Send } from './symbols';
 import { Gem } from './GlassEmoji';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
-import { Send } from 'lucide-react';
+
 import { firstName, real, uid } from '@/lib/model';
 import { winner, winLines } from '@/lib/room';
 import { useApp } from './store';

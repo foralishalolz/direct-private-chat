@@ -1,19 +1,6 @@
+import { Bookmark, Heart } from './symbols';
 import { useEffect, useState } from 'react';
-import {
-  Check,
-  ChevronRight,
-  ArchiveRestore,
-  Heart,
-  Users,
-  UserRoundCheck,
-  EyeOff,
-  UserRoundMinus,
-  Globe,
-  Bookmark,
-  MessageCircle,
-  Phone,
-  Image as Photo,
-} from 'lucide-react';
+import { Check, ChevronRight, ArchiveRestore, Users, UserRoundCheck, EyeOff, UserRoundMinus, Globe, MessageCircle, Phone, Image as Photo } from 'lucide-react';
 import { match, bubbleEffects, screenEffects, fonts, typefaces, type Person, type PhotoPolicy } from '@/lib/model';
 import { request } from './api';
 import { useApp } from './store';

@@ -1,35 +1,8 @@
+import { Heart, Smile } from './symbols';
 import { track } from './range';
 import { Bin } from '@/ui/icons';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import {
-  ArrowUpRight,
-  PaintBucket,
-  SlidersHorizontal,
-  ChevronDown,
-  ChevronUp,
-  Layers,
-  Brush,
-  Check,
-  Circle,
-  CircleDashed,
-  Eraser,
-  Eye,
-  EyeOff,
-  FlipHorizontal,
-  Heart,
-  Highlighter,
-  Minus,
-  Pencil,
-  PenLine,
-  Rainbow,
-  Redo2,
-  Smile,
-  Star,
-  Sparkles,
-  Square,
-  Sun,
-  Undo2,
-} from 'lucide-react';
+import { ArrowUpRight, PaintBucket, SlidersHorizontal, ChevronDown, ChevronUp, Layers, Brush, Check, Circle, CircleDashed, Eraser, Eye, EyeOff, FlipHorizontal, Highlighter, Minus, Pencil, PenLine, Rainbow, Redo2, Star, Sparkles, Square, Sun, Undo2 } from 'lucide-react';
 import { brushNames, firstName, real, uid, type Stroke } from '@/lib/model';
 import { useApp } from './store';
 import { isSticker } from '@/lib/stickers';

@@ -1,5 +1,6 @@
+import { X } from './symbols';
 import { useRef, useState, useEffect, type PointerEvent } from 'react';
-import { Check, Eraser, Eye, Paintbrush, Undo2, X, LoaderCircle } from 'lucide-react';
+import { Check, Eraser, Eye, Paintbrush, Undo2, LoaderCircle } from 'lucide-react';
 import { composite, CutoutSession, exportCutout, surface } from './cutout';
 import './cutout.css';
 

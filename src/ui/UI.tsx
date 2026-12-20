@@ -1,3 +1,4 @@
+import { X } from './symbols';
 import { hasPhoto } from '@/lib/model';
 import {
   useEffectEvent,
@@ -9,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, CircleX, Phone, X } from 'lucide-react';
+import { Check, CircleX, Phone } from 'lucide-react';
 import { match, real, type Person } from '@/lib/model';
 import { useApp } from './store';
 import { request } from './api';

@@ -1,9 +1,10 @@
+import { Camera, X } from './symbols';
 import './instant.css';
 import dynamic from 'next/dynamic';
 const Editor = dynamic(() => import('./PhotoLab'));
 import { localFile, forget } from './cache';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ImagePlus, ZoomIn, ZoomOut } from 'lucide-react';
 import { useApp } from './store';
 import { Circle, Switch, useEscape } from './UI';
 import { upload } from './api';

@@ -1,8 +1,9 @@
+import { Bookmark, X } from './symbols';
 import { Stamp } from './GlassEmoji';
 import { copySticker } from './sticker-upload';
 import { customStamp, tokenFor } from '@/lib/stickers';
 import { useState } from 'react';
-import { Copy, Bookmark, Forward, Trash2, X } from 'lucide-react';
+import { Copy, Forward, Trash2 } from 'lucide-react';
 import { useApp } from './store';
 import { type Letter } from '@/lib/model';
 import { PersonRow, Search, Sheet, usePeople } from './UI';

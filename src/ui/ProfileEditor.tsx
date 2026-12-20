@@ -1,6 +1,7 @@
+import { Camera, Plus, Smile, X } from './symbols';
 import { Banners, BannerList } from './Banners';
 import { useState } from 'react';
-import { Check, ChevronRight, Link2, Smile, AtSign, Flag, Plus, X, Camera, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Link2, AtSign, Flag, Trash2 } from 'lucide-react';
 import { hasPhoto, type Person } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Sheet } from './UI';

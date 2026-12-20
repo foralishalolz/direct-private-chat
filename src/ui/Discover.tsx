@@ -1,9 +1,10 @@
+import { Heart, Share, UserRoundPlus, X } from './symbols';
 import { ProfileHero, VisibleHighlights } from './ProfileHero';
 import { hasPhoto } from '@/lib/model';
 
 import { FriendButton, FriendsPanel } from './Friends';
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, Copy, Heart, Link2, SearchIcon, Share, UserRoundPlus, UsersRound, X } from 'lucide-react';
+import { Check, ChevronRight, Copy, Link2, SearchIcon, UsersRound } from 'lucide-react';
 import { firstName, match, real, type Person } from '@/lib/model';
 import { request } from './api';
 import { useApp } from './store';

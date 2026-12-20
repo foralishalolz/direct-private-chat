@@ -1,5 +1,6 @@
+import { X } from './symbols';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Captions, ArrowUp, X } from 'lucide-react';
+import { Captions, ArrowUp } from 'lucide-react';
 import { uid } from '@/lib/model';
 import { useApp } from './store';
 

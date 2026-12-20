@@ -1,20 +1,6 @@
+import { Plus, Search, Send, Smile, X } from './symbols';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
-import {
-  UsersRound,
-  Plus,
-  Pin,
-  Send,
-  Settings2,
-  Search,
-  ChartNoAxesColumn,
-  ChevronRight,
-  X,
-  VolumeX,
-  Check,
-  Link2,
-  MessageCircle,
-  Smile,
-} from 'lucide-react';
+import { UsersRound, Pin, Settings2, ChartNoAxesColumn, ChevronRight, VolumeX, Check, Link2, MessageCircle } from 'lucide-react';
 import { ChatVideo, VideoPicker } from './Video';
 import { Film } from 'lucide-react';
 import { EmojiBoard } from './EmojiBoard';

@@ -1,7 +1,8 @@
+import { Plus } from './symbols';
 import { Gem } from './GlassEmoji';
 import { Bin } from '@/ui/icons';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, ImagePlus, ListChecks, Plus } from 'lucide-react';
+import { Check, ChevronRight, ImagePlus, ListChecks } from 'lucide-react';
 import { dayMs, firstName, real, uid } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Row, Sheet } from './UI';

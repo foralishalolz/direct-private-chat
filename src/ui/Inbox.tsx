@@ -1,3 +1,4 @@
+import { Archive } from './symbols';
 import { request } from './api';
 import { RichEmoji } from './GlassEmoji';
 import GroupChats from './Groups';
@@ -7,7 +8,9 @@ import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from 'react';
 import {
-  Archive,
+  CheckCheck,
+  Clock3,
+  CircleAlert,
   ArchiveRestore,
   Check,
   CircleSlash,
@@ -232,7 +235,7 @@ function Conversation({
           if (e.key === 'Escape') setReveal('');
         }}
       >
-        <span className="read-state">{unseen > 0 && <i className="unread-dot" />}</span>
+        <span className="read-state" />
         <Avatar person={p} size={52} />
         <span className="convo-text">
           <span className="convo-top">
@@ -243,7 +246,6 @@ function Conversation({
             {r.bond.active && <Icon name="heart" size={15} className="contact-love" />}
             {muted && <AlertIcon muted size={14} />}
             <time suppressHydrationWarning>{stamp(m.at, now)}</time>
-            <Icon name="right" size={14} />
           </span>
           <span className="convo-preview">
             {r.consent && !r.consent.accepted ? (
@@ -264,6 +266,41 @@ function Conversation({
             )}
           </span>
         </span>
+        {unseen > 0 ? (
+          <span className="thread-unread" aria-label={unseen + ' unread'}>
+            {unseen > 99 ? '99+' : unseen}
+          </span>
+        ) : (
+          m.by === user.id &&
+          m.id &&
+          !p.members && (
+            <span
+              className={'list-checks' + (r.reads[id] >= m.at ? ' seen' : '')}
+              role="img"
+              aria-label={
+                m.failed
+                  ? 'Not sent'
+                  : m.sending
+                    ? 'Queued'
+                    : r.reads[id] >= m.at
+                      ? 'Read'
+                      : (r.delivered?.[id] || 0) >= m.at
+                        ? 'Delivered'
+                        : 'Sent'
+              }
+            >
+              {m.failed ? (
+                <CircleAlert size={15} />
+              ) : m.sending ? (
+                <Clock3 size={14} />
+              ) : Math.max(r.reads[id] || 0, r.delivered?.[id] || 0) >= m.at ? (
+                <CheckCheck size={18} />
+              ) : (
+                <Check size={16} />
+              )}
+            </span>
+          )
+        )}
       </button>
     </div>
   );

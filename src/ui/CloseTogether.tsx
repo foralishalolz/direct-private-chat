@@ -1,6 +1,7 @@
+import { Heart, Send } from './symbols';
 import { Gem } from './GlassEmoji';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Check, ChevronRight, Heart, Send } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import { activeTouch, duetPrompts, loveSignals, sharedTime } from '@/lib/connection';
 import { dayMs, firstName, real, uid } from '@/lib/model';
 import { useApp } from './store';

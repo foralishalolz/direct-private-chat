@@ -1,3 +1,4 @@
+import { Send, X } from './symbols';
 import {
   useEffect,
   useLayoutEffect,
@@ -7,7 +8,7 @@ import {
   type PointerEvent,
   type MouseEvent,
 } from 'react';
-import { Check, CheckCheck, ChevronDown, Send, Reply, X, SmilePlus } from 'lucide-react';
+import { Check, CheckCheck, ChevronDown, Reply, SmilePlus } from 'lucide-react';
 import { clock, dayLabel, preview, themes, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Sheet, Avatar } from './UI';

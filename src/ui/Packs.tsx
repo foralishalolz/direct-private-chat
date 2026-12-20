@@ -1,5 +1,6 @@
+import { Plus, Send } from './symbols';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Layers, Send, Trash2, ChevronRight, Plus, Pencil, Share2, Check } from 'lucide-react';
+import { Layers, Trash2, ChevronRight, Pencil, Share2, Check } from 'lucide-react';
 import type { Letter, StickerPack } from '@/lib/model';
 import { libraryRequest } from './sticker-upload';
 import { Stamp } from './GlassEmoji';

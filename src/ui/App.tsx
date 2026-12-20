@@ -1,7 +1,8 @@
 'use client';
+import { X } from './symbols';
 import { appleEmoji } from './GlassEmoji';
 import { useEffectEvent, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Boot } from '@/lib/model';
+import { hasPhoto, type Boot } from '@/lib/model';
 import { tabs, useApp, useController, Workspace } from './store';
 import { Icon } from './icons';
 import dynamic from 'next/dynamic';
@@ -20,7 +21,7 @@ import Discover from './Discover';
 import { DeleteAccount } from './Safety';
 import { Avatar } from './UI';
 import { DeviceBridge, SessionScreen } from './Session';
-import { PenLine, X, ArrowRight, Sparkle } from 'lucide-react';
+import { PenLine, ArrowRight, Sparkle } from 'lucide-react';
 import './polish.css';
 import './release.css';
 import './home.css';
@@ -33,6 +34,7 @@ import './continuity.css';
 import './workspace.css';
 import './violet.css';
 import './orchid.css';
+import './liquid.css';
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -68,26 +70,98 @@ function Reminder() {
   );
 }
 function Dock() {
-  const { tab, tabTo, unreadTotal: direct, groupUnread, buzz } = useApp();
+  const { tab, tabTo, user, unreadTotal: direct, groupUnread, buzz } = useApp();
   const unreadTotal = direct + groupUnread;
+  const gesture = useRef<{ pointer: number; x: number; y: number; moved: boolean } | null>(null);
+  const ignoreClick = useRef(false);
+  const [hoverTab, previewTab] = useState<number>();
+  // Measure the buttons, so dragging works on the bottom dock and the desktop rail.
+  function tabAt(x: number, y: number, nav: HTMLElement) {
+    return Array.from(nav.querySelectorAll('button')).findIndex((button) => {
+      const box = button.getBoundingClientRect();
+      return x >= box.left - 2 && x <= box.right + 2 && y >= box.top - 3 && y <= box.bottom + 3;
+    });
+  }
+  function cancelSlide() {
+    gesture.current = null;
+    previewTab(undefined);
+  }
   return (
     <div className="dock-wrap">
-      <nav className="dock glass" aria-label="Main">
-        <i className="dock-puck" style={{ transform: `translateX(${tabs.indexOf(tab) * 100}%)` }} />
+      <nav
+        className="dock glass"
+        aria-label="Main"
+        data-sliding={hoverTab !== undefined || undefined}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          ignoreClick.current = false;
+          gesture.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+        }}
+        onPointerMove={(e) => {
+          const g = gesture.current;
+          if (!g || g.pointer !== e.pointerId || !e.buttons) return;
+          if (!g.moved) {
+            if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) return;
+            g.moved = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+          const index = tabAt(e.clientX, e.clientY, e.currentTarget);
+          previewTab(index < 0 ? undefined : index);
+        }}
+        onPointerUp={(e) => {
+          const g = gesture.current;
+          if (!g || g.pointer !== e.pointerId) return;
+          cancelSlide();
+          if (!g.moved) return;
+          ignoreClick.current = true;
+          const name = tabs[tabAt(e.clientX, e.clientY, e.currentTarget)];
+          if (name && name !== tab) {
+            buzz(6);
+            tabTo(name);
+          }
+        }}
+        onClickCapture={(e) => {
+          if (ignoreClick.current && e.detail) {
+            e.preventDefault();
+            e.stopPropagation();
+            ignoreClick.current = false;
+          }
+        }}
+        onPointerCancel={cancelSlide}
+        onLostPointerCapture={(e) => {
+          if (e.target === e.currentTarget) cancelSlide();
+        }}
+      >
+        <i className="dock-puck" style={{ transform: `translateX(${(hoverTab ?? tabs.indexOf(tab)) * 100}%)` }} />
         {tabs.map((name) => (
           <button
             key={name}
+            data-hovered={hoverTab === tabs.indexOf(name) || undefined}
             aria-label={name}
-            aria-description={name==='Messages'&&unreadTotal>0?unreadTotal+' unread':undefined}
+            aria-description={name === 'Messages' && unreadTotal > 0 ? unreadTotal + ' unread' : undefined}
             aria-current={tab === name ? 'page' : undefined}
             onClick={() => {
               buzz(6);
-              if (tab === name) document.querySelector('.page-tab .scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+              if (tab === name)
+                document
+                  .querySelector('.page-tab .scroll')
+                  ?.scrollTo({
+                    top: 0,
+                    behavior:
+                      !document.querySelector('.stage.reduced') &&
+                      !matchMedia('(prefers-reduced-motion: reduce)').matches
+                        ? 'smooth'
+                        : 'instant',
+                  });
               tabTo(name);
             }}
           >
             <span>
-              <Icon name={name} size={name === 'Phone' ? 24 : name === 'Messages' ? 28 : 27} />
+              {name === 'Profile' && hasPhoto(user.pic) ? (
+                <Avatar person={user} size={24} />
+              ) : (
+                <Icon name={name} size={name === 'Phone' ? 24 : name === 'Messages' ? 28 : 27} />
+              )}
               {name === 'Messages' && unreadTotal > 0 && (
                 <b className="badge">{unreadTotal > 99 ? '99+' : unreadTotal}</b>
               )}
@@ -315,7 +389,7 @@ export default function App({ instant, initial }: { instant: number; initial?: B
   useViewport();
   return (
     <Workspace.Provider value={c}>
-      <main className={'stage' + (c.desk.dark ? ' dark' : '') + (c.desk.motion ? '' : ' reduced')}>
+      <main className={'stage liquid' + (c.desk.dark ? ' dark' : '') + (c.desk.motion ? '' : ' reduced')}>
         <div className="app-canvas">
           {c.expired ? (
             <>

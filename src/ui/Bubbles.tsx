@@ -1,3 +1,4 @@
+import { Heart } from './symbols';
 import { PackMessage } from './Packs';
 import { Picture } from './Picture';
 import { ChatVideo } from './Video';
@@ -9,9 +10,9 @@ import { copySticker } from './sticker-upload';
 import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
 import { Report } from './Safety';
 import { isSolo } from './GlassEmoji';
-import { Flag, BookmarkPlus } from 'lucide-react';
+import { Check, CheckCheck, Flag, BookmarkPlus } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ChevronRight, Copy, Heart, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
+import { ChevronRight, Copy, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import { clock, dayLabel, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Row, Sheet, useEscape } from './UI';
@@ -541,8 +542,24 @@ export const Bubble = memo(
             )}
             <Content m={m} space={space} />
             {['photo', 'audio', 'video'].includes(m.kind || '') && m.fx === 'Invisible Ink' && <InvisibleInk />}
-            <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
+            <time
+              className={tail && !isEmoji && !m.kind && !m.fx ? 'cluster-time' : 'sr-only'}
+              dateTime={new Date(m.at).toISOString()}
+              suppressHydrationWarning
+            >
               {clock(m.at)}
+              {tail &&
+                !m.kind &&
+                !m.fx &&
+                !isEmoji &&
+                mine &&
+                !m.failed &&
+                !m.sending &&
+                (Math.max(read || 0, r.delivered?.[chatId] || 0) >= m.at ? (
+                  <CheckCheck size={14} aria-hidden className={read >= m.at ? 'read' : ''} />
+                ) : (
+                  <Check size={13} aria-hidden />
+                ))}
             </time>
             {!!reactions.length && (
               <button

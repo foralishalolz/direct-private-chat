@@ -1,19 +1,7 @@
+import { Smile } from './symbols';
 import { track } from './range';
 import { useState, useRef, useEffect, useLayoutEffect, type PointerEvent } from 'react';
-import {
-  RotateCw,
-  Crop,
-  FlipHorizontal,
-  ArrowUp,
-  PenLine,
-  Smile,
-  Undo2,
-  Redo2,
-  Type,
-  SlidersHorizontal,
-  WandSparkles,
-  Eraser,
-} from 'lucide-react';
+import { RotateCw, Crop, FlipHorizontal, ArrowUp, PenLine, Undo2, Redo2, Type, SlidersHorizontal, WandSparkles, Eraser } from 'lucide-react';
 import { Sheet } from './UI';
 import { paint } from './ink';
 import { type Stroke, uid } from '@/lib/model';

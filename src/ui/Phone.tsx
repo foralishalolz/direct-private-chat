@@ -1,6 +1,7 @@
+import { Plus } from './symbols';
 import { Bin } from './icons';
 import { useState, Fragment } from 'react';
-import { Info, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Plus, Star } from 'lucide-react';
+import { Info, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Star } from 'lucide-react';
 import { clock, dayLabel, duration, firstName, real, stamp } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Circle, Empty, PersonRow, Row, Search, Segments, Sheet, useCallContacts } from './UI';

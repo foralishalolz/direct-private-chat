@@ -1,3 +1,4 @@
+import { Archive } from './symbols';
 import { Picture } from './Picture';
 import { ProfileHero, VisibleHighlights } from './ProfileHero';
 import { NicknameEditor } from './Nickname';
@@ -6,18 +7,7 @@ import { dayMs, hasPhoto } from '@/lib/model';
 import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useState } from 'react';
-import {
-  Archive,
-  ArchiveRestore,
-  Check,
-  ChevronRight,
-  CircleDashed,
-  Palette,
-  Pin,
-  Tag,
-  BookOpen,
-  ListChecks,
-} from 'lucide-react';
+import { ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin, Tag, BookOpen, ListChecks } from 'lucide-react';
 import { useApp } from './store';
 import { themes } from '@/lib/model';
 import { Confirm, PersonRow, Row, Sheet, Switch } from './UI';

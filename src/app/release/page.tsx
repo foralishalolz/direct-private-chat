@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.53.0 · BkCho release guide',
+  title: 'bitchat 2.54.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,12 +46,12 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.53.0 <span>BkCho</span>
+            bitchat 2.54.0 <span>BkCho</span>
           </h1>
           <p>
-            Start a voice call, invite your friend to video or share live captions with their consent. Speaker
-            selection is available on supported devices. Use Duo in Instants to capture both sides of a moment, swap
-            the photos and review before sending. Hold Send to try the Heartbeat effect.
+            Slide between tabs, check delivery from your inbox and open a conversation in violet glass. On Profile, pin
+            favorite Moments to Highlights, play music from a photo badge or check likes and comments in your private
+            dashboard.
           </p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">
@@ -92,7 +92,8 @@ export default function ReleasePage() {
         </div>
         <footer>
           See <b>DEPLOYMENT.md</b> in the release for the full environment checklist, hosting limits and rollback
-          procedure. <a href="/expressions/credits.txt">Emoji artwork licenses</a> · <a href="/media/cutout-license.txt">Cutout licenses</a>
+          procedure. <a href="/expressions/credits.txt">Emoji artwork licenses</a> ·{' '}
+          <a href="/media/cutout-license.txt">Cutout licenses</a>
         </footer>
       </div>
     </main>

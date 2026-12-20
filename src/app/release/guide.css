@@ -1,7 +1,7 @@
 .release-doc {
   height: 100dvh;
   overflow-y: auto;
-  background: #070509;
+  background: radial-gradient(ellipse 80% 430px at 65% -60px, #49347b, transparent), #100f19;
   color: #f8f4fc;
   font-size: 16px;
   letter-spacing: -0.24px;
@@ -26,7 +26,7 @@
   justify-content: space-between;
 }
 .release-doc a {
-  color: #d9a1ff;
+  color: #d4bcff;
   font-weight: 600;
   font-size: 15px;
 }
@@ -49,7 +49,7 @@
   box-shadow: 0 5px 20px #973acf22;
 }
 .release-title p:first-of-type {
-  color: #d9a1ff;
+  color: #d4bcff;
   letter-spacing: 1.4px;
   font-weight: 690;
   line-height: 19px;
@@ -78,7 +78,7 @@
   padding: 13px 22px;
   border-radius: 25px;
   color: white;
-  background: linear-gradient(#a727ef, #8f10d9);
+  background: linear-gradient(135deg, #8b4ce3, #6832cf);
   box-shadow:
     inset 0 1px 1px #fff7,
     0 4px 12px #ce92fa24;
@@ -86,7 +86,7 @@
 .release-doc aside {
   align-items: flex-start;
   gap: 13px;
-  background: #2b193a;
+  background: #292338;
   color: #e0bfff;
   border-radius: 21px;
   padding: 21px 23px;

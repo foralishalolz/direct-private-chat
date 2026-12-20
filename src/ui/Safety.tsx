@@ -1,6 +1,7 @@
+import { Heart, X } from './symbols';
 import { Bin } from '@/ui/icons';
 import { useState } from 'react';
-import { Ban, Check, Flag, Heart, HeartCrack, HeartHandshake, ShieldAlert, X } from 'lucide-react';
+import { Ban, Check, Flag, HeartCrack, HeartHandshake, ShieldAlert } from 'lucide-react';
 import { firstName, real } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Confirm, Empty, Row, Sheet } from './UI';

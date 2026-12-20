@@ -1,21 +1,7 @@
+import { X } from './symbols';
 import { track } from './range';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
-import {
-  AlarmClock,
-  Check,
-  ChevronDown,
-  Headphones,
-  MicOff,
-  Pause,
-  Captions,
-  Video,
-  Ellipsis,
-  Speaker,
-  Users,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
+import { AlarmClock, Check, ChevronDown, Headphones, MicOff, Pause, Captions, Video, Ellipsis, Speaker, Users, Volume2, VolumeX } from 'lucide-react';
 import { hasPhoto, duration, firstName, real, uid } from '@/lib/model';
 import { Avatar, Row, Sheet } from './UI';
 import { useApp, type CallState } from './store';

@@ -1,5 +1,6 @@
+import { Plus, Search, X } from './symbols';
 import { useEffect, useState, useRef } from 'react';
-import { ListChecks, Plus, Trash2, Check, Upload, Search, Film, Sticker, X, Scissors, RotateCcw } from 'lucide-react';
+import { ListChecks, Trash2, Check, Upload, Film, Sticker, Scissors, RotateCcw } from 'lucide-react';
 import { pack, tokenFor, stickerLimit, stickerTypes, type StickerItem } from '@/lib/stickers';
 import { Collections } from './Packs';
 import { Stamp } from './GlassEmoji';

@@ -1,24 +1,7 @@
+import { Heart, Search, Smile, X } from './symbols';
 import { animatedGlyphs, couples, newFaces, expressions, expressionMap, funFaces, glossFaces } from '@/lib/expressions';
 import { useEffect, useRef, useState, useMemo } from 'react';
-import {
-  Apple,
-  Clock3,
-  Delete,
-  Heart,
-  PawPrint,
-  Search,
-  Smile,
-  Laugh,
-  Sparkles,
-  X,
-  Hand,
-  Plane,
-  Lightbulb,
-  Hash,
-  Flag,
-  Users,
-  Sticker,
-} from 'lucide-react';
+import { Apple, Clock3, Delete, PawPrint, Laugh, Sparkles, Hand, Plane, Lightbulb, Hash, Flag, Users, Sticker } from 'lucide-react';
 import { useApp } from './store';
 import { useEscape } from './UI';
 import './emoji.css';

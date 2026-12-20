@@ -1,5 +1,6 @@
+import { Plus, X } from './symbols';
 import { useEffect, useState, useRef } from 'react';
-import { Film, Play, Download, X, Plus } from 'lucide-react';
+import { Film, Play, Download } from 'lucide-react';
 import { cachedFile, localFile } from './cache';
 import { useApp } from './store';
 import { upload } from './api';

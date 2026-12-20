@@ -1,7 +1,8 @@
 'use client';
+import { X } from './symbols';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Shield, AlertTriangle, Megaphone, Wrench, Wifi, WifiOff, RefreshCw, X } from 'lucide-react';
+import { Shield, AlertTriangle, Megaphone, Wrench, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 
 type StatusMode = 'online' | 'maintenance' | 'announcement' | 'restricted';
 

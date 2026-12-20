@@ -1,6 +1,7 @@
+import { X } from './symbols';
 import { Bin } from '@/ui/icons';
 import { useEffectEvent, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { FileAudio, Pause, Play, X } from 'lucide-react';
+import { FileAudio, Pause, Play } from 'lucide-react';
 import { duration, type Draft } from '@/lib/model';
 import { localFile } from './cache';
 import { upload } from './api';

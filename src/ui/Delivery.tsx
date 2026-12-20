@@ -1,6 +1,7 @@
+import { Mic } from './symbols';
 import { useState } from 'react';
 import { Icon } from './icons';
-import { CalendarClock, Sparkles, Clock3, CircleDashed, Mic } from 'lucide-react';
+import { CalendarClock, Sparkles, Clock3, CircleDashed } from 'lucide-react';
 import { Sheet, Row } from './UI';
 import { request } from './api';
 import { useApp } from './store';

@@ -1,7 +1,8 @@
+import { Heart, Plus, Send } from './symbols';
 import { track } from './range';
 import { Gem } from './GlassEmoji';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
-import { ExternalLink, Heart, Music2, Pause, Play, Plus, Send, Volume2, VolumeX } from 'lucide-react';
+import { ExternalLink, Music2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { duration, firstName, real, type Party } from '@/lib/model';
 import { upload } from './api';
 import { useApp } from './store';

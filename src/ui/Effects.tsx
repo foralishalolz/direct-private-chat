@@ -1,5 +1,6 @@
+import { X } from './symbols';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { bubbleEffects, screenEffects } from '@/lib/model';
 import { useApp } from './store';
 import { Circle, Segments, SendButton, useEscape } from './UI';
