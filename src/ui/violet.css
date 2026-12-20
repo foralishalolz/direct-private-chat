@@ -1,5 +1,8 @@
 /* Shared violet surfaces. Keep individual chat themes and user photos independent. */
-main.stage {
+/* The classic thread, quick preview and wallpaper picker use this palette
+   even when the rest of the app uses the newer liquid surfaces. */
+main.stage,
+main.stage.liquid .app-canvas :where(.crystal, .look-preview).scene-16 {
   --bg: #f5f3fc;
   --panel: #fdfcff;
   --raised: #fff;
@@ -28,9 +31,12 @@ main.stage {
   --glow: #9163ff30;
   --float: 0 10px 28px #41277815;
   --spring: cubic-bezier(0.22, 0.82, 0.26, 1);
+}
+main.stage {
   background: var(--bg);
 }
-main.stage.dark {
+main.stage.dark,
+main.stage.liquid.dark .app-canvas :where(.crystal, .look-preview).scene-16 {
   --bg: #100e1d;
   --panel: #191628;
   --raised: #221e35;

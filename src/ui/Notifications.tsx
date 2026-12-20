@@ -149,6 +149,33 @@ function Preferences() {
           Sign in or create an account <ChevronRight size={15} />
         </button>
       )}
+      <h4>In the app</h4>
+      <div className="grouped">
+        {(
+          [
+            ['banners', 'In-app banners'],
+            ['previews', 'Banner previews'],
+            ['sounds', 'Message sounds'],
+          ] as const
+        ).map(([key, label]) => (
+          <Row
+            key={key}
+            end={
+              <Switch
+                label={label}
+                on={desk[key] !== false}
+                toggle={() =>
+                  update((d) => {
+                    d[key] = d[key] === false;
+                  })
+                }
+              />
+            }
+          >
+            {label}
+          </Row>
+        ))}
+      </div>
       <h4>Notify me about</h4>
       <div className="grouped">
         {alertKinds.map((v, i) => (

@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 const baseURL = process.env.TEST_URL || 'http://localhost:3000';
-if (!['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname))
-  throw Error('Use a local test deployment.');
+if (!['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname)) throw Error('Use a local test deployment.');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } });
 page.setDefaultTimeout(8000);
@@ -42,7 +41,9 @@ try {
   await page.getByPlaceholder('Search settings').waitFor();
   await page.waitForTimeout(560);
   if (process.env.SCREENSHOTS) await page.screenshot({ path: '../activity.png' });
+  await click('Privacy');
   await page.getByRole('switch', { name: 'Read receipts' }).click();
+  await click('Back');
   await page.getByPlaceholder('Search settings').fill('password');
   await click('Password and security');
   const next = randomUUID();
@@ -54,17 +55,14 @@ try {
   await page.reload();
   await click('Profile');
   await click('Settings');
-  assert.equal(
-    await page.getByRole('switch', { name: 'Read receipts' }).getAttribute('aria-checked'),
-    'false',
-  );
+  await click('Privacy');
+  assert.equal(await page.getByRole('switch', { name: 'Read receipts' }).getAttribute('aria-checked'), 'false');
+  await click('Back');
   await click('Log out');
   await page.locator('.landing').waitFor();
   assert.equal((await page.request.get('/api/history')).status(), 401);
   assert.deepEqual(errors, []);
-  console.log(
-    'Responsive home, guest-free signup, settings search, privacy, password, logout and isolation passed.',
-  );
+  console.log('Responsive home, guest-free signup, settings search, privacy, password, logout and isolation passed.');
 } finally {
   try {
     if (account) {

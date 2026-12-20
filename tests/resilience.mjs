@@ -148,7 +148,8 @@ try {
   assert.equal(await p.locator('.thread-stack').count(), 0);
   assert.ok(await p.locator('.identity-glass').evaluate((n) => n.clientWidth > 450));
   await shot(p, 'Desktop');
-  await click(p, 'Edit banners');
+  await click(p, 'Edit Profile');
+  await p.locator('.profile-extensions button').filter({ hasText: 'Music and banners' }).click();
   await click(p, 'Image banner');
   const raw = Buffer.alloc(480 * 720 * 3);
   for (let y = 0; y < 720; y++)
@@ -210,7 +211,10 @@ try {
   await r.locator('.identity-cover img').waitFor();
   assert.equal(await r.locator('.identity-glass.no-cover').count(), 0);
   await btn(r, 'Friends').waitFor();
-  assert.equal(await r.locator('a.track-note').getAttribute('href'), 'https://example.com/song');
+  const music = r.locator('.identity-glass a[href="https://example.com/song"]');
+  await music.waitFor();
+  assert.equal(await music.count(), 1);
+  assert.equal(await r.locator('.identity-glass').getByText('New title', { exact: true }).count(), 1);
   await shot(r, 'ContactPhone');
   await click(r, 'Friends');
   await btn(r, 'Remove friend').waitFor();

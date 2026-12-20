@@ -704,7 +704,8 @@ main.stage .instant-sheet .instant-modes button {
   }
 }
 /* Messages and Calls share a quiet violet neutral with brighter, tactile selections. */
-main.stage {
+main.stage,
+main.stage.liquid .app-canvas :where(.crystal, .look-preview).scene-16 {
   --bg: #faf9ff;
   --sub: #68627b;
   --text: #1c1730;
@@ -716,7 +717,8 @@ main.stage {
   --brand: linear-gradient(135deg, #9958f3, #743ee3 68%, #6838d9);
   --bloom: radial-gradient(ellipse 92% 230px at 40% -124px, #e2d4ff, transparent), var(--bg);
 }
-main.stage.dark {
+main.stage.dark,
+main.stage.liquid.dark .app-canvas :where(.crystal, .look-preview).scene-16 {
   --bg: #0d0b17;
   --panel: #181526;
   --sub: #b9b2cd;

@@ -51,9 +51,9 @@ export function ProfileExtras({
     </div>
   );
 }
-export function ProfileEditor({ close }: { close: () => void }) {
+export function ProfileEditor({ close, photo = false }: { close: () => void; photo?: boolean }) {
   const { user, auth, toast } = useApp();
-  const [field, set] = useState<Field>(),
+  const [field, set] = useState<Field | undefined>(photo ? 'picture' : undefined),
     [content, change] = useState(''),
     [links, update] = useState<string[]>([]),
     [issue, fail] = useState(''),
@@ -102,7 +102,7 @@ export function ProfileEditor({ close }: { close: () => void }) {
     );
     return upload(file, undefined, false, true);
   }
-  async function save(photo?: string) {
+  async function save(photoUrl?: string) {
     if (busy || !field) return;
     const profile = {
         name: user.name,
@@ -136,10 +136,11 @@ export function ProfileEditor({ close }: { close: () => void }) {
     wait(true);
     fail('');
     try {
-      if (field === 'picture') profile.pic = photo ?? '';
+      if (field === 'picture') profile.pic = photoUrl ?? '';
       if (field === 'avatar') profile.pic = await monogram();
       await auth({ op: 'edit', profile, details });
-      set(undefined);
+      if (photo) close();
+      else set(undefined);
       toast('Profile updated');
     } catch (e) {
       fail((e as Error).message);
@@ -147,7 +148,11 @@ export function ProfileEditor({ close }: { close: () => void }) {
       wait(false);
     }
   }
-  const back = () => edit();
+  const back = () => {
+    if (field === 'avatar') edit('picture');
+    else if (photo) close();
+    else edit();
+  };
   if (field === 'banner') return <Banners back={back} close={close} />;
   if (field === 'picture')
     return (
@@ -304,13 +309,7 @@ export function ProfileEditor({ close }: { close: () => void }) {
           <Avatar person={user} size={88} />
           <Camera size={21} />
         </button>
-        <button aria-label="Create avatar" onClick={() => edit('avatar')}>
-          <Smile size={40} strokeWidth={1.55} />
-        </button>
       </div>
-      <button className="change-picture" onClick={() => edit('picture')}>
-        Edit picture or avatar
-      </button>
       <div className="profile-fields">
         {(['name', 'username', 'pronouns', 'bio'] as const).map((k) => (
           <button key={k} className={'glass-field ' + (!values[k] ? 'blank' : '')} onClick={() => edit(k)}>
@@ -329,8 +328,8 @@ export function ProfileEditor({ close }: { close: () => void }) {
         </button>
         <button onClick={() => edit('banner')}>
           <Flag />
-          <b>Banners</b>
-          <span>{user.profileBanners?.length || (d.banner ? 1 : 'Add music, images and more')}</span>
+          <b>Music and banners</b>
+          <span>{user.profileBanners?.length || (d.banner ? 1 : '')}</span>
           <ChevronRight />
         </button>
       </div>

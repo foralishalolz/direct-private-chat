@@ -98,7 +98,7 @@ try {
   await p.reload();
   await click(p, 'Profile');
   await click(p, 'Edit Profile');
-  await p.locator('.profile-extensions').getByText('Banners', { exact: true }).click();
+  await p.locator('.profile-extensions').getByText('Music and banners', { exact: true }).click();
   await click(p, 'Image banner');
   await p.getByLabel('Upload banner image').setInputFiles({ name: 'example.png', mimeType: 'image/png', buffer: png });
   await p.locator('canvas.profile-cover').waitFor();

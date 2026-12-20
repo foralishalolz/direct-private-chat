@@ -76,7 +76,9 @@ try {
   await click(pc, 'Profile');
   await pc.locator('.identity-glass.no-cover').waitFor();
   assert.equal(await pc.locator('.identity-cover').count(), 0);
-  await button(pc, 'Edit banners').waitFor();
+  await button(pc, 'Edit Profile').waitFor();
+  assert.equal(await button(pc, 'Edit banners').count(), 0);
+  assert.equal(await pc.locator('.profile-heading button').count(), 1);
   if (process.env.SCREENSHOTS) await pc.screenshot({ path: '../gestureProfilePC.png' });
   await pc
     .getByRole('navigation', { name: 'Main' })

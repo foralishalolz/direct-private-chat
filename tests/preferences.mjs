@@ -202,11 +202,14 @@ try {
   await click(dialog(p), 'Back');
   await click(p, 'Settings');
   await shot(p, 'Settings');
+  await click(dialog(p), 'Privacy');
   await dialog(p).getByText('Profile photo privacy', { exact: true }).click();
   await shot(p, 'Privacy');
   await dialog(p).getByText('Only share with…').click();
   await p.locator('.choices').last().getByText('Jordan Lane', { exact: false }).first().click();
   await click(dialog(p), 'Save audience');
+  await dialog(p).getByText('Profile photo privacy', { exact: true }).waitFor();
+  await click(dialog(p), 'Back');
   await p.getByPlaceholder('Search settings').waitFor();
   assert.equal((await b.c.get(url)).status(), 200);
   assert.equal((await c.c.get(url)).status(), 404);

@@ -1,13 +1,14 @@
 {
   "name": "bitchat",
-  "release": "2.54.0",
+  "release": "2.55.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
-    "Profile menu, music badge, highlight picker and personal activity dashboard",
-    "Slide between tabs, check message status in the inbox and preview chats in violet glass",
+    "Classic chat wallpaper and bubbles with swipe to see timestamps",
+    "Simpler profiles with one settings button, photo editing and a single music player",
+    "Slide between tabs and check message status in the inbox",
     "Two-way video, opt-in live captions, speaker selection on supported devices and call recovery",
     "Duo Instants with camera switching, swap, retake and review before sending",
     "Violet call controls, contact shortcuts, pinned previews and a Heartbeat screen effect",

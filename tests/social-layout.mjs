@@ -79,8 +79,8 @@ try {
       'profile overflow at ' + width,
     );
     assert(
-      await p.locator('.identity-stats span').evaluateAll((a) => a.every((n) => n.scrollWidth <= n.clientWidth + 1)),
-      'statistics overflow at ' + width,
+      await p.locator('.collection-nav').evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
+      'collections overflow at ' + width,
     );
     await snap(p, 'profile-' + width);
   }
@@ -97,20 +97,34 @@ try {
   };
   await slide('Profile', 'Phone');
   await slide('Phone', 'Profile');
-  await click(p, 'Profile menu');
-  await p.locator('.account-action-sheet').waitFor();
-  await p.waitForTimeout(280);
-  assert(await p.locator('.account-action-sheet .sheet').evaluate((el) => el.clientWidth >= 320), 'Profile menu width');
-  await snap(p, 'menu');
-  await dialog(p).getByText('Your dashboard', { exact: true }).click();
-  await p.locator('.metric-pair').waitFor();
-  await p.waitForTimeout(300);
-  await snap(p, 'metrics');
-  await dialog(p).getByText('Live Moments', { exact: true }).click();
-  await p.locator('.social-metrics').waitFor({ state: 'hidden' });
-  await click(p, 'Choose a highlight');
+  assert.equal(await p.locator('.profile-heading button').count(), 1);
+  assert.equal(await p.locator('.profile-actions button').count(), 2);
+  assert.equal(await p.locator('.profile-insights,.highlight-strip,.profile-find,.track-note').count(), 0);
+  assert.equal(await button(p, 'Profile menu').count(), 0);
+  await p.locator('.friends-link').click();
+  await dialog(p).getByText('Mila', { exact: false }).first().waitFor();
+  await click(dialog(p), 'Back');
+  await click(p, 'Add profile photo');
+  await p.locator('.picture-change').waitFor();
+  await click(dialog(p), 'Back');
+  await click(p, 'Settings');
+  await p.getByPlaceholder('Search settings').waitFor();
+  await p.waitForTimeout(250);
+  await snap(p, 'settings');
+  await click(dialog(p), 'Notifications');
+  for (const name of ['In-app banners', 'Banner previews', 'Message sounds'])
+    await dialog(p).getByRole('switch', { name, exact: true }).waitFor();
+  await click(dialog(p), 'Back');
+  await click(dialog(p), 'Device and media');
+  await dialog(p).getByRole('switch', { name: 'Motion effects' }).waitFor();
+  await click(dialog(p), 'Back');
+  await p.getByPlaceholder('Search settings').fill('receipts');
+  await dialog(p).getByRole('switch', { name: 'Read receipts' }).waitFor();
+  await click(dialog(p), 'Back');
+  await click(p, 'Highlights');
+  await click(p, 'Add Highlight');
   await dialog(p).locator('.picture-grid button').first().click();
-  await p.locator('.highlight-strip img').first().waitFor();
+  await button(p, 'Remove from Highlights').waitFor();
   await click(p, 'My Moments');
   await click(p, 'Remove from Highlights');
   await click(p, 'Add to Highlights');
@@ -135,6 +149,14 @@ try {
   await p.locator('.msg-bubble').first().waitFor();
   await p.waitForTimeout(330);
   await snap(p, 'thread');
+  const classic = p.locator('.chat.crystal.scene-16');
+  assert(
+    (await classic.locator('.wallpaper').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(
+      'violet-silk.webp',
+    ),
+  );
+  assert.equal(await classic.locator('.cluster-time').count(), 0);
+  await classic.locator('.msg-bubble time.sr-only').first().waitFor({ state: 'attached' });
   await click(p, 'Back');
   await click(p, 'Moments');
   await p.locator('.post-body').first().waitFor();
@@ -146,6 +168,11 @@ try {
   await visitor.locator('.msg-bubble').first().waitFor();
   await visitor.waitForTimeout(330);
   await snap(visitor, 'thread-dark');
+  assert(
+    (await visitor.locator('.chat .wallpaper').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(
+      'violet-silk.webp',
+    ),
+  );
   await click(visitor, 'Contact Info');
   await visitor.locator('.visitor-highlights img').waitFor();
   for (const label of ['Journal', 'Live notes', 'Play together', 'Message'])
