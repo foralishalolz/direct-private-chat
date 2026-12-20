@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   description:
     'bitchat (bitchwyat.xyz) — messages, voice calls and moments with your favorite people. Chat privately on bitchat xyz.',
-  keywords: ['bitchat', 'bitchwyat', 'bitchat xyz', 'bitchwyat xyz', 'bitchwyat.xyz', 'private chat', 'voice calls'],
+  keywords: ['bitchat', 'bitchwyat', 'bitchat xyz', 'bitchwyat xyz', 'bitchwyat.xyz', 'bitchyat', 'bichat', 'bitchatt', 'bit chat', 'bitch wyat', 'bitchwayt', 'bichwyat', 'private chat', 'voice calls', 'chat app'],
   alternates: { canonical: 'https://bitchwyat.xyz/' },
   robots: { index: true, follow: true },
   openGraph: {
@@ -34,11 +34,13 @@ export const metadata: Metadata = {
     title: 'bitchat — bitchwyat.xyz',
     description: 'Messages, voice calls and moments with your favorite people.',
     url: 'https://bitchwyat.xyz/',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'bitchat — bitchwyat.xyz' }],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'bitchat — bitchwyat.xyz',
     description: 'Messages, voice calls and moments with your favorite people.',
+    images: ['/og-image.png'],
   },
   icons: { apple: '/app-192.png?v=252' },
   appleWebApp: { capable: true, title: 'bitchat', statusBarStyle: 'default' },
@@ -54,7 +56,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'bitchat', alternateName: ['bitchwyat', 'bitchat xyz', 'bitchwyat xyz'], url: 'https://bitchwyat.xyz/', description: 'Messages, voice calls and moments with your favorite people.' }) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'bitchat', alternateName: ['bitchwyat', 'bitchat xyz', 'bitchwyat xyz', 'bitchyat', 'bichat', 'bitchatt', 'bit chat', 'bitch wyat', 'bitchwayt', 'bichwyat'], url: 'https://bitchwyat.xyz/', description: 'Messages, voice calls and moments with your favorite people.' }) }} />
         <StatusGate />
         {children}
       </body>
