@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { ArrowRight, MessageCircle, Phone, Images } from 'lucide-react';
 import './about.css';
 
-const faqs = [{ q: 'What is bitchat?', a: 'bitchat, also searched as bitchwyat and bitchat xyz, is a private chat app at bitchwyat.xyz for messages, voice calls and moments with your favorite people.' }, { q: 'How to open bitchat xyz?', a: 'Open https://bitchwyat.xyz in your browser. That is the bitchat xyz (bitchwyat xyz) home page; bookmark bitchwyat.xyz so you can return without searching.' }, { q: 'Is bitchwyat.xyz official?', a: 'Yes. bitchwyat.xyz is the official home of bitchat. If you searched bitchwyat, bitchat xyz or bitchwyat xyz, this is the site you are looking for.' }]; export default function About() {
+const faqs = [{ q: 'What is bitchat?', a: 'bitchat, also searched as bitchwyat and bitchat xyz, is a private chat app at bitchwyat.xyz for messages, voice calls and moments with your favorite people.' }, { q: 'How to open bitchat xyz?', a: 'Open https://bitchwyat.xyz in your browser. That is the bitchat xyz (bitchwyat xyz) home page; bookmark bitchwyat.xyz so you can return without searching.' }, { q: 'Is bitchwyat.xyz official?', a: 'Yes. bitchwyat.xyz is the official home of bitchat. If you searched bitchwyat, bitchat xyz or bitchwyat xyz, this is the site you are looking for.' }];
 export default function About() { return (
     <main className="about-bitchat"><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }) }} />
       <article>
