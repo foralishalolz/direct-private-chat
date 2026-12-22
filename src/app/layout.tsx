@@ -56,7 +56,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'bitchat', alternateName: ['bitchwyat', 'bitchat xyz', 'bitchwyat xyz', 'bitchyat', 'bichat', 'bitchatt', 'bit chat', 'bitch wyat', 'bitchwayt', 'bichwyat'], url: 'https://bitchwyat.xyz/', description: 'Messages, voice calls and moments with your favorite people.' }) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'bitchat', alternateName: ['bitchwyat.xyz', 'bitchwyat', 'bitchat xyz', 'bitchwyat xyz', 'bitchyat', 'bichat', 'bitchatt', 'bit chat', 'bitch wyat', 'bitchwayt', 'bichwyat'], url: 'https://bitchwyat.xyz/', description: 'Messages, voice calls and moments with your favorite people.' }) }} />
         <StatusGate />
         {children}
       </body>
