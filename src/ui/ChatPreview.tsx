@@ -1,3 +1,5 @@
+import { composerDraft } from './composer-drafts';
+import { messageStatus } from './message-status';
 import { Send, X } from './symbols';
 import {
   useEffect,
@@ -8,7 +10,7 @@ import {
   type PointerEvent,
   type MouseEvent,
 } from 'react';
-import { Check, CheckCheck, ChevronDown, Reply, SmilePlus } from 'lucide-react';
+import { ChevronDown, Reply, SmilePlus } from 'lucide-react';
 import { clock, dayLabel, preview, themes, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Sheet, Avatar } from './UI';
@@ -127,9 +129,11 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     index = r.vanish ? 7 : themes.findIndex((t) => t === look.theme);
   const scroller = useRef<HTMLDivElement>(null),
     stick = useRef(true);
+  const savedDraft = composerDraft(user.id, peer, 'quick');
+  const [restored] = useState(() => (r.vanish ? { text: '', reply: '' } : savedDraft.read()));
   const [away, scrollUp] = useState(false),
-    [draft, write] = useState(''),
-    [reply, quote] = useState<Letter>(),
+    [draft, write] = useState(restored.text),
+    [reply, quote] = useState<Letter | undefined>(() => r.letters.find((m) => m.id === restored.reply)),
     [reaction, reactTo] = useState<Letter>(),
     [expanded, expand] = useState(false);
   const field = useRef<HTMLInputElement>(null),
@@ -167,6 +171,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     panelPressed.current = false;
     reactTo(undefined);
     quote(m);
+    savedDraft.write(draft, m.id);
   }
   function beginReaction(m: Letter) {
     panelPressed.current = false;
@@ -192,6 +197,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     markRead(peer);
     stick.current = true;
     send(peer, { text: draft.trim(), reply: reply?.id });
+    savedDraft.write('');
     write('');
     quote(undefined);
     scrollUp(false);
@@ -262,14 +268,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                   <RichEmoji text={preview(m)} />
                   <time>
                     {clock(m.at)}
-                    {mine &&
-                      !m.sending &&
-                      !m.failed &&
-                      ((r.delivered?.[peer] || 0) >= m.at || (r.reads[peer] || 0) >= m.at ? (
-                        <CheckCheck size={13} aria-label={(r.reads[peer] || 0) >= m.at ? 'Read' : 'Delivered'} />
-                      ) : (
-                        <Check size={12} />
-                      ))}
+                    {mine && <span className="peek-status">{messageStatus(m, r, peer)}</span>}
                   </time>
                   {mine && m.failed && (
                     <button className="peek-retry" onClick={() => retryMessage(peer, m)}>
@@ -384,6 +383,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                   onClick={() => {
                     quote(undefined);
                     write('');
+                    savedDraft.write('');
                   }}
                 >
                   <X size={15} />
@@ -397,7 +397,10 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                 placeholder="Message"
                 value={draft}
                 maxLength={5000}
-                onChange={(e) => write(e.target.value)}
+                onChange={(e) => {
+                  write(e.target.value);
+                  savedDraft.write(e.target.value, reply.id);
+                }}
               />
               <button aria-label="Send quick reply" disabled={!draft.trim()}>
                 <Send size={17} />

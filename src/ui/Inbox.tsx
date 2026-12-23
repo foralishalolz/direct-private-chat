@@ -1,3 +1,4 @@
+import { messageStatus } from './message-status';
 import { Archive } from './symbols';
 import { request } from './api';
 import { RichEmoji } from './GlassEmoji';
@@ -8,9 +9,6 @@ import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from 'react';
 import {
-  CheckCheck,
-  Clock3,
-  CircleAlert,
   ArchiveRestore,
   Check,
   CircleSlash,
@@ -274,30 +272,8 @@ function Conversation({
           m.by === user.id &&
           m.id &&
           !p.members && (
-            <span
-              className={'list-checks' + (r.reads[id] >= m.at ? ' seen' : '')}
-              role="img"
-              aria-label={
-                m.failed
-                  ? 'Not sent'
-                  : m.sending
-                    ? 'Queued'
-                    : r.reads[id] >= m.at
-                      ? 'Read'
-                      : (r.delivered?.[id] || 0) >= m.at
-                        ? 'Delivered'
-                        : 'Sent'
-              }
-            >
-              {m.failed ? (
-                <CircleAlert size={15} />
-              ) : m.sending ? (
-                <Clock3 size={14} />
-              ) : Math.max(r.reads[id] || 0, r.delivered?.[id] || 0) >= m.at ? (
-                <CheckCheck size={18} />
-              ) : (
-                <Check size={16} />
-              )}
+            <span className="list-status" data-status={messageStatus(m, r, id)}>
+              {messageStatus(m, r, id)}
             </span>
           )
         )}

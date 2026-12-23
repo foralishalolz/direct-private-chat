@@ -164,3 +164,18 @@
   line-height: 1;
   flex: none;
 }
+
+.single-view .single-content:has(.instant-reply) {
+  gap: 12px;
+}
+.single-view .single-content .instant-reply {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 20px;
+  gap: 7px;
+  flex: none;
+}
+.single-view .single-content:has(.instant-reply) :is(img, video) {
+  max-height: min(58dvh, calc(100dvh - 230px));
+}

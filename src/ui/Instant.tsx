@@ -1,10 +1,26 @@
 import { Grid3X3, Mic, Send } from './symbols';
-import { useEffect, useRef, useState } from 'react';
-import { Zap, ZapOff, Timer, ArrowLeftRight, SwitchCamera, CircleDot, MicOff, RotateCcw, Square } from 'lucide-react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import {
+  Zap,
+  ZapOff,
+  Timer,
+  ArrowLeftRight,
+  SwitchCamera,
+  CircleDot,
+  MicOff,
+  RotateCcw,
+  Square,
+  Layers2,
+  Move,
+  Sun,
+  Clock3,
+  ScanFace,
+} from 'lucide-react';
 import { firstName } from '@/lib/model';
 import { Sheet } from './UI';
 import { useApp } from './store';
-import { upload } from './api';
+import { upload, wait as sleep } from './api';
+import './instant-camera.css';
 
 const limit = 15;
 type Mode = 'photo' | 'video' | 'duo';
@@ -26,7 +42,7 @@ function frame(el: HTMLVideoElement, mirrored: boolean) {
   g.drawImage(el, (el.videoWidth - w) / 2, (el.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
   return c;
 }
-function combine(primary: HTMLCanvasElement, secondary?: HTMLCanvasElement) {
+function combine(primary: HTMLCanvasElement, secondary?: HTMLCanvasElement, corner = 0) {
   const c = document.createElement('canvas');
   c.width = primary.width;
   c.height = primary.height;
@@ -39,10 +55,12 @@ function combine(primary: HTMLCanvasElement, secondary?: HTMLCanvasElement) {
     const zoom = Math.max(w / secondary.width, h / secondary.height),
       sw = w / zoom,
       sh = h / zoom;
+    const x = corner === 1 || corner === 2 ? c.width - pad - w : pad;
+    const y = corner >= 2 ? c.height - pad - h : pad;
     ctx.beginPath();
-    ctx.roundRect(pad, pad, w, h, w * 0.17);
+    ctx.roundRect(x, y, w, h, w * 0.17);
     ctx.clip();
-    ctx.drawImage(secondary, (secondary.width - sw) / 2, (secondary.height - sh) / 2, sw, sh, pad, pad, w, h);
+    ctx.drawImage(secondary, (secondary.width - sw) / 2, (secondary.height - sh) / 2, sw, sh, x, y, w, h);
     ctx.lineWidth = Math.max(3, w * 0.043);
     ctx.strokeStyle = '#110c18';
     ctx.stroke();
@@ -68,14 +86,15 @@ export default function Instant({
   close,
   send,
   moment,
-}: { close: () => void } & (
+  selfie = false,
+}: { close: () => void; selfie?: boolean } & (
   | { peer: string; send: (url: string, type: Shot['kind']) => void; moment?: never }
   | { peer?: never; send?: never; moment: (file: Blob) => void }
 )) {
   const { people, buzz } = useApp();
   const destination = moment ? 'New Moment' : firstName(people[peer]) + ' · View once';
-  const [mode, choose] = useState<Mode>('duo'),
-    [front, flip] = useState(false),
+  const [mode, choose] = useState<Mode>(selfie ? 'photo' : 'duo'),
+    [front, flip] = useState(selfie),
     [sound, mic] = useState(false);
   const [ready, enable] = useState(false),
     [recording, record] = useState(false),
@@ -93,6 +112,14 @@ export default function Instant({
     [delay, timer] = useState(0),
     [count, countdown] = useState(0);
   const [swapping, setSwapping] = useState(false);
+  const [autoChoice, chooseAuto] = useState<boolean>();
+  const [corner, moveTo] = useState(0);
+  const [retakes, addRetake] = useState(0);
+  const [exposing, expose] = useState(false);
+  const auto = autoChoice ?? devices.length > 1;
+  const screenLight = flash && !torch && !pending && ready;
+  const shutterBusy = useRef(false);
+  const lightWanted = useRef(false);
   const [first, keep] = useState<HTMLCanvasElement>(),
     [second, keepSecond] = useState<HTMLCanvasElement>(),
     [preview, view] = useState(''),
@@ -163,15 +190,22 @@ export default function Instant({
         await el.play();
         if (dead) return;
         const track = got.getVideoTracks()[0];
-        mirror(track.getSettings().facingMode ? track.getSettings().facingMode === 'user' : front);
+        const settings = track.getSettings();
+        const selfie = settings.facingMode ? settings.facingMode === 'user' : front;
+        mirror(selfie);
         track.onended = () => {
           if (!dead) {
             enable(false);
             fail('Camera disconnected.');
           }
         };
-        using(track.getSettings().deviceId || '');
-        capable(!!(track.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean })?.torch);
+        using(settings.deviceId || '');
+        // Some phones advertise a torch even on the selfie lens. Use the
+        // display for that lens and the hardware torch only on a rear lens.
+        const hasTorch =
+          !selfie && !!(track.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean })?.torch;
+        capable(hasTorch);
+        light(!hasTorch && lightWanted.current);
         enable(true);
         if (navigator.mediaDevices.enumerateDevices)
           void navigator.mediaDevices
@@ -215,26 +249,33 @@ export default function Instant({
   async function toggleFlash() {
     const track = (camera.current?.srcObject as MediaStream | null)?.getVideoTracks()[0];
     if (!track) return;
+    lightWanted.current = !flash;
     if (torch) {
       try {
         await track.applyConstraints({ advanced: [{ torch: !flash } as MediaTrackConstraintSet] });
         const settings = track.getSettings() as MediaTrackSettings & { torch?: boolean };
-        if (settings.torch === flash) capable(false);
+        if (settings.torch === flash || settings.torch === undefined) capable(false);
       } catch {
         capable(false);
       }
     }
     if (track.readyState === 'live') light(!flash);
   }
+  // Start the second exposure only once the new lens is actually playing.
+  // No second permission prompt, slow lens, or timer should trigger a send.
+  const capture = useEffectEvent(() => void snap());
+  useEffect(() => {
+    if (!auto || !first || mode !== 'duo' || pending || !ready || count || issue || exposing) return;
+    const timer = setTimeout(capture, 1800);
+    return () => clearTimeout(timer);
+  }, [auto, first, mode, pending, ready, count, issue, exposing, retry]);
   useEffect(() => {
     if (!count) return;
     const t = setTimeout(() => {
       countdown(count - 1);
-      if (count === 1) snap();
+      if (count === 1) capture();
     }, 1000);
     return () => clearTimeout(t);
-    // The timer runs independently of other camera state updates.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);
   useEffect(() => {
     if (!recording) return;
@@ -249,17 +290,24 @@ export default function Instant({
     };
   }, [recording]);
   function switchCamera() {
-    const nextFront = !front;
+    const nextFront = !(ready ? mirrored : front);
     const other = devices.filter((d) => d.deviceId !== current);
     const preferred = other.find((d) => (nextFront ? /front|user|selfie/i : /back|environment|rear/i).test(d.label));
+    // On multi-lens phones the next enumerated camera can be another
+    // rear lens. Prefer a named lens, then facingMode when it is reported.
+    const facing = (camera.current?.srcObject as MediaStream | null)?.getVideoTracks()[0]?.getSettings().facingMode;
     const next =
       preferred ||
-      (devices.length > 1 && devices[(devices.findIndex((d) => d.deviceId === current) + 1) % devices.length]);
+      (!facing &&
+        devices.length > 1 &&
+        devices[(devices.findIndex((d) => d.deviceId === current) + 1) % devices.length]);
     pickDevice(next ? next.deviceId : '');
     flip(nextFront);
     restart();
   }
   function retake() {
+    addRetake((n) => n + 1);
+    moveTo(0);
     keep(undefined);
     keepSecond(undefined);
     view('');
@@ -267,6 +315,8 @@ export default function Instant({
   }
   function restart() {
     revision.current++;
+    shutterBusy.current = false;
+    expose(false);
     countdown(0);
     light(false);
     capable(false);
@@ -296,12 +346,13 @@ export default function Instant({
       if (alive.current) wait(false);
     }
   }
-  async function prepare(main: HTMLCanvasElement, inset?: HTMLCanvasElement) {
+  async function prepare(main: HTMLCanvasElement, inset?: HTMLCanvasElement, position = corner) {
     const id = ++revision.current;
     try {
-      const file = await combine(main, inset);
+      const file = await combine(main, inset, position);
       if (alive.current && !cancelled.current && revision.current === id) {
         if (inset) {
+          moveTo(position);
           keep(main);
           keepSecond(inset);
         }
@@ -314,21 +365,37 @@ export default function Instant({
       }
     }
   }
-  function snap() {
+  async function snap() {
     const el = camera.current;
-    if (!el || !el.videoWidth || lock.current || pending || !ready) return;
+    if (!el || !el.videoWidth || lock.current || shutterBusy.current || pending || !ready || document.hidden) return;
     if (!video) {
-      const still = frame(el, mirrored);
-      buzz();
-      if (mode === 'duo' && !first) {
-        keep(still);
-        if (devices.length > 1 || (el.srcObject as MediaStream)?.getVideoTracks()[0]?.getSettings().facingMode)
-          switchCamera();
-        return;
+      shutterBusy.current = true;
+      const version = revision.current;
+      try {
+        if (screenLight) {
+          // Give automatic exposure time to adjust to reflected white light.
+          // Only video pixels are drawn, so the light is never baked into the JPEG.
+          expose(true);
+          await sleep(420);
+        }
+        if (version !== revision.current || cancelled.current || !alive.current || document.hidden) return;
+        if (el.readyState < 2 || !el.videoWidth) throw Error();
+        const still = frame(el, mirrored);
+        buzz();
+        if (mode === 'duo' && !first) {
+          keep(still);
+          if (devices.length > 1 || (el.srcObject as MediaStream)?.getVideoTracks()[0]?.getSettings().facingMode)
+            switchCamera();
+          return;
+        }
+        enable(false);
+        await prepare(first || still, first ? still : undefined);
+      } catch {
+        if (alive.current) fail('Camera interrupted. Try again.');
+      } finally {
+        shutterBusy.current = false;
+        if (alive.current) expose(false);
       }
-      enable(false);
-
-      void prepare(first || still, first ? still : undefined);
       return;
     }
     if (recorder.current) {
@@ -376,22 +443,23 @@ export default function Instant({
   }
   const duo = mode === 'duo';
   const stamp = String(Math.floor(remaining / 60)) + ':' + String(remaining % 60).padStart(2, '0');
-  const swap = () => {
-    if (!first || !second || busy) return;
+  const rearrange = (swap: boolean) => {
+    if (!first || !second || busy || swapping) return;
     setSwapping(true);
-    void prepare(second, first).finally(() => {
+    void (swap ? prepare(second, first) : prepare(first, second, (corner + 1) % 4)).finally(() => {
       if (alive.current) setSwapping(false);
     });
   };
   return (
     <Sheet
       title="Instants"
-      className="instant-sheet"
+      className={'instant-sheet' + (screenLight ? ' lit-camera' : '')}
       large
       close={close}
       locked={busy}
       tools={
-        <span className="instant-clock">
+        <span className={'instant-clock' + (recording ? ' rec' : '')}>
+          {duo ? <Clock3 size={14} /> : null}
           {recording
             ? '0:' + String(seconds).padStart(2, '0') + ' / 0:15'
             : duo
@@ -407,11 +475,8 @@ export default function Instant({
         cancelled.current = true;
       }}
     >
-      <div
-        className={
-          'instant-view' + (flash && !torch && !pending ? ' screen-light' : '') + (pending ? ' reviewing' : '')
-        }
-      >
+      <div className={'instant-view' + (screenLight ? ' screen-light' : '') + (pending ? ' reviewing' : '')}>
+        {screenLight && <div className={'light-ring' + (exposing ? ' exposure' : '')} aria-hidden />}
         {grid && !pending && <span className="instant-grid" aria-hidden />}
         {!!count && <strong className="instant-count">{count}</strong>}
         {!pending ? (
@@ -437,12 +502,28 @@ export default function Instant({
           </div>
         )}
         {pending && first && second && (
-          <button className="swap-inset" aria-label="Swap photos" onClick={swap} disabled={busy || swapping}>
-            <ArrowLeftRight size={19} />
+          <div className="instant-arrange">
+            <button aria-label="Swap photos" onClick={() => rearrange(true)} disabled={busy || swapping}>
+              <ArrowLeftRight size={17} /> Swap
+            </button>
+            <button aria-label="Move inset" onClick={() => rearrange(false)} disabled={busy || swapping}>
+              <Move size={17} /> Move
+            </button>
+          </div>
+        )}
+        {duo && !pending && (
+          <button
+            className="instant-auto"
+            aria-label="Automatic second photo"
+            aria-pressed={auto}
+            disabled={!!count || exposing}
+            onClick={() => chooseAuto(!auto)}
+          >
+            <Layers2 size={16} /> {auto ? 'Auto' : 'Manual'}
           </button>
         )}
         {!pending && (
-          <div className="instant-tools">
+          <div className="instant-tools" inert={exposing}>
             <button aria-label="Grid" title="Grid" aria-pressed={grid} onClick={() => guide(!grid)}>
               <Grid3X3 size={19} />
             </button>
@@ -494,9 +575,26 @@ export default function Instant({
           </div>
         )}
         {!pending && ready && (
-          <div className="instant-status">
-            {duo ? (first ? '2 of 2' : '1 of 2') + ' · ' : ''}
-            {destination}
+          <div className="instant-status" role="status">
+            {duo && (
+              <span className="duo-steps" aria-label={first ? '2 of 2' : '1 of 2'}>
+                <i />
+                <i className={first ? 'filled' : ''} />
+              </span>
+            )}
+            {exposing
+              ? 'Hold still'
+              : duo && first && auto
+                ? 'Hold still for photo 2'
+                : screenLight
+                  ? 'Screen light on'
+                  : duo
+                    ? first
+                      ? 'Take your second shot'
+                      : auto
+                        ? 'One tap for two shots'
+                        : 'Take your first shot'
+                    : destination}
           </div>
         )}
         {(issue || busy || (!ready && !pending)) && (
@@ -518,7 +616,7 @@ export default function Instant({
           </div>
         )}
       </div>
-      <div className="instant-controls">
+      <div className="instant-controls" inert={exposing}>
         {pending ? (
           <div className="instant-review">
             <button disabled={busy || swapping} onClick={retake}>
@@ -534,10 +632,14 @@ export default function Instant({
               {issue ? 'Retry' : moment ? 'Next' : 'Send'}
               <Send size={18} />
             </button>
-            <small>{destination}</small>
+            <small>
+              {destination}
+              {duo && retakes > 0 ? ' · ' + retakes + (retakes === 1 ? ' retake' : ' retakes') : ''}
+            </small>
           </div>
         ) : (
           <>
+            {duo && <div className="instant-recipient">{destination}</div>}
             <div className="instant-buttons">
               <button
                 aria-label={torch ? 'Flash' : 'Screen light'}
@@ -546,7 +648,7 @@ export default function Instant({
                 disabled={!ready}
                 onClick={toggleFlash}
               >
-                {flash ? <Zap fill="currentColor" size={25} /> : <ZapOff size={25} />}
+                {torch ? flash ? <Zap fill="currentColor" size={25} /> : <ZapOff size={25} /> : <Sun size={25} />}
               </button>
               <button
                 className={'shutter ' + (video ? 'movie ' : '') + (recording ? 'rolling' : '')}
@@ -566,7 +668,17 @@ export default function Instant({
                 onClick={() => (count ? countdown(0) : delay && !recording ? countdown(delay) : snap())}
                 disabled={!ready}
               >
-                {recording ? <Square fill="currentColor" size={22} /> : count ? <Square size={20} /> : null}
+                {recording ? (
+                  <Square fill="currentColor" size={22} />
+                ) : count ? (
+                  <Square size={20} />
+                ) : duo ? (
+                  first ? (
+                    <ScanFace size={30} />
+                  ) : (
+                    <Layers2 size={29} />
+                  )
+                ) : null}
               </button>
               <button aria-label="Switch camera" disabled={!!count || recording} onClick={switchCamera}>
                 <SwitchCamera size={27} />
@@ -582,7 +694,9 @@ export default function Instant({
                     disabled={!!count || recording || (m === 'video' && !canRecord)}
                     onClick={() => {
                       if (mode === m) return;
+                      revision.current++;
                       choose(m);
+                      moveTo(0);
                       keep(undefined);
                       keepSecond(undefined);
                       if (sound || !ready) restart();

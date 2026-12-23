@@ -214,7 +214,11 @@ try {
   const music = r.locator('.identity-glass a[href="https://example.com/song"]');
   await music.waitFor();
   assert.equal(await music.count(), 1);
-  assert.equal(await r.locator('.identity-glass').getByText('New title', { exact: true }).count(), 1);
+  // The URL is unchanged during the edit, so the link can appear before
+  // the other browser has synced the new title. Wait for that specific edit.
+  const updatedTitle = r.locator('.identity-glass').getByText('New title', { exact: true });
+  await updatedTitle.waitFor();
+  assert.equal(await updatedTitle.count(), 1);
   await shot(r, 'ContactPhone');
   await click(r, 'Friends');
   await btn(r, 'Remove friend').waitFor();

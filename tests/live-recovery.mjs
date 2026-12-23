@@ -135,7 +135,7 @@ try {
   await r.waitForTimeout(1000);
   assert.equal(await r.locator('.live-preview').filter({ hasText: 'private while paused' }).count(), 0);
   await btn(p, 'Resume live sharing').click();
-  await p.getByText('Clear draft to share', { exact: true }).waitFor();
+  await p.getByText('Private draft', { exact: true }).waitFor();
   assert.equal(await r.locator('.live-preview').filter({ hasText: 'private while paused' }).count(), 0);
   await draft(p).fill('');
   await draft(p).fill('public again');

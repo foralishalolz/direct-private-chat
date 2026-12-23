@@ -113,6 +113,83 @@ try {
   assert.equal((await letters(a, b)).filter((m) => m.text === 'Stalled peer').length, 1);
   assert.deepEqual(errors, []);
   console.log('Independent send lanes, live commit ACK before hung HTTP, retry without duplicates passed.');
+
+  // Simulate a proxy that loses both the POST response and the event
+  // stream. A GET snapshot must release the lane before the 8s POST timeout.
+  await p.unroute('**/api/sync');
+  await p.addInitScript(() => {
+    window.EventSource = undefined;
+  });
+  await p.reload();
+  await open('Lane Cy');
+  let committed;
+  const posted = new Promise((resolve) => {
+    committed = resolve;
+  });
+  let attempts = 0;
+  let split = false;
+  await p.route('**/api/sync', async (route) => {
+    const req = route.request();
+    const data = req.method() === 'POST' ? req.postDataJSON() : null;
+    const items = data?.op === 'texts' ? data.items : data?.action?.op === 'send' ? [data.action.message] : [];
+    if (items.some((m) => m.text === 'Lost both confirmations')) {
+      attempts++;
+      await route.fetch();
+      committed();
+      await sleep(9000);
+      return route.abort('connectionreset').catch(() => {});
+    }
+    if (items.some((m) => m.text === 'Rejected item')) {
+      split ||= items.length > 1;
+      return route.fulfill({ status: 400, json: { error: 'Rejected item' } });
+    }
+    return route.continue();
+  });
+  await type('Lost both confirmations');
+  await Promise.race([
+    posted,
+    sleep(5000).then(() => {
+      throw Error('No message posted');
+    }),
+  ]);
+  await type('Sent after lost confirmations');
+  await p
+    .locator('.receipt')
+    .last()
+    .filter({ hasText: /Sent|Delivered|Read/ })
+    .waitFor({ timeout: 5500 });
+  assert.equal(attempts, 1);
+  assert.deepEqual(
+    (await letters(a, c)).slice(-2).map((m) => m.text),
+    ['Lost both confirmations', 'Sent after lost confirmations'],
+  );
+
+  // One invalid message in a replay must not fail its entire batch.
+  await p.context().setOffline(true);
+  for (const text of ['Valid before', 'Rejected item', 'Valid after']) await type(text);
+  await p.waitForFunction(() => Object.keys(localStorage).filter((k) => k.startsWith('bc-outbox-v1:')).length === 3);
+  await p.context().setOffline(false);
+  await p
+    .locator('.letter')
+    .filter({ hasText: 'Rejected item' })
+    .getByText('Not sent · Retry')
+    .waitFor({ timeout: 10000 });
+  await p
+    .locator('.receipt')
+    .last()
+    .filter({ hasText: /Sent|Delivered|Read/ })
+    .waitFor({ timeout: 5000 });
+  assert(split);
+  assert.deepEqual(
+    (await letters(a, c)).slice(-2).map((m) => m.text),
+    ['Valid before', 'Valid after'],
+  );
+  await p.unroute('**/api/sync');
+  await p.locator('.letter').filter({ hasText: 'Rejected item' }).getByText('Not sent · Retry').click();
+  await p.waitForFunction(() => !Object.keys(localStorage).some((k) => k.startsWith('bc-outbox-v1:')));
+  assert.equal((await letters(a, c)).filter((m) => m.text === 'Rejected item').length, 1);
+  assert.deepEqual(errors, []);
+  console.log('Snapshot confirmation, isolation of rejected text and manual retry passed.');
 } finally {
   await browser?.close();
   for (const { c } of users) {

@@ -1,0 +1,248 @@
+/* Instants keeps its own contrast in every chat theme. */
+main.stage .app-canvas .instant-sheet > .sheet.large {
+  --camera-fg: #faf9ff;
+  --camera-hint: #c6c2d3;
+  --camera-deck: #211f2a;
+  --camera-accent: #d7ff69;
+  --camera-ink: #191d10;
+  background: #09090e;
+}
+main.stage .app-canvas .instant-sheet .sheet-head h2 {
+  margin: 0;
+  letter-spacing: -0.045em;
+  font-size: 22px;
+  color: var(--camera-fg);
+}
+main.stage .app-canvas .instant-sheet .sheet-head .instant-clock {
+  inset: 50% auto auto 17px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--camera-deck);
+  color: var(--camera-fg);
+  border-radius: 22px;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.instant-clock.rec::before {
+  content: '';
+  background: #ff485b;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+main.stage .app-canvas .instant-sheet .sheet-body {
+  gap: clamp(10px, 1.65dvh, 16px);
+  padding-top: 0;
+}
+main.stage .app-canvas .instant-sheet .instant-view {
+  border-radius: 30px;
+  background: #181720;
+  box-shadow: inset 0 0 0 1px #ffffff17;
+}
+.instant-auto,
+.instant-arrange {
+  position: absolute;
+  z-index: 3;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.instant-auto {
+  top: 15px;
+  left: 14px;
+  background: #101019bf;
+  backdrop-filter: blur(18px);
+  border-radius: 24px;
+  min-height: 40px;
+  padding-inline: 14px;
+}
+.instant-auto[aria-pressed='true'] {
+  background: var(--camera-accent);
+  color: var(--camera-ink);
+}
+main.stage .instant-sheet .instant-inset {
+  top: 67px;
+  left: 14px;
+  border-radius: 18px;
+  z-index: 2;
+  border: 2px solid #fff;
+}
+main.stage .app-canvas .instant-sheet .instant-tools {
+  background: #10101985;
+  gap: 1px;
+  right: 13px;
+  top: 14px;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-tools button {
+  background: transparent;
+  box-shadow: none;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-tools button[aria-pressed='true'] {
+  background: var(--camera-accent);
+  color: var(--camera-ink);
+}
+main.stage .instant-sheet .instant-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #101019ad;
+  color: white;
+  line-height: 1.4;
+  padding: 9px 15px;
+  font-size: 13px;
+}
+.duo-steps {
+  display: flex;
+  gap: 3px;
+}
+.duo-steps i {
+  width: 13px;
+  height: 4px;
+  background: #ffffff59;
+  border-radius: 6px;
+}
+.duo-steps i:first-child,
+.duo-steps .filled {
+  background: var(--camera-accent);
+}
+.instant-recipient {
+  color: var(--camera-hint);
+  font-weight: 550;
+  font-size: 13px;
+  max-width: 94%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+main.stage .app-canvas .instant-sheet .instant-controls {
+  gap: clamp(10px, 2dvh, 18px);
+  padding: 0;
+}
+main.stage .app-canvas .instant-sheet .instant-buttons {
+  width: min(82%, 340px);
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-buttons button:not(.shutter),
+main.stage.liquid .app-canvas .instant-sheet .sheet-head .sheet-x {
+  color: var(--camera-fg);
+  background: var(--camera-deck);
+  box-shadow: none;
+}
+main.stage .app-canvas .instant-sheet .instant-buttons .shutter {
+  width: clamp(58px, 10.25dvh, 84px);
+  border: 4px solid #09090e;
+  outline: 3px solid white;
+  color: #17151d;
+}
+main.stage .app-canvas .instant-sheet .instant-buttons .shutter:not(.movie) {
+  background: white;
+}
+main.stage .app-canvas .instant-sheet .instant-buttons .shutter.rolling {
+  color: #ff4d5e;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-modes {
+  background: var(--camera-deck);
+  box-shadow: none;
+  gap: 0;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-modes button {
+  min-height: 38px;
+  padding-inline: clamp(14px, 5vw, 24px);
+  color: var(--camera-hint);
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-modes button[aria-pressed='true'],
+main.stage.liquid .app-canvas .instant-sheet .instant-buttons button[aria-pressed='true'],
+.instant-sheet .instant-review .send-instant {
+  color: var(--camera-ink);
+  background: var(--camera-accent);
+  box-shadow: none;
+}
+.instant-arrange {
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+}
+.instant-arrange button {
+  border-radius: 24px;
+  gap: 6px;
+  background: #101019bb;
+  backdrop-filter: blur(14px);
+  color: white;
+  padding: 0 15px;
+  min-height: 42px;
+}
+.instant-review small {
+  color: var(--camera-hint);
+  font-size: 13px;
+}
+
+/* Light the user with the entire surround. Keep the viewfinder crop
+   unchanged so the preview matches the captured frame. */
+main.stage .app-canvas .sheet-layer.instant-sheet.lit-camera > .sheet.large {
+  --camera-fg: #16161a;
+  --camera-hint: #494954;
+  --camera-deck: #eeeef2;
+  background: #fff;
+  color-scheme: light;
+}
+main.stage .app-canvas .instant-sheet.lit-camera .instant-view.screen-light video {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.instant-view .light-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 clamp(9px, 3vw, 23px) white,
+    inset 0 0 clamp(38px, 12vw, 80px) clamp(20px, 5.5vw, 37px) white;
+}
+.instant-view .light-ring.exposure {
+  background: #ffffffeb;
+  box-shadow: inset 0 0 80px 36px white;
+}
+main.stage .app-canvas .instant-sheet.lit-camera .instant-buttons .shutter {
+  border-color: white;
+  outline-color: #17151d;
+}
+main.stage .app-canvas .instant-sheet.lit-camera .instant-buttons .shutter:not(.movie) {
+  background: #17151d;
+  color: white;
+}
+@media (max-height: 620px) {
+  .instant-recipient {
+    display: none;
+  }
+  main.stage .app-canvas .instant-sheet .instant-buttons {
+    width: 96%;
+  }
+  main.stage.liquid .app-canvas .instant-sheet .instant-modes button {
+    padding-inline: 9px;
+  }
+  main.stage .app-canvas .instant-sheet .instant-controls {
+    gap: 10px;
+  }
+  main.stage .app-canvas .instant-sheet .instant-tools {
+    top: 8px;
+    right: 8px;
+  }
+}
+@media (max-height: 550px) and (min-width: 550px) {
+  main.stage .instant-sheet .instant-inset {
+    width: auto;
+    height: 34%;
+  }
+  main.stage .instant-sheet .instant-status {
+    bottom: 7px;
+  }
+}

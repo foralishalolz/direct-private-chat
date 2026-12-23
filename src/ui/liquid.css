@@ -721,7 +721,7 @@ main.stage.liquid .app-canvas .conversations .convo-inner[aria-current='true'] {
   background: var(--touch-wash);
 }
 .thread-unread,
-.list-checks {
+.list-status {
   position: absolute;
   right: var(--gutter);
   top: 52%;
@@ -741,15 +741,33 @@ main.stage.liquid .app-canvas .conversations .convo-inner[aria-current='true'] {
   font-weight: 675;
   box-shadow: inset 0 1px 1px #fff5;
 }
-.list-checks {
-  color: var(--muted);
+.list-status {
+  color: var(--sub);
   height: 18px;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
 }
-.list-checks.seen,
+main.stage.liquid .app-canvas .conversations .convo-inner:has(.list-status) .convo-preview {
+  padding-right: 68px;
+}
+.peek-letter.own time {
+  float: none;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 4px 0 0;
+  font-size: 11px;
+  opacity: 0.92;
+  white-space: nowrap;
+}
+.peek-status {
+  font-weight: 600;
+}
+.list-status[data-status='Read'],
 .convo-inner:has(.thread-unread) .convo-text .convo-top time {
   color: var(--action);
 }
-.list-checks[aria-label='Not sent'] {
+.list-status[data-status='Not sent'] {
   color: var(--red);
 }
 main.stage.liquid .app-canvas .inbox .pinned .peek {
@@ -1223,4 +1241,11 @@ main.stage.liquid .app-canvas .desktop-start .welcome-controls button {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
+}
+
+.stage .live-mode .live-controls button.share-restored {
+  width: auto;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 650;
 }

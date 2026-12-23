@@ -1,3 +1,4 @@
+import { composerDraft } from './composer-drafts';
 import { Bookmark, Camera, X } from './symbols';
 import dynamic from 'next/dynamic';
 import { PanelLeftOpen, Maximize2 } from 'lucide-react';
@@ -49,7 +50,6 @@ type Panel =
   | 'Effects'
   | 'Couple'
   | '';
-const drafts = new Map<string, string>();
 const typeTime = () => performance.now();
 function ChatHeader({ info, live }: { info: () => void; live: ReactNode }) {
   const [query, change] = useState(''),
@@ -178,6 +178,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     rememberThemeOrigin(panel);
     show('Themes');
   }
+  const [selfieReply, setSelfieReply] = useState('');
   const [panel, show] = useState<Panel>(''),
     [page, setPage] = useState(''),
     [emojis, emoji] = useState(false);
@@ -190,9 +191,10 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     [recording, record] = useState(false);
   const style = customStyle || desk.defaultStyle || 'Normal',
     font = customFont || desk.defaultFont || 'Classic';
-  const draftKey = user.id + ':' + id;
-  const [draft, setDraft] = useState(() => (r.vanish ? '' : drafts.get(draftKey) || '')),
-    [replyId, setReply] = useState(''),
+  const savedDraft = composerDraft(user.id, id, 'chat');
+  const [restored] = useState(() => (r.vanish ? { text: '', reply: '' } : savedDraft.read()));
+  const [draft, setDraft] = useState(restored.text),
+    [replyId, setReply] = useState(restored.reply || ''),
     [editId, setEdit] = useState(''),
     [target, setTarget] = useState('');
   const [play, playEffect] = useState<Letter | null>(null),
@@ -254,8 +256,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   function text(v: string) {
     setDraft(v);
     if (live.active) live.share(v);
-    if (live.active || r.vanish || !v) drafts.delete(draftKey);
-    else drafts.set(draftKey, v);
+    if (!editId && !r.vanish && !attachment?.once) savedDraft.write(v, replyId);
     if (!live.active && !v && lastType.current) {
       lastType.current = 0;
       act(id, { op: 'typing', stop: true });
@@ -310,7 +311,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     setFont(undefined);
     emoji(false);
     format(false);
-    text('');
+    if (editId) setDraft(r.vanish ? '' : savedDraft.read().text);
+    else {
+      text('');
+      if (attachment?.once || r.vanish) savedDraft.write('');
+    }
     attach(undefined);
     close();
   }
@@ -373,6 +378,8 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
   function respond(l: Letter) {
     setTarget('');
     setReply(l.id);
+    if (!r.vanish && !attachment?.once) savedDraft.write(editId ? savedDraft.read().text : draft, l.id);
+    if (editId) setDraft(r.vanish ? '' : savedDraft.read().text);
     setEdit('');
     focus();
   }
@@ -546,6 +553,12 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                     format(false);
                   }}
                   reply={() => respond(l)}
+                  selfie={() => {
+                    setSelfieReply(l.id);
+                    emoji(false);
+                    format(false);
+                    show('Instants');
+                  }}
                   replay={() => playEffect({ ...l, id: uid() })}
                   space={space}
                   removed={puff === l.id}
@@ -595,7 +608,8 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
             <button
               aria-label="Cancel"
               onClick={() => {
-                if (edit) text('');
+                if (edit) setDraft(r.vanish ? '' : savedDraft.read().text);
+                else if (!r.vanish && !attachment?.once) savedDraft.write(draft);
                 setEdit('');
                 setReply('');
               }}
@@ -693,6 +707,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                     if (allowed('Messages')) {
                       emoji(false);
                       format(false);
+                      setSelfieReply('');
                       show('Instants');
                     }
                   }}
@@ -874,7 +889,15 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         <Instant
           peer={id}
           close={close}
-          send={(url, onceType) => message({ kind: 'once', url, onceType, text: 'Instant' })}
+          selfie={!!selfieReply}
+          send={(url, onceType) => {
+            const shot = { kind: 'once' as const, url, onceType, text: 'Instant' };
+            if (!selfieReply) return message(shot);
+            // A camera reaction must leave the text composer and reply target intact.
+            send(id, { ...shot, reply: selfieReply });
+            bottom.current = true;
+            close();
+          }}
         />
       )}
       {panel === 'Videos' && (
@@ -971,7 +994,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           edit={() => {
             setReply('');
             setTarget('');
-            text(chosen.text);
+            setDraft(chosen.text);
             attach(undefined);
             setEdit(chosen.id);
             focus();

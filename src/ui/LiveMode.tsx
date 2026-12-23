@@ -1,14 +1,14 @@
 import { X } from './symbols';
 import { Gem, RichEmoji } from './GlassEmoji';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Radio, Pause, Play, CheckCircle2 } from 'lucide-react';
+import { Radio, Pause, Play } from 'lucide-react';
 import type { DraftFrame, Consent } from '@/lib/model';
 import { useApp } from './store';
 import { LiveDraftLink, liveSparks } from './live-drafts';
 import { ApiError, request, wait as sleep } from './api';
 
 // Consent belongs to the conversation. Only the visible composer owns the
-// temporary keys and local draft; none of that plaintext enters storage.
+// temporary keys. Restored local text is private until explicitly shared.
 export function useLiveMode(peer: string, draft: string, occupied: boolean, disabled: boolean) {
   const { user, streaming, displayName, toast, allowed, room, setConsent, poll, buzz } = useApp();
   const vote = room(peer).consent;
@@ -34,6 +34,7 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
   const label = displayName(peer);
   const active = !!sid;
   const [backup, setBackup] = useState(false);
+  const [stalled, setStalled] = useState(false);
   const available = streaming || backup;
   const connected = available && linkStatus.connected && !disabled && !paused && !ending;
   // Avoid flashing an update or announcing a status change on every keystroke.
@@ -194,7 +195,11 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
       return () => clearTimeout(timer);
     }
     if (disabled || paused || ending) return;
-    const on = (e: Event) => receive((e as CustomEvent<DraftFrame>).detail);
+    const on = (e: Event) => {
+      const frame = (e as CustomEvent<DraftFrame>).detail;
+      if (frame.by === peer && frame.sid === sid) setStalled(false);
+      receive(frame);
+    };
     const hide = () => exit();
     const resume = () => {
       if (document.hidden) exit();
@@ -216,9 +221,19 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
   useEffect(() => {
     transport();
   }, [available]);
+  // A proxy may deliver SSE pulses but buffer the draft events. In that
+  // case the connection looks healthy even though no peer handshake arrives.
+  const waitingForLink = active && !disabled && !ending && !paused && streaming && !linkStatus.connected;
+  useEffect(() => {
+    // A successful fallback handshake says nothing about SSE. Stay on
+    // backup until a real draft frame arrives from that channel.
+    if (!waitingForLink && active && streaming) return;
+    const t = setTimeout(() => setStalled(waitingForLink), waitingForLink ? 4200 : 0);
+    return () => clearTimeout(t);
+  }, [waitingForLink, active, streaming]);
   const recover = useEffectEvent(() => void poll());
   useEffect(() => {
-    if (!sid || disabled || ending || paused || streaming) return;
+    if (!sid || disabled || ending || paused || (streaming && !stalled)) return;
     let stopped = false,
       generation = 0;
     let current: AbortController | undefined;
@@ -276,7 +291,7 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
       window.removeEventListener('online', resume);
       window.removeEventListener('offline', resume);
     };
-  }, [sid, user.id, peer, disabled, ending, paused, streaming]);
+  }, [sid, user.id, peer, disabled, ending, paused, streaming, stalled]);
   const retryEnd = useEffectEvent(() => {
     if (ending && !busy && navigator.onLine) void decide('end');
   });
@@ -336,7 +351,7 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
             : !connected
               ? 'Waiting for ' + label
               : privateDraft
-                ? 'Clear draft to share'
+                ? 'Private draft'
                 : slow && linkStatus.pending
                   ? 'Sharing…'
                   : 'Live together'
@@ -358,21 +373,36 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
         )}
         <header>
           <span className="live-state-icon">
-            {connected && !slow && !privateDraft ? <CheckCircle2 size={15} /> : <Radio size={16} />}
+            <Radio size={16} />
           </span>
           <div className="live-state-copy" role="status">
             <b>{description}</b>
           </div>
           {active && !ending && (
             <div className="live-controls">
-              {connected && (
-                <div className="live-sparks">
-                  {liveSparks.map(([emoji, action]) => (
-                    <button key={emoji} aria-label={action} onClick={() => sendSpark(emoji)}>
-                      <Gem glyph={emoji} />
-                    </button>
-                  ))}
-                </div>
+              {privateDraft && !paused && !disabled && draft ? (
+                <button
+                  className="share-restored"
+                  aria-label="Share current draft"
+                  title="Share current draft"
+                  onClick={() => {
+                    memory().private = false;
+                    protect(false);
+                    share(draft);
+                  }}
+                >
+                  Share
+                </button>
+              ) : (
+                connected && (
+                  <div className="live-sparks">
+                    {liveSparks.map(([emoji, action]) => (
+                      <button key={emoji} aria-label={action} onClick={() => sendSpark(emoji)}>
+                        <Gem glyph={emoji} />
+                      </button>
+                    ))}
+                  </div>
+                )
               )}
               <button
                 aria-label={paused ? 'Resume live sharing' : 'Pause live sharing'}
@@ -396,7 +426,10 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
         </header>
         {!active && state !== 'waiting' && (
           <>
-            <p>You’ll both see unsent text, edits and deletions while this chat is open. Drafts aren’t saved.</p>
+            <p>
+              You’ll both see edits as you type. Your own text stays in this tab after a refresh and starts private.
+              Vanish drafts aren’t saved.
+            </p>
             <button
               className="primary"
               disabled={busy}

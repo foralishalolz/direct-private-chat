@@ -1,0 +1,187 @@
+import { chromium, request } from 'playwright';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+if (new URL(process.env.DATABASE_URL).hostname !== '127.0.0.1') throw Error('Only use disposable local data');
+const baseURL = 'http://localhost:3000';
+const users = [];
+const password = randomUUID();
+const errors = [];
+const post = async (c, path, data) => {
+  const res = await c.post('/api/' + path, { data });
+  assert(res.ok(), path + ' ' + res.status());
+  return res.json();
+};
+async function create(name) {
+  const c = await request.newContext({ baseURL });
+  const { user } = await post(c, 'session', {
+    op: 'register',
+    password,
+    profile: { name, username: 'qa_' + randomUUID().slice(0, 8), pic: '', bio: '' },
+  });
+  users.push({ c, id: user.id });
+  return users.at(-1);
+}
+const click = (p, name) => p.getByRole('button', { name, exact: true }).last().click();
+const field = (p) => p.locator('.composer textarea');
+const open = async (p) => {
+  await p.locator('.convo-inner').first().click();
+  await field(p).waitFor();
+};
+const peek = async (p) => {
+  await p.locator('.convo-inner').first().click({ button: 'right' });
+  await p.locator('.quick-preview').waitFor();
+};
+async function shot(p, label) {
+  if (!process.env.SCREENSHOTS) return;
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: '../instant-' + label + '.png' });
+}
+let browser, p;
+try {
+  const a = await create('River');
+  const b = await create('June');
+  await post(a.c, 'social', { op: 'invite', peer: b.id });
+  await post(b.c, 'social', { op: 'accept', peer: a.id });
+  await post(b.c, 'sync', {
+    op: 'room',
+    peer: a.id,
+    action: { op: 'send', message: { by: b.id, at: Date.now(), id: randomUUID(), text: 'Say hello' } },
+  });
+  const room = async () => (await (await a.c.get('/api/sync')).json()).live.rooms[b.id];
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  });
+  async function page(user, width) {
+    const tab = await browser.newPage({
+      baseURL,
+      viewport: { width, height: 844 },
+      storageState: await user.c.storageState(),
+      serviceWorkers: 'block',
+    });
+    tab.setDefaultTimeout(12000);
+    tab.on('pageerror', (e) => errors.push(e.message));
+    await tab.goto('/');
+    return tab;
+  }
+  p = await page(a, 390);
+  await open(p);
+  const text = 'first line\nSecond 🌙  ';
+  await field(p).fill(text);
+  await p.reload();
+  await open(p);
+  assert.equal(await field(p).inputValue(), text);
+  assert(!JSON.stringify(await room()).includes('first line'));
+  await field(p).fill('');
+  await p.reload();
+  await peek(p);
+  await p.locator('.peek-letter').first().dblclick();
+  const quick = p.getByLabel('Quick reply', { exact: true });
+  await quick.fill('Still typing');
+  await p.reload();
+  await peek(p);
+  assert.equal(await quick.inputValue(), 'Still typing');
+  await click(p, 'Send quick reply');
+  const status = p.locator('.peek-letter.own .peek-status').last();
+  await status.filter({ hasText: /^Sent$/ }).waitFor();
+  const r = await page(b, 1060);
+  await status.filter({ hasText: 'Delivered' }).waitFor();
+  await open(r);
+  await status.filter({ hasText: 'Read' }).waitFor();
+  assert.equal(await p.locator('.peek-letter time svg, .list-status svg').count(), 0);
+  await shot(p, 'receipts');
+  await click(p.locator('.quick-preview'), 'Close');
+  await p.locator('.quick-preview').waitFor({ state: 'detached' });
+  await open(p);
+  assert.equal(await field(p).inputValue(), '');
+  console.log('Direct draft, quick reply, refresh, cleared text and all three receipt labels passed.');
+
+  await click(p, 'Live Mode');
+  await click(p, 'Invite to Live Mode');
+  await click(r, 'Join Live Mode');
+  await p.locator('.live-mode[data-connected="true"]').waitFor();
+  await field(p).fill('Before refresh');
+  await r.locator('.live-preview').filter({ hasText: 'Before refresh' }).waitFor();
+  await p.reload();
+  await open(p);
+  await p.locator('.live-mode[data-connected="true"]').waitFor();
+  assert.equal(await field(p).inputValue(), 'Before refresh');
+  await field(p).fill('Private revision');
+  await p.waitForTimeout(900);
+  assert.equal(await r.locator('.live-preview').textContent(), '');
+  await click(p, 'Share current draft');
+  await r.locator('.live-preview').filter({ hasText: 'Private revision' }).waitFor();
+  await click(p, 'Send');
+  await p.locator('.receipt').last().filter({ hasText: 'Read' }).waitFor();
+  await r.locator('.live-inline.writing').waitFor({ state: 'hidden' });
+  await click(p, 'End Live Mode');
+  await p.locator('.live-mode').waitFor({ state: 'hidden' });
+  await p.reload();
+  await open(p);
+  assert.equal(await field(p).inputValue(), '');
+  console.log('Live Mode restored private after reload, explicit sharing and cleanup after send passed.');
+
+  await click(p, 'Open Instants');
+  const camera = p.locator('.instant-view video');
+  await camera.waitFor();
+  await click(p, 'Switch camera');
+  await p.locator('video.mirror-camera').waitFor();
+  const automatic = p.getByRole('button', { name: 'Automatic second photo' });
+  if ((await automatic.getAttribute('aria-pressed')) === 'false') await automatic.click();
+  await shot(p, 'duo');
+  const before = await camera.boundingBox();
+  await click(p, 'Screen light');
+  await p.locator('.lit-camera .light-ring').waitFor();
+  await shot(p, 'light');
+  const after = await camera.boundingBox();
+  assert(Math.abs(before.width - after.width) < 1 && Math.abs(before.height - after.height) < 1);
+  assert.equal(
+    await p.locator('.instant-sheet .sheet.large').evaluate((n) => getComputedStyle(n).backgroundColor),
+    'rgb(255, 255, 255)',
+  );
+  await click(p, 'Take first photo');
+  await p.locator('.light-ring.exposure').waitFor();
+  await p.locator('.instant-inset').waitFor();
+  await shot(p, 'second');
+  const preview = p.getByAltText('Instant preview');
+  await preview.waitFor();
+  assert.equal(await p.locator('.light-ring').count(), 0);
+  const old = await preview.getAttribute('src');
+  await click(p, 'Move inset');
+  await p.waitForFunction((url) => document.querySelector('[alt="Instant preview"]')?.src !== url, old);
+  await click(p, 'Swap photos');
+  await shot(p, 'review');
+  assert(!(await room()).letters.some((m) => m.onceType === 'instantPhoto'));
+  await click(p, 'Retake');
+  await p.locator('.instant-view video').waitFor();
+  await click(p, 'Photo');
+  await click(p, 'Take photo');
+  await click(p, 'Send Instant');
+  await p.locator('.instant-sheet').waitFor({ state: 'detached' });
+  await field(r).fill('Keep this separate');
+  await r.locator('.once-photo:enabled').last().click();
+  await click(r, 'Reply with selfie');
+  await r.locator('video.mirror-camera').waitFor();
+  await click(r, 'Take photo');
+  await click(r, 'Send Instant');
+  await r.locator('.instant-sheet').waitFor({ state: 'detached' });
+  await p.locator('.letter.received .once-photo:enabled').last().waitFor();
+  const [original, reaction] = (await room()).letters.slice(-2);
+  assert.equal(original.opened, true);
+  assert.equal(reaction.reply, original.id);
+  assert.equal(reaction.onceType, 'instantPhoto');
+  assert.equal(await field(r).inputValue(), 'Keep this separate');
+  console.log('View-once selfie reply linked to the original, separate draft preserved.');
+  assert.deepEqual(errors, []);
+  console.log('Selfie light, stable crop, automatic Duo, inset movement, swap, retake and no automatic upload passed.');
+} catch (error) {
+  if (p) await shot(p, 'failure').catch(() => {});
+  throw error;
+} finally {
+  await browser?.close();
+  for (const { c } of users) {
+    await post(c, 'session', { op: 'deleteAccount', password, confirmation: 'DELETE' });
+    await c.dispose();
+  }
+}

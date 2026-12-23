@@ -1,4 +1,5 @@
-import { Heart } from './symbols';
+import { messageStatus } from './message-status';
+import { Camera, Heart } from './symbols';
 import { PackMessage } from './Packs';
 import { Picture } from './Picture';
 import { ChatVideo } from './Video';
@@ -105,8 +106,8 @@ function WatchOnce({ url, close }: { url: string; close: () => void }) {
     </>
   );
 }
-function OpenOnce({ m }: { m: Letter }) {
-  const { user, act, chatId, toast, now } = useApp();
+function OpenOnce({ m, selfie }: { m: Letter; selfie: () => void }) {
+  const { user, act, chatId, toast, now, allowed } = useApp();
   const [loading, wait] = useState(false),
     [value, set] = useState<{ content: string; text: string }>();
   const instant = m.onceType?.startsWith('instant'),
@@ -189,6 +190,18 @@ function OpenOnce({ m }: { m: Letter }) {
               <img alt="View once" draggable={false} src={value.content} />
             ) : null}
             {value.text && <EmojiText text={value.text} style={m.style} font={m.font} />}
+            {instant && user.id !== m.by && (
+              <button
+                className="primary instant-reply"
+                onClick={() => {
+                  if (!allowed('Messages')) return;
+                  set(undefined);
+                  selfie();
+                }}
+              >
+                <Camera size={19} /> Reply with selfie
+              </button>
+            )}
             <small>This disappears when you leave.</small>
           </div>
         </Sheet>
@@ -196,7 +209,7 @@ function OpenOnce({ m }: { m: Letter }) {
     </>
   );
 }
-function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
+function Content({ m, space, selfie }: { m: Letter; space: (page?: string) => void; selfie: () => void }) {
   const { chatId, room, act, user, posts, people, showPost, showPhoto, toast, showGames, now, send, buzz } = useApp();
   const bond = room(chatId).bond;
   if (m.kind === 'pack' && m.bundle) return <PackMessage m={m} />;
@@ -224,7 +237,7 @@ function Content({ m, space }: { m: Letter; space: (page?: string) => void }) {
     );
   if (m.kind === 'video') return <ChatVideo src={m.url!} cache={!m.ephemeral} />;
   if (m.kind === 'audio') return <Player cache={!m.ephemeral} src={m.url!} seconds={m.duration || 0} />;
-  if (m.kind === 'once') return <OpenOnce m={m} />;
+  if (m.kind === 'once') return <OpenOnce m={m} selfie={selfie} />;
   if (m.kind === 'poll') return <RichEmoji text={m.text} />;
   if (m.kind === 'post') {
     const post = posts.find((p) => p.id === m.url),
@@ -388,6 +401,7 @@ export const Bubble = memo(
     receipt,
     actions,
     reply,
+    selfie,
     replay,
     space,
     removed,
@@ -399,6 +413,7 @@ export const Bubble = memo(
     receipt: boolean;
     actions: () => void;
     reply: () => void;
+    selfie: () => void;
     replay: () => void;
     space: (page?: string) => void;
     removed: boolean;
@@ -540,7 +555,7 @@ export const Bubble = memo(
                 <RichEmoji text={preview(parent)} />
               </button>
             )}
-            <Content m={m} space={space} />
+            <Content m={m} space={space} selfie={selfie} />
             {['photo', 'audio', 'video'].includes(m.kind || '') && m.fx === 'Invisible Ink' && <InvisibleInk />}
             <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
               {clock(m.at)}
@@ -583,7 +598,7 @@ export const Bubble = memo(
                   <b>Read</b> {clock(r.readTimes?.[chatId] || read)}
                 </>
               ) : (
-                <b>{(r.delivered?.[chatId] || 0) >= m.at ? 'Delivered' : 'Sent'}</b>
+                <b>{messageStatus(m, r, chatId)}</b>
               ))}
           </small>
         )}

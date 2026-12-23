@@ -1,4 +1,5 @@
 'use client';
+import { clearComposerDrafts } from './composer-drafts';
 import { warmMedia, forget } from './cache';
 import { useEffectEvent, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { produce } from 'immer';
@@ -481,8 +482,16 @@ export function useController(instant: number, initial?: Boot) {
         const failed = old.letters.filter((m) => m.failed || m.sending);
         if (!failed.length || removed.current.has(id) || result.user.blocked?.includes(id)) continue;
         const fresh = (result.live.rooms[id] ??= blankRoom());
-        if (fresh !== old)
-          for (const m of failed) if (!fresh.letters.some((other) => other.id === m.id)) fresh.letters.push(m);
+        if (fresh === old) continue;
+        // The HTTP response and live ACK can both get lost after a commit.
+        // A fresh server snapshot is equally authoritative. Release the lane
+        // now instead of waiting for a timeout and replaying a committed ID.
+        const committed = new Map(fresh.letters.map((m) => [m.id, m]));
+        for (const m of failed) {
+          const match = committed.get(m.id);
+          if (!match) fresh.letters.push(m);
+          else if (match.by === result.owner) confirmMessage(result.owner, match);
+        }
       }
       for (const [id, r] of Object.entries(result.live.rooms)) {
         const until = latest.current.live.rooms[id]?.typing[id] || 0;
@@ -584,15 +593,16 @@ export function useController(instant: number, initial?: Boot) {
   // Independent ordered lanes keep a stalled peer from freezing other conversations.
   const tail = useRef(new Map<string, { peer: string; items: Letter[]; task?: Promise<void> }>());
   const commitWaiters = useRef(new Map<string, (at: number) => void>());
+  function confirmMessage(owner: string, item: { id: string; at: number }) {
+    outbox.current.remove(owner, item.id);
+    commitWaiters.current.get(owner + ':' + item.id)?.(item.at);
+  }
   function acknowledgeSend(owner: string, peer: string, items: { id: string; at: number }[]) {
     if (owner !== latest.current.user.id) return;
     const room = latest.current.live.rooms[peer];
     const times = new Map(items.map((m) => [m.id, m.at]));
     const known = room?.letters.filter((m) => m.by === owner && times.has(m.id)) || [];
-    for (const item of items) {
-      outbox.current.remove(owner, item.id);
-      commitWaiters.current.get(owner + ':' + item.id)?.(item.at);
-    }
+    for (const item of items) confirmMessage(owner, item);
     if (known.length !== items.length) {
       tag.current = '';
       pendingSync.current = true;
@@ -608,6 +618,7 @@ export function useController(instant: number, initial?: Boot) {
       produce(latest.current, (s) => {
         const letters = s.live.rooms[peer]?.letters;
         if (!letters) return;
+        if (s.live.versions) delete s.live.versions[peer];
         for (const m of letters) {
           const at = times.get(m.id);
           if (at && m.by === owner) {
@@ -625,7 +636,10 @@ export function useController(instant: number, initial?: Boot) {
     sequence.current++;
     const owner = latest.current.user.id;
     const op = (body as { action?: Action }).action;
-    const plain = sent && op?.op === 'send' && !op.message.kind ? op.message : undefined;
+    const plain =
+      sent && op?.op === 'send' && !op.message.kind && !latest.current.live.rooms[sent.peer]?.vanish
+        ? op.message
+        : undefined;
     if (sent) for (const id of sent.ids || [sent.id]) sendingIds.current.add(id);
     const peer = (body as { peer?: string }).peer;
     const lane = peer ? owner + ':' + peer : '';
@@ -646,21 +660,22 @@ export function useController(instant: number, initial?: Boot) {
     else tail.current.delete(lane);
     busy.current++;
     if (!sent) blockingWrites.current++;
-    const task = (lane ? lanes.current.get(lane) || Promise.resolve() : queue.current).then(async () => {
+    // A short fixed window combines rapid keystrokes without delaying a batch
+    // that has already waited behind another write. Never restart on input.
+    const previousTask = lane ? lanes.current.get(lane) : queue.current;
+    const start = previousTask || (batch ? new Promise<void>((done) => setTimeout(done, 35)) : Promise.resolve());
+    const task = start.then(async () => {
       if (batch && batch === tail.current.get(lane)) tail.current.delete(lane);
-      let payload = body;
-      if (batch && sent && batch.items.length > 1) {
-        payload = { op: 'texts', ...batch };
-        sent.ids = batch.items.map((m) => m.id);
-      }
-      const deferred = () => !!(sent && retryPeers.current.has(owner + ':' + sent.peer));
-      async function commit() {
-        if (sent && (!navigator.onLine || deferred())) throw new Error('Waiting for connection.');
+      if (batch && sent) sent.ids = batch.items.map((m) => m.id);
+      const allIds = sent?.ids || (sent ? [sent.id] : []);
+      async function commit(payload: object, ids: string[]) {
         for (let attempt = 0; ; attempt++) {
+          if (sent && (!navigator.onLine || retryPeers.current.has(lane))) throw new Error('Waiting for connection.');
+          if (sent && (removed.current.has(sent.peer) || latest.current.user.blocked?.includes(sent.peer)))
+            throw new ApiError('This contact is unavailable.', undefined, 403);
           if (latest.current.user.id !== owner || paused.current || switching.current)
             throw new Error('Session changed.');
           try {
-            const ids = sent?.ids || (sent ? [sent.id] : []);
             // A transaction's stream acknowledgement can beat its HTTP response.
             // Once every ID is committed, abort only the redundant HTTP wait.
             const controller = new AbortController();
@@ -678,10 +693,13 @@ export function useController(instant: number, initial?: Boot) {
                 });
             });
             try {
-              return await Promise.race([
+              const result = await Promise.race([
                 request<{ at?: number; times?: number[] }>('sync', { ...payload, owner }, controller.signal),
                 ack,
               ]);
+              if (ids.length && (!result.at || (ids.length > 1 && result.times?.length !== ids.length)))
+                throw new Error('Missing delivery confirmation.');
+              return result;
             } finally {
               controller.abort();
               clearTimeout(timer);
@@ -690,41 +708,46 @@ export function useController(instant: number, initial?: Boot) {
           } catch (e) {
             if (
               (!sent && !(op?.op === 'react' && op.mode === 'set')) ||
-              attempt >=
-                (sent
-                  ? outbox.current.get(owner).some((v) => (sent.ids || [sent.id]).includes(v.message.id))
-                    ? 0
-                    : 1
-                  : 1) ||
-              (e instanceof ApiError && e.status && e.status < 500 && ![401, 408, 425, 429].includes(e.status))
+              attempt >= 1 ||
+              (e instanceof Error && e.name === 'AbortError') ||
+              (e instanceof ApiError && e.status && e.status < 500 && ![408, 425].includes(e.status))
             )
               throw e;
-            await new Promise((resolve) => setTimeout(resolve, attempt ? 900 : 180));
+            await new Promise((resolve) => setTimeout(resolve, 220));
           }
         }
       }
-      try {
-        const response = await commit();
-        if (sent && response.at)
-          acknowledgeSend(
-            owner,
-            sent.peer,
-            (sent.ids || [sent.id]).map((id, i) => ({
-              id,
-              at: response.times?.[i] || response.at!,
-            })),
-          );
-      } catch (e) {
+      async function deliver(ids: string[], items?: Letter[]): Promise<void> {
+        const payload = items
+          ? items.length === 1
+            ? { op: 'room', peer, action: { op: 'send', message: items[0] } }
+            : { op: 'texts', peer, items }
+          : body;
+        try {
+          const response = await commit(payload, ids);
+          if (sent && response.at)
+            acknowledgeSend(owner, sent.peer, ids.map((id, i) => ({ id, at: response.times?.[i] ?? response.at! })));
+        } catch (e) {
+          // A single invalid text must never mark its valid neighbours failed.
+          // Keep order and original IDs even if the first attempt was ambiguous.
+          if (items && items.length > 1 && e instanceof ApiError && [400, 409, 413, 422].includes(e.status || 0)) {
+            const cut = Math.ceil(items.length / 2);
+            await deliver(ids.slice(0, cut), items.slice(0, cut));
+            await deliver(ids.slice(cut), items.slice(cut));
+            return;
+          }
+          failed(e, new Set(ids));
+        }
+      }
+      function failed(e: unknown, ids: Set<string>) {
         pendingSync.current = true;
         if (sent && owner === latest.current.user.id) {
-          const ids = new Set(sent.ids ?? [sent.id]);
           const entries = outbox.current.get(owner).filter((v) => ids.has(v.message.id));
           const temporary =
             !(e instanceof ApiError) || !e.status || e.status >= 500 || [401, 408, 425, 429].includes(e.status);
           const keep = temporary && entries.length > 0;
-          const retryKey = owner + ':' + sent.peer;
-          if (keep && !retryPeers.current.has(retryKey)) {
-            retryPeers.current.set(retryKey, { until: Date.now() + 1500 });
+          if (keep && !retryPeers.current.has(lane)) {
+            retryPeers.current.set(lane, { until: Date.now() + 900 });
           } else if (!temporary) {
             for (const v of entries) outbox.current.write({ ...v, failed: true });
           }
@@ -750,8 +773,11 @@ export function useController(instant: number, initial?: Boot) {
           }
         }
         error(e);
+      }
+      try {
+        await deliver(allIds, batch?.items);
       } finally {
-        if (sent) for (const id of sent.ids || [sent.id]) sendingIds.current.delete(id);
+        for (const id of allIds) sendingIds.current.delete(id);
         busy.current--;
         if (!sent) blockingWrites.current--;
         if (!blockingWrites.current && pendingSync.current) {
@@ -796,11 +822,10 @@ export function useController(instant: number, initial?: Boot) {
     )
       return;
     const entries = outbox.current.get(owner);
-    if (!entries.length) return;
     const pending = entries.filter((v) => {
       const m = state.live.rooms[v.peer]?.letters.find((l) => l.id === v.message.id);
-      if (m && !m.sending && !m.failed) {
-        outbox.current.remove(owner, m.id);
+      if (m && m.by === owner && !m.sending && !m.failed) {
+        confirmMessage(owner, m);
         return false;
       }
       if (
@@ -813,6 +838,12 @@ export function useController(instant: number, initial?: Boot) {
       }
       return true;
     });
+    // Clear stale backoff after a late ACK, block or explicit removal. New
+    // sends to that chat must not inherit a previous outage indefinitely.
+    const waiting = new Set(pending.filter((v) => !v.failed).map((v) => owner + ':' + v.peer));
+    for (const key of retryPeers.current.keys())
+      if (key.startsWith(owner + ':') && !waiting.has(key)) retryPeers.current.delete(key);
+    if (!pending.length) return;
     const missing = pending.filter((v) => !state.live.rooms[v.peer]?.letters.some((m) => m.id === v.message.id));
     if (missing.length) {
       const known = new Set(state.live.people.map((p) => p.id));
@@ -845,7 +876,12 @@ export function useController(instant: number, initial?: Boot) {
       const k = owner + ':' + peer;
       const backoff = retryPeers.current.get(k);
       if (backoff && !online && Date.now() < backoff.until) continue;
-      if (backoff) retryPeers.current.delete(k);
+      if (backoff) {
+        // All earlier lane tasks must finish deferring before any replay can
+        // append new work. Otherwise later messages can overtake the retry.
+        if (lanes.current.has(k)) continue;
+        retryPeers.current.delete(k);
+      }
       // Replay using stable IDs and original order. Mixed old/new batches are idempotent.
       for (const v of pending.filter((x) => x.peer === peer && !x.failed)) {
         if (sendingIds.current.has(v.message.id)) continue;
@@ -1023,6 +1059,7 @@ export function useController(instant: number, initial?: Boot) {
         text: target.reactions?.[actor] === action.text ? '' : action.text,
       };
     }
+    if (action.op === 'vanish' && action.on) clearComposerDrafts(latest.current.user.id, id);
     if (action.op === 'undo') {
       outbox.current.remove(latest.current.user.id, action.id);
       const m = room(id).letters.find((m) => m.id === action.id && m.by === user.id);
@@ -1209,6 +1246,7 @@ export function useController(instant: number, initial?: Boot) {
     );
   }
   function erase(id: string) {
+    clearComposerDrafts(latest.current.user.id, id);
     outbox.current.forgetPeer(latest.current.user.id, id);
     for (const m of room(id).letters)
       if (m.url && ['photo', 'audio', 'video'].includes(m.kind || '')) void forget(user.id, m.url);
@@ -1317,6 +1355,7 @@ export function useController(instant: number, initial?: Boot) {
       return;
     }
     if (result.user && !result.user.registered) ready.current = false;
+    if (body.op === 'deleteAccount' || body.op === 'logout') clearComposerDrafts(latest.current.user.id);
     if (body.op === 'deleteAccount')
       for (const v of outbox.current.get(latest.current.user.id)) outbox.current.remove(v.owner, v.message.id);
     if (result.desk || result.lock) {
@@ -1363,8 +1402,11 @@ export function useController(instant: number, initial?: Boot) {
       await request('safety', { op: 'block', subject: id, on });
       const blocks = new Set(latest.current.user.blocked);
       if (!on) removed.current.delete(id);
-      if (on) blocks.add(id);
-      else blocks.delete(id);
+      if (on) {
+        clearComposerDrafts(latest.current.user.id, id);
+        outbox.current.forgetPeer(latest.current.user.id, id);
+        blocks.add(id);
+      } else blocks.delete(id);
       set(
         produce(latest.current, (s) => {
           s.user.blocked = [...blocks];
@@ -1614,6 +1656,7 @@ export function useController(instant: number, initial?: Boot) {
         setChatId('');
         toast('This contact is unavailable.');
       }
+      clearComposerDrafts(latest.current.user.id, id);
       removed.current.add(id);
       setExtra((old) => old.filter((p) => p.id !== id));
       inviteToDraw(null);

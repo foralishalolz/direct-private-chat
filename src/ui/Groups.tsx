@@ -1,3 +1,4 @@
+import { composerDraft, clearComposerDrafts } from './composer-drafts';
 import { Plus, Search, Send, Smile, X } from './symbols';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
 import { UsersRound, Pin, Settings2, ChartNoAxesColumn, ChevronRight, VolumeX, Check, Link2, MessageCircle } from 'lucide-react';
@@ -30,7 +31,7 @@ export default function Groups({
   onlyUnread?: boolean;
   showAll?: boolean;
 }) {
-  const { groups, error, toast, now, desk, chatId } = useApp();
+  const { groups, error, toast, now, desk, chatId, user } = useApp();
   const [selected, open] = useState(''),
     [creating, create] = useState(false),
     [list, show] = useState(false);
@@ -61,6 +62,7 @@ export default function Groups({
         show(false);
       }
       if (b.op === 'leave') {
+        clearComposerDrafts(user.id, gid);
         open('');
         toast('Group removed');
       }
@@ -392,12 +394,17 @@ function Thread({ id, close, submit }: Props & { id: string }) {
   const [emoji, showEmoji] = useState(false),
     [reactTo, setReactTo] = useState(''),
     [videos, showVideos] = useState(false);
-  const [text, type] = useState(''),
+  const savedDraft = composerDraft(user.id, id, 'group');
+  const [text, setText] = useState(() => savedDraft.read().text),
     [reply, quote] = useState<Post>(),
     [edit, change] = useState<Post>(),
     [poll, options] = useState<string[]>(),
     [selected, select] = useState(''),
     [busy, wait] = useState(false);
+  function type(value: string) {
+    setText(value);
+    if (!edit) savedDraft.write(value);
+  }
   const pendingReactions = useRef(Promise.resolve());
   const held = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const press = useRef({ x: 0, y: 0, opened: false });
@@ -566,7 +573,8 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       edit ? { op: 'edit', id: edit.id, body: text } : { op: 'send', body: text, reply: reply?.id, options: poll },
     );
     if (ok) {
-      type('');
+      if (edit) setText(savedDraft.read().text);
+      else type('');
       quote(undefined);
       change(undefined);
       options(undefined);
@@ -865,7 +873,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                   {canPost && mine && !p.poll && !p.video && (
                     <button
                       onClick={() => {
-                        type(p.body);
+                        setText(p.body);
                         change(p);
                         quote(undefined);
                         options(undefined);
@@ -965,7 +973,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
               <button
                 onClick={() => {
                   quote(undefined);
-                  if (edit) type('');
+                  if (edit) setText(savedDraft.read().text);
                   change(undefined);
                 }}
               >
