@@ -35,10 +35,27 @@ export const Share = draw(
   'M12 14V2m-4.1 4.1L12 2l4.1 4.1',
   'M8 9H6.5C4.7 9 4 9.8 4 11.6v7.5c0 1.8.7 2.6 2.5 2.6h11c1.8 0 2.5-.8 2.5-2.6v-7.5C20 9.8 19.3 9 17.5 9H16',
 );
-export const Send = draw(
-  'send',
-  'm2.53 9.56 18.2-7.08q1.38-.52.88.9l-6.7 18.07q-.39 1-1.02.07l-3.84-7.6-7.57-3.33q-1.14-.5.05-1.03ZM10.05 13.92 21 3',
-);
+export const Send = createLucideIcon('send', [
+  [
+    'path',
+    {
+      key: 'plane',
+      fill: 'currentColor',
+      stroke: 'none',
+      d: 'M3.7 8.4 18.9 2.9c1.7-.6 2.9.6 2.3 2.3L15.7 20.4c-.61 1.69-2.78 1.82-3.59.22l-2.43-4.87a3 3 0 0 0-1.34-1.34l-4.86-2.43C1.88 11.18 2 9 3.7 8.4Z',
+    },
+  ],
+  [
+    'path',
+    {
+      key: 'fold',
+      fill: '#90ceff',
+      fillOpacity: '.25',
+      stroke: 'none',
+      d: 'M9.1 14.99 20.89 3.36c.5.43.6 1.03.31 1.84L15.7 20.4c-.61 1.69-2.78 1.82-3.59.22l-2.43-4.87a3 3 0 0 0-.58-.76Z',
+    },
+  ],
+]);
 export const Menu = draw('menu', 'M3 5.75h18M3 12h18M3 18.25h18');
 export const Plus = draw('plus', 'M12 3.8v16.4M3.8 12h16.4');
 export const X = draw('x', 'M5.6 5.6 18.4 18.4M5.6 18.4 18.4 5.6');

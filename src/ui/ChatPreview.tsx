@@ -10,11 +10,11 @@ import {
   type PointerEvent,
   type MouseEvent,
 } from 'react';
-import { ChevronDown, Reply, SmilePlus } from 'lucide-react';
+import { ChevronDown, Reply } from 'lucide-react';
 import { clock, dayLabel, preview, themes, type Letter } from '@/lib/model';
 import { useApp } from './store';
 import { Sheet, Avatar } from './UI';
-import { RichEmoji, Stamp } from './GlassEmoji';
+import { EmojiKey, RichEmoji, Stamp } from './GlassEmoji';
 import { Wallpaper, effectiveLook } from './Wallpaper';
 import { EmojiBoard } from './EmojiBoard';
 import { useScrollback } from './History';
@@ -159,6 +159,9 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
           ? 'Last seen ' + dayLabel(p.activeMs, now).toLowerCase() + ' at ' + clock(p.activeMs)
           : '';
   const canReply = !r.vanish && !blockedIds.includes(peer) && (!p.privateAccount || p.friend);
+  // A quoted message can leave the recent window while the page is closed.
+  // Keep its draft reachable even when the original is no longer available.
+  const composing = !!reply || !!draft;
   const activeIds = new Set(r.letters.map((m) => m.id));
   const target = reaction && r.letters.find((m) => m.id === reaction.id);
   useLayoutEffect(() => {
@@ -175,7 +178,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
   }
   function beginReaction(m: Letter) {
     panelPressed.current = false;
-    quote(undefined);
+    if (!draft) quote(undefined);
     expand(false);
     reactTo(m);
     buzz(18);
@@ -193,7 +196,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     if (!expanded) buzz();
   }
   function publish() {
-    if (!reply || !draft.trim() || !canReply || !allowed('Messages')) return;
+    if (!draft.trim() || !canReply || !allowed('Messages')) return;
     markRead(peer);
     stick.current = true;
     send(peer, { text: draft.trim(), reply: reply?.id });
@@ -292,7 +295,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
             </div>
           )}
         </div>
-        {away && !reply && !target && (
+        {away && !composing && !target && (
           <button
             className="peek-jump"
             aria-label="Latest message"
@@ -335,7 +338,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                 </button>
               ))}
               <button aria-label="More emoji" aria-expanded={expanded} onClick={() => expand(!expanded)}>
-                <SmilePlus size={21} />
+                <EmojiKey />
               </button>
             </div>
             {expanded && (
@@ -361,7 +364,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
             )}
           </div>
         )}
-        {reply && canReply && (
+        {composing && !target && canReply && (
           <form
             className="peek-composer"
             onPointerDownCapture={() => {
@@ -373,23 +376,21 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
               publish();
             }}
           >
-            {reply && (
-              <div className="quick-quote">
-                <Reply size={14} />
-                <span>{preview(reply)}</span>
-                <button
-                  type="button"
-                  aria-label="Cancel reply"
-                  onClick={() => {
-                    quote(undefined);
-                    write('');
-                    savedDraft.write('');
-                  }}
-                >
-                  <X size={15} />
-                </button>
-              </div>
-            )}
+            <div className="quick-quote">
+              <Reply size={14} />
+              <span>{reply ? preview(reply) : 'Message without a quote'}</span>
+              <button
+                type="button"
+                aria-label="Cancel reply"
+                onClick={() => {
+                  quote(undefined);
+                  write('');
+                  savedDraft.write('');
+                }}
+              >
+                <X size={15} />
+              </button>
+            </div>
             <div>
               <input
                 ref={field}
@@ -399,10 +400,10 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                 maxLength={5000}
                 onChange={(e) => {
                   write(e.target.value);
-                  savedDraft.write(e.target.value, reply.id);
+                  savedDraft.write(e.target.value, reply?.id);
                 }}
               />
-              <button aria-label="Send quick reply" disabled={!draft.trim()}>
+              <button className="plane-button" aria-label="Send quick reply" disabled={!draft.trim()}>
                 <Send size={17} />
               </button>
             </div>

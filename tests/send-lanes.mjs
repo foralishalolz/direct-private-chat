@@ -180,6 +180,10 @@ try {
     .filter({ hasText: /Sent|Delivered|Read/ })
     .waitFor({ timeout: 5000 });
   assert(split);
+  const lastThree = await p.locator('.chat .letter').evaluateAll((nodes) =>
+    nodes.slice(-3).map((n) => n.innerText.split('\n')[0]),
+  );
+  assert.deepEqual(lastThree, ['Valid before', 'Rejected item', 'Valid after']);
   assert.deepEqual(
     (await letters(a, c)).slice(-2).map((m) => m.text),
     ['Valid before', 'Valid after'],

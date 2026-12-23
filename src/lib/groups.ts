@@ -38,6 +38,7 @@ export type Group = {
   unread: number;
   last?: string;
   lastAt?: number;
+  lastMine?: boolean | null;
 };
 export type Member = { id: string; name: string; username: string; role: Role };
 export type Post = {

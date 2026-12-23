@@ -1,9 +1,8 @@
 import { AudioLines, Bell, Heart, MessageSquare, Mic, Plus, Search, Send, Smile, UserRoundPlus } from './symbols';
-import { Flame, ArrowUp, BellOff, Trash2, Gamepad2, SquarePen, Moon, Ellipsis, type LucideIcon } from 'lucide-react';
+import { Flame, BellOff, Trash2, Gamepad2, SquarePen, Moon, Ellipsis, type LucideIcon } from 'lucide-react';
 
 const glyphs: Record<string, LucideIcon> = {
   flame: Flame,
-  arrowUp: ArrowUp,
   plus: Plus,
   more: Ellipsis,
   smile: Smile,

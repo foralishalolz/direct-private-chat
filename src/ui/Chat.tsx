@@ -3,7 +3,7 @@ import { Bookmark, Camera, X } from './symbols';
 import dynamic from 'next/dynamic';
 import { PanelLeftOpen, Maximize2 } from 'lucide-react';
 import { useLiveMode } from './LiveMode';
-import { DraftExpressions, RichEmoji } from './GlassEmoji';
+import { DraftExpressions, EmojiKey, RichEmoji } from './GlassEmoji';
 import { upload } from './api';
 import { VideoPicker } from './Video';
 import { Film } from 'lucide-react';
@@ -220,7 +220,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     edit = m.find((l) => l.id === editId),
     chosen = m.find((l) => l.id === target);
   const messageById = new Map(m.map((v) => [v.id, v]));
-  const selfLast = m.findLast((l) => l.by === user.id);
+  const selfLast = m.findLast((l) => l.by === user.id && !l.failed && !l.sending);
   const received = m.findLast((l) => l.by === id)?.id;
   const lastEffect = useRef(last?.id);
   const close = () => show('');
@@ -742,7 +742,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                   }
                 }}
               >
-                {emojis ? <Keyboard size={21} /> : <Icon name="smile" size={22} />}
+                {emojis ? <Keyboard size={21} /> : <EmojiKey />}
               </button>
               {draft.trim() || attachment ? (
                 <HoldSend send={() => submit()} options={edit ? undefined : options} />

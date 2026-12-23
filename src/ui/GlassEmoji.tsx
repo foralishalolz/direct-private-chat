@@ -59,13 +59,12 @@ export const Gem = memo(function Gem({ glyph, featured = false }: { glyph: strin
   } else if (custom) {
     theme = ' affection' + (custom.kind === 'extra' ? ' extra-face' : custom.tile >= 16 ? ' together-face' : '');
     style = { '--cell': position(custom.tile % 16, 4) } as CSSProperties;
-  } else if (special) theme = ' expression ' + special;
-  else if (face !== undefined) {
+  } else if (index !== undefined) {
+    theme = ' has-art' + (special ? ' ' + special : '');
+    style = { '--tile': `url(${spritePage(index)})`, '--pos': position(index % 64, 8) } as CSSProperties;
+  } else if (face !== undefined) {
     theme = ' polished' + (face >= 36 ? ' gem-moods' : '');
     style = { '--cell': position(face % 36, 6) } as CSSProperties;
-  } else if (index !== undefined) {
-    theme = ' has-art';
-    style = { '--tile': `url(${spritePage(index)})`, '--pos': position(index % 64, 8) } as CSSProperties;
   }
   return (
     <span
@@ -86,6 +85,13 @@ export const Gem = memo(function Gem({ glyph, featured = false }: { glyph: strin
     </span>
   );
 });
+export function EmojiKey() {
+  return (
+    <span className="emoji-key-icon" aria-hidden>
+      <Gem glyph="😊" />
+    </span>
+  );
+}
 const regex = emojiRegex();
 // Match our exact joined pairs first. All other sequences including flags,
 // families, multi-tone couples and emoji with modifiers stay with emoji-regex.
@@ -229,10 +235,7 @@ export function burst(node: HTMLElement) {
     const c = sparks[i % sparks.length],
       index = sprite(c);
     p.textContent = c;
-    if (c === '👅' || c === '😜') {
-      p.style.background = 'url(/expressions/' + (c === '👅' ? 'tongue' : 'wink') + '.webp) center / contain no-repeat';
-      p.style.textIndent = '-200px';
-    } else if (index !== undefined && !appleEmoji()) {
+    if (index !== undefined && !appleEmoji()) {
       p.style.background = `url(${spritePage(index)}) ${((index % 8) * 100) / 7}% ${(Math.floor((index % 64) / 8) * 100) / 7}% / 800% 800%`;
       p.style.textIndent = '-200px';
     }

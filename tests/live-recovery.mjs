@@ -204,6 +204,21 @@ try {
   await p.reload();
   const pins = p.locator('.pinned-grid .pinned');
   await pins.nth(4).waitFor();
+  assert.equal(await pins.locator('.peek').filter({ hasText: 'Pinned hello' }).count(), 0);
+  await post(b.c, 'sync', {
+    op: 'room',
+    peer: a.id,
+    action: { op: 'send', message: { id: randomUUID(), by: b.id, at: Date.now(), text: 'Incoming preview' } },
+  });
+  await pins.locator('.peek').filter({ hasText: 'Incoming preview' }).waitFor();
+  await post(a.c, 'sync', {
+    op: 'room',
+    peer: b.id,
+    action: { op: 'send', message: { id: randomUUID(), by: a.id, at: Date.now(), text: 'Private reply' } },
+  });
+  await pins.locator('.peek').filter({ hasText: 'Incoming preview' }).waitFor({ state: 'hidden' });
+  assert.equal(await pins.locator('.peek:not(.dots)').count(), 0);
+  assert.equal((await room(a, b)).letters.at(-1).text, 'Private reply');
   for (const width of [1360, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 840 });
     const rects = await pins.evaluateAll((nodes) =>

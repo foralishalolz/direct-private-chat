@@ -1,4 +1,4 @@
-import { Camera } from './symbols';
+import { Plus } from './symbols';
 import { useApp } from './store';
 import { Avatar } from './UI';
 import { RichEmoji } from './GlassEmoji';
@@ -47,19 +47,19 @@ export function ProfileHero({
               <Avatar person={person} size={86} ring={story ? 'story' : ''} />
               {own && !hasPhoto(person.pic) && (
                 <span className="identity-camera">
-                  <Camera size={14} />
+                  <Plus size={18} strokeWidth={2.6} />
                 </span>
               )}
             </button>
           </div>
           <div className="identity-name">
             <h2>{person.name}</h2>
-            {(person.username || person.details?.pronouns) && (
+            {((!own && person.username) || person.details?.pronouns) && (
               <p>
-                {person.username && '@' + person.username}
+                {!own && person.username && '@' + person.username}
                 {person.details?.pronouns && (
                   <span>
-                    {person.username && ' · '}
+                    {!own && person.username && ' · '}
                     {person.details.pronouns}
                   </span>
                 )}

@@ -1,5 +1,5 @@
 import { Heart, Search, Smile, X } from './symbols';
-import { animatedGlyphs, couples, newFaces, expressions, expressionMap, funFaces, glossFaces } from '@/lib/expressions';
+import { animatedGlyphs, couples, newFaces, expressions, expressionMap, funFaces } from '@/lib/expressions';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { Apple, Clock3, Delete, PawPrint, Laugh, Sparkles, Hand, Plane, Lightbulb, Hash, Flag, Users, Sticker } from 'lucide-react';
 import { useApp } from './store';
@@ -120,21 +120,13 @@ export function EmojiBoard({
       if (cat === 'Faces')
         return [
           ...new Set([
-            ...glossFaces.slice(0, 6),
+            ...favorite,
+            ...'🤒 🤕 🤢 🤮 🤧 🥶 🥴 😵 😵‍💫 🤯 🤠 😕 🫤 🙁 ☹️ 😯 😲 😳 😦 😧 😨 😰 😥 😱 😖 😣 😓 😩 😫 🥱 😤'.split(' '),
             hand,
-            '🥹',
-            '😍',
-            '🥰',
-            '😘',
-            '😋',
-            '😜',
-            '👅',
-            '😏',
             '🥵',
             ...special.slice(0, 4),
             ...extra.slice(0, 4),
             ...special.slice(16, 24),
-            ...favorite,
             ...special,
             ...extra,
             ...group,

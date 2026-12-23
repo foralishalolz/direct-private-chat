@@ -20,13 +20,14 @@ import { firstName } from '@/lib/model';
 import { Sheet } from './UI';
 import { useApp } from './store';
 import { upload, wait as sleep } from './api';
+import { liftShadows } from './light-meter';
 import './instant-camera.css';
 
 const limit = 15;
 type Mode = 'photo' | 'video' | 'duo';
 type Shot = { file: Blob; kind: 'instantPhoto' | 'instantVideo' };
 
-function frame(el: HTMLVideoElement, mirrored: boolean) {
+function frame(el: HTMLVideoElement, mirrored: boolean, lit: boolean) {
   const c = document.createElement('canvas'),
     rect = el.getBoundingClientRect();
   const aspect = rect.width / rect.height || el.videoWidth / el.videoHeight;
@@ -40,6 +41,7 @@ function frame(el: HTMLVideoElement, mirrored: boolean) {
     g.scale(-1, 1);
   }
   g.drawImage(el, (el.videoWidth - w) / 2, (el.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
+  if (lit) liftShadows(g);
   return c;
 }
 function combine(primary: HTMLCanvasElement, secondary?: HTMLCanvasElement, corner = 0) {
@@ -376,11 +378,12 @@ export default function Instant({
           // Give automatic exposure time to adjust to reflected white light.
           // Only video pixels are drawn, so the light is never baked into the JPEG.
           expose(true);
-          await sleep(420);
+          await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+          await sleep(750);
         }
         if (version !== revision.current || cancelled.current || !alive.current || document.hidden) return;
         if (el.readyState < 2 || !el.videoWidth) throw Error();
-        const still = frame(el, mirrored);
+        const still = frame(el, mirrored, screenLight);
         buzz();
         if (mode === 'duo' && !first) {
           keep(still);
@@ -453,7 +456,7 @@ export default function Instant({
   return (
     <Sheet
       title="Instants"
-      className={'instant-sheet' + (screenLight ? ' lit-camera' : '')}
+      className={'instant-sheet' + (screenLight ? ' lit-camera' : '') + (screenLight && exposing ? ' light-exposure' : '')}
       large
       close={close}
       locked={busy}
@@ -587,7 +590,7 @@ export default function Instant({
               : duo && first && auto
                 ? 'Hold still for photo 2'
                 : screenLight
-                  ? 'Screen light on'
+                  ? 'Use max screen brightness'
                   : duo
                     ? first
                       ? 'Take your second shot'

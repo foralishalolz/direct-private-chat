@@ -78,8 +78,14 @@ try {
   assert.equal(await pc.locator('.identity-cover').count(), 0);
   await button(pc, 'Edit Profile').waitFor();
   assert.equal(await button(pc, 'Edit banners').count(), 0);
-  assert.equal(await pc.locator('.profile-heading button').count(), 1);
+  assert.equal(await pc.locator('.profile-heading button').count(), 2);
   if (process.env.SCREENSHOTS) await pc.screenshot({ path: '../gestureProfilePC.png' });
+  await button(pc, 'Set bio').click();
+  await dialog(pc).locator('textarea').fill('Local profile 🌙');
+  await click(dialog(pc), 'Save Bio');
+  await pc.locator('.identity-bio').filter({ hasText: 'Local profile' }).waitFor();
+  await button(pc, 'Create Moment').waitFor();
+  await button(pc, 'Find people').waitFor();
   await pc
     .getByRole('navigation', { name: 'Main' })
     .getByRole('button', { name: /Messages/ })

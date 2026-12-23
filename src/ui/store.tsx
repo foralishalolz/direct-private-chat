@@ -31,7 +31,7 @@ import type { Group } from '@/lib/groups';
 import { alerts } from '@/lib/alerts';
 import type { ArenaTarget, ArenaAction } from '@/lib/match';
 import { receiveInk, clearInkState } from './stream';
-import { TextOutbox, durableMessage } from './outbox';
+import { TextOutbox, durableMessage, preserveSendOrder } from './outbox';
 
 export const tabs = ['Messages', 'Moments', 'Phone', 'Profile'] as const;
 export type Tab = (typeof tabs)[number];
@@ -489,9 +489,9 @@ export function useController(instant: number, initial?: Boot) {
         const committed = new Map(fresh.letters.map((m) => [m.id, m]));
         for (const m of failed) {
           const match = committed.get(m.id);
-          if (!match) fresh.letters.push(m);
-          else if (match.by === result.owner) confirmMessage(result.owner, match);
+          if (match?.by === result.owner) confirmMessage(result.owner, match);
         }
+        fresh.letters = preserveSendOrder(fresh.letters, old.letters, result.owner);
       }
       for (const [id, r] of Object.entries(result.live.rooms)) {
         const until = latest.current.live.rooms[id]?.typing[id] || 0;
@@ -627,7 +627,8 @@ export function useController(instant: number, initial?: Boot) {
             delete m.failed;
           }
         }
-        letters.sort((a, b) => Number(!!a.sending) - Number(!!b.sending) || a.at - b.at);
+        const confirmed = letters.filter((m) => !m.failed && !m.sending).sort((a, b) => a.at - b.at);
+        s.live.rooms[peer].letters = preserveSendOrder(confirmed, letters, owner);
       }),
     );
   }

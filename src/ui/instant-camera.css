@@ -2,10 +2,10 @@
 main.stage .app-canvas .instant-sheet > .sheet.large {
   --camera-fg: #faf9ff;
   --camera-hint: #c6c2d3;
-  --camera-deck: #211f2a;
-  --camera-accent: #d7ff69;
-  --camera-ink: #191d10;
-  background: #09090e;
+  --camera-deck: #272434;
+  --camera-accent: var(--brand);
+  --camera-ink: #fff;
+  background: #100f19;
 }
 main.stage .app-canvas .instant-sheet .sheet-head h2 {
   margin: 0;
@@ -137,7 +137,7 @@ main.stage.liquid .app-canvas .instant-sheet .sheet-head .sheet-x {
 }
 main.stage .app-canvas .instant-sheet .instant-buttons .shutter {
   width: clamp(58px, 10.25dvh, 84px);
-  border: 4px solid #09090e;
+  border: 4px solid #100f19;
   outline: 3px solid white;
   color: #17151d;
 }
@@ -159,7 +159,7 @@ main.stage.liquid .app-canvas .instant-sheet .instant-modes button {
 }
 main.stage.liquid .app-canvas .instant-sheet .instant-modes button[aria-pressed='true'],
 main.stage.liquid .app-canvas .instant-sheet .instant-buttons button[aria-pressed='true'],
-.instant-sheet .instant-review .send-instant {
+main.stage.liquid .app-canvas .instant-sheet .instant-review .send-instant {
   color: var(--camera-ink);
   background: var(--camera-accent);
   box-shadow: none;
@@ -185,14 +185,22 @@ main.stage.liquid .app-canvas .instant-sheet .instant-buttons button[aria-presse
 
 /* Light the user with the entire surround. Keep the viewfinder crop
    unchanged so the preview matches the captured frame. */
-main.stage .app-canvas .sheet-layer.instant-sheet.lit-camera > .sheet.large {
+main.stage.liquid .app-canvas .sheet-layer.instant-sheet.lit-camera,
+main.stage.liquid .app-canvas .sheet-layer.instant-sheet.lit-camera .instant-view {
+  background: #fff;
+  box-shadow: none;
+}
+main.stage.liquid .app-canvas .sheet-layer.instant-sheet.lit-camera > .sheet.large {
+  box-shadow: none;
   --camera-fg: #16161a;
   --camera-hint: #494954;
-  --camera-deck: #eeeef2;
+  --camera-deck: #f2effa;
   background: #fff;
   color-scheme: light;
 }
 main.stage .app-canvas .instant-sheet.lit-camera .instant-view.screen-light video {
+  clip-path: inset(2px round 28px);
+  filter: brightness(1.32);
   inset: 0;
   width: 100%;
   height: 100%;
@@ -201,15 +209,38 @@ main.stage .app-canvas .instant-sheet.lit-camera .instant-view.screen-light vide
   position: absolute;
   inset: 0;
   z-index: 1;
-  border-radius: 0;
   pointer-events: none;
+  border-radius: inherit;
   box-shadow:
-    inset 0 0 0 clamp(9px, 3vw, 23px) white,
-    inset 0 0 clamp(38px, 12vw, 80px) clamp(20px, 5.5vw, 37px) white;
+    inset 0 0 0 clamp(15px, 5vw, 32px) white,
+    inset 0 0 clamp(44px, 14vw, 92px) clamp(32px, 10vw, 66px) white,
+    inset 0 0 clamp(60px, 17vw, 110px) clamp(30px, 9vw, 58px) white;
 }
-.instant-view .light-ring.exposure {
-  background: #ffffffeb;
-  box-shadow: inset 0 0 80px 36px white;
+.instant-view .light-ring.exposure,
+.instant-sheet.light-exposure::after {
+  background: #fff;
+}
+.instant-sheet.light-exposure::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+main.stage.liquid .app-canvas .instant-sheet.lit-camera .instant-status {
+  width: max-content;
+  color: #393149;
+  background: #f5f1fc;
+  white-space: normal;
+  justify-content: center;
+}
+.instant-sheet.lit-camera .duo-steps i:not(:first-child):not(.filled) {
+  background: #c9bfdd;
+}
+main.stage.liquid .app-canvas .instant-sheet.lit-camera .sheet-head .sheet-x {
+  background: var(--camera-deck);
+  color: var(--camera-fg);
+  box-shadow: none;
 }
 main.stage .app-canvas .instant-sheet.lit-camera .instant-buttons .shutter {
   border-color: white;

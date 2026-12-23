@@ -92,7 +92,7 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
             <Icon name="heart" size={15} />
           </span>
         )}
-        {((!!last && desk.previews !== false && (news > 0 || now - last.at < 86400000)) || typing) && (
+        {((!!last && last.by === p.id && desk.previews !== false && (news > 0 || now - last.at < 86400000)) || typing) && (
           <span key={typing ? 'typing' : last?.id} className={'peek ' + (typing ? 'dots' : '')}>
             <span>{typing ? <Dots /> : <RichEmoji text={preview(last).slice(0, 70)} />}</span>
           </span>

@@ -88,3 +88,29 @@ export class TextOutbox {
     for (const p of this.get(owner)) if (p.peer === peer) this.remove(owner, p.message.id);
   }
 }
+
+// The server has no row for a rejected send. Keep it by its next outgoing
+// neighbour so a sync cannot move it below later successful messages. Replayed
+// messages receive new server times, so comparing local clocks is unreliable.
+export function preserveSendOrder(confirmed: Letter[], previous: Letter[], owner: string) {
+  const ids = new Set(confirmed.map((m) => m.id));
+  const before = new Map<string, Letter[]>();
+  let pending: Letter[] = [];
+  for (const m of previous) {
+    if (m.by !== owner) continue;
+    if (ids.has(m.id)) {
+      if (pending.length) {
+        before.set(m.id, pending);
+        pending = [];
+      }
+    } else if (m.sending || m.failed) pending.push(m);
+  }
+  if (!before.size) return confirmed.concat(pending);
+  const merged: Letter[] = [];
+  for (const m of confirmed) {
+    const group = before.get(m.id);
+    if (group) merged.push(...group);
+    merged.push(m);
+  }
+  return merged.concat(pending);
+}

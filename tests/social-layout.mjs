@@ -97,10 +97,11 @@ try {
   };
   await slide('Profile', 'Phone');
   await slide('Phone', 'Profile');
-  assert.equal(await p.locator('.profile-heading button').count(), 1);
-  assert.equal(await p.locator('.profile-actions button').count(), 2);
+  assert.equal(await p.locator('.profile-heading button').count(), 2);
+  assert.equal(await p.locator('.profile-actions button').count(), 3);
   assert.equal(await p.locator('.profile-insights,.highlight-strip,.profile-find,.track-note').count(), 0);
   assert.equal(await button(p, 'Profile menu').count(), 0);
+  assert.deepEqual(await p.locator('.profile-counts b').allTextContents(), ['1', '1', '0']);
   await p.locator('.friends-link').click();
   await dialog(p).getByText('Mila', { exact: false }).first().waitFor();
   await click(dialog(p), 'Back');

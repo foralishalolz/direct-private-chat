@@ -78,9 +78,13 @@ export async function GET(req: Request) {
       `select g.id,g.title,g.description,g.icon,g.announcements,m.role,m.muted,
  (select count(*)::int from bkcho.chat_members where gid=g.id and role!='invited') as count,
  case when m.role!='invited' then (select count(*)::int from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and t.author<>$1 and t.sent>m.seen and ${visible}) else 0 end unread,
- case when m.role!='invited' then (select t.sent::float8 from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and ${visible} order by t.sent desc limit 1) end as "lastAt",
- case when m.role!='invited' then (select case when t.body like '[bc-video:%' then 'Video' else left(t.body,110) end from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author where t.gid=g.id and ${visible} order by t.sent desc limit 1) end as last
+ latest.sent::float8 as "lastAt", latest.author=$1 as "lastMine",
+ case when latest.body like '[bc-video:%' then 'Video' else left(latest.body,110) end as last
  from bkcho.chat_members m join bkcho.chat_groups g on g.id=m.gid
+ left join lateral (
+   select t.sent,t.author,t.body from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author
+   where t.gid=g.id and m.role!='invited' and ${visible} order by t.sent desc limit 1
+ ) latest on true
  where m.person=$1 and ($3::uuid is null or g.id=$3)
  and (m.role!='invited' or exists(select from bkcho.accounts p where p.id=m.inviter and ${visible}))
  order by "lastAt" desc nulls last,g.created desc`,
@@ -98,11 +102,14 @@ export async function GET(req: Request) {
     const select = `select t.id,t.body,t.author,t.reply,t.sent::float8,t.reactions,t.poll,t.edited,t.pinned from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author join bkcho.chat_members me on me.gid=t.gid and me.person=$1 and me.role!='invited' where t.gid=$3 and ${visible}`;
     const search = (q.get('q') || '').trim().slice(0, 100);
     const collection = q.get('view');
+    // Filter before pagination and the summary limit. The author's original
+    // stays in the conversation and can still be unpinned there.
+    const pinnedForViewer = ' and t.pinned and t.author <> $1';
     const filter =
       collection === 'polls'
         ? ' and t.poll is not null'
         : collection === 'pins'
-          ? ' and t.pinned'
+          ? pinnedForViewer
           : collection === 'videos'
             ? " and t.body like '[bc-video:%'"
             : collection === 'links'
@@ -116,7 +123,7 @@ export async function GET(req: Request) {
           " and t.sent<$4 and ($5::text='' or strpos(lower(t.body),lower($5))>0) order by t.sent desc limit 61",
         [...args, before, search],
       ),
-      pool.query<Post>(select + ' and t.pinned order by t.sent desc limit 10', args),
+      pool.query<Post>(select + pinnedForViewer + ' order by t.sent desc limit 10', args),
     ]);
     for (const post of [...posts.rows, ...pins.rows]) {
       const marker = /^\[bc-video:([a-f0-9-]{36})\]$/.exec(post.body);

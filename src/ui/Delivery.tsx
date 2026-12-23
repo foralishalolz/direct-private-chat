@@ -1,6 +1,5 @@
-import { Mic } from './symbols';
+import { Mic, Send } from './symbols';
 import { useState } from 'react';
-import { Icon } from './icons';
 import { CalendarClock, Sparkles, Clock3, CircleDashed } from 'lucide-react';
 import { Sheet, Row } from './UI';
 import { request } from './api';
@@ -107,7 +106,7 @@ export function Delivery({
             onClick={() => {
               if (!busy) now();
             }}
-            icon={<Icon name="arrowUp" size={20} />}
+            icon={<Send size={20} />}
           >
             Send now
           </Row>

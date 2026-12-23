@@ -431,21 +431,30 @@ main.stage.liquid .app-canvas .profile .padded-page {
   width: 100%;
 }
 .profile-heading {
-  display: flex;
+  display: grid;
+  grid-template-columns: 43px minmax(0, 1fr) 43px;
   align-items: center;
-  justify-content: space-between;
-  margin: 2px 0 23px;
+  margin: 2px -8px 22px;
 }
 .profile-heading h1 {
-  font-size: 30px;
-  line-height: 1.16;
-  font-weight: 740;
-  letter-spacing: -0.04em;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: clamp(18px, 5.2vw, 23px);
+  font-weight: 760;
+  letter-spacing: -0.036em;
 }
-main.stage.liquid .app-canvas .profile-heading .circle {
+.profile-heading h1 span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+main.stage.liquid .app-canvas .profile .profile-heading button {
   width: 43px;
   height: 43px;
-  background: var(--field);
+  background: transparent;
   color: var(--text);
   box-shadow: none;
 }
@@ -486,7 +495,7 @@ main.stage.liquid .app-canvas .profile .identity-avatar .avatar {
   border: 3px solid var(--bg);
 }
 main.stage.liquid .app-canvas .profile .identity-glass .identity-name h2 {
-  font-size: clamp(21px, 5vw, 26px);
+  font-size: clamp(16px, 4.3vw, 21px);
   line-height: 1.17;
   letter-spacing: -0.027em;
 }
@@ -497,30 +506,46 @@ main.stage.liquid .app-canvas .profile .identity-name p {
   color: var(--sub);
   overflow-wrap: anywhere;
 }
-.friends-link {
+.profile-counts {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  min-height: 40px;
-  margin: 1px 0 -8px;
-  font-size: 14px;
-  color: var(--sub);
-  font-weight: 520;
+  justify-content: space-between;
+  max-width: 390px;
+  gap: 3px;
+  margin-top: 8px;
 }
-.friends-link b {
-  color: var(--text);
-  font-weight: 650;
+.profile-counts button {
+  min-height: 43px;
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 1px;
+  line-height: 1.2;
+  font-size: clamp(11.5px, 3.45vw, 15px);
+  font-weight: 500;
+  letter-spacing: -0.012em;
 }
-.friends-link > span {
-  padding: 2px 6px;
+.profile-counts b {
+  font-weight: 710;
+  font-size: clamp(16px, 4.4vw, 20px);
+  font-variant-numeric: tabular-nums;
+}
+.friends-link b > span {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 5px;
   border-radius: 12px;
   background: var(--action-fill);
   color: #fff;
-  font-size: 12px;
+  font-size: 11px;
+  vertical-align: middle;
 }
-.friends-link svg {
-  color: var(--muted);
+main.stage.liquid .app-canvas .profile .identity-camera {
+  color: var(--bg);
+  background: var(--text);
+  border: 2px solid var(--bg);
+  width: 26px;
+  height: 26px;
 }
 main.stage.liquid .app-canvas .profile .profile-extras {
   justify-items: start;
@@ -537,43 +562,36 @@ main.stage.liquid .app-canvas .profile .identity-glass .identity-bio {
 }
 .profile-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 18px;
+  grid-template-columns: 1fr 1fr 40px;
+  gap: 7px;
+  margin-bottom: 9px;
 }
 .profile-actions button {
-  min-height: 43px;
+  min-height: 40px;
   background: var(--cell);
   color: var(--text);
-  border-radius: 14px;
+  border-radius: 11px;
   font-weight: 620;
-  font-size: 14px;
-  letter-spacing: -0.01em;
-}
-.profile-actions button:first-child {
-  background: var(--touch-wash);
-  color: var(--action);
+  font-size: clamp(13px, 3.65vw, 15px);
+  letter-spacing: -0.012em;
 }
 .collection-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   border-bottom: 1px solid var(--border);
-  gap: 4px;
+  margin-bottom: 3px;
 }
 .collection-nav [role='group'] {
-  display: flex;
-  align-items: center;
-  gap: clamp(15px, 5vw, 34px);
-  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 1;
 }
 .collection-nav button {
-  min-height: 46px;
+  min-height: 50px;
   position: relative;
-  font-size: 14px;
-  letter-spacing: -0.01em;
-  font-weight: 580;
-  color: var(--sub);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
 }
 .collection-nav button[aria-pressed='true'] {
   color: var(--text);
@@ -581,10 +599,10 @@ main.stage.liquid .app-canvas .profile .identity-glass .identity-bio {
 .collection-nav button[aria-pressed]::after {
   content: '';
   position: absolute;
-  inset: auto 0 -1px;
+  inset: auto 22% -1px;
   height: 2.5px;
   border-radius: 5px;
-  background: var(--action);
+  background: currentColor;
   transform: scaleX(0);
 }
 .collection-nav button[aria-pressed='true']::after {
@@ -592,37 +610,84 @@ main.stage.liquid .app-canvas .profile .identity-glass .identity-bio {
 }
 .collection-nav .new-item {
   width: 44px;
-  display: grid;
-  place-items: center;
   color: var(--action);
 }
 .empty-gallery {
-  padding: clamp(36px, 10dvh, 110px) 0 30px;
+  padding: clamp(48px, 8.5dvh, 100px) 0;
   text-align: center;
   display: grid;
   justify-items: center;
 }
-.empty-gallery > span {
-  color: var(--action);
-  border-radius: 50%;
-  background: var(--touch-wash);
-  width: 65px;
-  height: 65px;
-  display: grid;
-  place-items: center;
-}
 .empty-gallery h3 {
-  font-size: 18px;
-  letter-spacing: -0.025em;
-  font-weight: 650;
-  margin: 15px 0 0;
+  font-size: clamp(21px, 5.4vw, 25px);
+  letter-spacing: -0.035em;
+  font-weight: 740;
+  margin: 0;
+}
+.empty-gallery p,
+.profile-progress p {
+  color: var(--sub);
+  font-size: 14px;
+  margin: 7px 0 0;
 }
 .empty-gallery button {
+  margin-top: 24px;
   font-size: 15px;
-  font-weight: 600;
-  color: var(--action);
-  padding: 0 12px;
+  font-weight: 650;
+  background: var(--brand);
+  color: #fff;
+  padding: 0 24px;
+  border-radius: 14px;
   min-height: 44px;
+}
+.collection-body:has(.profile-grid) + .profile-progress {
+  margin-top: 32px;
+}
+.profile-progress {
+  padding-bottom: 24px;
+}
+.profile-progress h3 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+.profile-progress p {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.profile-progress .rail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin-top: 15px;
+  scroll-snap-type: x proximity;
+}
+.profile-progress button {
+  flex: none;
+  width: clamp(132px, 40vw, 165px);
+  padding: 18px 8px;
+  border-radius: 15px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 630;
+  background: var(--frostl);
+  border: 1px solid var(--border);
+  scroll-snap-align: start;
+}
+.profile-progress button span {
+  width: 49px;
+  height: 49px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+}
+.profile-progress small {
+  font-weight: 610;
+  color: var(--action);
+  font-size: 13px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .stage:not(.reduced) .collection-nav button::after {
@@ -633,35 +698,28 @@ main.stage.liquid .app-canvas .profile .identity-glass .identity-bio {
   .profile-actions button:hover {
     background: color-mix(in srgb, var(--action) 17%, var(--bg));
   }
-  .friends-link:hover,
+  .profile-counts button:hover,
   .collection-nav button:hover,
-  .empty-gallery button:hover {
+  .profile-progress button:hover {
     color: var(--action);
   }
 }
 @media (max-width: 355px) {
-  .collection-nav button {
-    font-size: 13px;
+  main.stage.liquid .app-canvas .profile .identity-glass .identity-line {
+    gap: 10px;
   }
-  .collection-nav [role='group'] {
-    gap: 12px;
-  }
-  .profile-actions button {
-    font-size: 13px;
+  main.stage.liquid .app-canvas .profile .identity-glass .identity-avatar .avatar {
+    --dim: 64px !important;
   }
 }
 @media (min-width: 720px) {
   .profile-heading {
-    margin: 16px 0 30px;
+    margin-block: 16px 30px;
   }
   .profile-actions {
-    grid-template-columns: repeat(2, minmax(150px, 190px));
-  }
-  .collection-nav button {
-    font-size: 15px;
+    grid-template-columns: repeat(2, 1fr) 44px;
   }
 }
-
 /* Inbox and receipts */
 main.stage.liquid .app-canvas .dock button[aria-current] .avatar {
   outline: 2px solid var(--action);
@@ -1248,4 +1306,24 @@ main.stage.liquid .app-canvas .desktop-start .welcome-controls button {
   padding: 0 9px;
   font-size: 12px;
   font-weight: 650;
+}
+
+/* Shared send control across chat, quick replies, voice and group threads. */
+main.stage.liquid .app-canvas button:is(.send-btn, .plane-button) {
+  background: #219ced;
+  color: white;
+  box-shadow: none;
+  border: 0;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  flex: none;
+}
+main.stage.liquid .app-canvas button:is(.send-btn, .plane-button) > svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  transform: none;
+  rotate: none;
 }

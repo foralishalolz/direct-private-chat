@@ -69,6 +69,11 @@ try {
   await open(p);
   const text = 'first line\nSecond 🌙  ';
   await field(p).fill(text);
+  await p.locator('.chat-send .lucide-send').waitFor();
+  assert.equal(await p.locator('.chat-send').evaluate((n) => getComputedStyle(n).backgroundColor), 'rgb(33, 156, 237)');
+  await p.locator('.chat-send').click({ trial: true }); // Measure after the entrance animation.
+  assert((await p.locator('.chat-send .lucide-send').boundingBox()).width >= 18);
+  await shot(p, 'plane');
   await p.reload();
   await open(p);
   assert.equal(await field(p).inputValue(), text);
@@ -82,6 +87,8 @@ try {
   await p.reload();
   await peek(p);
   assert.equal(await quick.inputValue(), 'Still typing');
+  await p.locator('.peek-composer .lucide-send').waitFor();
+  await shot(p, 'quick-plane');
   await click(p, 'Send quick reply');
   const status = p.locator('.peek-letter.own .peek-status').last();
   await status.filter({ hasText: /^Sent$/ }).waitFor();
@@ -142,6 +149,11 @@ try {
   );
   await click(p, 'Take first photo');
   await p.locator('.light-ring.exposure').waitFor();
+  assert.equal(
+    await p.locator('.light-exposure').evaluate((n) => getComputedStyle(n, '::after').backgroundColor),
+    'rgb(255, 255, 255)',
+  );
+  if (process.env.SCREENSHOTS) await p.screenshot({ path: '../instant-full-white.png' });
   await p.locator('.instant-inset').waitFor();
   await shot(p, 'second');
   const preview = p.getByAltText('Instant preview');
@@ -156,7 +168,27 @@ try {
   await click(p, 'Retake');
   await p.locator('.instant-view video').waitFor();
   await click(p, 'Photo');
+  await p.locator('.lit-camera .light-ring').waitFor();
+  // A dim, known video frame makes it possible to verify actual JPEG pixels.
+  await camera.evaluate(async (el) => {
+    const source = document.createElement('canvas');
+    source.width = 320;
+    source.height = 480;
+    const ctx = source.getContext('2d');
+    ctx.fillStyle = 'rgb(20, 20, 20)';
+    ctx.fillRect(0, 0, source.width, source.height);
+    el.srcObject = source.captureStream(10);
+    await el.play();
+  });
   await click(p, 'Take photo');
+  await preview.waitFor();
+  const pixel = await preview.evaluate(async (img) => {
+    await img.decode();
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.drawImage(img, 0, 0, 1, 1);
+    return ctx.getImageData(0, 0, 1, 1).data[0];
+  });
+  assert(pixel > 45 && pixel < 90, 'Expected brighter shadows without a baked-in flash, got ' + pixel);
   await click(p, 'Send Instant');
   await p.locator('.instant-sheet').waitFor({ state: 'detached' });
   await field(r).fill('Keep this separate');
@@ -173,6 +205,27 @@ try {
   assert.equal(reaction.onceType, 'instantPhoto');
   assert.equal(await field(r).inputValue(), 'Keep this separate');
   console.log('View-once selfie reply linked to the original, separate draft preserved.');
+  // An unavailable original must not hide an unsent reply on reload.
+  await p.evaluate(
+    ({ owner, peer, id }) => {
+      sessionStorage.setItem(
+        'bc-composer-v1:' + owner + ':' + peer + ':quick',
+        JSON.stringify({ text: 'Unfinished reply', reply: id }),
+      );
+    },
+    { owner: a.id, peer: b.id, id: randomUUID() },
+  );
+  await p.reload();
+  await peek(p);
+  assert.equal(await quick.inputValue(), 'Unfinished reply');
+  await click(p, 'Send quick reply');
+  await p
+    .locator('.peek-letter.own')
+    .filter({ hasText: 'Unfinished reply' })
+    .locator('.peek-status')
+    .filter({ hasText: /Sent|Delivered|Read/ })
+    .waitFor();
+  assert.equal((await room()).letters.at(-1).reply, undefined);
   assert.deepEqual(errors, []);
   console.log('Selfie light, stable crop, automatic Duo, inset movement, swap, retake and no automatic upload passed.');
 } catch (error) {

@@ -1,4 +1,4 @@
-import { X } from './symbols';
+import { Send, X } from './symbols';
 import { hasPhoto } from '@/lib/model';
 import {
   useEffectEvent,
@@ -175,7 +175,7 @@ export function SendButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label?: string }) {
   return (
     <button aria-label={label} className={'send-btn ' + className} {...props}>
-      <Icon name="arrowUp" size={22} />
+      <Send size={20} aria-hidden />
     </button>
   );
 }

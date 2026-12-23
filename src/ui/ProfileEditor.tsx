@@ -51,10 +51,11 @@ export function ProfileExtras({
     </div>
   );
 }
-export function ProfileEditor({ close, photo = false }: { close: () => void; photo?: boolean }) {
+export type ProfileShortcut = 'name' | 'username' | 'bio' | 'picture';
+export function ProfileEditor({ close, initial }: { close: () => void; initial?: ProfileShortcut }) {
   const { user, auth, toast } = useApp();
-  const [field, set] = useState<Field | undefined>(photo ? 'picture' : undefined),
-    [content, change] = useState(''),
+  const [field, set] = useState<Field | undefined>(initial),
+    [content, change] = useState(initial && initial !== 'picture' ? user[initial] || '' : ''),
     [links, update] = useState<string[]>([]),
     [issue, fail] = useState(''),
     [busy, wait] = useState(false),
@@ -139,7 +140,7 @@ export function ProfileEditor({ close, photo = false }: { close: () => void; pho
       if (field === 'picture') profile.pic = photoUrl ?? '';
       if (field === 'avatar') profile.pic = await monogram();
       await auth({ op: 'edit', profile, details });
-      if (photo) close();
+      if (initial) close();
       else set(undefined);
       toast('Profile updated');
     } catch (e) {
@@ -150,7 +151,7 @@ export function ProfileEditor({ close, photo = false }: { close: () => void; pho
   }
   const back = () => {
     if (field === 'avatar') edit('picture');
-    else if (photo) close();
+    else if (initial) close();
     else edit();
   };
   if (field === 'banner') return <Banners back={back} close={close} />;

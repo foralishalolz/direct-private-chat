@@ -1,11 +1,11 @@
 import { composerDraft, clearComposerDrafts } from './composer-drafts';
-import { Plus, Search, Send, Smile, X } from './symbols';
+import { Plus, Search, Send, X } from './symbols';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
 import { UsersRound, Pin, Settings2, ChartNoAxesColumn, ChevronRight, VolumeX, Check, Link2, MessageCircle } from 'lucide-react';
 import { ChatVideo, VideoPicker } from './Video';
 import { Film } from 'lucide-react';
 import { EmojiBoard } from './EmojiBoard';
-import { DraftExpressions, isSolo, Gem, RichEmoji } from './GlassEmoji';
+import { DraftExpressions, EmojiKey, isSolo, Gem, RichEmoji } from './GlassEmoji';
 import { request, ApiError } from './api';
 import { useApp } from './store';
 import { Sheet, Avatar, Switch, Empty } from './UI';
@@ -89,7 +89,13 @@ export default function Groups({
             {g.title}
             {desk.prefs[g.id]?.pin && <Pin size={12} />}
           </strong>
-          <small>{g.role === 'invited' ? 'Group invitation' : g.last || g.count + ' members'}</small>
+          <small>
+            {g.role === 'invited'
+              ? 'Group invitation'
+              : g.last && !(desk.prefs[g.id]?.pin && g.lastMine) && desk.previews !== false
+                ? g.last
+                : g.count + (g.count === 1 ? ' member' : ' members')}
+          </small>
         </span>
         {g.lastAt && g.role !== 'invited' ? <time>{stamp(g.lastAt, now)}</time> : null}
         {g.muted ? <VolumeX size={16} /> : !!g.unread && <b>{g.unread}</b>}
@@ -1030,9 +1036,9 @@ function Thread({ id, close, submit }: Props & { id: string }) {
               <Film size={19} />
             </button>
             <button type="button" aria-label="Group emoji" aria-pressed={emoji} onClick={() => showEmoji(!emoji)}>
-              <Smile size={20} />
+              <EmojiKey />
             </button>
-            <button disabled={busy || !text.trim() || poll?.some((v) => !v.trim())} aria-label="Send to group">
+            <button disabled={busy || !text.trim() || poll?.some((v) => !v.trim())} className="plane-button" aria-label="Send to group">
               <Send size={18} />
             </button>
           </form>

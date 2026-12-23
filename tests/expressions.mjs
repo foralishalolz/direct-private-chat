@@ -82,7 +82,10 @@ try {
     await page.screenshot({ path: '../expressions-' + title + '.png' });
   };
   await btn(r, 'Emoji').click();
-  await r.locator('.emoji-keys .polished').first().waitFor();
+  const face = r.locator('.emoji-keys button[aria-label="😀"] .has-art');
+  await face.waitFor();
+  assert.match(await face.evaluate((n) => getComputedStyle(n, '::before').backgroundImage), /emoji-art/);
+  await r.locator('.emoji-keys button[aria-label="🤒"] .has-art').waitFor();
   await shot(r, 'Keyboard');
   assert.equal(await r.locator('.expression-tabs').count(), 0);
   await shot(r, 'Couples');
@@ -131,7 +134,7 @@ try {
   assert.equal(await r.getByText('Decorate', { exact: true }).count(), 0);
   await shot(r, 'Menu');
   await r.locator('.tap-bar button').first().click();
-  const receivedHeart = p.locator('.reactions .liquid-gem.gem-moods');
+  const receivedHeart = p.locator('.reactions .liquid-gem.has-art');
   await receivedHeart.waitFor({ timeout: 5500 });
   const heart = bubble.locator('.reactions .liquid-gem');
   const [w, h] = await heart.evaluate((el) => [el.offsetWidth, el.offsetHeight]);
@@ -255,7 +258,19 @@ try {
   await btn(p, 'Remove reaction').click();
   await r.locator('.club-reactions').waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
-  console.log('Group delivery passed');
+  const { groups } = await (await a.c.get('/api/groups')).json();
+  const gid = groups[0].id;
+  assert.equal(groups[0].lastMine, false);
+  const details = async (u, view) => (await u.c.get('/api/groups?id=' + gid + '&view=' + view)).json();
+  const theirMessage = (await details(a, 'chat')).messages.at(-1);
+  await post(a.c, 'groups', { op: 'pin', gid, id: theirMessage.id });
+  const authored = await details(b, 'chat');
+  assert.equal(authored.group.lastMine, true);
+  assert.equal(authored.messages.at(-1).pinned, true);
+  assert.equal(authored.pins.length, 0);
+  assert.equal((await details(b, 'pins')).messages.length, 0);
+  assert.equal((await details(a, 'pins')).messages[0].id, theirMessage.id);
+  console.log('Group delivery, incoming pins and author visibility passed');
 } catch (e) {
   if (p) await p.screenshot({ path: '../expressions-fail-desktop.png' }).catch(() => {});
   if (r) await r.screenshot({ path: '../expressions-fail-phone.png' }).catch(() => {});
