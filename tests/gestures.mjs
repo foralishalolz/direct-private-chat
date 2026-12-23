@@ -103,6 +103,13 @@ try {
   await click(preview, 'React ❤️');
   await until(async () => (await room(a, b)).letters.find((m) => m.id === id)?.reactions?.[b.id] === '❤️');
   assert.equal((await room(a, b)).reads[b.id] || 0, initialRead);
+  await bubble.click({ delay: 520 });
+  await click(preview, 'Place sticker');
+  await click(pc, 'Shuffle');
+  await click(pc, 'Post sticker');
+  await bubble.locator('.sticker-on').waitFor();
+  await until(async () => !!(await room(a, b)).letters.find((m) => m.id === id)?.placements?.[b.id]);
+  assert.equal((await room(a, b)).reads[b.id] || 0, initialRead);
   await bubble.dblclick();
   await preview.getByLabel('Quick reply', { exact: true }).fill('Desktop reply');
   await click(preview, 'Send quick reply');

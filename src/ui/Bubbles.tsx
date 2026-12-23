@@ -11,7 +11,8 @@ import { copySticker } from './sticker-upload';
 import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
 import { Report } from './Safety';
 import { isSolo } from './GlassEmoji';
-import { Flag, BookmarkPlus } from 'lucide-react';
+import { DirectPlacement, PlacedStickers } from './Placement';
+import { Flag, BookmarkPlus, Sticker } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ChevronRight, Copy, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import { clock, dayLabel, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
@@ -556,6 +557,7 @@ export const Bubble = memo(
               </button>
             )}
             <Content m={m} space={space} selfie={selfie} />
+            <PlacedStickers items={m.placements}/>
             {['photo', 'audio', 'video'].includes(m.kind || '') && m.fx === 'Invisible Ink' && <InvisibleInk />}
             <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
               {clock(m.at)}
@@ -637,6 +639,7 @@ export function Tapbacks({
   const mine = m.by === user.id;
   const [saving, wait] = useState(false);
   const pressedHere = useRef(false);
+  const [placing,place] = useState(false);
   const [more, setMore] = useState(false),
     [report, reporting] = useState(false);
   useEscape(close);
@@ -661,6 +664,7 @@ export function Tapbacks({
     }
     close();
   }
+  if (placing) return <DirectPlacement peer={chatId} message={m} close={close}/>;
   if (more)
     return (
       <Sheet title="React" close={close} back={() => setMore(false)} className="stamp-sheet reaction-sheet">
@@ -733,6 +737,7 @@ export function Tapbacks({
         <Row onClick={() => setMore(true)} end={<SmilePlus size={19} />}>
           React
         </Row>
+        {!m.failed && !m.sending && <Row onClick={()=>place(true)} end={<Sticker size={19}/>}>Place sticker</Row>}
         {m.reactions?.[user.id] && (
           <Row
             onClick={() => react('')}

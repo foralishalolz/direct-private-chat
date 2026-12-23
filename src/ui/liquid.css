@@ -1310,7 +1310,7 @@ main.stage.liquid .app-canvas .desktop-start .welcome-controls button {
 
 /* Shared send control across chat, quick replies, voice and group threads. */
 main.stage.liquid .app-canvas button:is(.send-btn, .plane-button) {
-  background: #219ced;
+  background: var(--brand);
   color: white;
   box-shadow: none;
   border: 0;

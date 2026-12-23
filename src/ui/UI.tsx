@@ -28,6 +28,12 @@ export function Circle({
     </button>
   );
 }
+// Hash the account ID so a person's colour stays the same after a rename or a reload.
+function avatarHue(id: string) {
+  let hash = 2166136261;
+  for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return { '--h': (hash >>> 0) % 360 } as CSSProperties;
+}
 export function Avatar({
   person,
   size = 48,
@@ -57,7 +63,7 @@ export function Avatar({
             hasPhoto(people[id]?.pic) ? (
               <img key={id} src={people[id]?.pic} draggable={false} alt="" />
             ) : (
-              <i key={id}>{people[id] ? initials(people[id]) : ''}</i>
+              <i key={id} style={avatarHue(id)}>{people[id] ? initials(people[id]) : ''}</i>
             ),
           )}
         </span>
@@ -67,11 +73,7 @@ export function Avatar({
         <span
           aria-hidden
           className="initials"
-          style={
-            {
-              '--h': (person.username || person.name).split('').reduce((v, c) => (v * 13 + c.charCodeAt(0)) % 360, 0),
-            } as CSSProperties
-          }
+          style={avatarHue(person.id || person.username || person.name)}
         >
           {initials(person)}
         </span>

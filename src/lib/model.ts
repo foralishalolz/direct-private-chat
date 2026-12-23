@@ -86,6 +86,7 @@ export type Letter = {
   options?: string[];
   votes?: Record<string, number>;
   reply?: string;
+  placements?: import('./stickers').Placements;
   reactions?: Record<string, string>;
   fx?: string;
   style?: string;

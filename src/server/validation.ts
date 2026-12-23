@@ -32,6 +32,8 @@ const stamp = z
   .string()
   .max(48)
   .refine((s) => isSticker(s) || isEmoji(s));
+const offset = z.number().int().min(0).max(100);
+export const placement = z.object({ value: stamp, x: offset, y: offset });
 export const packSchema = z.object({
   name: z.string().trim().min(1).max(40),
   items: z
@@ -189,6 +191,7 @@ export const actionSchema = z.union([
     op: z.enum(['read', 'leave', 'beat', 'miss', 'clearInk', 'clear']),
   }),
   z.object({ op: z.literal('edit'), id, text }),
+  z.object({ op: z.literal('place'), id, placement: placement.nullable() }),
   z.object({
     op: z.literal('react'),
     mode: z.literal('set').optional(),

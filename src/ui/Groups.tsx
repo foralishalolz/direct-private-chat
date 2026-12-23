@@ -1,3 +1,4 @@
+import { PlacementSheet, PlacedStickers } from './Placement';
 import { composerDraft, clearComposerDrafts } from './composer-drafts';
 import { Plus, Search, Send, X } from './symbols';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
@@ -92,7 +93,7 @@ export default function Groups({
           <small>
             {g.role === 'invited'
               ? 'Group invitation'
-              : g.last && !(desk.prefs[g.id]?.pin && g.lastMine) && desk.previews !== false
+              : g.last && (!desk.prefs[g.id]?.pin || (!g.lastMine && g.unread > 0)) && desk.previews !== false
                 ? g.last
                 : g.count + (g.count === 1 ? ' member' : ' members')}
           </small>
@@ -398,6 +399,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
   const [loadedView, setLoadedView] = useState('');
   const loadingView = loadedView !== q + '|' + collection;
   const [emoji, showEmoji] = useState(false),
+    [placing,place]=useState(''),
     [reactTo, setReactTo] = useState(''),
     [videos, showVideos] = useState(false);
   const savedDraft = composerDraft(user.id, id, 'group');
@@ -511,7 +513,10 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       return;
     readTo.current = through;
     void request('groups', { op: 'read', gid: id, through })
-      .then(() => window.dispatchEvent(new CustomEvent('bc:group', { detail: { gid: 'read' } })))
+      .then(() => {
+        put(old=>old && {...old, pins:old.pins.filter(p=>p.sent>through)});
+        window.dispatchEvent(new CustomEvent('bc:group', { detail: { gid: 'read' } }));
+      })
       .catch(() => {
         readTo.current = 0;
       });
@@ -561,6 +566,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
     messages = loadingView ? [] : data.messages,
     admin = g.role === 'admin' || g.role === 'owner',
     canPost = admin || !g.announcements;
+  const placementTarget=messages.find(m=>m.id===placing);
   const reactionTarget = messages.find((m) => m.id === reactTo);
   const names = new Map(members.map((m) => [m.id, m.name]));
   const mention = text.match(/(?:^|\s)@([^\s@]{0,24})$/)?.[1];
@@ -766,6 +772,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                   select(selected === p.id ? '' : p.id);
                 }}
               >
+                <PlacedStickers items={p.placements}/>
                 {!mine && <strong>{names.get(p.author) || 'Former member'}</strong>}
                 {p.reply && (
                   <small>
@@ -863,6 +870,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                   >
                     <Plus size={17} />
                   </button>
+                  <button onClick={()=>{place(p.id);select('');showEmoji(false)}}>Place sticker</button>
                   {p.reactions[user.id] && <button onClick={() => setReaction(p, '')}>Remove reaction</button>}
                   {canPost && (
                     <button
@@ -937,6 +945,8 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           />
         </Sheet>
       )}
+      {placementTarget && <PlacementSheet group text={placementTarget.body} items={placementTarget.placements} close={()=>place('')}
+        post={placement=>run({op:'place',id:placementTarget.id,placement})}/>}
       {reactionTarget ? (
         <div className="group-keyboard">
           <EmojiBoard

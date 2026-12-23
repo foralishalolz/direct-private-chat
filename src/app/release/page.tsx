@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.55.0 · BkCho release guide',
+  title: 'bitchat 2.56.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,11 +46,11 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.55.0 <span>BkCho</span>
+            bitchat 2.56.0 <span>BkCho</span>
           </h1>
           <p>
-            The classic chat wallpaper and bubbles are back. Swipe to check message times. Open Profile to see
-            friends and Moments, or choose Edit Profile to change your photo, music and banners.
+            Try White or Warm screen light in Instants. Hold a message or photo to place a sticker,
+            or open the emoji keyboard to find glossy faces, pastel expressions and animated couples.
           </p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">

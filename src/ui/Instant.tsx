@@ -27,7 +27,7 @@ const limit = 15;
 type Mode = 'photo' | 'video' | 'duo';
 type Shot = { file: Blob; kind: 'instantPhoto' | 'instantVideo' };
 
-function frame(el: HTMLVideoElement, mirrored: boolean, lit: boolean) {
+function frame(el: HTMLVideoElement, mirrored: boolean, lit: boolean, extreme: boolean, warm: boolean) {
   const c = document.createElement('canvas'),
     rect = el.getBoundingClientRect();
   const aspect = rect.width / rect.height || el.videoWidth / el.videoHeight;
@@ -41,7 +41,7 @@ function frame(el: HTMLVideoElement, mirrored: boolean, lit: boolean) {
     g.scale(-1, 1);
   }
   g.drawImage(el, (el.videoWidth - w) / 2, (el.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
-  if (lit) liftShadows(g);
+  if (lit) liftShadows(g, extreme, warm);
   return c;
 }
 function combine(primary: HTMLCanvasElement, secondary?: HTMLCanvasElement, corner = 0) {
@@ -118,6 +118,8 @@ export default function Instant({
   const [corner, moveTo] = useState(0);
   const [retakes, addRetake] = useState(0);
   const [exposing, expose] = useState(false);
+  const [extreme, setExtreme] = useState(true);
+  const [warm, setWarm] = useState(false);
   const auto = autoChoice ?? devices.length > 1;
   const screenLight = flash && !torch && !pending && ready;
   const shutterBusy = useRef(false);
@@ -375,15 +377,15 @@ export default function Instant({
       const version = revision.current;
       try {
         if (screenLight) {
-          // Give automatic exposure time to adjust to reflected white light.
+          // Give automatic exposure time to adjust to reflected light.
           // Only video pixels are drawn, so the light is never baked into the JPEG.
           expose(true);
           await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-          await sleep(750);
+          await sleep(extreme ? 1000 : 750);
         }
         if (version !== revision.current || cancelled.current || !alive.current || document.hidden) return;
         if (el.readyState < 2 || !el.videoWidth) throw Error();
-        const still = frame(el, mirrored, screenLight);
+        const still = frame(el, mirrored, screenLight, extreme, warm);
         buzz();
         if (mode === 'duo' && !first) {
           keep(still);
@@ -456,7 +458,7 @@ export default function Instant({
   return (
     <Sheet
       title="Instants"
-      className={'instant-sheet' + (screenLight ? ' lit-camera' : '') + (screenLight && exposing ? ' light-exposure' : '')}
+      className={'instant-sheet' + (screenLight ? ' lit-camera' + (extreme ? ' extreme-light' : '') + (warm ? ' warm-light' : '') : '') + (screenLight && exposing ? ' light-exposure' : '')}
       large
       close={close}
       locked={busy}
@@ -577,6 +579,18 @@ export default function Instant({
             )}
           </div>
         )}
+        {screenLight && !exposing && !count && !recording && (
+          <div className="lamp-settings">
+            <div role="group" aria-label="Light colour">
+              <button aria-pressed={!warm} onClick={() => setWarm(false)}>White</button>
+              <button aria-pressed={warm} onClick={() => setWarm(true)}>Warm</button>
+            </div>
+            <div role="group" aria-label="Light strength">
+              <button aria-pressed={!extreme} onClick={() => setExtreme(false)}>Fill</button>
+              <button aria-pressed={extreme} onClick={() => setExtreme(true)}>Max</button>
+            </div>
+          </div>
+        )}
         {!pending && ready && (
           <div className="instant-status" role="status">
             {duo && (
@@ -590,7 +604,7 @@ export default function Instant({
               : duo && first && auto
                 ? 'Hold still for photo 2'
                 : screenLight
-                  ? 'Use max screen brightness'
+                  ? 'Turn phone brightness up to 100%'
                   : duo
                     ? first
                       ? 'Take your second shot'

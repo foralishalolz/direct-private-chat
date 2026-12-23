@@ -19,8 +19,8 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       <div className="update-heading">
         <img src="/app-192.png" alt="" />
         <div>
-          <strong>bitchat 2.55.0</strong>
-          <small>Classic chats and simpler profiles</small>
+          <strong>bitchat 2.56.0</strong>
+          <small>Animated faces and shared stickers</small>
         </div>
       </div>
       <button
@@ -92,7 +92,7 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
           </span>
           <span>
             <b>Duo Instants</b>
-            <small>Two photos, one Instant</small>
+            <small>Try Max light in White or Warm</small>
           </span>
           <ChevronRight size={17} />
         </button>

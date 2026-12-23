@@ -1,3 +1,5 @@
+export type Placement = { value: string; x: number; y: number };
+export type Placements = Record<string, Placement>;
 export const stickerLimit = 20 * 1024 * 1024;
 export const chunkSize = 3 * 1024 * 1024;
 export const stickerTypes = [

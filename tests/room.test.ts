@@ -109,3 +109,19 @@ test('keyword matching respects message content', () => {
   assert.equal(trigger('I love you'), 'Love');
   assert.equal(trigger('Hello'), undefined);
 });
+
+test('sticker placements survive retries and other people can edit only their own spot', () => {
+  const { room, act, send } = fixture();
+  const id = send({ text: 'Hi' });
+  const sticker = { value: 'p:night', x: 40, y: 80 };
+  act({ op: 'react', id, text: '❤️' });
+  act({ op: 'place', id, placement: sticker });
+  act({ op: 'place', id, placement: sticker });
+  act({ op: 'place', id, placement: { value: '🌸', x: 0, y: 100 } }, 'sam');
+  const message = room.letters[0];
+  assert.equal(Object.keys(message.placements!).length, 2);
+  act({ op: 'place', id, placement: null }, 'sam');
+  assert.deepEqual(message.placements, { alex: sticker });
+  assert.deepEqual(message.reactions, { alex: '❤️' });
+  assert.equal(message.text, 'Hi');
+});

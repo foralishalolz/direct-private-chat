@@ -1,0 +1,136 @@
+.stage :is(.msg-bubble, .peek-letter, .club-bubble):has(> .placed-stickers) {
+  position: relative;
+  min-width: 58px;
+  min-height: 34px;
+}
+.placed-stickers {
+  position: absolute;
+  display: block;
+  inset: 4px 9px;
+  z-index: 3;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage .placed-stickers .sticker-on {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  font-size: 26px;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  filter: drop-shadow(0 1px 1px #30103955) drop-shadow(0 0 1.5px #fff9);
+}
+.stage .placed-stickers .sticker-on:nth-child(even) {
+  rotate: 12deg;
+}
+.stage .sticker-on .custom-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.stage .sticker-on > .love-pack {
+  font-size: 0.87em;
+}
+.stage :is(.photo-bubble, .with-photo) > .placed-stickers {
+  inset: 20px;
+}
+.stage :is(.photo-bubble, .with-photo) .sticker-on {
+  font-size: 40px;
+}
+.stage .peek-letter .sticker-on {
+  font-size: 20px;
+}
+.stage :is(.msg-bubble, .peek-letter, .club-bubble):active .placed-stickers {
+  opacity: 0.12;
+}
+.stage .placement-sheet .sheet-body {
+  padding-inline: 16px;
+}
+.stage .placement-sheet .emoji-board .emoji-scroll {
+  height: clamp(119px, 29dvh, 310px);
+}
+.stage .placement-sheet .pack-choices {
+  grid-template-columns: repeat(4, 1fr);
+}
+.stage .pack-choices button {
+  height: 68px;
+  font-size: 42px;
+}
+.placement-preview {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle, #9156ce27 1px, transparent 1.2px) 0 0 / 14px 14px,
+    var(--field);
+}
+.placement-target {
+  position: relative;
+  padding: 14px 17px;
+  min-width: 120px;
+  text-align: center;
+  border-radius: 19px;
+  background: var(--brand);
+  color: white;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.placement-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  max-width: min(62vw, 260px);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.placement-target.with-photo {
+  padding: 0;
+  width: clamp(122px, 22dvh, 220px);
+  aspect-ratio: 1;
+}
+.placement-target.with-photo :is(.picture-cache, img) {
+  display: block;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.placement-target:active {
+  cursor: grabbing;
+}
+.stage .placement-sheet .place-hint {
+  text-align: center;
+  color: var(--sub);
+  font-size: 12px;
+  margin: 10px 0;
+}
+.place-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.stage .placement-sheet .place-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 42px;
+  padding-inline: 12px;
+  height: 42px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--field);
+  color: var(--text);
+}
+.stage .placement-sheet .place-actions button:last-child {
+  flex: 1;
+  color: white;
+  background: var(--brand);
+}

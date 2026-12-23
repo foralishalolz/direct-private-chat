@@ -1,4 +1,5 @@
 import { request, chromium } from 'playwright';
+import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 
@@ -81,12 +82,30 @@ try {
     await page.waitForTimeout(480);
     await page.screenshot({ path: '../expressions-' + title + '.png' });
   };
+  let attemptsAtSheet = 0;
+  await r.route('**/expressions/extras-v1.webp', (route) =>
+    ++attemptsAtSheet === 1 ? route.abort() : route.continue(),
+  );
+  await r.route('**/emoji-art/keyboard.json', (route) => route.abort(), { times: 1 });
   await btn(r, 'Emoji').click();
-  const face = r.locator('.emoji-keys button[aria-label="😀"] .has-art');
+  await r.locator('.emoji-keys .extra-face').first().waitFor();
+  assert(attemptsAtSheet >= 2);
+  await btn(r, 'Retry loading full keyboard').click();
+  await btn(r, 'Retry loading full keyboard').waitFor({ state: 'detached' });
+  await r.locator('.emoji-scroll').evaluate((el) => (el.scrollTop = 0));
+  const face = r.locator('.emoji-keys button[aria-label="😀"] .polished');
   await face.waitFor();
-  assert.match(await face.evaluate((n) => getComputedStyle(n, '::before').backgroundImage), /emoji-art/);
-  await r.locator('.emoji-keys button[aria-label="🤒"] .has-art').waitFor();
+  assert.match(await face.evaluate((n) => getComputedStyle(n).backgroundImage), /faces-v2/);
+  await r.locator('.emoji-keys button[aria-label="🤒"] .fun-face').waitFor();
   await shot(r, 'Keyboard');
+  await btn(r, 'Basics').click();
+  await r.locator('.emoji-keys .awaiting-art').first().waitFor({ state: 'detached' });
+  assert.equal(await r.locator('.emoji-keys button:nth-child(-n+40) > .has-art').count(), 0);
+  await shot(r, 'Basics');
+  await btn(r, 'Couples').click();
+  await r.locator('.emoji-keys .pair').first().waitFor();
+  await shot(r, 'AnimatedPairs');
+  await btn(r, 'Faces').click();
   assert.equal(await r.locator('.expression-tabs').count(), 0);
   await shot(r, 'Couples');
   for (const [width, height] of [
@@ -127,14 +146,14 @@ try {
     type: 'touchStart',
     touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
   });
-  await btn(r,'React').waitFor({timeout:2500});
+  await btn(r, 'React').waitFor({ timeout: 2500 });
   await r.waitForTimeout(140);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await btn(r, 'React').waitFor();
   assert.equal(await r.getByText('Decorate', { exact: true }).count(), 0);
   await shot(r, 'Menu');
   await r.locator('.tap-bar button').first().click();
-  const receivedHeart = p.locator('.reactions .liquid-gem.has-art');
+  const receivedHeart = p.locator('.reactions .liquid-gem.polished');
   await receivedHeart.waitFor({ timeout: 5500 });
   const heart = bubble.locator('.reactions .liquid-gem');
   const [w, h] = await heart.evaluate((el) => [el.offsetWidth, el.offsetHeight]);
@@ -233,6 +252,44 @@ try {
   assert.equal(await mixed.locator('.liquid-gem').count(), 3);
   assert.equal(await mixed.locator('.affection').count(), 1);
   console.log('Reaction, reduced motion, reload, mixed emoji sequences passed');
+  const upload = await a.c.post('/api/media?peer=' + b.id, {
+    headers: { 'Content-Type': 'image/png' },
+    data: await readFile('public/app-192.png'),
+  });
+  assert(upload.ok());
+  const photoId = randomUUID();
+  await post(a.c, 'sync', {
+    op: 'room',
+    peer: b.id,
+    action: {
+      op: 'send',
+      message: { id: photoId, by: a.id, at: Date.now(), kind: 'photo', url: (await upload.json()).url, text: 'Photo' },
+    },
+  });
+  const photo = r.locator('#letter-' + photoId + ' .msg-bubble');
+  await photo.locator('img').waitFor();
+  await photo.click({ delay: 510 });
+  await btn(r, 'Place sticker').click();
+  await btn(r, 'Couples').click();
+  await btn(r, 'Kiss and blush').click();
+  const position = r.locator('.placement-target');
+  await position.click({ position: { x: 55, y: 64 } });
+  await shot(r, 'PlaceSticker');
+  await btn(r, 'Post sticker').click();
+  const placed = p.locator('#letter-' + photoId + ' .sticker-on .pair');
+  await placed.waitFor();
+  await shot(p, 'Placed');
+  const placement = (await room(a, b)).letters.at(-1).placements[b.id];
+  assert(placement.x > 15 && placement.x < 65 && placement.y > 18 && placement.y < 70);
+  await r.reload();
+  await open(r);
+  await photo.locator('.sticker-on .pair').waitFor();
+  await photo.click({ button: 'right' });
+  await btn(r, 'Place sticker').click();
+  await btn(r, 'Remove sticker').click();
+  await placed.waitFor({ state: 'detached' });
+  await photo.locator('img').waitFor();
+  console.log('Shared photo sticker, reload, position and removal passed');
   await p.reload();
   await r.reload();
   await p.locator('.inbox-views').getByRole('button', { name: 'Groups', exact: true }).click();
@@ -254,6 +311,12 @@ try {
   await btn(p, 'Fun faces').click();
   await btn(p, 'Lovestruck kiss').click();
   await r.locator('.club-reactions .fun-face').waitFor();
+  await p.locator('.club-expression').click({ button: 'right' });
+  await btn(p, 'Place sticker').click();
+  await btn(p, 'Stickers').click();
+  await btn(p, 'Smitten').click();
+  await btn(p, 'Post sticker').click();
+  await r.locator('.club-expression .sticker-on .love-pack').waitFor();
   await p.locator('.club-reactions').click();
   await btn(p, 'Remove reaction').click();
   await r.locator('.club-reactions').waitFor({ state: 'detached' });
@@ -263,9 +326,15 @@ try {
   assert.equal(groups[0].lastMine, false);
   const details = async (u, view) => (await u.c.get('/api/groups?id=' + gid + '&view=' + view)).json();
   const theirMessage = (await details(a, 'chat')).messages.at(-1);
+  assert.equal(theirMessage.placements[a.id].value, 'p:smitten');
+  assert.deepEqual(theirMessage.reactions, {});
   await post(a.c, 'groups', { op: 'pin', gid, id: theirMessage.id });
   const authored = await details(b, 'chat');
   assert.equal(authored.group.lastMine, true);
+  assert.equal(authored.messages.at(-1).placements[a.id], undefined);
+  assert.equal(Object.values(authored.messages.at(-1).placements)[0].value, 'p:smitten');
+  await post(a.c, 'groups', { op: 'read', gid, through: theirMessage.sent });
+  assert.equal((await details(a, 'chat')).pins.length, 0);
   assert.equal(authored.messages.at(-1).pinned, true);
   assert.equal(authored.pins.length, 0);
   assert.equal((await details(b, 'pins')).messages.length, 0);

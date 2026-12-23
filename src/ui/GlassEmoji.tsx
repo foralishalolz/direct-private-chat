@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import emojiRegex from 'emoji-regex';
 import art from '@/lib/emoji-art.json';
 import { customStamp, stickerUrl, pack, isPack } from '@/lib/stickers';
+import { pastel, useFaceArt } from './face-art';
 import { useApp } from './store';
 import './glass-emoji.css';
 import './expressions.css';
@@ -40,44 +41,87 @@ const accents: Record<string, string[]> = {
   groove: ['🎵', '🎶'],
   drizzle: ['💧', '💧'],
 };
-export const Gem = memo(function Gem({ glyph, featured = false }: { glyph: string; featured?: boolean }) {
+export const Gem = memo(function Gem({
+  glyph,
+  featured = false,
+  layer = false,
+}: {
+  glyph: string;
+  featured?: boolean;
+  layer?: boolean;
+}) {
   const custom = expressionMap.get(glyph);
-  const face = glossIndex.get(glyph) ?? (glyph === '❤' ? glossIndex.get('❤️') : undefined);
+  const face = glossIndex.get(glyph === '🤣' ? '😂' : glyph) ?? (glyph === '❤' ? glossIndex.get('❤️') : undefined);
   const special = glyph === '👅' ? 'tongue' : glyph === '😜' ? 'wink' : '';
   const motion = motionFor(glyph);
   const flair = featured && accents[motion];
+  const candy = pastel[glyph.replaceAll('\uFE0F', '')];
+  const layered = custom?.kind === 'pair' || custom?.kind === 'charm';
   const index = sprite(glyph);
   let theme = '',
+    files = '',
     style: CSSProperties | undefined;
-  if (custom?.kind === 'fun') {
+  if (layered) {
+    theme = ' layered ' + custom.kind;
+  } else if (custom?.kind === 'fun' || candy) {
+    const [eyes, mouth, tint] = candy || [
+      custom!.eyes!,
+      custom!.mouth!,
+      (custom!.tile * 3 + custom!.eyes!) % colors.length,
+    ];
     theme = ' fun-face';
-    style = {
-      '--eyes': position(custom.eyes!, 4),
-      '--mouth': position(custom.mouth!, 4),
-      '--candy': colors[(custom.tile * 3 + custom.eyes!) % colors.length],
-    } as CSSProperties;
+    files = '/expressions/fun-eyes-v1.webp /expressions/fun-mouth-v1.webp';
+    style = { '--eyes': position(eyes, 4), '--mouth': position(mouth, 4), '--candy': colors[tint] } as CSSProperties;
   } else if (custom) {
     theme = ' affection' + (custom.kind === 'extra' ? ' extra-face' : custom.tile >= 16 ? ' together-face' : '');
+    files =
+      '/expressions/' + (custom.kind === 'extra' ? 'extras' : custom.tile >= 16 ? 'together' : 'duets') + '-v1.webp';
     style = { '--cell': position(custom.tile % 16, 4) } as CSSProperties;
-  } else if (index !== undefined) {
-    theme = ' has-art' + (special ? ' ' + special : '');
-    style = { '--tile': `url(${spritePage(index)})`, '--pos': position(index % 64, 8) } as CSSProperties;
+  } else if (special) {
+    files = '/expressions/' + special + '.webp';
+    theme = ' painted ' + special;
+    style = { backgroundImage: 'url(' + files + ')' };
   } else if (face !== undefined) {
     theme = ' polished' + (face >= 36 ? ' gem-moods' : '');
-    style = { '--cell': position(face % 36, 6) } as CSSProperties;
+    files = face >= 36 ? '/expressions/moods-v1.webp' : '/expressions/faces-v2.webp';
+    style = { '--cell': position(face % 36, 6), rotate: glyph === '🤣' ? '-31deg' : undefined } as CSSProperties;
+  } else if (index !== undefined) {
+    theme = ' has-art';
+    files = spritePage(index);
+    style = { '--tile': `url(${files})`, '--pos': position(index % 64, 8) } as CSSProperties;
   }
+  const loaded = useFaceArt(files);
+  const pieces = layered ? glyph.split('\u200d') : [];
   return (
     <span
-      className={'liquid-gem ' + (['beat', 'laugh', 'twinkle', 'flare'].includes(motion) ? motion : '') + theme}
-      style={style}
+      className={
+        'liquid-gem ' +
+        (['beat', 'laugh', 'twinkle', 'flare'].includes(motion) ? motion : '') +
+        (loaded ? theme : ' awaiting-art')
+      }
+      style={loaded ? style : undefined}
       data-motion={motion}
       role={custom ? 'img' : undefined}
       aria-label={custom?.name}
     >
-      <span className="native-glyph">{glyph}</span>
-      {custom?.kind === 'fun' && (
+      <span className="native-glyph" data-layer-glyph={layer ? glyph : undefined}>
+        {!layer && glyph}
+      </span>
+      {loaded && layered && (
+        <span className="art-layers" aria-hidden="true">
+          <Gem layer glyph={pieces[0]} />
+          <Gem layer glyph={pieces[1]} />
+          {custom.accent && <Gem layer glyph={custom.accent} />}
+        </span>
+      )}
+      {loaded && (custom?.kind === 'fun' || candy) && (
         <>
-          <span aria-hidden="true" className="fun-mouth" />
+          {candy?.[1] !== -1 && <span aria-hidden="true" className="fun-mouth" />}
+          {candy?.[3] && (
+            <span className="art-layers" aria-hidden="true">
+              <Gem layer glyph={candy[3]} />
+            </span>
+          )}
           <span aria-hidden="true" className="fun-eyes" />
         </>
       )}
@@ -235,7 +279,7 @@ export function burst(node: HTMLElement) {
     const c = sparks[i % sparks.length],
       index = sprite(c);
     p.textContent = c;
-    if (index !== undefined && !appleEmoji()) {
+    if (index !== undefined && !appleEmoji() && !glossIndex.has(c) && !pastel[c] && !['🤣', '😜', '👅'].includes(c)) {
       p.style.background = `url(${spritePage(index)}) ${((index % 8) * 100) / 7}% ${(Math.floor((index % 64) / 8) * 100) / 7}% / 800% 800%`;
       p.style.textIndent = '-200px';
     }

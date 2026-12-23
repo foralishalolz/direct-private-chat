@@ -50,6 +50,7 @@ export type Post = {
   edited: boolean;
   pinned: boolean;
   reply?: string;
+  placements?: import('./stickers').Placements;
   reactions: Record<string, string>;
   poll?: { options: string[]; votes: Record<string, number> };
 };

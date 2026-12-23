@@ -1,11 +1,15 @@
 {
   "name": "bitchat",
-  "release": "2.55.0",
+  "release": "2.56.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Max and Fill light for Instants with White and Warm tones",
+    "Long-press a photo or message to place a sticker without a name label",
+    "Glossy and pastel faces, 40 animated couples and 40 animated charms",
+    "Colourful default avatars, violet send buttons and unread-only pinned previews",
     "Classic chat wallpaper and bubbles with swipe to see timestamps",
     "Simpler profiles with one settings button, photo editing and a single music player",
     "Slide between tabs and check message status in the inbox",

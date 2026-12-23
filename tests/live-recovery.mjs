@@ -211,12 +211,28 @@ try {
     action: { op: 'send', message: { id: randomUUID(), by: b.id, at: Date.now(), text: 'Incoming preview' } },
   });
   await pins.locator('.peek').filter({ hasText: 'Incoming preview' }).waitFor();
+  const hues = await pins
+    .locator('.initials')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundImage));
+  assert(new Set(hues).size >= 3);
+  await pins.filter({ hasText: 'Incoming preview' }).click({ button: 'right' });
+  await btn(p, 'Mark as Read').click();
+  await pins.locator('.peek').filter({ hasText: 'Incoming preview' }).waitFor({ state: 'hidden' });
+  await p.reload();
+  await pins.nth(4).waitFor();
+  assert.equal(await pins.locator('.peek:not(.dots)').count(), 0);
+  await post(b.c, 'sync', {
+    op: 'room',
+    peer: a.id,
+    action: { op: 'send', message: { id: randomUUID(), by: b.id, at: Date.now(), text: 'Next unread' } },
+  });
+  await pins.locator('.peek').filter({ hasText: 'Next unread' }).waitFor();
   await post(a.c, 'sync', {
     op: 'room',
     peer: b.id,
     action: { op: 'send', message: { id: randomUUID(), by: a.id, at: Date.now(), text: 'Private reply' } },
   });
-  await pins.locator('.peek').filter({ hasText: 'Incoming preview' }).waitFor({ state: 'hidden' });
+  await pins.locator('.peek').filter({ hasText: 'Next unread' }).waitFor({ state: 'hidden' });
   assert.equal(await pins.locator('.peek:not(.dots)').count(), 0);
   assert.equal((await room(a, b)).letters.at(-1).text, 'Private reply');
   for (const width of [1360, 768, 390, 320]) {

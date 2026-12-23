@@ -1,6 +1,7 @@
 import { pool } from '@/db';
 import { check, fail, requireAccount, assertScope, HttpError } from '@/server/access';
-import { isEmoji, valid } from '@/server/validation';
+import { isPack } from '@/lib/stickers';
+import { isEmoji, valid, placement } from '@/server/validation';
 
 import { groupIcons, type Role, type Post } from '@/lib/groups';
 import { z } from 'zod';
@@ -44,6 +45,10 @@ const schema = z.discriminatedUnion('op', [
     video: uuid.optional(),
     reply: uuid.optional(),
     options: z.array(z.string().trim().min(1).max(90)).min(2).max(6).optional(),
+  }),
+  z.object({
+    op: z.literal('place'), gid: uuid, id: uuid,
+    placement: placement.refine(p => isEmoji(p.value) || isPack(p.value)).nullable(),
   }),
   z.object({ op: z.literal('edit'), gid: uuid, id: uuid, body: text }),
   z.object({ op: z.enum(['delete', 'pin']), gid: uuid, id: uuid }),
@@ -99,7 +104,7 @@ export async function GET(req: Request) {
     );
     const ids = new Set(members.rows.map((p) => p.id));
     if (!ids.has(a.id)) throw denied();
-    const select = `select t.id,t.body,t.author,t.reply,t.sent::float8,t.reactions,t.poll,t.edited,t.pinned from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author join bkcho.chat_members me on me.gid=t.gid and me.person=$1 and me.role!='invited' where t.gid=$3 and ${visible}`;
+    const select = `select t.id,t.body,t.author,t.reply,t.sent::float8,t.reactions-'_placements' as reactions,t.reactions->'_placements' as placements,t.poll,t.edited,t.pinned from bkcho.chat_posts t join bkcho.accounts p on p.id=t.author join bkcho.chat_members me on me.gid=t.gid and me.person=$1 and me.role!='invited' where t.gid=$3 and ${visible}`;
     const search = (q.get('q') || '').trim().slice(0, 100);
     const collection = q.get('view');
     // Filter before pagination and the summary limit. The author's original
@@ -123,7 +128,7 @@ export async function GET(req: Request) {
           " and t.sent<$4 and ($5::text='' or strpos(lower(t.body),lower($5))>0) order by t.sent desc limit 61",
         [...args, before, search],
       ),
-      pool.query<Post>(select + pinnedForViewer + ' order by t.sent desc limit 10', args),
+      pool.query<Post>(select + pinnedForViewer + ' and t.sent>me.seen order by t.sent desc limit 10', args),
     ]);
     for (const post of [...posts.rows, ...pins.rows]) {
       const marker = /^\[bc-video:([a-f0-9-]{36})\]$/.exec(post.body);
@@ -131,8 +136,12 @@ export async function GET(req: Request) {
         post.video = '/api/media/' + marker[1];
         post.body = 'Video';
       }
-      for (const map of [post.reactions, post.poll?.votes])
+      for (const map of [post.reactions, post.placements, post.poll?.votes])
         if (map) for (const id of Object.keys(map)) if (!ids.has(id)) delete map[id];
+      // Keep the viewer's editing handle, omit other members' IDs from sticker data.
+      if (post.placements) post.placements = Object.fromEntries(
+        Object.entries(post.placements).map(([id, item], index) => [id === a.id ? id : String(index), item]),
+      );
     }
     return Response.json(
       {
@@ -295,12 +304,19 @@ export async function POST(req: Request) {
       } else if ('id' in b) {
         const p = (
           await tx.query<Post>(
-            `select t.* from bkcho.chat_posts t join bkcho.accounts p on t.author=p.id where t.gid=$3 and t.id=$4 and ${visible} for update of t`,
+            `select t.*,t.reactions->'_placements' as placements from bkcho.chat_posts t join bkcho.accounts p on t.author=p.id where t.gid=$3 and t.id=$4 and ${visible} for update of t`,
             [a.id, a.blocked, gid, b.id],
           )
         ).rows[0];
         if (!p) throw new HttpError('Message unavailable.', 404);
-        if (b.op === 'react') {
+        if (b.op === 'place') {
+          // A reserved key in the locked post's JSONB keeps stickers separate
+          // from ordinary UUID reaction keys without modifying the schema.
+          const placements = p.placements || {};
+          if (b.placement) placements[a.id] = b.placement;
+          else delete placements[a.id];
+          await tx.query("update bkcho.chat_posts set reactions=jsonb_set(reactions,'{_placements}',$1::jsonb) where id=$2", [placements, b.id]);
+        } else if (b.op === 'react') {
           if (!b.reaction || (b.mode !== 'set' && p.reactions[a.id] === b.reaction)) delete p.reactions[a.id];
           else p.reactions[a.id] = b.reaction;
           await tx.query('update bkcho.chat_posts set reactions=$1 where id=$2', [p.reactions, b.id]);

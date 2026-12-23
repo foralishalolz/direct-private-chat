@@ -16,6 +16,13 @@ test('BitChat expressions are short, unique single graphemes and do not override
   process.env.DATABASE_URL = 'postgresql://localhost:1/unused';
   const { actionSchema } = await import('../src/server/validation');
   const unicode = new Set(rgi);
+  const place = (value: string, x: number, y: number) =>
+    actionSchema.safeParse({ op: 'place', id: randomUUID(), placement: { value, x, y } }).success;
+  assert(place('p:smitten', 0, 100));
+  assert(place('🍉', 25, 71));
+  assert(!place('not an emoji', 50, 50));
+  assert(!place('🍉', -1, 50));
+  assert(!place('🍉', 50, 100.5));
   for (const glyph of animatedGlyphs) assert(unicode.has(glyph), glyph);
   for (const glyph of unicode)
     assert(actionSchema.safeParse({ op: 'react', mode: 'set', id: randomUUID(), text: glyph }).success, glyph);
@@ -23,8 +30,8 @@ test('BitChat expressions are short, unique single graphemes and do not override
   assert.equal(couples.length, 32);
   assert.equal(funFaces.length, 225);
   assert.equal(new Set(funFaces.map((f) => f.eyes + ':' + f.mouth)).size, 225);
-  assert.equal(new Set(expressions.map((f) => f.name)).size, 273);
-  assert.equal(expressionMap.size, 273);
+  assert.equal(new Set(expressions.map((f) => f.name)).size, 353);
+  assert.equal(expressionMap.size, 353);
   for (const { glyph } of expressions) {
     assert.equal(unicode.has(glyph), false, glyph);
     assert.equal(Array.from(segmenter.segment(glyph)).length, 1, glyph);

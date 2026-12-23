@@ -1,3 +1,4 @@
+import { DirectPlacement, PlacedStickers } from './Placement';
 import { composerDraft } from './composer-drafts';
 import { messageStatus } from './message-status';
 import { Send, X } from './symbols';
@@ -135,6 +136,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     [draft, write] = useState(restored.text),
     [reply, quote] = useState<Letter | undefined>(() => r.letters.find((m) => m.id === restored.reply)),
     [reaction, reactTo] = useState<Letter>(),
+    [placing,place]=useState(false),
     [expanded, expand] = useState(false);
   const field = useRef<HTMLInputElement>(null),
     panelPressed = useRef(false);
@@ -180,6 +182,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     panelPressed.current = false;
     if (!draft) quote(undefined);
     expand(false);
+    place(false);
     reactTo(m);
     buzz(18);
   }
@@ -269,6 +272,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                     <small className="peek-quote">{preview(items.find((v) => v.id === m.reply)) || 'Reply'}</small>
                   )}
                   <RichEmoji text={preview(m)} />
+                  {!hidden && <PlacedStickers items={m.placements}/>}
                   <time>
                     {clock(m.at)}
                     {mine && <span className="peek-status">{messageStatus(m, r, peer)}</span>}
@@ -357,6 +361,8 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                 />
               </Sheet>
             )}
+            <button className="peek-remove-reaction" onClick={()=>place(true)}>Place sticker</button>
+            {placing && <DirectPlacement message={target} peer={peer} close={()=>{place(false);reactTo(undefined)}}/>}
             {target.reactions?.[user.id] && (
               <button className="peek-remove-reaction" onClick={() => react('')}>
                 Remove reaction

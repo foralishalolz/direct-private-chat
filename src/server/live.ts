@@ -241,7 +241,9 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
     const stamp =
       action.op === 'send'
         ? action.message.sticker
-        : action.op === 'react'
+        : action.op === 'place'
+          ? action.placement?.value
+          : action.op === 'react'
           ? action.text
           : action.op === 'stroke'
             ? action.stroke.stamp
@@ -397,7 +399,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       }
     }
     if (!current) {
-      if (action.op === 'react') throw new HttpError('Message unavailable.', 404);
+      if (action.op === 'react' || action.op === 'place') throw new HttpError('Message unavailable.', 404);
       if (action.op === 'arcade') throw new HttpError('That match is no longer available.', 404);
       return;
     }
@@ -427,7 +429,7 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       const actionId = action.id;
       const letter = current.room.letters.find((m) => m.id === actionId);
       if (
-        action.op === 'react' &&
+        (action.op === 'react' || action.op === 'place') &&
         (!letter || letter.at <= (a.desk.prefs[peer]?.cleared || 0) || (letter.ephemeral && letter.at <= now - dayMs))
       )
         throw new HttpError('Message unavailable.', 404);

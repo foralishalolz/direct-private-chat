@@ -1,8 +1,12 @@
-# bitchat 2.55.0 · BkCho
+# bitchat 2.56.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- In Instants, tap the sun for screen light. Choose White or Warm and Fill or Max. Max uses a smaller preview and a full screen of light as you take the shot. Set your device brightness manually for more light.
+- Hold a message or photo and choose Place sticker. Shuffle or pick a face, drag it into place and post. Everyone in the chat sees it without a name label. Each participant can move, replace or remove their own sticker on each message. Group placements use the built-in library.
+- Pinned conversations show unread incoming previews only. Default avatars have a consistent colour for each account.
 
 - Slide between destinations on the navigation bar or rail. Tap the active tab to return to the top.
 - Profile has a single Settings button, a friends list, and tabs for Moments, Highlights and Saved. Choose Edit Profile for music and banners. Use the star on a Moment to keep it in Highlights.
@@ -21,7 +25,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 - Select a sticker or emoji image, tap Remove background and refine the result with Erase or Restore. Compare with the original using the eye button. Use cutout prepares a transparent PNG and Save uploads the selected version. For animated files and videos, a cutout uses one frame. Multiple photos and ZIP imports offer optional automatic cutouts of still images. Files with no detectable subject are skipped in this mode.
 
-- Open Emoji in a direct or group chat to browse the full set of faces, hand gestures and hearts. Search by expression or mood. Send a single face for a short animation or use it as a reaction. The 32 couple expressions, 16 bonus faces and 225 combinations of Davis Uche’s Fun Emoji use stable joined pairs. Other apps can show the two component emoji. Apple devices use native emoji for standard faces, with custom art for the tongue and wink. Other platforms use 72 new glossy faces and hearts alongside Fluent. See [artwork notes](scripts/emoji-artwork.md) and [credits](public/expressions/credits.txt).
+- Open Emoji in a direct or group chat to browse the full set of faces, hand gestures and hearts. Search by expression or mood. Send a single face for a short animation or use it as a reaction. The original 48 expressions, 225 combinations of Davis Uche’s Fun Emoji, 40 animated couples and 40 animated charms use stable joined pairs. Other apps can show the two component emoji. The glossy and pastel faces are shared across platforms. See [artwork notes](scripts/emoji-artwork.md) and [credits](public/expressions/credits.txt).
 
 - The full composer, quick replies and group messages save unsent text in tab-scoped session storage per account and conversation. Private chat, Vanish text and camera captures stay out of draft storage. Sending, clearing the text or signing out clears the saved draft. Browser storage must be available for refresh recovery.
 - Regular direct text, sticker, pack and uploaded attachment references are recorded in an account-scoped local outbox until the server acknowledges each stable ID. Temporary failures retry automatically, including after reopening the browser. Vanish, view-once messages and unsent drafts are never stored here. If browser storage is disabled or full, keep the app open. Permanent failures remain visible for manual retry.

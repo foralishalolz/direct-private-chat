@@ -29,7 +29,7 @@ import { ProfileLink } from './Discover';
 
 const filters: Folder[] = ['Messages', 'Spam', 'Archived'];
 function Pinned({ p, more }: { p: Person; more: () => void }) {
-  const { displayName, desk, now, open, room, unread, posts, showStory, chatId } = useApp();
+  const { user, displayName, desk, now, open, room, unread, posts, showStory, chatId } = useApp();
   const r = room(p.id),
     ms = r.letters,
     last = ms.at(-1),
@@ -92,7 +92,7 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
             <Icon name="heart" size={15} />
           </span>
         )}
-        {((!!last && last.by === p.id && desk.previews !== false && (news > 0 || now - last.at < 86400000)) || typing) && (
+        {((!!last && last.by === p.id && desk.previews !== false && news > 0 && last.at > (r.reads[user.id] || 0)) || typing) && (
           <span key={typing ? 'typing' : last?.id} className={'peek ' + (typing ? 'dots' : '')}>
             <span>{typing ? <Dots /> : <RichEmoji text={preview(last).slice(0, 70)} />}</span>
           </span>

@@ -1,13 +1,24 @@
 import { isSticker } from '@/lib/stickers';
-import { isExpression } from '@/lib/expressions';
+import { pastel } from './face-art';
+import { glossIndex, isExpression } from '@/lib/expressions';
 const placedArt = (value: string) => isSticker(value) || isExpression(value);
 import { appleEmoji, sprite, spritePage } from './GlassEmoji';
 const pages = new Map<string, HTMLImageElement>();
 function inkSprite(value: string) {
-  if (appleEmoji()) return;
-  const idx = sprite(value);
+  const face = glossIndex.get(value === '🤣' ? '😂' : value === '❤' ? '❤️' : value);
+  const painted = value === '👅' ? 'tongue' : value === '😜' ? 'wink' : '';
+  if (pastel[value.replaceAll('\uFE0F', '')]) return;
+  if (appleEmoji() && face === undefined && !painted) return;
+  const idx = painted ? 0 : (face ?? sprite(value));
   if (idx === undefined) return;
-  const url = spritePage(idx);
+  const cols = painted ? 1 : face === undefined ? 8 : 6;
+  const url = painted
+    ? '/expressions/' + painted + '.webp'
+    : face === undefined
+      ? spritePage(idx)
+      : face >= 36
+        ? '/expressions/moods-v1.webp'
+        : '/expressions/faces-v2.webp';
   let img = pages.get(url);
   if (!img) {
     img = new Image();
@@ -15,7 +26,11 @@ function inkSprite(value: string) {
     img.onload = () => window.dispatchEvent(new Event('ink-art'));
     img.src = url;
   }
-  if (img.complete && img.naturalWidth) return { img, x: (idx % 8) * 96, y: Math.floor((idx % 64) / 8) * 96 };
+  if (img.complete && img.naturalWidth) {
+    const width = img.naturalWidth / cols,
+      height = img.naturalHeight / cols;
+    return { img, x: (idx % cols) * width, y: (Math.floor(idx / cols) % cols) * height, width, height };
+  }
 }
 import type { Stroke } from '@/lib/model';
 
@@ -284,7 +299,18 @@ export function paint(c: CanvasRenderingContext2D, s: Stroke, w: number, h: numb
       c.textBaseline = 'middle';
       for (const [px, py] of pts) {
         if (Math.hypot(px - prev[0], py - prev[1]) < diameter * 0.95) continue;
-        if (art) c.drawImage(art.img, art.x, art.y, 96, 96, px - diameter / 2, py - diameter / 2, diameter, diameter);
+        if (art)
+          c.drawImage(
+            art.img,
+            art.x,
+            art.y,
+            art.width,
+            art.height,
+            px - diameter / 2,
+            py - diameter / 2,
+            diameter,
+            diameter,
+          );
         else c.fillText(s.stamp || '❤️', px, py);
         prev = [px, py];
       }

@@ -100,7 +100,8 @@ export type Expression = {
   name: string;
   tags: string;
   tile: number;
-  kind: 'duet' | 'fun' | 'extra';
+  kind: 'duet' | 'fun' | 'extra' | 'pair' | 'charm';
+  accent?: string;
   motion?: string;
   eyes?: number;
   mouth?: number;
@@ -139,7 +140,110 @@ export const funFaces: Expression[] = Array.from({ length: 225 }, (_, tile) => {
     mouth,
   };
 });
-export const expressions = [...couples, ...newFaces, ...funFaces];
+// New faces use the original artwork as independently animated layers.
+// Never assign another meaning to an existing joined pair.
+const scenes = [
+  ['😘', '😳', 'Kiss and blush', '💗', 'smooch'],
+  ['😊', '😊', 'Matching smiles', '💕', 'snuggle'],
+  ['😍', '🥰', 'Love at first sight', '❤️', 'beat'],
+  ['🥰', '😴', 'Midnight cuddle', '🌙', 'dream'],
+  ['😴', '😴', 'Sleepover', '💤', 'dream'],
+  ['😂', '😂', 'Inside joke', '💧', 'laugh'],
+  ['🥺', '🥹', 'Miss you', '💔', 'rain'],
+  ['😚', '🥰', 'Good morning kiss', '☀️', 'kiss'],
+  ['😇', '😈', 'Good influence', '💜', 'jiggle'],
+  ['🤪', '🤪', 'Two weirdos', '⭐', 'roll'],
+  ['😏', '😉', 'Secret glance', '✨', 'peek'],
+  ['🤗', '🥺', 'Here for you', '🩷', 'snuggle'],
+  ['🤭', '😳', 'Gossip partners', '💬', 'blush'],
+  ['😌', '🥰', 'My safe place', '🤍', 'snuggle'],
+  ['😡', '😚', 'Make up kiss', '💋', 'kiss'],
+  ['😉', '😏', 'Partners in crime', '🔥', 'cheek'],
+  ['😎', '😎', 'Cool kids', '☀️', 'groove'],
+  ['🤩', '🤩', 'Star crossed', '💫', 'twinkle'],
+  ['🤓', '🤓', 'Study date', '📚', 'peek'],
+  ['🥳', '🥳', 'Dance partners', '🎵', 'groove'],
+  ['🤗', '🤗', 'Long distance hug', '🌍', 'snuggle'],
+  ['😭', '😭', 'Cry together', '💧', 'rain'],
+  ['😒', '🙄', 'Same opinion', '💅', 'peek'],
+  ['😋', '😋', 'Ice cream date', '🍦', 'sip'],
+  ['😚', '😙', 'Meet halfway', '💕', 'smooch'],
+  ['🥹', '🥹', 'Happy tears', '💞', 'blush'],
+  ['🥺', '🥺', 'Pretty please', '🌷', 'bloom'],
+  ['😌', '😌', 'Quiet moments', '🌙', 'dream'],
+  ['🤔', '🤨', 'Double take', '❔', 'peek'],
+  ['😈', '😈', 'Double trouble', '🔥', 'flare'],
+  ['🤭', '🤭', 'Trying not to laugh', '✨', 'jiggle'],
+  ['🥰', '🥰', 'Soulmates', '💞', 'beat'],
+  ['😘', '😘', 'Kisses for two', '💋', 'kiss'],
+  ['😳', '😳', 'Awkward silence', '💦', 'blush'],
+  ['😇', '😇', 'Two angels', '🪽', 'hop'],
+  ['😋', '😛', 'Pizza date', '🍕', 'jiggle'],
+  ['😜', '😉', 'Play fight', '⚡', 'cheek'],
+  ['😉', '😊', 'First crush', '🌹', 'bloom'],
+  ['🥰', '🥹', 'You and me', '💍', 'twinkle'],
+  ['😚', '😴', 'Goodnight kiss', '⭐', 'smooch'],
+];
+export const pairsInMotion: Expression[] = scenes.map(([a, b, name, accent, motion], tile) => ({
+  glyph: join(a, b),
+  name,
+  accent,
+  motion,
+  tile,
+  tags: 'couples duo date love animated',
+  kind: 'pair',
+}));
+const details = [
+  ['🥰', '🌷', 'Tulip crush', 'bloom'],
+  ['😎', '👑', 'Royal mood', 'twinkle'],
+  ['😁', '✌️', 'Peace out', 'wave'],
+  ['🙃', '💔', 'Totally fine', 'roll'],
+  ['😊', '🌞', 'Morning sunshine', 'bloom'],
+  ['😘', '🌹', 'Rose kiss', 'smooch'],
+  ['😴', '☕', 'Need coffee', 'sip'],
+  ['😏', '🔥', 'Hot take', 'flare'],
+  ['🥺', '🎀', 'Soft spot', 'blush'],
+  ['😳', '💌', 'Love letter', 'beat'],
+  ['🥳', '🎂', 'Birthday wish', 'party'],
+  ['🤩', '🎤', 'Karaoke', 'groove'],
+  ['😭', '🥀', 'Heartbreak', 'rain'],
+  ['😡', '💢', 'Fuming', 'flare'],
+  ['😂', '💀', 'I am dead', 'laugh'],
+  ['😒', '☕', 'Spill the tea', 'sip'],
+  ['🤔', '💡', 'Bright idea', 'twinkle'],
+  ['🥹', '🦋', 'Flutter', 'hop'],
+  ['🥵', '🌶️', 'Too spicy', 'flare'],
+  ['😱', '👻', 'Jump scare', 'jiggle'],
+  ['😤', '💪', 'Gym time', 'wave'],
+  ['😔', '🌧️', 'Rainy mood', 'drizzle'],
+  ['😜', '🍭', 'Sugar rush', 'roll'],
+  ['🥰', '🧸', 'Cuddle buddy', 'snuggle'],
+  ['🤓', '💻', 'Locked in', 'peek'],
+  ['🤪', '🎮', 'Game night', 'groove'],
+  ['😇', '🦋', 'Angel wings', 'hop'],
+  ['😊', '🍀', 'Lucky you', 'bloom'],
+  ['😈', '🌹', 'Dangerous crush', 'cheek'],
+  ['🙄', '💅', 'Unimpressed', 'peek'],
+  ['😮', '🍿', 'Plot twist', 'jiggle'],
+  ['😌', '🎧', 'Headphones on', 'groove'],
+  ['🥲', '🫶', 'Thank you', 'beat'],
+  ['🤫', '🔒', 'Secret keeper', 'peek'],
+  ['😆', '🎉', 'Big win', 'party'],
+  ['😞', '🩹', 'Healing', 'snuggle'],
+  ['😚', '🩷', 'Pink kiss', 'kiss'],
+  ['😋', '🍓', 'Strawberry sweet', 'sip'],
+  ['😴', '☁️', 'Daydream', 'dream'],
+  ['😍', '💎', 'Precious', 'twinkle'],
+];
+export const charms: Expression[] = details.map(([a, b, name, motion], tile) => ({
+  glyph: join(a, b),
+  name,
+  motion,
+  tile,
+  tags: 'animated charm',
+  kind: 'charm',
+}));
+export const expressions = [...couples, ...newFaces, ...funFaces, ...pairsInMotion, ...charms];
 export const expressionMap = new Map(expressions.map((v) => [v.glyph, v]));
 export const isExpression = (s: string) => expressionMap.has(s);
 export const animationGroups: Record<string, string> = {

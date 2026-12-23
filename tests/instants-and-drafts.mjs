@@ -70,7 +70,18 @@ try {
   const text = 'first line\nSecond 🌙  ';
   await field(p).fill(text);
   await p.locator('.chat-send .lucide-send').waitFor();
-  assert.equal(await p.locator('.chat-send').evaluate((n) => getComputedStyle(n).backgroundColor), 'rgb(33, 156, 237)');
+  assert(
+    await p.locator('.chat-send').evaluate((n) => {
+      const probe = document.createElement('span');
+      n.append(probe);
+      probe.style.background = 'var(--brand)';
+      const same =
+        getComputedStyle(n).backgroundImage === getComputedStyle(probe).backgroundImage &&
+        getComputedStyle(n).backgroundImage !== 'none';
+      probe.remove();
+      return same;
+    }),
+  );
   await p.locator('.chat-send').click({ trial: true }); // Measure after the entrance animation.
   assert((await p.locator('.chat-send .lucide-send').boundingBox()).width >= 18);
   await shot(p, 'plane');
@@ -142,7 +153,18 @@ try {
   await p.locator('.lit-camera .light-ring').waitFor();
   await shot(p, 'light');
   const after = await camera.boundingBox();
-  assert(Math.abs(before.width - after.width) < 1 && Math.abs(before.height - after.height) < 1);
+  assert(after.width < before.width * 0.56);
+  assert(Math.abs(before.width / before.height - after.width / after.height) < 0.01);
+  await click(p, 'Fill');
+  assert(Math.abs(before.width - (await camera.boundingBox()).width) < 1);
+  await click(p, 'Max');
+  await click(p, 'Warm');
+  assert.equal(
+    await p.locator('.instant-sheet .sheet.large').evaluate((n) => getComputedStyle(n).backgroundColor),
+    'rgb(255, 222, 176)',
+  );
+  await shot(p, 'warm');
+  await click(p, 'White');
   assert.equal(
     await p.locator('.instant-sheet .sheet.large').evaluate((n) => getComputedStyle(n).backgroundColor),
     'rgb(255, 255, 255)',
@@ -180,15 +202,24 @@ try {
     el.srcObject = source.captureStream(10);
     await el.play();
   });
+  await click(p, 'Warm');
   await click(p, 'Take photo');
+  await p.locator('.light-exposure').waitFor();
+  assert.equal(
+    await p.locator('.light-exposure').evaluate((n) => getComputedStyle(n, '::after').backgroundColor),
+    'rgb(255, 222, 176)',
+  );
   await preview.waitFor();
   const pixel = await preview.evaluate(async (img) => {
     await img.decode();
     const ctx = document.createElement('canvas').getContext('2d');
     ctx.drawImage(img, 0, 0, 1, 1);
-    return ctx.getImageData(0, 0, 1, 1).data[0];
+    return [...ctx.getImageData(0, 0, 1, 1).data];
   });
-  assert(pixel > 45 && pixel < 90, 'Expected brighter shadows without a baked-in flash, got ' + pixel);
+  assert(
+    pixel[0] > pixel[1] && pixel[1] > 90 && pixel[1] > pixel[2] && pixel[0] < 145,
+    'Expected brighter shadows without a baked-in flash, got ' + pixel,
+  );
   await click(p, 'Send Instant');
   await p.locator('.instant-sheet').waitFor({ state: 'detached' });
   await field(r).fill('Keep this separate');

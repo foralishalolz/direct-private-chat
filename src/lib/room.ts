@@ -10,6 +10,7 @@ export type Action =
   | { op: 'typing'; stop?: boolean; order?: number }
   | { op: 'read' | 'leave' | 'beat' | 'miss' | 'clearInk' | 'clear' }
   | { op: 'edit'; id: string; text: string }
+  | { op: 'place'; id: string; placement: import('./stickers').Placement | null }
   | { op: 'react'; id: string; text: string; mode?: 'set' }
   | { op: 'open' | 'undo' | 'removeStroke' | 'decline'; id: string }
   | { op: 'couple' | 'vanish'; on: boolean }
@@ -78,6 +79,12 @@ export function apply(room: Room, action: Action, by: string, peer: string, now:
       if (m?.by === by && !m.kind) {
         m.text = action.text;
         m.edited = true;
+      }
+      return;
+    case 'place':
+      if (m) {
+        if (action.placement) (m.placements ??= {})[by] = action.placement;
+        else if (m.placements) delete m.placements[by];
       }
       return;
     case 'react':

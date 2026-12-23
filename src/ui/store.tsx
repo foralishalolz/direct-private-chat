@@ -708,7 +708,7 @@ export function useController(instant: number, initial?: Boot) {
             }
           } catch (e) {
             if (
-              (!sent && !(op?.op === 'react' && op.mode === 'set')) ||
+              (!sent && op?.op !== 'place' && !(op?.op === 'react' && op.mode === 'set')) ||
               attempt >= 1 ||
               (e instanceof Error && e.name === 'AbortError') ||
               (e instanceof ApiError && e.status && e.status < 500 && ![408, 425].includes(e.status))
@@ -1048,13 +1048,13 @@ export function useController(instant: number, initial?: Boot) {
         return;
       if (action.op === 'couple' && action.on && !allowed('Couple requests')) return;
     }
-    if (action.op === 'react') {
+    if (action.op === 'react' || action.op === 'place') {
       if (!allowed('Messages')) return;
       const key = action.id;
       const target = latest.current.live.rooms[id]?.letters.find((m) => m.id === key);
       if (!target || target.sending || target.failed) return toast('Message unavailable.');
       // Resolve a second tap to an explicit removal before the request is queued.
-      action = {
+      if (action.op === 'react') action = {
         ...action,
         mode: 'set',
         text: target.reactions?.[actor] === action.text ? '' : action.text,
