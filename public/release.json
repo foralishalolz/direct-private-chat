@@ -1,11 +1,12 @@
 {
   "name": "bitchat",
-  "release": "2.58.0",
+  "release": "2.59.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Drag, resize and share stickers anywhere in the chat from React",
     "Still emoji artwork with no automatic movement or category shortcuts",
     "Refined Instants camera and unobstructed photo review",
     "Plain welcome, sign-in and default chat surfaces",

@@ -45,92 +45,138 @@
 .stage :is(.msg-bubble, .peek-letter, .club-bubble):active .placed-stickers {
   opacity: 0.12;
 }
-.stage .placement-sheet .sheet-body {
-  padding-inline: 16px;
+.stage .placed-stickers.canvas-anchored {
+  inset: 0;
 }
-.stage .placement-sheet .emoji-board .emoji-scroll {
-  height: clamp(119px, 29dvh, 310px);
+.stage .placed-stickers.canvas-anchored .sticker-on {
+  transform: translate(-50%, -50%);
+  rotate: none;
 }
-.stage .placement-sheet .pack-choices {
-  grid-template-columns: repeat(4, 1fr);
+.chat-sticker-layer {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
 }
-.stage .pack-choices button {
-  height: 68px;
-  font-size: 42px;
+.stage .club-thread .sheet-body {
+  position: relative;
 }
-.placement-preview {
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  border-radius: 22px;
-  background:
-    radial-gradient(circle, #9156ce27 1px, transparent 1.2px) 0 0 / 14px 14px,
-    var(--field);
+.placement-entry {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--field);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 12px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.placement-edit {
+  position: absolute;
+  z-index: 20;
+  isolation: isolate;
+  touch-action: none;
 }
 .placement-target {
-  position: relative;
-  padding: 14px 17px;
-  min-width: 120px;
-  text-align: center;
-  border-radius: 19px;
-  background: var(--brand);
-  color: white;
+  position: absolute;
+  inset: 0;
   touch-action: none;
   cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.placement-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  max-width: min(62vw, 260px);
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.placement-target.with-photo {
-  padding: 0;
-  width: clamp(122px, 22dvh, 220px);
-  aspect-ratio: 1;
-}
-.placement-target.with-photo :is(.picture-cache, img) {
-  display: block;
-  pointer-events: none;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: cover;
+  outline: 0;
 }
 .placement-target:active {
   cursor: grabbing;
 }
-.stage .placement-sheet .place-hint {
-  text-align: center;
-  color: var(--sub);
-  font-size: 12px;
-  margin: 10px 0;
+.stage .placement-draft {
+  z-index: 2;
+}
+.stage .placement-draft .sticker-on {
+  outline: 1px dashed var(--brand);
+  outline-offset: 5px;
+  border-radius: 10px;
+}
+.placement-controls,
+.placement-picker {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 16px), 480px);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--field);
+  border-radius: 18px;
+  box-shadow: 0 4px 24px #0003;
+  z-index: 3;
+}
+.placement-controls {
+  top: 4px;
+  padding: 7px;
 }
 .place-actions {
   display: flex;
-  gap: 8px;
-  margin-bottom: 6px;
+  align-items: center;
+  gap: 6px;
 }
-.stage .placement-sheet .place-actions button {
+.stage .placement-edit .place-actions button,
+.stage .placement-edit .placement-size button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 42px;
-  padding-inline: 12px;
-  height: 42px;
-  border-radius: 24px;
-  font-size: 14px;
-  font-weight: 600;
-  background: var(--field);
+  gap: 5px;
+  min-width: 34px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 12px;
   color: var(--text);
+  background: var(--field);
+  font-weight: 600;
+  font-size: 13px;
 }
-.stage .placement-sheet .place-actions button:last-child {
+.stage .placement-edit .place-actions .place-post {
   flex: 1;
-  color: white;
+  color: #fff;
   background: var(--brand);
+}
+.stage .placement-edit .place-post:disabled {
+  opacity: 0.45;
+}
+.placement-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.placement-size input {
+  flex: 1;
+  width: 0;
+  accent-color: var(--brand);
+}
+.placement-picker {
+  bottom: 4px;
+  max-height: 57%;
+  overflow: auto;
+  padding: 8px;
+}
+.placement-picker .place-hint {
+  font-size: 12px;
+  color: var(--sub);
+  text-align: center;
+  margin: 4px 0 8px;
+}
+.stage .placement-picker .emoji-board {
+  margin: 0;
+  width: 100%;
+  box-shadow: none;
+}
+.stage .placement-picker .emoji-board .emoji-scroll {
+  height: clamp(90px, 23dvh, 200px);
+}
+.stage .placement-picker [data-placement-token] {
+  touch-action: none;
+  cursor: grab;
+}
+.placement-picker [data-placement-token] * {
+  pointer-events: none;
 }

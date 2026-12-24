@@ -1,4 +1,11 @@
-export type Placement = { value: string; x: number; y: number };
+export type Placement = {
+  value: string;
+  x: number;
+  y: number;
+  scope?: 'message' | 'chat';
+  target?: string;
+  size?: number;
+};
 export type Placements = Record<string, Placement>;
 export const stickerLimit = 20 * 1024 * 1024;
 export const chunkSize = 3 * 1024 * 1024;
@@ -12,7 +19,12 @@ export const stickerTypes = [
   'video/webm',
   'video/quicktime',
 ];
-export type StickerItem = { id: string; name: string; mime: string; kind: 'sticker' | 'emoji' };
+export type StickerItem = {
+  id: string;
+  name: string;
+  mime: string;
+  kind: 'sticker' | 'emoji';
+};
 export const customStamp = /^[sv]:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 export const tokenFor = (item: Pick<StickerItem, 'id' | 'mime'>) =>
   (item.mime.startsWith('video/') ? 'v:' : 's:') + item.id;

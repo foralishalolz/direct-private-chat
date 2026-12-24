@@ -1,8 +1,18 @@
-import { PlacementSheet, PlacedStickers } from './Placement';
+import { PlacementSheet, PlacedStickers, SharedChatStickers, visualPlacements } from './Placement';
 import { composerDraft, clearComposerDrafts } from './composer-drafts';
 import { Plus, Search, Send, X } from './symbols';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
-import { UsersRound, Pin, Settings2, ChartNoAxesColumn, ChevronRight, VolumeX, Check, Link2, MessageCircle } from 'lucide-react';
+import {
+  UsersRound,
+  Pin,
+  Settings2,
+  ChartNoAxesColumn,
+  ChevronRight,
+  VolumeX,
+  Check,
+  Link2,
+  MessageCircle,
+} from 'lucide-react';
 import { ChatVideo, VideoPicker } from './Video';
 import { Film } from 'lucide-react';
 import { EmojiBoard } from './EmojiBoard';
@@ -399,7 +409,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
   const [loadedView, setLoadedView] = useState('');
   const loadingView = loadedView !== q + '|' + collection;
   const [emoji, showEmoji] = useState(false),
-    [placing,place]=useState(''),
+    [placing, place] = useState(''),
     [reactTo, setReactTo] = useState(''),
     [videos, showVideos] = useState(false);
   const savedDraft = composerDraft(user.id, id, 'group');
@@ -514,7 +524,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
     readTo.current = through;
     void request('groups', { op: 'read', gid: id, through })
       .then(() => {
-        put(old=>old && {...old, pins:old.pins.filter(p=>p.sent>through)});
+        put((old) => old && { ...old, pins: old.pins.filter((p) => p.sent > through) });
         window.dispatchEvent(new CustomEvent('bc:group', { detail: { gid: 'read' } }));
       })
       .catch(() => {
@@ -566,7 +576,8 @@ function Thread({ id, close, submit }: Props & { id: string }) {
     messages = loadingView ? [] : data.messages,
     admin = g.role === 'admin' || g.role === 'owner',
     canPost = admin || !g.announcements;
-  const placementTarget=messages.find(m=>m.id===placing);
+  const placementTarget = messages.find((m) => m.id === placing);
+  const stickerItems = visualPlacements(messages);
   const reactionTarget = messages.find((m) => m.id === reactTo);
   const names = new Map(members.map((m) => [m.id, m.name]));
   const mention = text.match(/(?:^|\s)@([^\s@]{0,24})$/)?.[1];
@@ -743,6 +754,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                 </span>
               )}
               <button
+                data-sticker-anchor={p.id}
                 className={'club-bubble' + (isSolo(p.body) ? ' club-expression' : '')}
                 onPointerDown={(e) => {
                   cancelHold();
@@ -772,7 +784,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                   select(selected === p.id ? '' : p.id);
                 }}
               >
-                <PlacedStickers items={p.placements}/>
+                <PlacedStickers items={stickerItems.get(p.id)} />
                 {!mine && <strong>{names.get(p.author) || 'Former member'}</strong>}
                 {p.reply && (
                   <small>
@@ -870,7 +882,6 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                   >
                     <Plus size={17} />
                   </button>
-                  <button onClick={()=>{place(p.id);select('');showEmoji(false)}}>Place sticker</button>
                   {p.reactions[user.id] && <button onClick={() => setReaction(p, '')}>Remove reaction</button>}
                   {canPost && (
                     <button
@@ -915,6 +926,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           );
         })}
       </div>
+      <SharedChatStickers canvas={scroll} messages={messages} />
       {away && (
         <button
           className="club-down glass"
@@ -945,10 +957,28 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           />
         </Sheet>
       )}
-      {placementTarget && <PlacementSheet group text={placementTarget.body} items={placementTarget.placements} close={()=>place('')}
-        post={placement=>run({op:'place',id:placementTarget.id,placement})}/>}
+      {placementTarget && (
+        <PlacementSheet
+          group
+          canvas={scroll}
+          source={placementTarget.id}
+          items={placementTarget.placements}
+          close={() => place('')}
+          post={(placement) => run({ op: 'place', id: placementTarget.id, placement })}
+        />
+      )}
       {reactionTarget ? (
         <div className="group-keyboard">
+          <button
+            className="placement-entry"
+            onClick={() => {
+              place(reactionTarget.id);
+              setReactTo('');
+              showEmoji(false);
+            }}
+          >
+            Place sticker
+          </button>
           <EmojiBoard
             picking
             close={() => setReactTo('')}
@@ -1048,7 +1078,11 @@ function Thread({ id, close, submit }: Props & { id: string }) {
             <button type="button" aria-label="Group emoji" aria-pressed={emoji} onClick={() => showEmoji(!emoji)}>
               <EmojiKey />
             </button>
-            <button disabled={busy || !text.trim() || poll?.some((v) => !v.trim())} className="plane-button" aria-label="Send to group">
+            <button
+              disabled={busy || !text.trim() || poll?.some((v) => !v.trim())}
+              className="plane-button"
+              aria-label="Send to group"
+            >
               <Send size={18} />
             </button>
           </form>

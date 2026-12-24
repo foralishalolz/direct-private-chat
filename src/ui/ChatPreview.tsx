@@ -1,4 +1,4 @@
-import { DirectPlacement, PlacedStickers } from './Placement';
+import { DirectPlacement, PlacedStickers, SharedChatStickers, visualPlacements } from './Placement';
 import { composerDraft } from './composer-drafts';
 import { messageStatus } from './message-status';
 import { Send, X } from './symbols';
@@ -25,11 +25,13 @@ import { useScrollback } from './History';
 function PreviewLetter({
   children,
   className,
+  anchor,
   onReply,
   onReact,
 }: {
   children: ReactNode;
   className: string;
+  anchor?: string;
   onReply?: () => void;
   onReact?: () => void;
 }) {
@@ -59,6 +61,7 @@ function PreviewLetter({
   return (
     <div
       className={className}
+      data-sticker-anchor={anchor}
       tabIndex={onReply || onReact ? 0 : undefined}
       onPointerDown={down}
       onPointerMove={(e) => {
@@ -136,7 +139,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     [draft, write] = useState(restored.text),
     [reply, quote] = useState<Letter | undefined>(() => r.letters.find((m) => m.id === restored.reply)),
     [reaction, reactTo] = useState<Letter>(),
-    [placing,place]=useState(false),
+    [placing, place] = useState(false),
     [expanded, expand] = useState(false);
   const field = useRef<HTMLInputElement>(null),
     panelPressed = useRef(false);
@@ -146,6 +149,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     loading,
     more,
   } = useScrollback(prefs?.cleared ? undefined : r.history, scroller, r.letters, undefined, peer);
+  const stickerItems = visualPlacements(items);
   const latest = items.at(-1)?.id;
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -265,6 +269,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                 )}
                 <PreviewLetter
                   className={'peek-letter' + (mine ? ' own' : '') + (selected ? ' targeted' : '')}
+                  anchor={interactive && activeIds.has(m.id) ? m.id : undefined}
                   onReply={interactive ? () => beginReply(m) : undefined}
                   onReact={interactive && activeIds.has(m.id) ? () => beginReaction(m) : undefined}
                 >
@@ -272,7 +277,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                     <small className="peek-quote">{preview(items.find((v) => v.id === m.reply)) || 'Reply'}</small>
                   )}
                   <RichEmoji text={preview(m)} />
-                  {!hidden && <PlacedStickers items={m.placements}/>}
+                  {!hidden && <PlacedStickers items={stickerItems.get(m.id)} />}
                   <time>
                     {clock(m.at)}
                     {mine && <span className="peek-status">{messageStatus(m, r, peer)}</span>}
@@ -299,6 +304,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
             </div>
           )}
         </div>
+        <SharedChatStickers canvas={scroller} messages={items} />
         {away && !composing && !target && (
           <button
             className="peek-jump"
@@ -314,7 +320,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
             <ChevronDown size={20} />
           </button>
         )}
-        {target && canReply && (
+        {target && canReply && !placing && (
           <div
             className="peek-reactions"
             role="group"
@@ -352,6 +358,15 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                 close={() => expand(false)}
                 back={() => expand(false)}
               >
+                <button
+                  className="placement-entry"
+                  onClick={() => {
+                    expand(false);
+                    place(true);
+                  }}
+                >
+                  Place sticker
+                </button>
                 <EmojiBoard
                   close={() => expand(false)}
                   insert={react}
@@ -361,14 +376,23 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                 />
               </Sheet>
             )}
-            <button className="peek-remove-reaction" onClick={()=>place(true)}>Place sticker</button>
-            {placing && <DirectPlacement message={target} peer={peer} close={()=>{place(false);reactTo(undefined)}}/>}
             {target.reactions?.[user.id] && (
               <button className="peek-remove-reaction" onClick={() => react('')}>
                 Remove reaction
               </button>
             )}
           </div>
+        )}
+        {target && canReply && placing && (
+          <DirectPlacement
+            message={target}
+            canvas={scroller}
+            peer={peer}
+            close={() => {
+              place(false);
+              reactTo(undefined);
+            }}
+          />
         )}
         {composing && !target && canReply && (
           <form

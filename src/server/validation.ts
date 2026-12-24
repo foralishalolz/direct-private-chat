@@ -33,7 +33,16 @@ const stamp = z
   .max(48)
   .refine((s) => isSticker(s) || isEmoji(s));
 const offset = z.number().int().min(0).max(100);
-export const placement = z.object({ value: stamp, x: offset, y: offset });
+export const placement = z
+  .object({
+    value: stamp,
+    x: offset,
+    y: offset,
+    scope: z.enum(['message', 'chat']).optional(),
+    target: id.optional(),
+    size: z.number().int().min(18).max(180).optional(),
+  })
+  .refine((p) => !p.target || p.scope === 'message');
 export const packSchema = z.object({
   name: z.string().trim().min(1).max(40),
   items: z

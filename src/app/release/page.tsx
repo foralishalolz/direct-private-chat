@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.58.0 · BkCho release guide',
+  title: 'bitchat 2.59.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,11 +46,10 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.58.0 <span>BkCho</span>
+            bitchat 2.59.0 <span>BkCho</span>
           </h1>
           <p>
-            The emoji keyboard keeps all illustrated expressions without automatic movement or extra category tabs.
-            Instants has a refreshed camera layout and a clearer photo review.
+            Open React to drag any supported emoji or sticker into the chat. Resize it and post it on a message or in open chat space.
           </p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">

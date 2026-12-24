@@ -308,6 +308,7 @@ export function EmojiBoard({
                   key={key}
                   type="button"
                   aria-label={name}
+                  data-placement-token={key}
                   aria-pressed={current === key}
                   onClick={() => select(key, false)}
                 >
@@ -383,6 +384,7 @@ export function EmojiBoard({
                 <button
                   key={k}
                   type="button"
+                  data-placement-token={k}
                   aria-label={expressionMap.get(k)?.name || k}
                   title={expressionMap.get(k)?.name || k}
                   aria-pressed={picking ? current === k : undefined}

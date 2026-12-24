@@ -1,3 +1,4 @@
+import { SharedChatStickers, visualPlacements } from './Placement';
 import { composerDraft } from './composer-drafts';
 import { Bookmark, Camera, X } from './symbols';
 import dynamic from 'next/dynamic';
@@ -14,7 +15,7 @@ import { Notebook } from './Notebook';
 import { Private } from './Private';
 import { Selection, Saved } from './Select';
 import { CalendarClock, Gift, BookOpen, ListChecks, LockKeyhole, CheckCircle2 } from 'lucide-react';
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CircleDashed, Image as Picture, Palette, PenLine, Keyboard, Tag } from 'lucide-react';
 import { fonts, typefaces, preview, real, screenEffects, themes, uid, type Draft, type Letter } from '@/lib/model';
 import { useApp } from './store';
@@ -487,6 +488,16 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
     if (el && bottom.current && live.connected) el.scrollTop = el.scrollHeight;
   }, [live.preview, live.connected]);
 
+  const stickerItems = useMemo(() => visualPlacements(m), [m]);
+  const stickerAnchors = useMemo(
+    () =>
+      new Set(
+        r.letters
+          .filter((l) => !l.sending && !l.failed && !l.ephemeral && l.kind !== 'once' && l.fx !== 'Invisible Ink')
+          .map((l) => l.id),
+      ),
+    [r.letters],
+  );
   return (
     <div className={`chat full crystal scene-${index} ${r.vanish ? 'vanish' : ''} `}>
       <Wallpaper look={r.vanish ? { theme: themes[7] } : look} />
@@ -538,6 +549,8 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 {stamp && <Timestamp at={l.at} />}
                 <Bubble
                   m={l}
+                  stickerItems={stickerItems.get(l.id)}
+                  stickerAnchor={stickerAnchors.has(l.id) ? l.id : undefined}
                   quoted={l.reply ? messageById.get(l.reply) : undefined}
                   tail={!next || next.by !== l.by || next.at - l.at > 3600000}
                   start={stamp || prev?.by !== l.by}
@@ -586,6 +599,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           )}
         </div>
       </div>
+      <SharedChatStickers canvas={list} messages={m} />
       <div className="composer-wrap">
         {live.bar}
         {jump && (
@@ -891,7 +905,12 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           close={close}
           selfie={!!selfieReply}
           send={(url, onceType) => {
-            const shot = { kind: 'once' as const, url, onceType, text: 'Instant' };
+            const shot = {
+              kind: 'once' as const,
+              url,
+              onceType,
+              text: 'Instant',
+            };
             if (!selfieReply) return message(shot);
             // A camera reaction must leave the text composer and reply target intact.
             send(id, { ...shot, reply: selfieReply });
@@ -988,6 +1007,7 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
       {chosen && (
         <Tapbacks
           m={chosen}
+          canvas={list}
           close={() => setTarget('')}
           reply={() => respond(chosen)}
           undo={() => undo(chosen)}

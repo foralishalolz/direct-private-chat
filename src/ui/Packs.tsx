@@ -188,7 +188,12 @@ export function Collections({
                   </div>
                   <div className="stamp-grid">
                     {p.items.map((v, i) => (
-                      <button key={v} aria-label={p.name + ' sticker ' + (i + 1)} onClick={() => pick(v)}>
+                      <button
+                        key={v}
+                        aria-label={p.name + ' sticker ' + (i + 1)}
+                        data-placement-token={v}
+                        onClick={() => pick(v)}
+                      >
                         <Stamp value={v} />
                       </button>
                     ))}

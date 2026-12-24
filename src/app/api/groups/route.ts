@@ -47,8 +47,10 @@ const schema = z.discriminatedUnion('op', [
     options: z.array(z.string().trim().min(1).max(90)).min(2).max(6).optional(),
   }),
   z.object({
-    op: z.literal('place'), gid: uuid, id: uuid,
-    placement: placement.refine(p => isEmoji(p.value) || isPack(p.value)).nullable(),
+    op: z.literal('place'),
+    gid: uuid,
+    id: uuid,
+    placement: placement.refine((p) => isEmoji(p.value) || isPack(p.value)).nullable(),
   }),
   z.object({ op: z.literal('edit'), gid: uuid, id: uuid, body: text }),
   z.object({ op: z.enum(['delete', 'pin']), gid: uuid, id: uuid }),
@@ -139,9 +141,10 @@ export async function GET(req: Request) {
       for (const map of [post.reactions, post.placements, post.poll?.votes])
         if (map) for (const id of Object.keys(map)) if (!ids.has(id)) delete map[id];
       // Keep the viewer's editing handle, omit other members' IDs from sticker data.
-      if (post.placements) post.placements = Object.fromEntries(
-        Object.entries(post.placements).map(([id, item], index) => [id === a.id ? id : String(index), item]),
-      );
+      if (post.placements)
+        post.placements = Object.fromEntries(
+          Object.entries(post.placements).map(([id, item], index) => [id === a.id ? id : String(index), item]),
+        );
     }
     return Response.json(
       {
@@ -312,10 +315,20 @@ export async function POST(req: Request) {
         if (b.op === 'place') {
           // A reserved key in the locked post's JSONB keeps stickers separate
           // from ordinary UUID reaction keys without modifying the schema.
+          if (b.placement?.target && b.placement.target !== b.id) {
+            const target = await tx.query(
+              `select t.id from bkcho.chat_posts t join bkcho.accounts p on t.author=p.id where t.gid=$3 and t.id=$4 and ${visible}`,
+              [a.id, a.blocked, gid, b.placement.target],
+            );
+            if (!target.rowCount) throw new HttpError('Sticker target unavailable.', 404);
+          }
           const placements = p.placements || {};
           if (b.placement) placements[a.id] = b.placement;
           else delete placements[a.id];
-          await tx.query("update bkcho.chat_posts set reactions=jsonb_set(reactions,'{_placements}',$1::jsonb) where id=$2", [placements, b.id]);
+          await tx.query(
+            "update bkcho.chat_posts set reactions=jsonb_set(reactions,'{_placements}',$1::jsonb) where id=$2",
+            [placements, b.id],
+          );
         } else if (b.op === 'react') {
           if (!b.reaction || (b.mode !== 'set' && p.reactions[a.id] === b.reaction)) delete p.reactions[a.id];
           else p.reactions[a.id] = b.reaction;

@@ -244,10 +244,10 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         : action.op === 'place'
           ? action.placement?.value
           : action.op === 'react'
-          ? action.text
-          : action.op === 'stroke'
-            ? action.stroke.stamp
-            : undefined;
+            ? action.text
+            : action.op === 'stroke'
+              ? action.stroke.stamp
+              : undefined;
     const bundle = action.op === 'send' ? action.message.bundle : undefined;
     if (bundle && action.op === 'send') action.message.text = 'Sticker pack · ' + bundle.name;
     if (bundle || (stickers.length && action.op === 'send' && action.message.kind === 'sticker')) {
@@ -434,6 +434,16 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       )
         throw new HttpError('Message unavailable.', 404);
       if (letter && letter.at <= (current.room.cleared?.[a.id] || 0)) throw new HttpError('Message unavailable.', 404);
+    }
+    if (action.op === 'place' && action.placement?.target) {
+      const targetId = action.placement.target;
+      const target = current.room.letters.find((m) => m.id === targetId);
+      if (
+        !target ||
+        target.at <= Math.max(a.desk.prefs[peer]?.cleared || 0, current.room.cleared?.[a.id] || 0) ||
+        (target.ephemeral && target.at <= now - dayMs)
+      )
+        throw new HttpError('Sticker target unavailable.', 404);
     }
     if (action.op === 'arcade') {
       if (!changeBoard(current.room, action, a.id, peer, now, () => randomInt(1, 7)))

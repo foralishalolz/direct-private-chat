@@ -6,6 +6,7 @@ import { ChatVideo } from './Video';
 import { activeTouch } from '@/lib/connection';
 import { titles, isGame, matchStatus } from '@/lib/match';
 import { Gem, Stamp, RichEmoji } from './GlassEmoji';
+import type { Placements } from '@/lib/stickers';
 import { customStamp } from '@/lib/stickers';
 import { copySticker } from './sticker-upload';
 import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
@@ -13,7 +14,7 @@ import { Report } from './Safety';
 import { isSolo } from './GlassEmoji';
 import { DirectPlacement, PlacedStickers } from './Placement';
 import { Flag, BookmarkPlus, Sticker } from 'lucide-react';
-import { memo, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { memo, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { ChevronRight, Copy, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import { clock, dayLabel, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
 import { useApp } from './store';
@@ -397,6 +398,8 @@ export const Bubble = memo(
   function Bubble({
     quoted,
     m,
+    stickerItems,
+    stickerAnchor,
     tail,
     start,
     receipt,
@@ -408,6 +411,8 @@ export const Bubble = memo(
     removed,
   }: {
     m: Letter;
+    stickerItems?: Placements;
+    stickerAnchor?: string;
     quoted?: Letter;
     tail: boolean;
     start: boolean;
@@ -540,6 +545,7 @@ export const Bubble = memo(
                 }
               }
             }}
+            data-sticker-anchor={stickerAnchor}
             title={new Date(m.at).toLocaleString()}
             className={`msg-bubble ${mine ? 'mine' : 'from'} ${tail ? 'tail' : ''} ${isEmoji ? 'big-emoji' : ''} ${photo ? 'photo-bubble' : ''} ${m.kind || ''} ${cssName(m.fx)}`}
           >
@@ -557,7 +563,7 @@ export const Bubble = memo(
               </button>
             )}
             <Content m={m} space={space} selfie={selfie} />
-            <PlacedStickers items={m.placements} />
+            <PlacedStickers items={stickerItems} />
             {['photo', 'audio', 'video'].includes(m.kind || '') && m.fx === 'Invisible Ink' && <InvisibleInk />}
             <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
               {clock(m.at)}
@@ -615,6 +621,8 @@ export const Bubble = memo(
   },
   (a, b) =>
     a.m === b.m &&
+    a.stickerItems === b.stickerItems &&
+    a.stickerAnchor === b.stickerAnchor &&
     a.quoted === b.quoted &&
     a.tail === b.tail &&
     a.start === b.start &&
@@ -624,12 +632,14 @@ export const Bubble = memo(
 
 export function Tapbacks({
   m,
+  canvas,
   close,
   reply,
   edit,
   undo,
 }: {
   m: Letter;
+  canvas: RefObject<HTMLDivElement | null>;
   close: () => void;
   reply: () => void;
   edit: () => void;
@@ -664,10 +674,16 @@ export function Tapbacks({
     }
     close();
   }
-  if (placing) return <DirectPlacement peer={chatId} message={m} close={close} />;
+  if (placing) return <DirectPlacement peer={chatId} message={m} canvas={canvas} close={close} />;
   if (more)
     return (
       <Sheet title="React" close={close} back={() => setMore(false)} className="stamp-sheet reaction-sheet">
+        {!m.failed && !m.sending && (
+          <button className="placement-entry" onClick={() => place(true)}>
+            <Sticker size={19} />
+            Place sticker
+          </button>
+        )}
         <EmojiBoard close={close} picking insert={react} select={react} current={m.reactions?.[user.id]} />
       </Sheet>
     );
@@ -729,11 +745,6 @@ export function Tapbacks({
         <Row onClick={() => setMore(true)} end={<SmilePlus size={19} />}>
           React
         </Row>
-        {!m.failed && !m.sending && (
-          <Row onClick={() => place(true)} end={<Sticker size={19} />}>
-            Place sticker
-          </Row>
-        )}
         {m.reactions?.[user.id] && (
           <Row
             onClick={() => react('')}

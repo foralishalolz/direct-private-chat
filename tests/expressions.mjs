@@ -322,11 +322,19 @@ try {
   const photo = r.locator('#letter-' + photoId + ' .msg-bubble');
   await photo.locator('img').waitFor();
   await photo.click({ delay: 510 });
+  assert.equal(await btn(r, 'Place sticker').count(), 0);
+  await btn(r, 'React').click();
   await btn(r, 'Place sticker').click();
   await btn(r, 'Love').click();
-  await btn(r, 'Kiss and blush').click();
-  const position = r.locator('.placement-target');
-  await position.click({ position: { x: 55, y: 64 } });
+  const token = btn(r, 'Kiss and blush');
+  await token.scrollIntoViewIfNeeded();
+  const start = await token.boundingBox(),
+    target = await photo.boundingBox();
+  await r.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await r.mouse.down();
+  await r.mouse.move(target.x + target.width * 0.4, target.y + target.height * 0.5, { steps: 12 });
+  await r.mouse.up();
+  await btn(r, 'Enlarge sticker').click();
   await shot(r, 'PlaceSticker');
   await btn(r, 'Post sticker').click();
   const placed = p.locator('#letter-' + photoId + ' .sticker-on .pair');
@@ -334,16 +342,46 @@ try {
   assert.equal(await placed.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
   await shot(p, 'Placed');
   const placement = (await room(a, b)).letters.at(-1).placements[b.id];
-  assert(placement.x > 15 && placement.x < 65 && placement.y > 18 && placement.y < 70);
+  assert.equal(placement.scope, 'message');
+  assert.equal(placement.target, photoId);
+  assert.equal(placement.size, 62);
+  assert(placement.x > 30 && placement.x < 50 && placement.y > 40 && placement.y < 60);
   await r.reload();
   await open(r);
   await photo.locator('.sticker-on .pair').waitFor();
   await photo.click({ button: 'right' });
+  await btn(r, 'React').click();
+  await btn(r, 'Place sticker').click();
+  const position = r.locator('.placement-target');
+  // Find a blank position in the visible conversation, never the toolbar.
+  const spot = await position.evaluate((el) => {
+    const bounds = el.getBoundingClientRect();
+    const anchors = [...document.querySelectorAll('[data-sticker-anchor]')].map((e) => e.getBoundingClientRect());
+    for (let y = 0.28; y < 0.9; y += 0.09)
+      for (let x = 0.1; x < 0.95; x += 0.1) {
+        const a = bounds.left + bounds.width * x,
+          b = bounds.top + bounds.height * y;
+        if (!anchors.some((r) => a >= r.left && a <= r.right && b >= r.top && b <= r.bottom))
+          return { x: bounds.width * x, y: bounds.height * y };
+      }
+    throw Error('No blank space');
+  });
+  await position.click({ position: spot });
+  await btn(r, 'Shrink sticker').click();
+  await btn(r, 'Update sticker').click();
+  await p.locator('.chat-sticker-layer .sticker-on .pair').waitFor();
+  const floating = (await room(a, b)).letters.at(-1).placements[b.id];
+  assert.equal(floating.scope, 'chat');
+  assert.equal(floating.size, 52);
+  await p.reload();
+  await open(p);
+  await p.locator('.chat-sticker-layer .sticker-on .pair').waitFor();
+  await photo.click({ button: 'right' });
+  await btn(r, 'React').click();
   await btn(r, 'Place sticker').click();
   await btn(r, 'Remove sticker').click();
-  await placed.waitFor({ state: 'detached' });
-  await photo.locator('img').waitFor();
-  console.log('Shared photo sticker, reload, position and removal passed');
+  await p.locator('.chat-sticker-layer .sticker-on').waitFor({ state: 'detached' });
+  console.log('Shared sticker drag, resize, message anchoring, free placement, reload and removal passed');
   await p.reload();
   await r.reload();
   await p.locator('.inbox-views').getByRole('button', { name: 'Groups', exact: true }).click();
@@ -366,6 +404,7 @@ try {
   await btn(p, 'Lovestruck kiss').click();
   await r.locator('.club-reactions .fun-face').waitFor();
   await p.locator('.club-expression').click({ button: 'right' });
+  await btn(p, 'More group reactions').click();
   await btn(p, 'Place sticker').click();
   await btn(p, 'Stickers').click();
   await btn(p, 'Smitten').click();

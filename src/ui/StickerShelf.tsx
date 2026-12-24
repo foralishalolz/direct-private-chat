@@ -314,6 +314,7 @@ export function StickerShelf({
                 key={item.id}
                 aria-label={item.name}
                 title={item.name}
+                data-placement-token={!editing && !chosen ? tokenFor(item) : undefined}
                 onClick={() => (editing ? ask(item) : pick(tokenFor(item)))}
               >
                 <Stamp value={tokenFor(item)} label={item.name} />
@@ -437,6 +438,7 @@ export function StickerShelf({
                       title={item.name}
                       aria-label={item.name}
                       aria-pressed={chosen?.includes(tokenFor(item))}
+                      data-placement-token={!editing && !chosen ? tokenFor(item) : undefined}
                       onClick={() => (editing ? ask(item) : pick(tokenFor(item)))}
                     >
                       <Stamp value={tokenFor(item)} label={item.name} />
@@ -475,6 +477,7 @@ export function StickerShelf({
                       key={value}
                       aria-label={name}
                       aria-pressed={chosen?.includes(value)}
+                      data-placement-token={!chosen && !editing ? value : undefined}
                       onClick={() => pick(value)}
                     >
                       {chosen?.includes(value) && <i>{chosen.indexOf(value) + 1}</i>}
