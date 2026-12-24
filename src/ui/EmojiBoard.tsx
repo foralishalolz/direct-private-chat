@@ -32,9 +32,6 @@ import { useEscape } from './UI';
 import './emoji.css';
 const categories = [
   ['Faces', LayoutGrid],
-  ['Basics', Smile],
-  ['Couples', Heart],
-  ['Animated', Sparkles],
   ['Love', Heart],
   ['Fun faces', Laugh],
   ['People', Hand],
@@ -137,10 +134,8 @@ export function EmojiBoard({
   const [limit, extend] = useState(144);
   const { desk, update, buzz, user } = useApp();
   const [category, choose] = useState(0),
-    [value, search] = useState(''),
-    [pop, show] = useState('');
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null),
-    grid = useRef<HTMLDivElement>(null);
+    [value, search] = useState('');
+  const grid = useRef<HTMLDivElement>(null);
   const query = value.trim().toLowerCase(),
     recent = useMemo(() => desk.recentEmoji || [], [desk.recentEmoji]);
   const [retry, refresh] = useState(0);
@@ -153,7 +148,10 @@ export function EmojiBoard({
     const abort = new AbortController();
     const again = () => refresh((n) => n + 1);
     window.addEventListener('online', again);
-    void fetch('/emoji-art/keyboard.json', { signal: abort.signal, cache: retry ? 'reload' : 'default' })
+    void fetch('/emoji-art/keyboard.json', {
+      signal: abort.signal,
+      cache: retry ? 'reload' : 'default',
+    })
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
@@ -178,9 +176,6 @@ export function EmojiBoard({
     const cat = categories[category]?.[0] || 'Faces';
     if (!query) {
       if (category === -1) return recent;
-      if (cat === 'Basics') return [...new Set([...favorite, ...(library?.Faces || []).map(glyph)])];
-      if (cat === 'Couples') return [...illustrated, ...special, ...morePairs];
-      if (cat === 'Animated') return [...new Set([...animated, ...animatedGlyphs])];
       if (cat === 'Fun faces') return fun;
       const group = library?.[cat]?.map(glyph) || [];
       if (cat === 'Faces')
@@ -266,18 +261,9 @@ export function EmojiBoard({
     grid.current?.scrollTo({ top: 0 });
   }
   useEscape(close);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
   function add(key: string) {
     insert(key);
-    show(key);
     buzz(7);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => show(''), 300);
     update((d) => {
       d.recentEmoji = [key, ...(d.recentEmoji || []).filter((e) => e !== key)].slice(0, 24);
     });
@@ -389,23 +375,7 @@ export function EmojiBoard({
             {select && !builtInOnly && (category === 0 || !!query) && (
               <StickerShelf key={user.id} kind="emoji" select={select} term={query} />
             )}
-            {!query && category >= 0 && category <= 3 ? (
-              <div className="face-shortcuts rail">
-                {categories.slice(0, 4).map(([title], i) => (
-                  <button
-                    key={title}
-                    aria-label={i === 0 ? 'Featured faces' : title}
-                    aria-pressed={i === category}
-                    onClick={() => {
-                      choose(i);
-                      startGrid();
-                    }}
-                  >
-                    {title}
-                  </button>
-                ))}
-              </div>
-            ) : (
+            {(query || category !== 0) && (
               <h4>{query ? 'Search results' : category === -1 ? 'Frequently used' : categories[category]?.[0]}</h4>
             )}
             <div className="emoji-keys" key={category + ':' + query}>
@@ -416,7 +386,6 @@ export function EmojiBoard({
                   aria-label={expressionMap.get(k)?.name || k}
                   title={expressionMap.get(k)?.name || k}
                   aria-pressed={picking ? current === k : undefined}
-                  className={pop === k ? 'key-jump' : ''}
                   onClick={() => add(k)}
                 >
                   <Gem glyph={k} />
@@ -440,25 +409,26 @@ export function EmojiBoard({
           </div>
           <div className="emoji-row emoji-groups">
             <div className="all-groups rail">
-              {[['Recent', Clock3] as const, ...categories].map(([title, I], i) =>
-                i >= 2 && i <= 4 ? null : (
-                  <button
-                    key={title}
-                    aria-label={title}
-                    disabled={i === 0 && !recent.length}
-                    aria-pressed={!query && i === category + 1}
-                    title={title}
-                    onClick={(e) => {
-                      e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                      choose(i - 1);
-                      search('');
-                      startGrid();
-                    }}
-                  >
-                    <I size={20} />
-                  </button>
-                ),
-              )}
+              {[['Recent', Clock3] as const, ...categories].map(([title, I], i) => (
+                <button
+                  key={title}
+                  aria-label={title}
+                  disabled={i === 0 && !recent.length}
+                  aria-pressed={!query && i === category + 1}
+                  title={title}
+                  onClick={(e) => {
+                    e.currentTarget.scrollIntoView({
+                      block: 'nearest',
+                      inline: 'nearest',
+                    });
+                    choose(i - 1);
+                    search('');
+                    startGrid();
+                  }}
+                >
+                  <I size={20} />
+                </button>
+              ))}
             </div>
             {!picking && (
               <button type="button" aria-label="Backspace" onClick={() => insert('')}>

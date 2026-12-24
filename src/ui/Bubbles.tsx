@@ -5,7 +5,7 @@ import { Picture } from './Picture';
 import { ChatVideo } from './Video';
 import { activeTouch } from '@/lib/connection';
 import { titles, isGame, matchStatus } from '@/lib/match';
-import { Gem, Stamp, RichEmoji, burst } from './GlassEmoji';
+import { Gem, Stamp, RichEmoji } from './GlassEmoji';
 import { customStamp } from '@/lib/stickers';
 import { copySticker } from './sticker-upload';
 import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
@@ -537,7 +537,7 @@ export const Bubble = memo(
                   video.loop = false;
                   if (video.paused) void video.play().catch(() => {});
                   else video.pause();
-                } else burst(node);
+                }
               }
             }}
             title={new Date(m.at).toLocaleString()}
@@ -557,7 +557,7 @@ export const Bubble = memo(
               </button>
             )}
             <Content m={m} space={space} selfie={selfie} />
-            <PlacedStickers items={m.placements}/>
+            <PlacedStickers items={m.placements} />
             {['photo', 'audio', 'video'].includes(m.kind || '') && m.fx === 'Invisible Ink' && <InvisibleInk />}
             <time className="sr-only" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>
               {clock(m.at)}
@@ -639,7 +639,7 @@ export function Tapbacks({
   const mine = m.by === user.id;
   const [saving, wait] = useState(false);
   const pressedHere = useRef(false);
-  const [placing,place] = useState(false);
+  const [placing, place] = useState(false);
   const [more, setMore] = useState(false),
     [report, reporting] = useState(false);
   useEscape(close);
@@ -664,7 +664,7 @@ export function Tapbacks({
     }
     close();
   }
-  if (placing) return <DirectPlacement peer={chatId} message={m} close={close}/>;
+  if (placing) return <DirectPlacement peer={chatId} message={m} close={close} />;
   if (more)
     return (
       <Sheet title="React" close={close} back={() => setMore(false)} className="stamp-sheet reaction-sheet">
@@ -694,15 +694,7 @@ export function Tapbacks({
     >
       <div className="tap-bar glass pop" role="group" aria-label="Quick reactions">
         {['❤️', '😂', '😮', '😢', '🔥', '👍'].map((v) => (
-          <button
-            key={v}
-            aria-label={v}
-            aria-pressed={m.reactions?.[user.id] === v}
-            onClick={(e) => {
-              if (m.reactions?.[user.id] !== v) burst(e.currentTarget);
-              react(v);
-            }}
-          >
+          <button key={v} aria-label={v} aria-pressed={m.reactions?.[user.id] === v} onClick={() => react(v)}>
             <Stamp value={v} />
           </button>
         ))}
@@ -737,7 +729,11 @@ export function Tapbacks({
         <Row onClick={() => setMore(true)} end={<SmilePlus size={19} />}>
           React
         </Row>
-        {!m.failed && !m.sending && <Row onClick={()=>place(true)} end={<Sticker size={19}/>}>Place sticker</Row>}
+        {!m.failed && !m.sending && (
+          <Row onClick={() => place(true)} end={<Sticker size={19} />}>
+            Place sticker
+          </Row>
+        )}
         {m.reactions?.[user.id] && (
           <Row
             onClick={() => react('')}

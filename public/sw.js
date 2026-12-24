@@ -1,4 +1,4 @@
-// bitchat 2.57. No signed-in responses or chats are stored in Cache Storage.
+// bitchat 2.58. No signed-in responses or chats are stored in Cache Storage.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   const stale = (await caches.keys()).filter(key => key.startsWith('bitchat-shell-'));

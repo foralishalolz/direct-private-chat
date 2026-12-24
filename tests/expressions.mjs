@@ -53,7 +53,15 @@ try {
   await post(b.c, 'sync', {
     op: 'room',
     peer: a.id,
-    action: { op: 'send', message: { id: randomUUID(), by: b.id, at: Date.now(), text: 'Hello back' } },
+    action: {
+      op: 'send',
+      message: {
+        id: randomUUID(),
+        by: b.id,
+        at: Date.now(),
+        text: 'Hello back',
+      },
+    },
   });
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -86,7 +94,9 @@ try {
   await r.route('**/expressions/extras-v1.webp', (route) =>
     ++attemptsAtSheet === 1 ? route.abort() : route.continue(),
   );
-  await r.route('**/emoji-art/keyboard.json', (route) => route.abort(), { times: 1 });
+  await r.route('**/emoji-art/keyboard.json', (route) => route.abort(), {
+    times: 1,
+  });
   await btn(r, 'Emoji').click();
   await r.locator('.emoji-keys .extra-face').first().waitFor();
   assert(attemptsAtSheet >= 2);
@@ -98,11 +108,14 @@ try {
   assert.match(await face.evaluate((n) => getComputedStyle(n).backgroundImage), /faces-v2/);
   await r.locator('.emoji-keys button[aria-label="🤒"] .fun-face').waitFor();
   await shot(r, 'Keyboard');
-  await btn(r, 'Basics').click();
-  await r.locator('.emoji-keys .awaiting-art').first().waitFor({ state: 'detached' });
-  assert.equal(await r.locator('.emoji-keys button:nth-child(-n+40) > .has-art').count(), 0);
-  await shot(r, 'Basics');
-  await btn(r, 'Couples').click();
+  assert.equal(await r.locator('.face-shortcuts').count(), 0);
+  for (const label of ['Basics', 'Couples', 'Animated']) assert.equal(await btn(r, label).count(), 0);
+  const firstGem = r.locator('.emoji-keys .liquid-gem').first();
+  await firstGem.hover();
+  assert.equal(await firstGem.evaluate((el) => getComputedStyle(el).animationName), 'none');
+  await r.waitForTimeout(300);
+  assert.equal(await firstGem.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
+  await btn(r, 'Love').click();
   await r.locator('.emoji-keys .pair').first().waitFor();
   await r.locator('.emoji-keys .couple-moment').first().waitFor();
   await r.locator('.emoji-keys .couple-moment').nth(31).waitFor({ state: 'attached' });
@@ -149,8 +162,11 @@ try {
   await tease.waitFor();
   assert.equal(await tease.textContent(), '😋\u200d👅');
   assert.equal((await room(a, b)).letters.at(-1).text, '😋\u200d👅');
-  assert.deepEqual(await tease.evaluate((n) => getComputedStyle(n).animationIterationCount), '1, 3');
-  console.log('Couples preview, backspace, delivery and finite animation passed');
+  assert.equal(await tease.evaluate((n) => getComputedStyle(n).animationName), 'none');
+  await tease.click();
+  assert.equal(await p.locator('.gem-burst').count(), 0);
+  assert.equal(await tease.evaluate((n) => n.getAnimations({ subtree: true }).length), 0);
+  console.log('Category row removed, static picker, couple artwork, backspace, delivery and no tap bursts passed');
   // A solo emoji used to grow reaction artwork to the message font size.
   // Keep the other browser's sync polling offline to exercise the event itself.
   const bubble = r
@@ -166,7 +182,10 @@ try {
   });
   await btn(r, 'React').waitFor({ timeout: 2500 });
   await r.waitForTimeout(140);
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
   await btn(r, 'React').waitFor();
   assert.equal(await r.getByText('Decorate', { exact: true }).count(), 0);
   await shot(r, 'Menu');
@@ -222,7 +241,7 @@ try {
   const waving = p.locator('.solo-glyph [data-motion=wave]');
   await waving.waitFor();
   assert.equal(await waving.textContent(), '👋🏽');
-  assert.match(await waving.evaluate((n) => getComputedStyle(n).animationName), /ec-wave/);
+  assert.equal(await waving.evaluate((n) => getComputedStyle(n).animationName), 'none');
   await shot(r, 'WaveMessage');
   console.log(
     'Live reaction without polling, retry after lost response, dual reactions, removal and waving hand passed',
@@ -242,6 +261,7 @@ try {
   await btn(p, 'Send').click();
   const fun = r.locator('.solo-glyph .fun-face');
   await fun.waitFor();
+  assert.equal(await fun.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
   assert.equal(await fun.getAttribute('aria-label'), 'Lovestruck kiss');
   await shot(r, 'Sent');
   await btn(r, 'Emoji').click();
@@ -289,14 +309,21 @@ try {
     peer: b.id,
     action: {
       op: 'send',
-      message: { id: photoId, by: a.id, at: Date.now(), kind: 'photo', url: (await upload.json()).url, text: 'Photo' },
+      message: {
+        id: photoId,
+        by: a.id,
+        at: Date.now(),
+        kind: 'photo',
+        url: (await upload.json()).url,
+        text: 'Photo',
+      },
     },
   });
   const photo = r.locator('#letter-' + photoId + ' .msg-bubble');
   await photo.locator('img').waitFor();
   await photo.click({ delay: 510 });
   await btn(r, 'Place sticker').click();
-  await btn(r, 'Couples').click();
+  await btn(r, 'Love').click();
   await btn(r, 'Kiss and blush').click();
   const position = r.locator('.placement-target');
   await position.click({ position: { x: 55, y: 64 } });
@@ -304,6 +331,7 @@ try {
   await btn(r, 'Post sticker').click();
   const placed = p.locator('#letter-' + photoId + ' .sticker-on .pair');
   await placed.waitFor();
+  assert.equal(await placed.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
   await shot(p, 'Placed');
   const placement = (await room(a, b)).letters.at(-1).placements[b.id];
   assert(placement.x > 15 && placement.x < 65 && placement.y > 18 && placement.y < 70);

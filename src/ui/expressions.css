@@ -297,60 +297,6 @@
 .gem-orbit {
   display: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stage:not(.reduced) .solo-glyph .liquid-gem[data-motion]:not(.tongue) {
-    animation:
-      pop-solo 0.48s var(--spring) both,
-      var(--act, emoji-tilt) 1.78s 0.48s ease-in-out 3;
-  }
-  .stage:not(.reduced) .solo-glyph .fun-eyes {
-    animation: ec-blink 1.78s 0.48s ease-in-out 3;
-  }
-  .stage:not(.reduced) .solo-glyph .fun-mouth {
-    animation: ec-talk 1.78s 0.48s ease-in-out 3;
-  }
-  .stage:not(.reduced) .solo-glyph .gem-orbit {
-    display: block;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-  .stage:not(.reduced) .solo-glyph .gem-orbit:before,
-  .stage:not(.reduced) .solo-glyph .gem-orbit:after {
-    position: absolute;
-    top: 18%;
-    left: 77%;
-    opacity: 0;
-    font-size: 0.23em;
-    line-height: 1;
-    content: attr(data-a);
-    animation: ec-rise 1.78s 0.5s ease-out 3;
-  }
-  .stage:not(.reduced) .solo-glyph .gem-orbit:after {
-    content: attr(data-b);
-    left: 0;
-    top: 37%;
-    font-size: 0.19em;
-    animation-delay: 0.84s;
-    --drift: -35%;
-  }
-  .stage:not(.reduced) .solo-glyph :is([data-motion='rain'], [data-motion='laugh']) .gem-orbit::before,
-  .stage:not(.reduced) .solo-glyph :is([data-motion='rain'], [data-motion='laugh']) .gem-orbit::after {
-    top: 48%;
-    animation-name: ec-drip;
-  }
-  @media (hover: hover) {
-    .stage:not(.reduced) .emoji-keys button:is(:hover, :focus-visible) .liquid-gem {
-      animation: var(--act, emoji-tilt) 1.32s ease-in-out 1;
-    }
-    .stage:not(.reduced) .emoji-keys button:is(:hover, :focus-visible) .fun-eyes {
-      animation: ec-blink 1.25s ease-in-out 1;
-    }
-  }
-  .stage:not(.reduced) .reactions > span > .liquid-gem[data-motion='wave'] {
-    animation: ec-wave 0.85s ease-in-out 2 !important;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .stage .emoji-board *,
   .stage .big-emoji .typed-text,
@@ -647,25 +593,6 @@
 .liquid-gem[data-motion='drizzle'] {
   --act: ec-drizzle;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stage:not(.reduced) .solo-glyph [data-motion='drizzle'] .gem-orbit::before,
-  .stage:not(.reduced) .solo-glyph [data-motion='drizzle'] .gem-orbit::after {
-    top: -10%;
-    animation-name: ec-shower;
-  }
-  .stage:not(.reduced) .solo-glyph [data-motion='groove'] .gem-orbit::before,
-  .stage:not(.reduced) .solo-glyph [data-motion='groove'] .gem-orbit::after {
-    animation-name: ec-melody;
-  }
-  .stage:not(.reduced) .solo-glyph [data-motion='snuggle'] .gem-orbit::before,
-  .stage:not(.reduced) .solo-glyph [data-motion='snuggle'] .gem-orbit::after {
-    top: 10%;
-    animation-name: ec-drift;
-  }
-  .stage:not(.reduced) :is(.club-reactions, .letter .reactions) .liquid-gem.affection {
-    animation: var(--act) 1.45s ease-in-out 2 !important;
-  }
-}
 @keyframes ec-snuggle {
   0%,
   76%,
@@ -943,40 +870,36 @@
     rotate: 10deg;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stage:not(.reduced) :is(.solo-glyph, .sticker-on, .emoji-keys button:hover) .pair .art-layers > :first-child {
-    animation: nuzzle-left 1.78s 0.48s ease-in-out 3 !important;
-  }
-  .stage:not(.reduced) :is(.solo-glyph, .sticker-on, .emoji-keys button:hover) .pair .art-layers > :nth-child(2) {
-    animation: nuzzle-right 1.78s 0.48s ease-in-out 3 !important;
-  }
-  .stage:not(.reduced) :is(.solo-glyph, .sticker-on, .emoji-keys button:hover) .layered .art-layers > :last-child {
-    animation: charm-rise 1.78s 0.48s ease-in-out 3 !important;
-  }
-  .stage:not(.reduced) :is(.sticker-on, .emoji-keys button:nth-child(-n + 8)) > .liquid-gem[data-motion] {
-    animation: var(--act, emoji-tilt) 1.78s 0.3s ease-in-out 3;
-  }
-}
-
 .art-layers .native-glyph[data-layer-glyph]::before {
   content: attr(data-layer-glyph);
 }
-.stage .emoji-board .face-shortcuts {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding-block: 2px 5px;
-  overflow-x: auto;
-  white-space: nowrap;
+
+/* Expressions are still artwork, including hover, reactions and sticker placement.
+   The rest of the app retains its own motion preferences and message effects. */
+.stage .liquid-gem,
+.stage .liquid-gem::after,
+.stage .liquid-gem::before,
+.stage .liquid-gem :is(.fun-eyes, .fun-mouth, .art-layers),
+.stage .love-pack,
+.stage .message-art,
+.stage .ink-piece,
+.stage :is(.reactions, .club-reactions) .liquid-gem,
+.stage .reactions,
+.stage .reactions > span,
+.stage .tap-bar button {
+  animation: none !important;
 }
-.stage .emoji-board .face-shortcuts button {
-  font-weight: 600;
-  font-size: 12px;
-  padding: 7px 9px;
-  border-radius: 18px;
-  color: var(--sub);
+.stage .msg-bubble.big-emoji .typed-text:not(.format-shake, .format-ripple, .format-explode, .format-bloom) {
+  animation: none;
 }
-.stage .emoji-board .face-shortcuts button[aria-pressed='true'] {
-  color: var(--text);
-  background: color-mix(in srgb, var(--action) 22%, var(--field));
+.stage .emoji-keys button:active,
+.stage .tap-bar button:active {
+  scale: 1 !important;
+  translate: none !important;
+}
+.stage .emoji-keys button:has(.liquid-gem),
+.stage .tap-bar button {
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
 }

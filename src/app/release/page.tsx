@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.57.0 · BkCho release guide',
+  title: 'bitchat 2.58.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,11 +46,11 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.57.0 <span>BkCho</span>
+            bitchat 2.58.0 <span>BkCho</span>
           </h1>
           <p>
-            The Plain theme brings a clean solid background to default chats. Explore 32 new illustrated couple
-            expressions in the emoji keyboard. Hold a message or photo to place a sticker.
+            The emoji keyboard keeps all illustrated expressions without automatic movement or extra category tabs.
+            Instants has a refreshed camera layout and a clearer photo review.
           </p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">

@@ -721,28 +721,6 @@ html:not(.native-apple) .liquid-gem.has-art::before {
     linear-gradient(123deg, transparent 42%, #fffa 47%, #fff2 49%, transparent 55%) 140% 0/300% 100%,
     radial-gradient(ellipse closest-side at 49% 46%, transparent 74%, #fff5 97%, #ffffff8c);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stage:not(.reduced) .solo-glyph .liquid-gem {
-    animation:
-      pop-solo 0.68s var(--spring) both,
-      emoji-tilt 1.8s 0.68s ease-in-out 3;
-  }
-  html:not(.native-apple) .stage:not(.reduced) .solo-glyph .tongue::before {
-    display: none;
-  }
-  html:not(.native-apple) .stage:not(.reduced) .solo-glyph .tongue {
-    background: center / contain no-repeat;
-    background-image: url('/expressions/tongue-live.webp');
-    animation:
-      pop-solo 0.52s var(--spring) both,
-      tongue-rest 7.2s step-end forwards;
-  }
-  .stage:not(.reduced) .solo-glyph .wink {
-    animation:
-      pop-solo 0.54s var(--spring) both,
-      wink-roll 2.25s 0.54s ease-in-out 3;
-  }
-}
 @keyframes pop-solo {
   0% {
     scale: 0.25;

@@ -26,6 +26,7 @@ import './instant-camera.css';
 const limit = 15;
 type Mode = 'photo' | 'video' | 'duo';
 type Shot = { file: Blob; kind: 'instantPhoto' | 'instantVideo' };
+type PreviewShot = Shot & { preview: string };
 
 function frame(el: HTMLVideoElement, mirrored: boolean, lit: boolean, extreme: boolean, warm: boolean) {
   const c = document.createElement('canvas'),
@@ -90,7 +91,11 @@ export default function Instant({
   moment,
   selfie = false,
 }: { close: () => void; selfie?: boolean } & (
-  | { peer: string; send: (url: string, type: Shot['kind']) => void; moment?: never }
+  | {
+      peer: string;
+      send: (url: string, type: Shot['kind']) => void;
+      moment?: never;
+    }
   | { peer?: never; send?: never; moment: (file: Blob) => void }
 )) {
   const { people, buzz } = useApp();
@@ -104,7 +109,7 @@ export default function Instant({
   const [issue, fail] = useState(''),
     [busy, wait] = useState(false),
     [retry, reset] = useState(0),
-    [pending, save] = useState<Shot>();
+    [pending, save] = useState<PreviewShot>();
   const [device, pickDevice] = useState(''),
     [devices, listDevices] = useState<MediaDeviceInfo[]>([]),
     [current, using] = useState('');
@@ -114,6 +119,7 @@ export default function Instant({
     [delay, timer] = useState(0),
     [count, countdown] = useState(0);
   const [swapping, setSwapping] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [autoChoice, chooseAuto] = useState<boolean>();
   const [corner, moveTo] = useState(0);
   const [retakes, addRetake] = useState(0);
@@ -126,7 +132,6 @@ export default function Instant({
   const lightWanted = useRef(false);
   const [first, keep] = useState<HTMLCanvasElement>(),
     [second, keepSecond] = useState<HTMLCanvasElement>(),
-    [preview, view] = useState(''),
     [remaining, setRemaining] = useState(120),
     [mirrored, mirror] = useState(false);
   const timerStart = useRef(Date.now());
@@ -159,15 +164,12 @@ export default function Instant({
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, [mode, pending]);
+  const preview = pending?.preview || '';
   useEffect(() => {
-    if (!pending) return;
-    const url = URL.createObjectURL(pending.file);
-    const id = requestAnimationFrame(() => view(url));
-    return () => {
-      cancelAnimationFrame(id);
-      URL.revokeObjectURL(url);
-    };
-  }, [pending]);
+    // Keep the current preview visible while a replacement is encoded.
+    // Release each object URL only when its preview is replaced or closed.
+    if (preview) return () => URL.revokeObjectURL(preview);
+  }, [preview]);
   useEffect(() => {
     if (pending) return;
     const el = camera.current!;
@@ -207,7 +209,12 @@ export default function Instant({
         // Some phones advertise a torch even on the selfie lens. Use the
         // display for that lens and the hardware torch only on a rear lens.
         const hasTorch =
-          !selfie && !!(track.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean })?.torch;
+          !selfie &&
+          !!(
+            track.getCapabilities?.() as MediaTrackCapabilities & {
+              torch?: boolean;
+            }
+          )?.torch;
         capable(hasTorch);
         light(!hasTorch && lightWanted.current);
         enable(true);
@@ -256,8 +263,12 @@ export default function Instant({
     lightWanted.current = !flash;
     if (torch) {
       try {
-        await track.applyConstraints({ advanced: [{ torch: !flash } as MediaTrackConstraintSet] });
-        const settings = track.getSettings() as MediaTrackSettings & { torch?: boolean };
+        await track.applyConstraints({
+          advanced: [{ torch: !flash } as MediaTrackConstraintSet],
+        });
+        const settings = track.getSettings() as MediaTrackSettings & {
+          torch?: boolean;
+        };
         if (settings.torch === flash || settings.torch === undefined) capable(false);
       } catch {
         capable(false);
@@ -314,13 +325,13 @@ export default function Instant({
     moveTo(0);
     keep(undefined);
     keepSecond(undefined);
-    view('');
     restart();
   }
   function restart() {
     revision.current++;
     shutterBusy.current = false;
     expose(false);
+    setPreparing(false);
     countdown(0);
     light(false);
     capable(false);
@@ -352,21 +363,34 @@ export default function Instant({
   }
   async function prepare(main: HTMLCanvasElement, inset?: HTMLCanvasElement, position = corner) {
     const id = ++revision.current;
+    setPreparing(true);
+    let url = '';
     try {
       const file = await combine(main, inset, position);
+      if (alive.current && !cancelled.current && revision.current === id) {
+        url = URL.createObjectURL(file);
+        // Decode before replacing the previous live/preview frame to avoid a blank flash.
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+      }
       if (alive.current && !cancelled.current && revision.current === id) {
         if (inset) {
           moveTo(position);
           keep(main);
           keepSecond(inset);
         }
-        save({ file, kind: 'instantPhoto' });
+        save({ file, kind: 'instantPhoto', preview: url });
+        url = '';
       }
     } catch {
       if (revision.current === id) {
         fail('Try another photo.');
         enable(true);
       }
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      if (alive.current && revision.current === id) setPreparing(false);
     }
   }
   async function snap() {
@@ -415,7 +439,10 @@ export default function Instant({
         'video/webm',
       ].find((m) => MediaRecorder.isTypeSupported(m));
       if (!mimeType) throw Error();
-      const r = new MediaRecorder(el.srcObject as MediaStream, { mimeType, videoBitsPerSecond: 1800000 });
+      const r = new MediaRecorder(el.srcObject as MediaStream, {
+        mimeType,
+        videoBitsPerSecond: 1800000,
+      });
       const data: Blob[] = [];
       r.ondataavailable = (e) => {
         if (e.data.size) data.push(e.data);
@@ -434,7 +461,12 @@ export default function Instant({
           fail('Try recording a little longer.');
           return;
         }
-        save({ file: new Blob(data, { type: mimeType.split(';')[0] }), kind: 'instantVideo' });
+        const file = new Blob(data, { type: mimeType.split(';')[0] });
+        save({
+          file,
+          kind: 'instantVideo',
+          preview: URL.createObjectURL(file),
+        });
       };
       fail('');
       r.start(300);
@@ -458,29 +490,42 @@ export default function Instant({
   return (
     <Sheet
       title="Instants"
-      className={'instant-sheet' + (screenLight ? ' lit-camera' + (extreme ? ' extreme-light' : '') + (warm ? ' warm-light' : '') : '') + (screenLight && exposing ? ' light-exposure' : '')}
+      className={
+        'instant-sheet' +
+        (screenLight ? ' lit-camera' + (extreme ? ' extreme-light' : '') + (warm ? ' warm-light' : '') : '') +
+        (screenLight && exposing ? ' light-exposure' : '') +
+        (pending ? ' instant-reviewing' : '')
+      }
       large
       close={close}
       locked={busy}
       tools={
-        <span className={'instant-clock' + (recording ? ' rec' : '')}>
-          {duo ? <Clock3 size={14} /> : null}
-          {recording
-            ? '0:' + String(seconds).padStart(2, '0') + ' / 0:15'
-            : duo
-              ? remaining
-                ? stamp
-                : 'Late'
-              : video
-                ? '15s'
-                : '1×'}
-        </span>
+        (duo || video) && (
+          <span className={'instant-clock' + (recording ? ' rec' : '')}>
+            {duo ? <Clock3 size={14} /> : null}
+            {recording
+              ? '0:' + String(seconds).padStart(2, '0') + ' / 0:15'
+              : duo
+                ? remaining
+                  ? stamp
+                  : 'Late'
+                : video
+                  ? '15s'
+                  : ''}
+          </span>
+        )
       }
       onDismiss={() => {
         cancelled.current = true;
       }}
     >
-      <div className={'instant-view' + (screenLight ? ' screen-light' : '') + (pending ? ' reviewing' : '')}>
+      <div
+        className={
+          'instant-view' +
+          (screenLight ? ' screen-light' : '') +
+          (pending ? ' reviewing' : ready || preparing ? ' camera-ready' : '')
+        }
+      >
         {screenLight && <div className={'light-ring' + (exposing ? ' exposure' : '')} aria-hidden />}
         {grid && !pending && <span className="instant-grid" aria-hidden />}
         {!!count && <strong className="instant-count">{count}</strong>}
@@ -504,16 +549,6 @@ export default function Instant({
         {!pending && first && (
           <div className="instant-inset">
             <Still source={first} />
-          </div>
-        )}
-        {pending && first && second && (
-          <div className="instant-arrange">
-            <button aria-label="Swap photos" onClick={() => rearrange(true)} disabled={busy || swapping}>
-              <ArrowLeftRight size={17} /> Swap
-            </button>
-            <button aria-label="Move inset" onClick={() => rearrange(false)} disabled={busy || swapping}>
-              <Move size={17} /> Move
-            </button>
           </div>
         )}
         {duo && !pending && (
@@ -582,12 +617,20 @@ export default function Instant({
         {screenLight && !exposing && !count && !recording && (
           <div className="lamp-settings">
             <div role="group" aria-label="Light colour">
-              <button aria-pressed={!warm} onClick={() => setWarm(false)}>White</button>
-              <button aria-pressed={warm} onClick={() => setWarm(true)}>Warm</button>
+              <button aria-pressed={!warm} onClick={() => setWarm(false)}>
+                White
+              </button>
+              <button aria-pressed={warm} onClick={() => setWarm(true)}>
+                Warm
+              </button>
             </div>
             <div role="group" aria-label="Light strength">
-              <button aria-pressed={!extreme} onClick={() => setExtreme(false)}>Fill</button>
-              <button aria-pressed={extreme} onClick={() => setExtreme(true)}>Max</button>
+              <button aria-pressed={!extreme} onClick={() => setExtreme(false)}>
+                Fill
+              </button>
+              <button aria-pressed={extreme} onClick={() => setExtreme(true)}>
+                Max
+              </button>
             </div>
           </div>
         )}
@@ -614,7 +657,7 @@ export default function Instant({
                     : destination}
           </div>
         )}
-        {(issue || busy || (!ready && !pending)) && (
+        {(issue || busy || (!ready && !pending && !preparing)) && (
           <div className="instant-info" role="status">
             {busy ? 'Sending…' : issue || 'Starting camera…'}
             {issue && !busy && !pending && (
@@ -636,6 +679,16 @@ export default function Instant({
       <div className="instant-controls" inert={exposing}>
         {pending ? (
           <div className="instant-review">
+            {first && second && (
+              <div className="instant-arrange">
+                <button aria-label="Swap photos" onClick={() => rearrange(true)} disabled={busy || swapping}>
+                  <ArrowLeftRight size={17} /> Swap
+                </button>
+                <button aria-label="Move inset" onClick={() => rearrange(false)} disabled={busy || swapping}>
+                  <Move size={17} /> Move
+                </button>
+              </div>
+            )}
             <button disabled={busy || swapping} onClick={retake}>
               <RotateCcw size={18} />
               Retake

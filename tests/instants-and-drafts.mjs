@@ -17,7 +17,12 @@ async function create(name) {
   const { user } = await post(c, 'session', {
     op: 'register',
     password,
-    profile: { name, username: 'qa_' + randomUUID().slice(0, 8), pic: '', bio: '' },
+    profile: {
+      name,
+      username: 'qa_' + randomUUID().slice(0, 8),
+      pic: '',
+      bio: '',
+    },
   });
   users.push({ c, id: user.id });
   return users.at(-1);
@@ -46,7 +51,15 @@ try {
   await post(b.c, 'sync', {
     op: 'room',
     peer: a.id,
-    action: { op: 'send', message: { by: b.id, at: Date.now(), id: randomUUID(), text: 'Say hello' } },
+    action: {
+      op: 'send',
+      message: {
+        by: b.id,
+        at: Date.now(),
+        id: randomUUID(),
+        text: 'Say hello',
+      },
+    },
   });
   const room = async () => (await (await a.c.get('/api/sync')).json()).live.rooms[b.id];
   browser = await chromium.launch({
@@ -148,6 +161,38 @@ try {
   const automatic = p.getByRole('button', { name: 'Automatic second photo' });
   if ((await automatic.getAttribute('aria-pressed')) === 'false') await automatic.click();
   await shot(p, 'duo');
+  // The camera and every essential control stay accessible at compact and desktop sizes.
+  for (const [width, height] of [
+    [320, 568],
+    [667, 320],
+    [1100, 760],
+    [390, 844],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForTimeout(180);
+    for (const selector of [
+      '.instant-view',
+      '.instant-buttons .shutter',
+      '.instant-modes',
+      '.instant-sheet .sheet-x',
+    ]) {
+      const b = await p.locator(selector).boundingBox();
+      assert(
+        b &&
+          b.width > 0 &&
+          b.height > 0 &&
+          b.x >= -1 &&
+          b.y >= -1 &&
+          b.x + b.width <= width + 1 &&
+          b.y + b.height <= height + 1,
+        selector + ' at ' + width + 'x' + height,
+      );
+    }
+    const view = await p.locator('.instant-view').boundingBox();
+    const controls = await p.locator('.instant-controls').boundingBox();
+    assert(view.y + view.height <= controls.y + 1 || view.x + view.width <= controls.x + 1);
+    await shot(p, 'layout-' + width);
+  }
   const before = await camera.boundingBox();
   await click(p, 'Screen light');
   await p.locator('.lit-camera .light-ring').waitFor();
@@ -181,6 +226,9 @@ try {
   const preview = p.getByAltText('Instant preview');
   await preview.waitFor();
   assert.equal(await p.locator('.light-ring').count(), 0);
+  assert.equal(await p.locator('.instant-view .instant-arrange').count(), 0);
+  assert.equal(await p.locator('.instant-review .instant-arrange').count(), 1);
+  assert(await preview.evaluate((el) => el.complete && el.naturalWidth > 0));
   const old = await preview.getAttribute('src');
   await click(p, 'Move inset');
   await p.waitForFunction((url) => document.querySelector('[alt="Instant preview"]')?.src !== url, old);
@@ -265,7 +313,11 @@ try {
 } finally {
   await browser?.close();
   for (const { c } of users) {
-    await post(c, 'session', { op: 'deleteAccount', password, confirmation: 'DELETE' });
+    await post(c, 'session', {
+      op: 'deleteAccount',
+      password,
+      confirmation: 'DELETE',
+    });
     await c.dispose();
   }
 }

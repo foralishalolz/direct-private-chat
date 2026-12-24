@@ -131,7 +131,7 @@ try {
   const first = p.locator('.solo-glyph .together-face');
   await first.waitFor();
   assert.equal(await first.getAttribute('data-motion'), 'snuggle');
-  assert.match(await first.evaluate((n) => getComputedStyle(n).animationName), /ec-snuggle/);
+  assert.equal(await first.evaluate((n) => getComputedStyle(n).animationName), 'none');
   await first.click({ button: 'right' });
   await btn(p, 'More emoji').click();
   await p.getByLabel('Search emoji').fill('boba');

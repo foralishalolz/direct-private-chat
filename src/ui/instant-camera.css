@@ -352,3 +352,226 @@ main.stage.liquid .app-canvas .instant-sheet .lamp-settings button[aria-pressed=
     display: none;
   }
 }
+
+/* A consistent camera surface, with quiet controls and an unobstructed review.
+   No capture, light output, or cropping settings are changed. */
+main.stage.liquid .app-canvas .sheet-layer.instant-sheet:not(.lit-camera) > .sheet.large {
+  --camera-fg: #faf8ff;
+  --camera-hint: #bcb6cd;
+  --camera-deck: #252132;
+  background: #100f19;
+  border-color: #cdb6ff20;
+}
+main.stage.liquid .app-canvas .instant-sheet .sheet-head {
+  min-height: 60px;
+  padding: 0 16px;
+  flex: none;
+}
+main.stage.liquid .app-canvas .instant-sheet .sheet-head h2 {
+  color: var(--camera-fg);
+  font-size: 20px;
+  font-weight: 720;
+  letter-spacing: -0.035em;
+}
+main.stage.liquid .app-canvas .instant-sheet .sheet-head .instant-clock {
+  inset: 50% auto auto 16px;
+  padding: 6px 9px;
+  background: var(--camera-deck);
+  color: var(--camera-fg);
+  font-size: 12px;
+}
+main.stage.liquid .app-canvas .instant-sheet .sheet-head .sheet-x {
+  background: var(--camera-deck);
+  color: var(--camera-fg);
+  box-shadow: none;
+  border: 0;
+  width: 38px;
+  height: 38px;
+}
+main.stage.liquid .app-canvas .instant-sheet .sheet-body {
+  padding: 0 clamp(9px, 2.7vw, 20px) max(12px, var(--safe));
+  gap: 12px;
+  overflow: hidden;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-view {
+  min-height: 0;
+  border-radius: clamp(20px, 6vw, 28px);
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-view:not(.screen-light) {
+  background: #0b0a12;
+  box-shadow: inset 0 0 0 1px #ffffff15;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-view.reviewing :is(video, img) {
+  animation: none;
+  border-radius: inherit;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-view:not(.reviewing) > video {
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-view.camera-ready > video {
+  opacity: 1;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-tools {
+  background: #110d20bc;
+  border: 1px solid #ffffff1a;
+  padding: 3px;
+  gap: 3px;
+  box-shadow: none;
+  backdrop-filter: blur(10px);
+}
+main.stage.liquid .app-canvas .instant-sheet.lit-camera .instant-tools {
+  background: #231b2aa8;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-tools :is(button, label) {
+  width: 40px;
+  height: 40px;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-status {
+  max-width: calc(100% - 22px);
+  border-radius: 18px;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-info {
+  background: #211b31f0;
+  color: #f9f7ff;
+  border-radius: 18px;
+  box-shadow: none;
+  padding: 14px;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-inset {
+  animation: none;
+  border-radius: 15px;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-controls {
+  gap: 12px;
+  padding: 0 0 2px;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-buttons {
+  width: min(85%, 330px);
+  align-items: center;
+  padding: 4px 0;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-buttons button:not(.shutter) {
+  width: 48px;
+  height: 48px;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-buttons .shutter {
+  outline-width: 2px;
+  border-width: 5px;
+  width: clamp(55px, 9.4dvh, 82px);
+  transition:
+    background-color 140ms ease,
+    outline-color 140ms ease,
+    scale 120ms ease-out;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-buttons button:active {
+  scale: 0.95;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-modes {
+  width: min(100%, 292px);
+  padding: 4px;
+  gap: 3px;
+  border-radius: 24px;
+  background: var(--camera-deck);
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-modes button {
+  min-width: 0;
+  flex: 1;
+  min-height: 37px;
+  padding: 0 10px;
+  color: var(--camera-hint);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-modes button[aria-pressed='true'] {
+  background: var(--camera-accent);
+  color: var(--camera-ink);
+  box-shadow: none;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-review {
+  width: min(100%, 430px);
+  gap: 10px;
+  animation: none;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-review > button {
+  border-radius: 24px;
+  min-height: 46px;
+  gap: 8px;
+  background: var(--camera-deck);
+  color: var(--camera-fg);
+  font-size: 15px;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-review > .send-instant {
+  background: var(--camera-accent);
+  color: var(--camera-ink);
+}
+/* Editing tools sit below the photo rather than covering the preview. */
+main.stage.liquid .app-canvas .instant-sheet .instant-review .instant-arrange {
+  position: static;
+  z-index: auto;
+  transform: none;
+  grid-column: 1 / -1;
+  gap: 8px;
+  width: 100%;
+  padding: 1px 0 3px;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-arrange button {
+  flex: 1;
+  min-height: 38px;
+  color: var(--camera-hint);
+  background: transparent;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px #d4c5ff24;
+  font-size: 13px;
+  backdrop-filter: none;
+}
+main.stage.liquid .app-canvas .instant-sheet .instant-recipient,
+main.stage.liquid .app-canvas .instant-sheet .instant-review small {
+  color: var(--camera-hint);
+  font-size: 12px;
+  line-height: 1.35;
+}
+main.stage.liquid
+  .app-canvas
+  .instant-sheet
+  :is(.instant-tools button, .instant-auto, .instant-arrange button, .instant-review > button, .lamp-settings button) {
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+@media (max-height: 620px) {
+  main.stage.liquid .app-canvas .instant-sheet .sheet-head {
+    min-height: 48px;
+  }
+  main.stage.liquid .app-canvas .instant-sheet .sheet-body {
+    gap: 8px;
+  }
+  main.stage.liquid .app-canvas .instant-sheet .instant-controls {
+    gap: 8px;
+  }
+}
+@media (max-height: 550px) and (min-width: 550px) {
+  main.stage.liquid .app-canvas .instant-sheet .sheet-body {
+    grid-template-columns: minmax(0, 1fr) 206px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  main.stage.liquid .app-canvas .instant-sheet .instant-review > button {
+    width: 100%;
+  }
+  main.stage.liquid .app-canvas .instant-sheet .instant-arrange button {
+    width: auto;
+    min-width: 0;
+    padding-inline: 6px;
+  }
+  main.stage.liquid .app-canvas .instant-sheet .instant-view .instant-auto {
+    min-height: 36px;
+    padding-inline: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.stage.liquid .app-canvas .instant-sheet :is(button, video) {
+    transition: none !important;
+  }
+}

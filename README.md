@@ -1,4 +1,4 @@
-# bitchat 2.57.0 · BkCho
+# bitchat 2.58.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
@@ -6,7 +6,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 - Plain is the default chat theme, with matching solid light and dark surfaces across the welcome screen, sign-in and desktop welcome. Earlier Classic theme settings automatically use Plain. Other selected themes are preserved.
 - Default avatars vary within a coordinated violet and plum palette.
-- Find 32 new illustrated couple expressions in the Couples and Love sections, with the same short animations, shared sticker placement and search.
+- Find 32 new illustrated couple expressions in Faces, Love and search, with shared sticker placement and no automatic motion.
 
 - In Instants, tap the sun for screen light. Choose White or Warm and Fill or Max. Max uses a smaller preview and a full screen of light as you take the shot. Set your device brightness manually for more light.
 - Hold a message or photo and choose Place sticker. Shuffle or pick a face, drag it into place and post. Everyone in the chat sees it without a name label. Each participant can move, replace or remove their own sticker on each message. Group placements use the built-in library.
@@ -29,7 +29,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 - Select a sticker or emoji image, tap Remove background and refine the result with Erase or Restore. Compare with the original using the eye button. Use cutout prepares a transparent PNG and Save uploads the selected version. For animated files and videos, a cutout uses one frame. Multiple photos and ZIP imports offer optional automatic cutouts of still images. Files with no detectable subject are skipped in this mode.
 
-- Open Emoji in a direct or group chat to browse the full set of faces, hand gestures and hearts. Search by expression or mood. Send a single face for a short animation or use it as a reaction. The original 48 expressions, 225 combinations of Davis Uche’s Fun Emoji, 40 animated couples and 40 animated charms use stable joined pairs. Other apps can show the two component emoji. The glossy and pastel faces are shared across platforms. See [artwork notes](scripts/emoji-artwork.md) and [credits](public/expressions/credits.txt).
+- Open Emoji in a direct or group chat to browse the full set of faces, hand gestures and hearts. Search by expression or mood. Send a single face or use it as a reaction. The original 48 expressions, 225 combinations of Davis Uche’s Fun Emoji, 40 couples and 40 charms use stable joined pairs. Other apps can show the two component emoji. The glossy and pastel faces are shared across platforms. See [artwork notes](scripts/emoji-artwork.md) and [credits](public/expressions/credits.txt).
 
 - The full composer, quick replies and group messages save unsent text in tab-scoped session storage per account and conversation. Private chat, Vanish text and camera captures stay out of draft storage. Sending, clearing the text or signing out clears the saved draft. Browser storage must be available for refresh recovery.
 - Regular direct text, sticker, pack and uploaded attachment references are recorded in an account-scoped local outbox until the server acknowledges each stable ID. Temporary failures retry automatically, including after reopening the browser. Vanish, view-once messages and unsent drafts are never stored here. If browser storage is disabled or full, keep the app open. Permanent failures remain visible for manual retry.
@@ -48,7 +48,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 
 - On a connected one-to-one call, tap Share. Choose a screen, window or tab in the browser prompt. Include tab audio when offered. Sharing starts for the other person only after they join. Either person can stop the share without ending the call. Some mobile browsers can only receive shares.
 - Paste a YouTube video, Short or Instagram Reel link under Share to invite the other person. Joining opens both players. Each player has independent controls. Share a tab for synchronized playback. Embedding depends on the provider and video permissions. The link goes through the call data channel without being added to chat history.
-- Send a single emoji for animation. Motion settings are respected. Upload from Emoji or Stickers. Hold or right-click a received sticker or uploaded emoji to save it to your account. Polls are available in groups only.
+- Send a single emoji as still artwork. Uploaded video stickers respect motion settings. Upload from Emoji or Stickers. Hold or right-click a received sticker or uploaded emoji to save it to your account. Polls are available in groups only.
 - Recent regular chat photos and voice notes save in your browser as they arrive while the app is active. Availability depends on browser storage. View-once media, Instants, profile photos and disappearing messages stay outside this cache. Use Settings → Device and media → Clear local media to remove local copies. Clearing site storage can erase your only remaining copy after a server photo expires.
 
 - Hold a conversation or right-click it to preview recent messages and manage the chat. View-once content and hidden messages stay concealed. Tap the name to open the chat. Use Contact Info → Chat options → Set nickname to save a personal nickname. The contact profile shows this nickname only when one is set. Profiles without an image banner have no reserved cover space.
@@ -147,4 +147,4 @@ Patterned wallpaper tiles are generated with scripts/patterns.mjs and Lucide ico
 
 ## Expression collections
 
-The emoji keyboard in direct messages and group chats mixes expressive pairs and animated emoji into the regular categories. Send one to play its animation. Drafts and copied messages preserve joined Unicode pairs that fall back to the underlying glyphs in other apps. The 225 Fun faces are a remix of [Davis Uche’s Fun Emoji Set](https://www.figma.com/community/file/968125295144990435) via DiceBear under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See public/expressions/credits.txt and scripts/emoji-artwork.md. There are no bundled Apple artwork files. Run npm run test:expressions with a disposable local database and a local server to check sending, search, reactions and reduced motion.
+The emoji keyboard in direct messages and group chats mixes expressive pairs and other emoji into the regular categories without automatic motion. Drafts and copied messages preserve joined Unicode pairs that fall back to the underlying glyphs in other apps. The 225 Fun faces are a remix of [Davis Uche’s Fun Emoji Set](https://www.figma.com/community/file/968125295144990435) via DiceBear under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See public/expressions/credits.txt and scripts/emoji-artwork.md. There are no bundled Apple artwork files. Run npm run test:expressions with a disposable local database and a local server to check sending, search, reactions and reduced motion.

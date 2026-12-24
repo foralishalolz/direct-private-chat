@@ -65,11 +65,6 @@
 .emoji-groups {
   padding-inline: 5px;
 }
-.emoji-keys button:active,
-.emoji-keys button.key-jump {
-  scale: 1.18;
-  translate: 0 -4px;
-}
 .emoji-toggle {
   width: 32px;
   height: 31px;
@@ -92,7 +87,6 @@
     0 3px 11px #9e17ed12;
 }
 .msg-bubble.big-emoji .typed-text {
-  animation: emoji-hop 0.69s cubic-bezier(0.23, 0.83, 0.36, 1.12);
   transform-origin: 50% 100%;
   letter-spacing: 0;
 }
@@ -101,8 +95,6 @@
   font-weight: 400;
 }
 .tap-bar button {
-  transition: scale 0.28s var(--spring);
-  animation: react-rise 0.4s var(--spring) both;
 }
 .tap-bar button:nth-child(2n) {
   animation-delay: 0.035s;
@@ -112,9 +104,6 @@
 }
 .tap-bar button:nth-child(4n) {
   animation-delay: 0.08s;
-}
-.reactions {
-  animation: emoji-hop 0.45s var(--spring);
 }
 @keyframes emoji-hop {
   0% {

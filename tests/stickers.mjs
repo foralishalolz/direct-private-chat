@@ -143,7 +143,8 @@ try {
   await large.waitFor();
   assert.equal(await large.locator('.liquid-gem').count(), 3);
   await large.locator('.liquid-gem').first().click();
-  await p.locator('.gem-burst').waitFor({ state: 'attached' });
+  assert.equal(await p.locator('.gem-burst').count(), 0);
+  assert.equal(await large.locator('.liquid-gem').first().evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
   await open();
   await choose(p, 'Stickers');
   await shot(p, 'Pack');
