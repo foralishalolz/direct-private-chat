@@ -215,6 +215,11 @@ try {
     .locator('.initials')
     .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundImage));
   assert(new Set(hues).size >= 3);
+  const shades = await pins
+    .locator('.initials')
+    .evaluateAll((els) => els.map((el) => +el.style.getPropertyValue('--h')));
+  assert(shades.every((h) => h >= 250 && h <= 295));
+  assert(hues.every((h) => h.includes('linear-gradient')));
   await pins.filter({ hasText: 'Incoming preview' }).click({ button: 'right' });
   await btn(p, 'Mark as Read').click();
   await pins.locator('.peek').filter({ hasText: 'Incoming preview' }).waitFor({ state: 'hidden' });

@@ -171,7 +171,10 @@ export const actionSchema = z.union([
     op: z.literal('appearance'),
     look: z
       .object({
-        theme: z.enum(themes).refine((v) => v !== 'Vanish'),
+        theme: z.preprocess(
+          (v) => (v === 'iOS Classic' ? 'Plain' : v),
+          z.enum(themes).refine((v) => v !== 'Vanish'),
+        ),
         strength: z.number().int().min(0).max(100).optional(),
         blurred: z.boolean().optional(),
         wallpaper: z

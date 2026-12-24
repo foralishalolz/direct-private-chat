@@ -1,8 +1,12 @@
-# bitchat 2.56.0 · BkCho
+# bitchat 2.57.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Plain is the default chat theme, with matching solid light and dark surfaces across the welcome screen, sign-in and desktop welcome. Earlier Classic theme settings automatically use Plain. Other selected themes are preserved.
+- Default avatars vary within a coordinated violet and plum palette.
+- Find 32 new illustrated couple expressions in the Couples and Love sections, with the same short animations, shared sticker placement and search.
 
 - In Instants, tap the sun for screen light. Choose White or Warm and Fill or Max. Max uses a smaller preview and a full screen of light as you take the shot. Set your device brightness manually for more light.
 - Hold a message or photo and choose Place sticker. Shuffle or pick a face, drag it into place and post. Everyone in the chat sees it without a name label. Each participant can move, replace or remove their own sticker on each message. Group placements use the built-in library.
@@ -11,7 +15,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - Slide between destinations on the navigation bar or rail. Tap the active tab to return to the top.
 - Profile has a single Settings button, a friends list, and tabs for Moments, Highlights and Saved. Choose Edit Profile for music and banners. Use the star on a Moment to keep it in Highlights.
 - Open Settings → Privacy for read receipts, typing status and visibility controls. In-app sounds, banners and previews are under Notifications.
-- The iOS Classic theme restores the soft violet wallpaper and swipe-for-time bubbles from 2.53.0 in place of the newer glass design. Previews use the same wallpaper. Selected photos and shared themes stay intact.
+- The Plain chat theme uses the same solid background as the app with violet bubbles and swipe-for-time. Previews use the same wallpaper. Selected photos and shared themes stay intact.
 
 - Choose Friends in a call to message a contact or start a second line. Two lines are separate connections to you. Calls and search inside Phone use friends and existing conversations, excluding blocked and spam contacts.
 - Tap Video on a connected one-to-one call and wait for the other person to join with their camera. Stop video leaves the voice connection open. Speaker uses audio output selection where supported. Otherwise select the output on the device.
@@ -85,7 +89,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - Open Chat options → Chat theme & wallpaper for a preview. Matched partners can choose Apply for both. A personal override stays local to the account for that conversation.
 - In-app banners use the sender’s profile, a preview setting and an optional original chime. Browser audio may require a tap first.
 
-- The iOS Classic theme uses violet and charcoal message bubbles, a centered contact photo and a glass toolbar. The default appearance is purple and black. Both modes keep purple accents. Profile → Dark Mode changes the appearance without replacing custom chat wallpapers. Drag a message left or hold it to check the time. Search opens the original message. Double-tap or swipe to reply. Tap the contact’s name or +, then Chat options, for selection, saved messages, scheduling, private chat and notes. Tap the contact profile to open Love Space.
+- The Plain theme uses violet and charcoal message bubbles, a centered contact photo and a glass toolbar. The default appearance is purple and black. Both modes keep purple accents. Profile → Dark Mode changes the appearance without replacing custom chat wallpapers. Drag a message left or hold it to check the time. Search opens the original message. Double-tap or swipe to reply. Tap the contact’s name or +, then Chat options, for selection, saved messages, scheduling, private chat and notes. Tap the contact profile to open Love Space.
 - Existing friends stay connected. New friendships require an accepted request. Private accounts require a friendship before new messages. Visibility starts at friends for new Moments. Public accounts can include mutual friends and make individual stories public.
 - Private chat requires both people online with the same unique passphrase. Exchange a long random phrase outside the app. Web Crypto derives a key using PBKDF2-SHA256 with 600,000 iterations and the ordered account IDs. AES-GCM protects individual live messages with independent 96-bit nonces. Leaving or hiding the app clears the local view. The service can see routing metadata. This feature has no offline history, forward secrecy or screenshot prevention.
 - Quick notes and shared checklists sync on save. Scheduled messages and surprise capsules stay with the sender until delivery. A server job checks due items each minute.

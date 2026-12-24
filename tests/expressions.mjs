@@ -104,6 +104,24 @@ try {
   await shot(r, 'Basics');
   await btn(r, 'Couples').click();
   await r.locator('.emoji-keys .pair').first().waitFor();
+  await r.locator('.emoji-keys .couple-moment').first().waitFor();
+  await r.locator('.emoji-keys .couple-moment').nth(31).waitFor({ state: 'attached' });
+  await shot(r, 'NewCoupleMoments');
+  await r.getByLabel('Search emoji').fill('Heart embrace');
+  const embrace = r.locator('.emoji-keys .couple-moment');
+  await embrace.waitFor();
+  assert.match(await embrace.evaluate((el) => getComputedStyle(el).backgroundImage), /couple-moments-v1/);
+  await btn(r, 'Heart embrace').click();
+  assert.equal(await draft(r).inputValue(), '🤗\u200d❤️');
+  await btn(r, 'Backspace').click();
+  await r.getByLabel('Search emoji').fill('Winter warmers');
+  const winter = r.locator('.emoji-keys .couple-moment');
+  await winter.waitFor();
+  assert.match(await winter.evaluate((el) => getComputedStyle(el).backgroundImage), /couple-moments-v2/);
+  await btn(r, 'Winter warmers').click();
+  assert.equal(await draft(r).inputValue(), '🧣\u200d😘');
+  await btn(r, 'Backspace').click();
+  await r.getByLabel('Search emoji').fill('');
   await shot(r, 'AnimatedPairs');
   await btn(r, 'Faces').click();
   assert.equal(await r.locator('.expression-tabs').count(), 0);
@@ -252,6 +270,14 @@ try {
   assert.equal(await mixed.locator('.liquid-gem').count(), 3);
   assert.equal(await mixed.locator('.affection').count(), 1);
   console.log('Reaction, reduced motion, reload, mixed emoji sequences passed');
+  const sendMoment = '😴\u200d😊';
+  await draft(p).fill(sendMoment);
+  await btn(p, 'Send').click();
+  const newMoment = r.locator('.solo-glyph .couple-moment[aria-label="Sleeping on you"]');
+  await newMoment.waitFor();
+  assert.equal(await newMoment.textContent(), sendMoment);
+  assert.match(await newMoment.evaluate((el) => getComputedStyle(el).backgroundImage), /couple-moments-v2/);
+  console.log('New illustrated expression sent across browsers');
   const upload = await a.c.post('/api/media?peer=' + b.id, {
     headers: { 'Content-Type': 'image/png' },
     data: await readFile('public/app-192.png'),

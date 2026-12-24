@@ -32,7 +32,9 @@ export function Circle({
 function avatarHue(id: string) {
   let hash = 2166136261;
   for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
-  return { '--h': (hash >>> 0) % 360 } as CSSProperties;
+  // Keep the entire palette within the brand's blue-violet and plum range.
+  const seed = hash >>> 0;
+  return { '--h': 250 + (seed % 46), '--avatar-light': 54 + ((seed >>> 12) % 8) } as CSSProperties;
 }
 export function Avatar({
   person,
@@ -63,18 +65,16 @@ export function Avatar({
             hasPhoto(people[id]?.pic) ? (
               <img key={id} src={people[id]?.pic} draggable={false} alt="" />
             ) : (
-              <i key={id} style={avatarHue(id)}>{people[id] ? initials(people[id]) : ''}</i>
+              <i key={id} style={avatarHue(id)}>
+                {people[id] ? initials(people[id]) : ''}
+              </i>
             ),
           )}
         </span>
       ) : hasPhoto(person.pic) && broken !== person.pic ? (
         <img src={person.pic} onError={() => fail(person.pic)} draggable={false} alt="" />
       ) : (
-        <span
-          aria-hidden
-          className="initials"
-          style={avatarHue(person.id || person.username || person.name)}
-        >
+        <span aria-hidden className="initials" style={avatarHue(person.id || person.username || person.name)}>
           {initials(person)}
         </span>
       )}

@@ -10,14 +10,14 @@ import { Sheet, Switch } from './UI';
 export function effectiveLook(pref: Preference | undefined, bond: Bond): Appearance {
   const shared = bond.active && bond.appearance && !pref?.localLook ? bond.appearance : undefined;
   const v = shared || pref;
-  const theme = v?.theme === 'Blurred Photo' ? themes[6] : v?.theme;
+  const theme = v?.theme === 'Blurred Photo' ? themes[6] : v?.theme === 'iOS Classic' ? 'Plain' : v?.theme;
   if (
     !theme ||
     !themes.some((t) => t === theme) ||
     theme === 'Vanish' ||
     (theme === themes[6] && !hasPhoto(v?.wallpaper))
   )
-    return { theme: 'iOS Classic' };
+    return { theme: 'Plain' };
   return {
     theme,
     wallpaper: theme === themes[6] ? v?.wallpaper : undefined,

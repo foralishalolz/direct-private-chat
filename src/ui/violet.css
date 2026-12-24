@@ -126,7 +126,11 @@ main.stage.liquid.dark .app-canvas :where(.crystal, .look-preview).scene-16 {
 .stage .cluster > i {
   background:
     radial-gradient(ellipse at 14% -22%, #ffffff47, transparent 60%),
-    linear-gradient(140deg, hsl(var(--h, 265) 72% 52%), hsl(calc(var(--h, 265) + 21) 74% 33%));
+    linear-gradient(
+      140deg,
+      hsl(var(--h, 265) 55% calc(var(--avatar-light, 57) * 1%)),
+      hsl(calc(var(--h, 265) + 6) 56% 34%)
+    );
   box-shadow:
     inset 0 1px 0 #ffffff30,
     inset 0 0 0 1px #ffffff12;
@@ -137,16 +141,9 @@ main.stage.liquid.dark .app-canvas :where(.crystal, .look-preview).scene-16 {
 }
 /* The brand, entry and empty desktop pane */
 .stage .app-canvas :is(.landing, .desktop-start) {
-  background-color: #211440;
-  background-image: linear-gradient(180deg, #130d2800 40%, #180d392e 100%), url('/media/violet-silk.webp');
-  background-size: cover;
-  background-position: center;
-  color: #fff;
-  isolation: isolate;
-}
-.stage:not(.dark) .app-canvas .desktop-start {
-  background-image: linear-gradient(168deg, #f8f6ffed, #eee4ffe2 55%, #f6f3ffb3), url('/media/violet-silk.webp');
+  background: var(--bg);
   color: var(--text);
+  isolation: isolate;
 }
 .stage .app-canvas .landing {
   display: flex;
@@ -634,14 +631,14 @@ main.stage.liquid.dark .app-canvas :where(.crystal, .look-preview).scene-16 {
 }
 /* Conversation and compact preview. Leave selected wallpapers unchanged. */
 .stage .app-canvas .scene-16 {
-  --paper: linear-gradient(150deg, #f7f5ffed, #f5f2ffda), url('/media/violet-silk.webp') center/cover;
+  --paper: var(--bg);
   --accent: #8b50df;
   --accent2: #6740ca;
   --sent: #7241d9;
   --recv: var(--incoming);
 }
 .stage.dark .app-canvas .scene-16 {
-  --paper: linear-gradient(162deg, #100e1df0, #130f26dd 50%, #130e2ace), url('/media/violet-silk.webp') center/cover;
+  --paper: var(--bg);
   --accent: #9051dd;
   --accent2: #7043d3;
 }

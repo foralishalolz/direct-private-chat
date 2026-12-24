@@ -100,7 +100,7 @@ export type Expression = {
   name: string;
   tags: string;
   tile: number;
-  kind: 'duet' | 'fun' | 'extra' | 'pair' | 'charm';
+  kind: 'duet' | 'fun' | 'extra' | 'pair' | 'charm' | 'moment';
   accent?: string;
   motion?: string;
   eyes?: number;
@@ -243,7 +243,51 @@ export const charms: Expression[] = details.map(([a, b, name, motion], tile) => 
   tags: 'animated charm',
   kind: 'charm',
 }));
-export const expressions = [...couples, ...newFaces, ...funFaces, ...pairsInMotion, ...charms];
+// Hand-designed paired scenes share a sheet with sixteen tiles each. Codes
+// are append-only, so a message sent with any older expression stays unchanged.
+const moments = [
+  ['🤗', '❤️', 'Heart embrace', 'hug squeeze cuddle', 'snuggle'],
+  ['😘', '😌', 'Nose kiss', 'kiss shy sweet', 'smooch'],
+  ['🥺', '💐', 'Roses for you', 'flowers bouquet roses date', 'bloom'],
+  ['🥰', '🧣', 'Wrapped together', 'scarf winter cozy', 'snuggle'],
+  ['😋', '😳', 'Cheek nibble', 'bite playful tease shy', 'cheek'],
+  ['🥰', '🧋', 'Boba for two', 'milk tea drink date', 'sip'],
+  ['😴', '🛏️', 'Pillow partners', 'sleep bedtime night', 'dream'],
+  ['😊', '🎀', 'Matching bows', 'ribbon sweetheart pink', 'beat'],
+  ['😳', '😈', 'Devilish kiss', 'surprise cheeky horns purple', 'smooch'],
+  ['😗', '🫧', 'Bubblegum kiss', 'gum blowing bubble', 'kiss'],
+  ['🐈', '🤍', 'Kitten love', 'black white cats cuddling', 'snuggle'],
+  ['🧸', '💞', 'Teddy sweethearts', 'bear nose plush cuddle', 'beat'],
+  ['😡', '😘', 'Kiss the grump', 'angry sulky forgiveness', 'smooch'],
+  ['🤣', '😂', 'Laughing together', 'tears of joy funny', 'laugh'],
+  ['😴', '💜', 'Cozy blanket', 'sleepy moon night', 'dream'],
+  ['🤩', '🥰', 'Starry love', 'stars heart joy', 'twinkle'],
+  ['🎧', '😘', 'Listening together', 'headphones song music', 'groove'],
+  ['☔', '🥰', 'Rainy day date', 'rain umbrella shelter', 'drizzle'],
+  ['🍓', '😘', 'Sharing a strawberry', 'fruit bite sweet', 'kiss'],
+  ['🍜', '🥰', 'Ramen for two', 'noodles dinner bowl', 'sip'],
+  ['😢', '🤗', 'Comfort cuddle', 'sad cry comfort pat', 'snuggle'],
+  ['😒', '😏', 'Jealous sweetheart', 'side eye sassy teasing', 'peek'],
+  ['🤞', '🥰', 'Pinky promise', 'promise hands loyalty', 'beat'],
+  ['🫶', '😊', 'Heart in our hands', 'sweet hand holding', 'beat'],
+  ['🐰', '🐇', 'Little bunny boop', 'rabbits kiss plush', 'hop'],
+  ['🐧', '🐧', 'Penguin partners', 'earmuffs winter cuddles', 'snuggle'],
+  ['🌞', '🌛', 'Day and night love', 'sun crescent moon', 'dream'],
+  ['💗', '💜', 'Heart to heart', 'pink violet hearts', 'beat'],
+  ['🧁', '🥰', 'Cupcake date', 'cake dessert share', 'sip'],
+  ['😴', '😊', 'Sleeping on you', 'tired shoulder rest', 'snooze'],
+  ['📱', '😘', 'Long distance kiss', 'phone texting miss you', 'smooch'],
+  ['🧣', '😘', 'Winter warmers', 'warm scarves laughing together', 'snuggle'],
+];
+export const coupleMoments: Expression[] = moments.map(([a, b, name, tags, motion], tile) => ({
+  glyph: join(a, b),
+  name,
+  tags: 'couples love romantic duo animated ' + tags,
+  tile,
+  motion,
+  kind: 'moment',
+}));
+export const expressions = [...couples, ...newFaces, ...funFaces, ...pairsInMotion, ...charms, ...coupleMoments];
 export const expressionMap = new Map(expressions.map((v) => [v.glyph, v]));
 export const isExpression = (s: string) => expressionMap.has(s);
 export const animationGroups: Record<string, string> = {

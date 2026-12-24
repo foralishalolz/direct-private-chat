@@ -3,6 +3,7 @@ import {
   animatedGlyphs,
   charms,
   pairsInMotion,
+  coupleMoments,
   couples,
   newFaces,
   expressions,
@@ -65,8 +66,17 @@ const showcase = [
   ...pairs.slice(8, 16),
   ...extra.slice(4, 12),
 ];
+const illustrated = coupleMoments.map((v) => v.glyph);
 const morePairs = pairsInMotion.map((v) => v.glyph);
-const animated = [...charms.map((v) => v.glyph), ...morePairs, ...showcase, ...special, ...extra, ...fun];
+const animated = [
+  ...illustrated,
+  ...charms.map((v) => v.glyph),
+  ...morePairs,
+  ...showcase,
+  ...special,
+  ...extra,
+  ...fun,
+];
 const swatches = ['#ffcb38', '#ffdebd', '#ecca9b', '#d6a06f', '#ac7348', '#70462e'];
 const keywords: Record<string, string> = {
   'wave waving hi hello hey bye goodbye hand': '👋',
@@ -169,7 +179,7 @@ export function EmojiBoard({
     if (!query) {
       if (category === -1) return recent;
       if (cat === 'Basics') return [...new Set([...favorite, ...(library?.Faces || []).map(glyph)])];
-      if (cat === 'Couples') return [...special, ...morePairs];
+      if (cat === 'Couples') return [...illustrated, ...special, ...morePairs];
       if (cat === 'Animated') return [...new Set([...animated, ...animatedGlyphs])];
       if (cat === 'Fun faces') return fun;
       const group = library?.[cat]?.map(glyph) || [];
@@ -183,6 +193,7 @@ export function EmojiBoard({
             ),
             hand,
             '🥵',
+            ...illustrated,
             ...special,
             ...extra,
             ...group,
@@ -192,6 +203,7 @@ export function EmojiBoard({
       if (cat === 'Love')
         return [
           ...new Set([
+            ...illustrated,
             ...special,
             ...morePairs,
             ...group,

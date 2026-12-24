@@ -72,6 +72,10 @@ export const Gem = memo(function Gem({
     theme = ' fun-face';
     files = '/expressions/fun-eyes-v1.webp /expressions/fun-mouth-v1.webp';
     style = { '--eyes': position(eyes, 4), '--mouth': position(mouth, 4), '--candy': colors[tint] } as CSSProperties;
+  } else if (custom?.kind === 'moment') {
+    theme = ' affection couple-moment';
+    files = '/expressions/couple-moments-v' + (Math.floor(custom.tile / 16) + 1) + '.webp';
+    style = { '--cell': position(custom.tile % 16, 4), backgroundImage: 'url(' + files + ')' } as CSSProperties;
   } else if (custom) {
     theme = ' affection' + (custom.kind === 'extra' ? ' extra-face' : custom.tile >= 16 ? ' together-face' : '');
     files =

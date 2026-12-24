@@ -87,7 +87,30 @@ try {
   web = await page(a, 1350, 814);
   other = await page(b, 390, 840);
   const click = (p, name) => p.getByRole('button', { name, exact: true }).last().click();
-  await shot(web, 'glassHome');
+  await shot(web, 'plainDesktop');
+  const solid = async (locator) => {
+    await locator.waitFor();
+    assert(
+      await locator.evaluate((el) => {
+        const css = getComputedStyle(el);
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--bg)';
+        el.appendChild(probe);
+        const same = css.backgroundImage === 'none' && css.backgroundColor === getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return same;
+      }),
+    );
+  };
+  await solid(web.locator('.desktop-start'));
+  const guest = await browser.newPage({ baseURL, viewport: { width: 390, height: 840 } });
+  await guest.goto('/');
+  await solid(guest.locator('.landing'));
+  await shot(guest, 'plainLanding');
+  await click(guest, 'Sign In');
+  await solid(guest.locator('.identity-sheet .sheet'));
+  await shot(guest, 'plainLogin');
+  await guest.close();
   assert.equal(a.boot.desk.dark, true);
   assert.equal(await web.locator('.find-cta,.welcome-inbox').count(), 0);
   assert.equal(await other.locator('.find-cta,.welcome-inbox').count(), 0);
@@ -102,6 +125,8 @@ try {
   await shot(web, 'glassDesktop');
   await shot(other, 'glassMobile');
   await other.locator('.chat.scene-16').waitFor();
+  await solid(other.locator('.chat.scene-16 .wallpaper'));
+  await solid(web.locator('.chat.scene-16 .wallpaper'));
   assert.equal(
     await other
       .locator('.mine.msg-bubble')
@@ -162,7 +187,9 @@ try {
   await click(other, 'Chat options');
   await shot(other, 'iosMenu');
   await click(other, 'Chat theme & wallpaper');
-  await click(other, 'iOS Classic');
+  assert.equal(await other.getByRole('button', { name: 'iOS Classic', exact: true }).count(), 0);
+  await click(other, 'Plain');
+  await solid(other.locator('.look-preview .wallpaper'));
   await click(other, 'Apply for both');
   await web.locator('.crystal.scene-16').waitFor();
   await other.locator('.crystal.scene-16').waitFor();
@@ -211,7 +238,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    'iOS Classic, dark mode persistence, swipe for time, compose, desktop split view, pins, banners, scheduling, shared themes and responsive layouts passed.',
+    'Plain, dark mode persistence, swipe for time, compose, desktop split view, pins, banners, scheduling, shared themes and responsive layouts passed.',
   );
 } catch (e) {
   if (web) await shot(web, 'glassFail');

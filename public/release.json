@@ -1,11 +1,14 @@
 {
   "name": "bitchat",
-  "release": "2.56.0",
+  "release": "2.57.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Plain welcome, sign-in and default chat surfaces",
+    "Coordinated violet, indigo and plum avatars",
+    "32 new glossy illustrated couple expressions",
     "Max and Fill light for Instants with White and Warm tones",
     "Long-press a photo or message to place a sticker without a name label",
     "Glossy and pastel faces, 40 animated couples and 40 animated charms",

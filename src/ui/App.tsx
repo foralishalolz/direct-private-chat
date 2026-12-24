@@ -21,7 +21,7 @@ import Discover from './Discover';
 import { DeleteAccount } from './Safety';
 import { Avatar } from './UI';
 import { DeviceBridge, SessionScreen } from './Session';
-import { PenLine, ArrowRight, Sparkle } from 'lucide-react';
+import { PenLine, ArrowRight } from 'lucide-react';
 import './polish.css';
 import './release.css';
 import './home.css';
@@ -143,16 +143,13 @@ function Dock() {
             onClick={() => {
               buzz(6);
               if (tab === name)
-                document
-                  .querySelector('.page-tab .scroll')
-                  ?.scrollTo({
-                    top: 0,
-                    behavior:
-                      !document.querySelector('.stage.reduced') &&
-                      !matchMedia('(prefers-reduced-motion: reduce)').matches
-                        ? 'smooth'
-                        : 'instant',
-                  });
+                document.querySelector('.page-tab .scroll')?.scrollTo({
+                  top: 0,
+                  behavior:
+                    !document.querySelector('.stage.reduced') && !matchMedia('(prefers-reduced-motion: reduce)').matches
+                      ? 'smooth'
+                      : 'instant',
+                });
               tabTo(name);
             }}
           >
@@ -176,10 +173,6 @@ function Dock() {
 function BrandMark() {
   return (
     <div className="brand-halo" aria-hidden="true">
-      <i />
-      <i />
-      <Sparkle className="glint glint-one" size={16} />
-      <Sparkle className="glint glint-two" size={10} />
       <img src="/app-192.png" width="112" height="112" alt="" />
     </div>
   );

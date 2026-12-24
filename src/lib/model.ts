@@ -500,7 +500,7 @@ export const themes = [
   'After Hours',
   'Paper Hearts',
   'Graphite',
-  'iOS Classic',
+  'Plain',
 ] as const;
 export const typefaces = [
   'Classic',

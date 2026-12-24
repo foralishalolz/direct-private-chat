@@ -35,3 +35,7 @@ Exactly 4 rows of yellow faces and 2 rows of bright plump hearts, on a square un
 ## public/expressions/together-v1.webp and extras-v1.webp
 
 The two new original transparent 4 by 4 sheets use 256 pixel cells and 7 pixel gutters. The first 16 duets continue to use duets-v1.webp. The next 16 and the additional reaction faces have their own sheets. Keep the joined code points stable when extending these arrays. The keyboard, group chat and reactions all use the same mapping.
+
+## public/expressions/couple-moments-v1.webp and couple-moments-v2.webp
+
+Two new original 4-by-4 transparent atlases generated for the app, then packed into 256 pixel cells with five pixel gutters. Scenes include kisses, holding a heart, boba dates, scarf cuddles, little plush animals, shared headphones, ramen, comfort and long-distance affection. The new coupleMoments mapping in expressions.ts indexes both sheets without changing existing message codes. These art assets are used across all emoji keyboards, messages, reactions, sticker placement and Live Draw.
