@@ -7,6 +7,11 @@ export type Placement = {
   size?: number;
 };
 export type Placements = Record<string, Placement>;
+// Legacy single placements keep their original key. New placements get an
+// owner-scoped ID, allowing several independently movable stickers per message.
+export const placementKey = (owner: string, stickerId?: string) => (stickerId ? owner + ':' + stickerId : owner);
+export const placementOwner = (key: string) => key.split(':', 1)[0];
+export const maxPlacementsPerSource = 32;
 export const stickerLimit = 20 * 1024 * 1024;
 export const chunkSize = 3 * 1024 * 1024;
 export const stickerTypes = [

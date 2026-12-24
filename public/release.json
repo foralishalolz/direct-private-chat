@@ -1,11 +1,12 @@
 {
   "name": "bitchat",
-  "release": "2.59.0",
+  "release": "2.60.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Hold, drag and release emoji and stickers directly; reposition or drag to remove, with artwork-fitting frames",
     "Drag, resize and share stickers anywhere in the chat from React",
     "Still emoji artwork with no automatic movement or category shortcuts",
     "Refined Instants camera and unobstructed photo review",

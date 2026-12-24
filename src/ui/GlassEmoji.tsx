@@ -213,7 +213,15 @@ function CustomArt({ value, label }: { value: string; label: string }) {
       />
     );
   return (
-    <img draggable={false} className="custom-art" loading="lazy" src={url} alt={label} onError={() => fail(true)} />
+    <img
+      draggable={false}
+      className="custom-art"
+      loading="lazy"
+      decoding="async"
+      src={url}
+      alt={label}
+      onError={() => fail(true)}
+    />
   );
 }
 export function Stamp({ value, label = 'Sticker' }: { value: string; label?: string }) {

@@ -1,3 +1,4 @@
+import { placementKey, placementOwner, maxPlacementsPerSource } from '@/lib/stickers';
 import { retainAvatar } from './images';
 import { customStamp, isPack } from '@/lib/stickers';
 import { protectProfiles } from './visibility';
@@ -434,6 +435,16 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       )
         throw new HttpError('Message unavailable.', 404);
       if (letter && letter.at <= (current.room.cleared?.[a.id] || 0)) throw new HttpError('Message unavailable.', 404);
+    }
+    if (action.op === 'place' && action.placement) {
+      const sourceId = action.id;
+      const entries = current.room.letters.find((m) => m.id === sourceId)?.placements || {};
+      const key = placementKey(a.id, action.stickerId);
+      if (
+        !entries[key] &&
+        Object.keys(entries).filter((k) => placementOwner(k) === a.id).length >= maxPlacementsPerSource
+      )
+        throw new HttpError('Remove an existing sticker to add another here.', 400);
     }
     if (action.op === 'place' && action.placement?.target) {
       const targetId = action.placement.target;

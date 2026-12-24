@@ -599,7 +599,16 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
           )}
         </div>
       </div>
-      <SharedChatStickers canvas={list} messages={m} />
+      <SharedChatStickers
+        canvas={list}
+        messages={m}
+        context={'chat:' + id}
+        post={(source, placement, stickerId) => act(id, { op: 'place', id: source, placement, stickerId })}
+        closePicker={() => {
+          setTarget('');
+          emoji(false);
+        }}
+      />
       <div className="composer-wrap">
         {live.bar}
         {jump && (
@@ -777,6 +786,8 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
         )}
         {emojis && !recording && attachment?.voice == null && (
           <EmojiBoard
+            placementSource={r.letters.findLast((l) => stickerAnchors.has(l.id))?.id}
+            placementContext={'chat:' + id}
             close={() => emoji(false)}
             insert={insertEmoji}
             select={edit || attachment ? undefined : sendSticker}
@@ -1007,7 +1018,6 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
       {chosen && (
         <Tapbacks
           m={chosen}
-          canvas={list}
           close={() => setTarget('')}
           reply={() => respond(chosen)}
           undo={() => undo(chosen)}

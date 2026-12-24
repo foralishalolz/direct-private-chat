@@ -1,3 +1,4 @@
+import { placementKey } from './stickers';
 import { connect, type ConnectionCommand } from './connection';
 import { complete, play, type PlayAction } from './play';
 import { blankRoom, dayMs, type Bond, type Goal, type Letter, type Party, type Room, type Stroke } from './model';
@@ -10,7 +11,7 @@ export type Action =
   | { op: 'typing'; stop?: boolean; order?: number }
   | { op: 'read' | 'leave' | 'beat' | 'miss' | 'clearInk' | 'clear' }
   | { op: 'edit'; id: string; text: string }
-  | { op: 'place'; id: string; placement: import('./stickers').Placement | null }
+  | { op: 'place'; id: string; stickerId?: string; placement: import('./stickers').Placement | null }
   | { op: 'react'; id: string; text: string; mode?: 'set' }
   | { op: 'open' | 'undo' | 'removeStroke' | 'decline'; id: string }
   | { op: 'couple' | 'vanish'; on: boolean }
@@ -83,8 +84,9 @@ export function apply(room: Room, action: Action, by: string, peer: string, now:
       return;
     case 'place':
       if (m) {
-        if (action.placement) (m.placements ??= {})[by] = action.placement;
-        else if (m.placements) delete m.placements[by];
+        const key = placementKey(by, action.stickerId);
+        if (action.placement) (m.placements ??= {})[key] = action.placement;
+        else if (m.placements) delete m.placements[key];
       }
       return;
     case 'react':

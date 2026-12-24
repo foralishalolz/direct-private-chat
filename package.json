@@ -22,6 +22,7 @@
     "test:history": "node tests/history.mjs",
     "test:api": "node tests/api.mjs",
     "test:expressions": "node tests/expressions.mjs",
+    "test:placement": "node tests/placement.mjs",
     "test:workspace": "node tests/workspace.mjs",
     "test:social-layout": "node tests/social-layout.mjs",
     "test:live-backup": "node tests/live-backup.mjs",
@@ -82,7 +83,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.59.0",
+  "version": "2.60.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

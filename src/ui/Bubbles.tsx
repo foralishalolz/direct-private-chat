@@ -12,9 +12,9 @@ import { copySticker } from './sticker-upload';
 import { EmojiBoard, isLargeEmoji } from './EmojiBoard';
 import { Report } from './Safety';
 import { isSolo } from './GlassEmoji';
-import { DirectPlacement, PlacedStickers } from './Placement';
-import { Flag, BookmarkPlus, Sticker } from 'lucide-react';
-import { memo, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { PlacedStickers } from './Placement';
+import { Flag, BookmarkPlus } from 'lucide-react';
+import { memo, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ChevronRight, Copy, Pencil, Reply, RotateCcw, SmilePlus, Undo2 } from 'lucide-react';
 import { clock, dayLabel, firstName, preview, real, screenEffects, type Letter } from '@/lib/model';
 import { useApp } from './store';
@@ -632,14 +632,12 @@ export const Bubble = memo(
 
 export function Tapbacks({
   m,
-  canvas,
   close,
   reply,
   edit,
   undo,
 }: {
   m: Letter;
-  canvas: RefObject<HTMLDivElement | null>;
   close: () => void;
   reply: () => void;
   edit: () => void;
@@ -649,7 +647,6 @@ export function Tapbacks({
   const mine = m.by === user.id;
   const [saving, wait] = useState(false);
   const pressedHere = useRef(false);
-  const [placing, place] = useState(false);
   const [more, setMore] = useState(false),
     [report, reporting] = useState(false);
   useEscape(close);
@@ -674,17 +671,18 @@ export function Tapbacks({
     }
     close();
   }
-  if (placing) return <DirectPlacement peer={chatId} message={m} canvas={canvas} close={close} />;
   if (more)
     return (
       <Sheet title="React" close={close} back={() => setMore(false)} className="stamp-sheet reaction-sheet">
-        {!m.failed && !m.sending && (
-          <button className="placement-entry" onClick={() => place(true)}>
-            <Sticker size={19} />
-            Place sticker
-          </button>
-        )}
-        <EmojiBoard close={close} picking insert={react} select={react} current={m.reactions?.[user.id]} />
+        <EmojiBoard
+          close={close}
+          picking
+          insert={react}
+          select={react}
+          current={m.reactions?.[user.id]}
+          placementSource={!m.failed && !m.sending ? m.id : undefined}
+          placementContext={'chat:' + chatId}
+        />
       </Sheet>
     );
   if (report) return <Report id={chatId} kind="Message" item={m.id} close={close} />;
@@ -708,9 +706,21 @@ export function Tapbacks({
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div className="tap-bar glass pop" role="group" aria-label="Quick reactions">
+      <div
+        className="tap-bar glass pop"
+        role="group"
+        aria-label="Quick reactions"
+        data-placement-source={!m.failed && !m.sending ? m.id : undefined}
+        data-placement-context={'chat:' + chatId}
+      >
         {['❤️', '😂', '😮', '😢', '🔥', '👍'].map((v) => (
-          <button key={v} aria-label={v} aria-pressed={m.reactions?.[user.id] === v} onClick={() => react(v)}>
+          <button
+            key={v}
+            data-placement-token={v}
+            aria-label={v}
+            aria-pressed={m.reactions?.[user.id] === v}
+            onClick={() => react(v)}
+          >
             <Stamp value={v} />
           </button>
         ))}

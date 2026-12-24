@@ -119,6 +119,8 @@ export function EmojiBoard({
   picking = false,
   builtInOnly = false,
   current,
+  placementSource,
+  placementContext,
 }: {
   close: () => void;
   insert: (key: string) => void;
@@ -129,6 +131,8 @@ export function EmojiBoard({
   picking?: boolean;
   builtInOnly?: boolean;
   current?: string;
+  placementSource?: string;
+  placementContext?: string;
 }) {
   const [tab, change] = useState(initial);
   const [limit, extend] = useState(144);
@@ -269,7 +273,13 @@ export function EmojiBoard({
     });
   }
   return (
-    <div className="emoji-board" data-layer aria-label="Emoji keyboard">
+    <div
+      className="emoji-board"
+      data-layer
+      aria-label="Emoji keyboard"
+      data-placement-source={placementSource}
+      data-placement-context={placementContext}
+    >
       {select && (
         <div className="gem-tabs">
           <div>

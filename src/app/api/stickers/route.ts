@@ -1,3 +1,4 @@
+import { placementOwner } from '@/lib/stickers';
 import { editPacks } from '@/server/packs';
 import { pool } from '@/db';
 import { check, requireAccount, fail, HttpError, assertScope, type Account } from '@/server/access';
@@ -36,7 +37,7 @@ async function visible(a: Account, id: string) {
       ((m.by === owner && m.kind === 'pack' && m.bundle?.items.includes(token)) ||
         (m.by === owner && m.kind === 'sticker' && m.sticker === token) ||
         m.reactions?.[owner] === token ||
-        m.placements?.[owner]?.value === token),
+        Object.entries(m.placements || {}).some(([key, p]) => placementOwner(key) === owner && p.value === token)),
   );
   if (!inChat && !room.drawing.some((s) => s.by === owner && s.tool === 'Emoji' && s.stamp === token)) missing();
   return item;

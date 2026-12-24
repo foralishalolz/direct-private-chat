@@ -1,4 +1,5 @@
-import { PlacementSheet, PlacedStickers, SharedChatStickers, visualPlacements } from './Placement';
+import { PlacedStickers, SharedChatStickers, visualPlacements } from './Placement';
+import { placementKey, type Placement } from '@/lib/stickers';
 import { composerDraft, clearComposerDrafts } from './composer-drafts';
 import { Plus, Search, Send, X } from './symbols';
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
@@ -16,7 +17,7 @@ import {
 import { ChatVideo, VideoPicker } from './Video';
 import { Film } from 'lucide-react';
 import { EmojiBoard } from './EmojiBoard';
-import { DraftExpressions, EmojiKey, isSolo, Gem, RichEmoji } from './GlassEmoji';
+import { DraftExpressions, EmojiKey, isSolo, Gem, RichEmoji, Stamp } from './GlassEmoji';
 import { request, ApiError } from './api';
 import { useApp } from './store';
 import { Sheet, Avatar, Switch, Empty } from './UI';
@@ -409,7 +410,6 @@ function Thread({ id, close, submit }: Props & { id: string }) {
   const [loadedView, setLoadedView] = useState('');
   const loadingView = loadedView !== q + '|' + collection;
   const [emoji, showEmoji] = useState(false),
-    [placing, place] = useState(''),
     [reactTo, setReactTo] = useState(''),
     [videos, showVideos] = useState(false);
   const savedDraft = composerDraft(user.id, id, 'group');
@@ -562,6 +562,26 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       anchor.current = 0;
     } else if (atBottom.current) el.scrollTop = el.scrollHeight;
   }, [data, settings]);
+  function setPlacement(source: string, placement: Placement | null, stickerId?: string) {
+    const key = placementKey(user.id, stickerId);
+    put(
+      (old) =>
+        old && {
+          ...old,
+          messages: old.messages.map((m) => {
+            if (m.id !== source) return m;
+            const placements = { ...m.placements };
+            if (placement) placements[key] = placement;
+            else delete placements[key];
+            return { ...m, placements };
+          }),
+        },
+    );
+    pendingReactions.current = pendingReactions.current.then(async () => {
+      const ok = await run({ op: 'place', id: source, placement, stickerId });
+      if (!ok) window.dispatchEvent(new CustomEvent('bc:group', { detail: { gid: id } }));
+    });
+  }
   function run(b: Command) {
     return submit({ ...b, gid: id });
   }
@@ -576,7 +596,6 @@ function Thread({ id, close, submit }: Props & { id: string }) {
     messages = loadingView ? [] : data.messages,
     admin = g.role === 'admin' || g.role === 'owner',
     canPost = admin || !g.announcements;
-  const placementTarget = messages.find((m) => m.id === placing);
   const stickerItems = visualPlacements(messages);
   const reactionTarget = messages.find((m) => m.id === reactTo);
   const names = new Map(members.map((m) => [m.id, m.name]));
@@ -853,7 +872,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                     const count = Object.values(p.reactions).filter((v) => v === glyph).length;
                     return (
                       <b key={glyph} data-mine={p.reactions[user.id] === glyph}>
-                        <Gem glyph={glyph} />
+                        <Stamp value={glyph} />
                         {count > 1 ? count : ''}
                       </b>
                     );
@@ -861,10 +880,11 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                 </button>
               )}
               {selected === p.id && (
-                <div className="club-actions">
+                <div className="club-actions" data-placement-context={'group:' + id} data-placement-source={p.id}>
                   {reactions.map((r) => (
                     <button
                       key={r}
+                      data-placement-token={r}
                       aria-pressed={p.reactions[user.id] === r}
                       aria-label={'React ' + r}
                       onClick={() => setReaction(p, r)}
@@ -926,7 +946,17 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           );
         })}
       </div>
-      <SharedChatStickers canvas={scroll} messages={messages} />
+      <SharedChatStickers
+        canvas={scroll}
+        messages={messages}
+        context={'group:' + id}
+        post={setPlacement}
+        closePicker={() => {
+          select('');
+          setReactTo('');
+          showEmoji(false);
+        }}
+      />
       {away && (
         <button
           className="club-down glass"
@@ -957,32 +987,16 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           />
         </Sheet>
       )}
-      {placementTarget && (
-        <PlacementSheet
-          group
-          canvas={scroll}
-          source={placementTarget.id}
-          items={placementTarget.placements}
-          close={() => place('')}
-          post={(placement) => run({ op: 'place', id: placementTarget.id, placement })}
-        />
-      )}
       {reactionTarget ? (
         <div className="group-keyboard">
-          <button
-            className="placement-entry"
-            onClick={() => {
-              place(reactionTarget.id);
-              setReactTo('');
-              showEmoji(false);
-            }}
-          >
-            Place sticker
-          </button>
           <EmojiBoard
             picking
             close={() => setReactTo('')}
             current={reactionTarget.reactions[user.id]}
+            placementSource={reactionTarget.id}
+            placementContext={'group:' + id}
+            builtInOnly
+            select={(reaction) => setReaction(reactionTarget, reaction)}
             insert={(reaction) => setReaction(reactionTarget, reaction)}
           />
         </div>
@@ -1089,6 +1103,8 @@ function Thread({ id, close, submit }: Props & { id: string }) {
           {emoji && (
             <div className="group-keyboard">
               <EmojiBoard
+                placementContext={'group:' + id}
+                placementSource={messages.at(-1)?.id}
                 close={() => showEmoji(false)}
                 insert={(value) => {
                   const field = input.current;

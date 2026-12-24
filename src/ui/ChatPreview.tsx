@@ -1,4 +1,4 @@
-import { DirectPlacement, PlacedStickers, SharedChatStickers, visualPlacements } from './Placement';
+import { PlacedStickers, SharedChatStickers, visualPlacements } from './Placement';
 import { composerDraft } from './composer-drafts';
 import { messageStatus } from './message-status';
 import { Send, X } from './symbols';
@@ -139,7 +139,6 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     [draft, write] = useState(restored.text),
     [reply, quote] = useState<Letter | undefined>(() => r.letters.find((m) => m.id === restored.reply)),
     [reaction, reactTo] = useState<Letter>(),
-    [placing, place] = useState(false),
     [expanded, expand] = useState(false);
   const field = useRef<HTMLInputElement>(null),
     panelPressed = useRef(false);
@@ -186,7 +185,6 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
     panelPressed.current = false;
     if (!draft) quote(undefined);
     expand(false);
-    place(false);
     reactTo(m);
     buzz(18);
   }
@@ -304,7 +302,16 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
             </div>
           )}
         </div>
-        <SharedChatStickers canvas={scroller} messages={items} />
+        <SharedChatStickers
+          canvas={scroller}
+          messages={items}
+          context={'peek:' + peer}
+          post={(source, placement, stickerId) => act(peer, { op: 'place', id: source, placement, stickerId })}
+          closePicker={() => {
+            expand(false);
+            reactTo(undefined);
+          }}
+        />
         {away && !composing && !target && (
           <button
             className="peek-jump"
@@ -320,7 +327,7 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
             <ChevronDown size={20} />
           </button>
         )}
-        {target && canReply && !placing && (
+        {target && canReply && (
           <div
             className="peek-reactions"
             role="group"
@@ -336,10 +343,15 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                 <X size={16} />
               </button>
             </div>
-            <div className="peek-reaction-grid">
+            <div
+              className="peek-reaction-grid"
+              data-placement-source={target.id}
+              data-placement-context={'peek:' + peer}
+            >
               {quickReactions.map((value) => (
                 <button
                   key={value}
+                  data-placement-token={value}
                   aria-label={'React ' + value}
                   aria-pressed={target.reactions?.[user.id] === value}
                   onClick={() => react(value)}
@@ -358,21 +370,14 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
                 close={() => expand(false)}
                 back={() => expand(false)}
               >
-                <button
-                  className="placement-entry"
-                  onClick={() => {
-                    expand(false);
-                    place(true);
-                  }}
-                >
-                  Place sticker
-                </button>
                 <EmojiBoard
                   close={() => expand(false)}
                   insert={react}
                   select={react}
                   picking
                   current={target.reactions?.[user.id]}
+                  placementSource={target.id}
+                  placementContext={'peek:' + peer}
                 />
               </Sheet>
             )}
@@ -382,17 +387,6 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
               </button>
             )}
           </div>
-        )}
-        {target && canReply && placing && (
-          <DirectPlacement
-            message={target}
-            canvas={scroller}
-            peer={peer}
-            close={() => {
-              place(false);
-              reactTo(undefined);
-            }}
-          />
         )}
         {composing && !target && canReply && (
           <form

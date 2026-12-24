@@ -1,3 +1,4 @@
+import { placementKey, placementOwner, maxPlacementsPerSource } from '@/lib/stickers';
 import { pool } from '@/db';
 import { check, fail, requireAccount, assertScope, HttpError } from '@/server/access';
 import { isPack } from '@/lib/stickers';
@@ -50,6 +51,7 @@ const schema = z.discriminatedUnion('op', [
     op: z.literal('place'),
     gid: uuid,
     id: uuid,
+    stickerId: uuid.optional(),
     placement: placement.refine((p) => isEmoji(p.value) || isPack(p.value)).nullable(),
   }),
   z.object({ op: z.literal('edit'), gid: uuid, id: uuid, body: text }),
@@ -58,7 +60,13 @@ const schema = z.discriminatedUnion('op', [
     op: z.literal('react'),
     gid: uuid,
     id: uuid,
-    reaction: z.union([z.literal(''), z.string().max(48).refine(isEmoji)]),
+    reaction: z.union([
+      z.literal(''),
+      z
+        .string()
+        .max(48)
+        .refine((v) => isEmoji(v) || isPack(v)),
+    ]),
     mode: z.literal('set').optional(),
   }),
   z.object({
@@ -138,12 +146,14 @@ export async function GET(req: Request) {
         post.video = '/api/media/' + marker[1];
         post.body = 'Video';
       }
-      for (const map of [post.reactions, post.placements, post.poll?.votes])
+      for (const map of [post.reactions, post.poll?.votes])
         if (map) for (const id of Object.keys(map)) if (!ids.has(id)) delete map[id];
       // Keep the viewer's editing handle, omit other members' IDs from sticker data.
       if (post.placements)
         post.placements = Object.fromEntries(
-          Object.entries(post.placements).map(([id, item], index) => [id === a.id ? id : String(index), item]),
+          Object.entries(post.placements)
+            .filter(([key]) => ids.has(placementOwner(key)))
+            .map(([key, item], index) => [placementOwner(key) === a.id ? key : String(index), item]),
         );
     }
     return Response.json(
@@ -323,8 +333,15 @@ export async function POST(req: Request) {
             if (!target.rowCount) throw new HttpError('Sticker target unavailable.', 404);
           }
           const placements = p.placements || {};
-          if (b.placement) placements[a.id] = b.placement;
-          else delete placements[a.id];
+          const key = placementKey(a.id, b.stickerId);
+          if (b.placement) {
+            if (
+              !placements[key] &&
+              Object.keys(placements).filter((k) => placementOwner(k) === a.id).length >= maxPlacementsPerSource
+            )
+              throw new HttpError('Remove an existing sticker to add another here.', 400);
+            placements[key] = b.placement;
+          } else delete placements[key];
           await tx.query(
             "update bkcho.chat_posts set reactions=jsonb_set(reactions,'{_placements}',$1::jsonb) where id=$2",
             [placements, b.id],

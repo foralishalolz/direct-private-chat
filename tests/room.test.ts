@@ -125,3 +125,17 @@ test('sticker placements survive retries and other people can edit only their ow
   assert.deepEqual(message.reactions, { alex: '❤️' });
   assert.equal(message.text, 'Hi');
 });
+
+test('independent sticker drops survive updates and another actor cannot remove them', () => {
+  const { room, act, send } = fixture();
+  const id = send({ text: 'Sticker canvas' });
+  const one = { value: '❤️', x: 20, y: 30, scope: 'chat' as const, size: 52 };
+  const two = { value: '😀', x: 65, y: 70, scope: 'chat' as const, size: 80 };
+  act({ op: 'place', id, stickerId: 'one', placement: one });
+  act({ op: 'place', id, stickerId: 'two', placement: two });
+  act({ op: 'place', id, stickerId: 'one', placement: null }, 'sam');
+  assert.deepEqual(room.letters[0].placements, { 'alex:one': one, 'alex:two': two });
+  act({ op: 'place', id, stickerId: 'one', placement: { ...one, x: 45 } });
+  act({ op: 'place', id, stickerId: 'two', placement: null });
+  assert.deepEqual(room.letters[0].placements, { 'alex:one': { ...one, x: 45 } });
+});

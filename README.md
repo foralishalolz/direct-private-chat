@@ -1,4 +1,4 @@
-# bitchat 2.59.0 · BkCho
+# bitchat 2.60.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
@@ -9,7 +9,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - Find 32 new illustrated couple expressions in Faces, Love and search, with shared sticker placement and no automatic motion.
 
 - In Instants, tap the sun for screen light. Choose White or Warm and Fill or Max. Max uses a smaller preview and a full screen of light as you take the shot. Set your device brightness manually for more light.
-- Hold a message or photo and choose Place sticker. Shuffle or pick a face, drag it into place and post. Everyone in the chat sees it without a name label. Each participant can move, replace or remove their own sticker on each message. Group placements use the built-in library.
+- Hold an emoji or sticker in React or the chat keyboard, drag directly into the chat and release. Hold a placed sticker to move it, pinch to resize or drag it to the temporary trash target. Several independent placements can share a message. Everyone in the chat sees them without a name label. Group placements use the built-in library.
 - Pinned conversations show unread incoming previews only. Default avatars have a consistent colour for each account.
 
 - Slide between destinations on the navigation bar or rail. Tap the active tab to return to the top.

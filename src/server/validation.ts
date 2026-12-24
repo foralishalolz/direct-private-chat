@@ -203,7 +203,7 @@ export const actionSchema = z.union([
     op: z.enum(['read', 'leave', 'beat', 'miss', 'clearInk', 'clear']),
   }),
   z.object({ op: z.literal('edit'), id, text }),
-  z.object({ op: z.literal('place'), id, placement: placement.nullable() }),
+  z.object({ op: z.literal('place'), id, stickerId: id.optional(), placement: placement.nullable() }),
   z.object({
     op: z.literal('react'),
     mode: z.literal('set').optional(),
