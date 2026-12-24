@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { and, eq, isNull, lt, or } from 'drizzle-orm';
+import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { subscriptions } from '@/db/schema';
+import { accounts, subscriptions } from '@/db/schema';
 import { check, fail, HttpError, requireAccount, session } from '@/server/access';
 import { pushConfig, trustedPushOrigin, dispatch } from '@/server/push';
 import { valid } from '@/server/validation';
@@ -17,16 +18,30 @@ async function access(req: Request) {
   if (!s || s.account !== person.id) throw new HttpError('Sign in again to manage notifications.', 401);
   return {
     id: person.id,
+    preview: person.desk.pushPreview,
     device: s.hash,
     where: and(eq(subscriptions.owner, person.id), eq(subscriptions.device, s.hash)),
   };
 }
 export async function GET(req: Request) {
   try {
-    const { where } = await access(req);
-    const [row] = await db.select({ id: subscriptions.id }).from(subscriptions).where(where);
+    const { id, preview, where } = await access(req);
+    const [row] = await db
+      .select({ endpoint: subscriptions.endpoint, publicKey: subscriptions.publicKey })
+      .from(subscriptions)
+      .where(where);
     return Response.json(
-      { key: pushConfig()?.publicKey || null, enabled: !!row },
+      {
+        owner: id,
+        key: pushConfig()?.publicKey || null,
+        enabled: !!row,
+        preview,
+        fingerprint: row
+          ? createHash('sha256')
+              .update(row.endpoint + '|' + row.publicKey)
+              .digest('hex')
+          : null,
+      },
       { headers: { 'Cache-Control': 'private, no-store' } },
     );
   } catch (e) {
@@ -37,6 +52,17 @@ export async function POST(req: Request) {
   try {
     const { id, device, where } = await access(req);
     const body = await req.json();
+    if (body.owner !== undefined && body.owner !== id) throw new HttpError('Account changed. Reopen the app.', 409);
+    if (body.op === 'preview') {
+      const preview = valid(z.enum(['private', 'sender', 'full']), body.preview);
+      await db
+        .update(accounts)
+        .set({
+          desk: sql`jsonb_set(${accounts.desk}, '{pushPreview}', to_jsonb(${preview}::text))`,
+        })
+        .where(eq(accounts.id, id));
+      return Response.json({ preview });
+    }
     if (body.op === 'off') {
       await db.delete(subscriptions).where(where);
       return Response.json({ enabled: false });
@@ -56,7 +82,7 @@ export async function POST(req: Request) {
         );
       return Response.json({ ok: true });
     }
-    if (body.op !== 'on') throw new HttpError('Choose a notification setting.');
+    if (body.op !== 'on' && body.op !== 'renew') throw new HttpError('Choose a notification setting.');
     const sub = valid(subscription, body.subscription);
     const values = {
       owner: id,
@@ -67,11 +93,13 @@ export async function POST(req: Request) {
       endpoint: sub.endpoint,
     };
     await db.transaction(async (tx) => {
+      await tx.execute(sql`select hash from bkcho.app_sessions where hash=${device} for update`);
+      if (body.op === 'renew') {
+        const [old] = await tx.select().from(subscriptions).where(where);
+        if (!old || old.endpoint !== body.previous) throw new HttpError('Subscription changed.', 409);
+      }
       await tx.delete(subscriptions).where(where);
-      await tx
-        .insert(subscriptions)
-        .values(values)
-        .onConflictDoUpdate({ target: subscriptions.endpoint, set: values });
+      await tx.insert(subscriptions).values(values).onConflictDoUpdate({ target: subscriptions.endpoint, set: values });
     });
     return Response.json({ enabled: true });
   } catch (e) {

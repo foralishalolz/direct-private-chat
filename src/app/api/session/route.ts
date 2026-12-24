@@ -186,7 +186,7 @@ export async function POST(req: Request) {
         !z.array(z.object({ person: z.string() })).safeParse(d.calls).success ||
         Object.keys(d.rooms).length ||
         d.moments?.length ||
-        [d.receipts, d.typing, d.presence, d.privateAccount, d.sounds, d.banners].some(
+        [d.receipts, d.typing, d.presence, d.privateAccount, d.sounds, d.banners, d.previews, d.ringtone, d.vibration].some(
           (v) => v !== undefined && typeof v !== 'boolean',
         ) ||
         ![d.seen, d.calls, d.favorites, d.saved, d.moments, d.listened, d.removedMail].every(Array.isArray)
@@ -204,6 +204,7 @@ export async function POST(req: Request) {
       // A client can finish onboarding, but cannot restart or extend it.
       d.welcomeUntil = d.welcomeUntil ? a.desk.welcomeUntil : undefined;
       // Independent edits and privacy changes must survive a stale tab's general save.
+      delete d.pushPreview;
       delete d.stickerPacks;
       delete d.details;
       delete d.profileBanners;
@@ -217,7 +218,7 @@ export async function POST(req: Request) {
       await db
         .update(accounts)
         .set({
-          desk: sql`${JSON.stringify(d)}::jsonb || jsonb_strip_nulls(jsonb_build_object('stickerPacks',${accounts.desk}->'stickerPacks','profileBanners',${accounts.desk}->'profileBanners','passwordChangedAt',${accounts.desk}->'passwordChangedAt','bannerMode',${accounts.desk}->'bannerMode','defaultStyle',${accounts.desk}->'defaultStyle','defaultFont',${accounts.desk}->'defaultFont','defaultEffect',${accounts.desk}->'defaultEffect','details',${accounts.desk}->'details','photoPolicy',${accounts.desk}->'photoPolicy','closeFriends',${accounts.desk}->'closeFriends'))`,
+          desk: sql`${JSON.stringify(d)}::jsonb || jsonb_strip_nulls(jsonb_build_object('pushPreview',${accounts.desk}->'pushPreview','stickerPacks',${accounts.desk}->'stickerPacks','profileBanners',${accounts.desk}->'profileBanners','passwordChangedAt',${accounts.desk}->'passwordChangedAt','bannerMode',${accounts.desk}->'bannerMode','defaultStyle',${accounts.desk}->'defaultStyle','defaultFont',${accounts.desk}->'defaultFont','defaultEffect',${accounts.desk}->'defaultEffect','details',${accounts.desk}->'details','photoPolicy',${accounts.desk}->'photoPolicy','closeFriends',${accounts.desk}->'closeFriends'))`,
         })
         .where(eq(accounts.id, a.id));
       return Response.json({ ok: true });

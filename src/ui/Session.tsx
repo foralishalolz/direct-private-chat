@@ -2,6 +2,7 @@ import { useEffect, useRef, useEffectEvent } from 'react';
 import { LockKeyhole, ExternalLink } from 'lucide-react';
 import { isGame } from '@/lib/match';
 import { real } from '@/lib/model';
+import { watchPush } from './device-push';
 import { useApp } from './store';
 
 export function SessionScreen() {
@@ -35,6 +36,8 @@ export function CookieHelp() {
 export function DeviceBridge() {
   const {
     user,
+    call,
+    groups,
     chatId,
     closing,
     people,
@@ -54,31 +57,39 @@ export function DeviceBridge() {
     void navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(() => {});
   }, []);
   useEffect(() => {
+    if (user.registered) return watchPush(user.id);
+  }, [user.id, user.registered]);
+  useEffect(() => {
     if ('setAppBadge' in navigator) {
       if (unreadTotal) void navigator.setAppBadge(unreadTotal).catch(() => {});
       else void navigator.clearAppBadge().catch(() => {});
     }
   }, [unreadTotal]);
   const viewing = useEffectEvent(
-    (packet: { account: string; from: string }) =>
-      !!chatId && !closing && !document.hidden && packet.account === user.id && packet.from === chatId,
+    (packet: { account: string; from: string; group?: string; kind?: string; call?: string }) => {
+      if (document.hidden || packet.account !== user.id) return false;
+      if (packet.kind === 'ring') return !!call && call.sid === packet.call && call.id === packet.from;
+      if (packet.group) return document.querySelector<HTMLElement>('.group-identity')?.dataset.group === packet.group;
+      return !!chatId && !closing && packet.from === chatId;
+    },
   );
   useEffect(() => {
-    if (!user.registered || !chatId || closing || !navigator.serviceWorker) return;
+    if (!user.registered || !navigator.serviceWorker) return;
     const clear = () => {
       if (!document.hidden)
         void navigator.serviceWorker
           .getRegistration()
           .then(async (reg) => {
             for (const n of (await reg?.getNotifications()) || [])
-              if (n.data && viewing(n.data) && ['message', 'together'].includes(n.data.kind)) n.close();
+              if (n.data && viewing(n.data) && ['message', 'together', 'ring', 'missed'].includes(n.data.kind))
+                n.close();
           })
           .catch(() => {});
     };
     clear();
     document.addEventListener('visibilitychange', clear);
     return () => document.removeEventListener('visibilitychange', clear);
-  }, [chatId, closing, user.id, user.registered]);
+  }, [chatId, closing, call?.sid, user.id, user.registered]);
   const navigate = useEffectEvent(() => {
     const link = pending.current;
     if (!link) return;
@@ -95,11 +106,18 @@ export function DeviceBridge() {
       pending.current = null;
       return;
     }
+    const group = url.searchParams.get('group');
+    if (group && real(group)) {
+      if (!groups.some((g) => g.id === group && g.role !== 'invited')) return;
+      pending.current = null;
+      window.dispatchEvent(new CustomEvent('bc:open-group', { detail: group }));
+      return;
+    }
     if (!people[peer]) return;
     if (game && isGame(game) && !room(peer).matches?.[game]) return;
     pending.current = null;
     // The call engine verifies an active incoming ring. A link never grants microphone access.
-    if (url.searchParams.get('call')) return;
+    if (url.searchParams.get('call') && call?.sid === url.searchParams.get('call')) return;
     find(null);
     showPost('');
     showStory('');
@@ -130,6 +148,6 @@ export function DeviceBridge() {
   }, [user.id, user.registered]);
   useEffect(() => {
     if (pending.current) queueMicrotask(() => navigate());
-  }, [people, room]);
+  }, [people, room, groups]);
   return null;
 }

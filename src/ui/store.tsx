@@ -1,4 +1,6 @@
 'use client';
+import { clearPushAlerts } from './device-push';
+import { playAlert, wakeAlerts } from './notification-audio';
 import { clearComposerDrafts } from './composer-drafts';
 import { warmMedia, forget } from './cache';
 import { useEffectEvent, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -53,23 +55,6 @@ export type CallState = {
   mini?: boolean;
   additional?: string;
 };
-let sound: AudioContext | undefined;
-function tone(note: number) {
-  const c = sound;
-  if (!c || c.state !== 'running') return;
-  for (const i of note === 660 ? [0, 1, 2] : [0, 1]) {
-    const o = c.createOscillator(),
-      g = c.createGain(),
-      at = c.currentTime + i * 0.065;
-    o.frequency.value = note * [1, 1.496, 1.998][i];
-    g.gain.setValueAtTime(0.001, at);
-    g.gain.exponentialRampToValueAtTime(0.044 / (i + 1), at + 0.009);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + (note === 660 ? 0.74 : 0.2));
-    o.connect(g).connect(c.destination);
-    o.start(at);
-    o.stop(at + 0.8);
-  }
-}
 const room0 = blankRoom();
 export function useController(instant: number, initial?: Boot) {
   const [openSpace, setOpenSpace] = useState('');
@@ -403,7 +388,7 @@ export function useController(instant: number, initial?: Boot) {
       inCall.current
     )
       return;
-    buzz(22);
+    if (latest.current.desk.vibration !== false) buzz(22);
     if (latest.current.desk.banners !== false && !document.querySelector('.peek-sheet,.notice-sheet'))
       setBanner({
         id,
@@ -416,7 +401,7 @@ export function useController(instant: number, initial?: Boot) {
               ? 'New message'
               : preview(last).slice(0, 160) || 'New message',
       });
-    if (latest.current.desk.sounds !== false) tone(660);
+    if (latest.current.desk.sounds !== false) playAlert('drop');
   }
   async function poll() {
     if (
@@ -1166,7 +1151,7 @@ export function useController(instant: number, initial?: Boot) {
       }
     }
     void push({ op: 'stickers', peer, reply, items }, { peer, id: items[0].id, ids: items.map((m) => m.id) });
-    if (latest.current.desk.sounds !== false) tone(440);
+    if (latest.current.desk.sounds !== false) playAlert('drop', 0.22);
     buzz();
   }
   function send(id: string, draft: Draft, _auto = true) {
@@ -1186,7 +1171,7 @@ export function useController(instant: number, initial?: Boot) {
           : undefined),
     };
     act(id, { op: 'send', message: m });
-    if (latest.current.desk.sounds !== false) tone(440);
+    if (latest.current.desk.sounds !== false) playAlert('drop', 0.22);
     buzz();
     return m;
   }
@@ -1355,6 +1340,7 @@ export function useController(instant: number, initial?: Boot) {
       });
       return;
     }
+    if (result.user && result.user.id !== latest.current.user.id) clearPushAlerts(latest.current.user.id);
     if (result.user && !result.user.registered) ready.current = false;
     if (body.op === 'deleteAccount' || body.op === 'logout') clearComposerDrafts(latest.current.user.id);
     if (body.op === 'deleteAccount')
@@ -1877,13 +1863,7 @@ export function useController(instant: number, initial?: Boot) {
     return () => clearTimeout(timer);
   }, [banner]);
   useEffect(() => {
-    const wake = () => {
-      try {
-        if (sound?.state === 'running') return;
-        sound ??= new AudioContext();
-        void sound.resume();
-      } catch {}
-    };
+    const wake = wakeAlerts;
     window.addEventListener('pointerdown', wake);
     window.addEventListener('keydown', wake);
     return () => {

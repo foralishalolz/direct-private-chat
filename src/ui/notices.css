@@ -175,3 +175,38 @@
   margin: 19px 0 6px;
   color: var(--sub);
 }
+.notice-prefs .device-notices small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sub);
+}
+.notice-prefs .device-notices .connected {
+  color: var(--action-text);
+}
+.notice-prefs .notice-privacy > button {
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 16px;
+  justify-content: space-between;
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+.notice-prefs .notice-privacy > button + button {
+  border-top: 1px solid color-mix(in srgb, var(--sub) 18%, transparent);
+}
+.notice-prefs .notice-privacy svg,
+.notice-prefs .notice-play {
+  color: var(--action-text);
+}
+.notice-prefs .notice-play {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--action-text) 12%, transparent);
+}

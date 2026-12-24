@@ -336,6 +336,9 @@ export type Desk = {
   banners?: boolean;
   previews?: boolean;
   sounds?: boolean;
+  ringtone?: boolean;
+  vibration?: boolean;
+  pushPreview?: 'full' | 'sender' | 'private';
   hidden?: Record<string, string[]>;
   bookmarks?: Record<string, Letter[]>;
   practice?: Partial<Record<'solo' | 'local', Partial<Record<GameKey, Match>>>>;

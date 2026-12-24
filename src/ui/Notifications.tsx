@@ -1,139 +1,175 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CookieHelp } from './Session';
-import { CheckCheck, ChevronRight, Settings2, Smartphone } from 'lucide-react';
+import {
+  CheckCheck,
+  ChevronRight,
+  Settings2,
+  Smartphone,
+  Volume2,
+  Check,
+  Vibrate,
+  Phone,
+  BellRing,
+} from 'lucide-react';
 import { alertKinds, ago, type AlertKind } from '@/lib/model';
 import { titles } from '@/lib/match';
+import { devicePush, supportsPush, type PushState } from './device-push';
+import { playAlert, wakeAlerts } from './notification-audio';
 import { request } from './api';
 import { useApp } from './store';
 import { Avatar, Empty, Row, Sheet, Switch, Segments } from './UI';
 import { AlertIcon, Bin, Icon } from './icons';
 import './notices.css';
 
-type PushState = { key: string | null; enabled: boolean };
 const glyph = (v: AlertKind) =>
   v === 'Calls' ? 'Phone' : v === 'Games' ? 'playpad' : v === 'Together' ? 'heart' : 'Messages';
-async function bounded<T>(task: Promise<T>) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      task,
-      new Promise<T>((_, reject) => {
-        timer = setTimeout(() => reject(Error('timeout')), 14000);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 function Preferences() {
-  const { desk, update, toast, user, setRegister, noCookie } = useApp();
+  const { desk, update, user, toast, setRegister, noCookie } = useApp();
   const [available, set] = useState<PushState | null>(null),
     [busy, wait] = useState(false),
     [detail, hint] = useState('');
-  const supported =
-    typeof window !== 'undefined' &&
-    window.isSecureContext &&
-    'Notification' in window &&
-    'serviceWorker' in navigator &&
-    'PushManager' in window;
+  const stop = useRef<(() => void) | undefined>(undefined);
+  const supported = supportsPush();
+  const ready = supported && user.registered && !noCookie;
+  const enabled = !!available?.enabled;
+  const choice =
+    available?.preview ??
+    desk.pushPreview ??
+    (enabled || available?.repair || desk.previews === false ? 'private' : 'full');
+  const blocked = available?.permission === 'denied';
+  useEffect(() => () => stop.current?.(), []);
   useEffect(() => {
-    if (!supported || noCookie) return;
-    let on = true;
-    (async () => {
-      try {
-        const cfg = await request<PushState>('push');
-        const existing = await navigator.serviceWorker.getRegistration();
-        const subscription = await existing?.pushManager?.getSubscription();
-        if (on) set({ ...cfg, enabled: !!subscription && Notification.permission === 'granted' && cfg.enabled });
-      } catch {
-        if (on) hint('Open bitchat in a separate tab to manage device alerts.');
-      }
-    })();
-    return () => {
-      on = false;
+    if (!ready || busy) return;
+    let active = true;
+    const refresh = () => {
+      if (!document.hidden)
+        void devicePush(user.id)
+          .then((cfg) => {
+            if (active) set(cfg);
+          })
+          .catch(() => {
+            if (active) hint('Could not check this device. Check your connection and retry.');
+          });
     };
-  }, [supported, noCookie]);
-  async function toggle() {
-    if (!available?.key || busy) return;
+    refresh();
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [ready, user.id, busy]);
+  async function run(action: () => Promise<void>) {
+    if (busy) return;
     hint('');
     wait(true);
     try {
-      const enable = !available.enabled;
-      if (enable) {
-        const permission = await Notification.requestPermission();
-        if (permission !== 'granted') {
-          hint('Allow notifications in your browser’s site settings, then try again.');
-          return;
-        }
-      }
-      const reg = await bounded(navigator.serviceWorker.ready);
-      let sub = await reg.pushManager.getSubscription();
-      if (!enable) {
-        await request('push', { op: 'off' });
-        await sub?.unsubscribe();
-      } else {
-        const raw = available.key.replace(/-/g, '+').replace(/_/g, '/');
-        const key = Uint8Array.from(atob(raw.padEnd(Math.ceil(raw.length / 4) * 4, '=')), (s) => s.charCodeAt(0));
-        const prev = sub?.options.applicationServerKey;
-        if (sub && prev && new Uint8Array(prev).some((n, i) => n !== key[i])) {
-          await sub.unsubscribe();
-          sub = null;
-        }
-        sub ??= await bounded(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
-        await request('push', { op: 'on', subscription: sub.toJSON() });
-      }
-      set({ ...available, enabled: enable });
-      toast(enable ? 'Push notifications enabled' : 'Push notifications off');
+      await action();
     } catch (e) {
+      const err = e as Error;
       hint(
-        (e as Error).name === 'NotAllowedError'
-          ? 'Open the app in its own tab and allow notifications in site settings.'
-          : 'Couldn’t connect to your push provider. Check device permissions and try again.',
+        err.name === 'NotAllowedError'
+          ? 'Allow notifications in site settings, then try again.'
+          : err.name === 'AbortError'
+            ? 'Push service unavailable. Check your connection and try again.'
+            : err.message,
       );
     } finally {
       wait(false);
     }
   }
-  async function test() {
-    wait(true);
-    try {
-      await request('push', { op: 'test' });
-      toast('Test notification sent');
-    } catch (e) {
-      hint((e as Error).message);
-    } finally {
-      wait(false);
-    }
+  async function preview(value: NonNullable<PushState['preview']>) {
+    await request('push', { op: 'preview', owner: user.id, preview: value });
+    set((prev) => prev && { ...prev, preview: value });
+    update((d) => {
+      d.pushPreview = value;
+    });
   }
+  async function toggle() {
+    if (!ready || !available?.key || blocked) return;
+    if (!enabled) {
+      // Keep the browser prompt in the original click handler.
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') {
+        hint(permission === 'default' ? 'Permission dismissed. Tap the switch to try again.' : 'Permission denied.');
+        return;
+      }
+      if (!available.preview && !available.repair) await preview(choice);
+    }
+    const cfg = await devicePush(user.id, enabled ? 'disable' : 'enable');
+    set(cfg);
+    if (!enabled && !cfg.enabled) throw Error('Device not connected. Check your notification permission.');
+    toast(enabled ? 'Push notifications off' : 'Notifications enabled on this device');
+  }
+  async function test() {
+    const cfg = await devicePush(user.id, 'repair');
+    if (!cfg.enabled) throw Error('Reconnect this device first.');
+    await request('push', { op: 'test', owner: user.id });
+    toast('Test sent. Check your notification shade.');
+  }
+  const status = !user.registered
+    ? 'Sign in required'
+    : noCookie
+      ? 'Site data blocked'
+      : !supported
+        ? 'Unavailable'
+        : !available
+          ? 'Checking…'
+          : blocked
+            ? 'Blocked'
+            : !available.key
+              ? 'Unavailable'
+              : enabled
+                ? 'Connected'
+                : available.repair
+                  ? 'Reconnect'
+                  : 'Off';
   const explanation = noCookie
     ? 'Allow site data to connect this device.'
     : !supported
-      ? 'For push alerts on iPhone, use Safari → Share → Add to Home Screen, then open bitchat from there.'
-      : available && !available.key
-        ? 'Push delivery isn’t configured on this server. In-app alerts still work.'
-        : !user.registered
-          ? 'Create an account for alerts from other members.'
-          : 'Push alerts hide message text on your lock screen.';
+      ? 'Use a browser that supports Web Push. On iPhone, use Safari → Share → Add to Home Screen, then open the app from its icon.'
+      : !user.registered
+        ? 'Sign in to receive messages and calls on this device.'
+        : blocked
+          ? 'Open browser site settings → Notifications → Allow. Also check that your phone allows notifications from this browser.'
+          : available && !available.key
+            ? 'Push delivery is unavailable. In-app alerts still work.'
+            : enabled
+              ? 'Messages and calls can reach this device when the app is closed.'
+              : 'Turn on alerts for messages and calls, then choose Allow when prompted.';
   return (
     <div className="notice-prefs">
-      <div className="grouped">
+      <div className="grouped device-notices">
         <Row
           icon={
-            <span className="pref-square">
-              <AlertIcon size={20} />
+            <span className="pref-square pref-0">
+              <BellRing size={20} />
             </span>
           }
           end={
-            <span aria-busy={busy} className={!supported || !available?.key || busy ? 'disabled-switch' : ''}>
-              <Switch on={!!available?.enabled} label="Push notifications" toggle={() => void toggle()} />
+            <span aria-busy={busy} className={!ready || !available?.key || blocked || busy ? 'disabled-switch' : ''}>
+              <Switch on={enabled} label="Push notifications" toggle={() => void run(toggle)} />
             </span>
           }
         >
-          Push notifications
+          <strong>Push notifications</strong>
+          <small className={enabled ? 'connected' : ''}>
+            <Smartphone size={13} />
+            {status} · This device
+          </small>
         </Row>
-        {available?.enabled && (
-          <Row icon={<Smartphone />} onClick={() => void test()}>
+        {enabled && (
+          <Row icon={<Smartphone size={19} />} onClick={() => void run(test)}>
             Send Test Notification
+          </Row>
+        )}
+        {ready && !available && detail && (
+          <Row onClick={() => void run(async () => set(await devicePush(user.id)))}>Retry</Row>
+        )}
+        {available?.repair && (
+          <Row onClick={() => void run(async () => set(await devicePush(user.id, 'disable')))}>
+            Disconnect this device
           </Row>
         )}
       </div>
@@ -143,19 +179,100 @@ function Preferences() {
           {detail}
         </p>
       )}
-      {(noCookie || (!!detail && window.self !== window.top)) && <CookieHelp />}
+      {noCookie && <CookieHelp />}
       {!user.registered && (
         <button className="notice-connect" onClick={() => setRegister(true)}>
           Sign in or create an account <ChevronRight size={15} />
         </button>
       )}
+      {user.registered && !noCookie && (
+        <>
+          <h4>Lock screen</h4>
+          <div className="grouped notice-privacy" role="radiogroup" aria-label="Notification previews">
+            {(
+              [
+                ['full', 'Name and message'],
+                ['sender', 'Name only'],
+                ['private', 'Hide details'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                role="radio"
+                aria-checked={choice === value}
+                disabled={busy}
+                onClick={() => void run(() => preview(value))}
+              >
+                {label}
+                {choice === value && <Check size={19} strokeWidth={2.6} />}
+              </button>
+            ))}
+          </div>
+          <p className="helper">
+            {choice === 'full'
+              ? 'All devices can show names and message text. View-once and disappearing content stay hidden.'
+              : choice === 'sender'
+                ? 'Show who contacted you and hide message text on all devices.'
+                : 'Show only the type of alert on all devices.'}
+          </p>
+        </>
+      )}
+      <h4>Sounds & vibration</h4>
+      <div className="grouped">
+        {(
+          [
+            ['sounds', 'Message sounds', 'drop'],
+            ['ringtone', 'Call ringtone', 'ring'],
+            ['vibration', 'Vibration', null],
+          ] as const
+        ).map(([key, label, clip]) => (
+          <Row
+            key={key}
+            icon={
+              clip ? (
+                <button
+                  className="notice-play"
+                  aria-label={'Preview ' + label.toLowerCase()}
+                  onClick={() => {
+                    stop.current?.();
+                    wakeAlerts();
+                    stop.current = playAlert(clip);
+                  }}
+                >
+                  {clip === 'ring' ? <Phone size={17} /> : <Volume2 size={19} />}
+                </button>
+              ) : (
+                <span className="notice-play">
+                  <Vibrate size={19} />
+                </span>
+              )
+            }
+            end={
+              <Switch
+                label={label}
+                on={desk[key] !== false}
+                toggle={() => {
+                  stop.current?.();
+                  update((d) => {
+                    d[key] = d[key] === false;
+                  });
+                }}
+              />
+            }
+          >
+            {label}
+          </Row>
+        ))}
+      </div>
+      <p className="helper">
+        Tap a sound icon to listen. When the app is closed, your phone controls the notification tone and vibration.
+      </p>
       <h4>In the app</h4>
       <div className="grouped">
         {(
           [
             ['banners', 'In-app banners'],
             ['previews', 'Banner previews'],
-            ['sounds', 'Message sounds'],
           ] as const
         ).map(([key, label]) => (
           <Row
@@ -270,7 +387,7 @@ export default function Notifications({
         </span>
         <span>
           <strong>Push notifications</strong>
-          <small>This device & alert settings</small>
+          <small>Messages, calls, previews & sounds</small>
         </span>
         <Icon name="right" size={14} />
       </button>

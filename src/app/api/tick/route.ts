@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   if (!key || !(await pool.query('select from bkcho.job_key where token=$1', [key])).rowCount)
     return new Response(null, { status: 403 });
   const client = await pool.connect();
-  const delivered: { peer: string; owner: string }[] = [];
+  const delivered: { peer: string; owner: string; messageId: string }[] = [];
   try {
     await client.query('begin');
     const plans = await client.query(
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
         now,
       ]);
       await client.query('delete from bkcho.plans where id=$1', [id]);
-      delivered.push({ peer, owner });
+      delivered.push({ peer, owner, messageId: room.letters.at(-1)!.id });
     }
     await client.query('commit');
   } catch {
@@ -105,7 +105,7 @@ export async function POST(req: Request) {
   await Promise.allSettled(delivered.flatMap(({ owner, peer }) => [refresh(peer, owner), refresh(owner, peer)]));
   after(async () => {
     await Promise.allSettled(
-      delivered.map(({ owner, peer }) => notifyDevices(peer, { kind: 'message', category: 'Messages', from: owner })),
+      delivered.map(({ owner, peer, messageId }) => notifyDevices(peer, { messageId, kind: 'message', category: 'Messages', from: owner })),
     );
   });
   return Response.json({ sent: delivered.length });

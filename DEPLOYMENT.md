@@ -1,4 +1,4 @@
-# Deploying bitchat 2.60.0
+# Deploying bitchat 2.61.0
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
@@ -32,7 +32,7 @@ Set APP_ORIGIN to the full HTTPS site origin without a trailing slash. ADMIN_ORI
 
 ## Optional services
 
-For a new origin generate keys once with node scripts/setup-push.mjs followed by the HTTPS origin as an argument. Set VAPID_SUBJECT, VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY together. Reuse the existing pair on upgrades. Push requires browser permission and platform support. STUN_URL is optional. For restrictive networks, set TURN_URLS and TURN_SECRET for a coturn REST relay. Public Instagram embeds depend on provider availability and privacy settings.
+For a new origin generate keys once with node scripts/setup-push.mjs followed by the HTTPS origin as an argument. Set VAPID_SUBJECT, VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY together. Reuse the existing pair on upgrades. Push requires browser permission and platform support. Check pushConfigured at /api/health and use Send Test Notification on the target device. Test direct messages, group messages, calls and missed calls with the receiving app closed. On iPhone, launch from the Home Screen. In-app audio uses local assets. Background audio follows browser and OS settings. STUN_URL is optional. For restrictive networks, set TURN_URLS and TURN_SECRET for a coturn REST relay. Public Instagram embeds depend on provider availability and privacy settings.
 
 ## Verification and rollback
 

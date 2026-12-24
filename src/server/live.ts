@@ -89,7 +89,14 @@ export async function sync(a: Account): Promise<Live> {
         db
           .select()
           .from(signals)
-          .where(and(eq(signals.to, a.id), ne(signals.from, a.id), gt(signals.at, now - 50000)))
+          .where(
+            and(
+              eq(signals.to, a.id),
+              ne(signals.from, a.id),
+              gt(signals.at, now - 50000),
+              sql`(${signals.type} <> 'ring' or exists (select 1 from bkcho.call_records cr where cr.id=${signals.call} and cr.status='Ringing' and cr.recipient=${a.id} and cr.caller=${signals.from}))`,
+            ),
+          )
           .orderBy(asc(signals.at)),
         feed(a),
         friendshipList(a),

@@ -238,8 +238,8 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
         {g && (
           <>
             <div>
-              Mute unread badges
-              <Switch label="Mute unread badges" on={g.muted} toggle={() => run({ op: 'mute' })} />
+              Mute group notifications
+              <Switch label="Mute group notifications" on={g.muted} toggle={() => run({ op: 'mute' })} />
             </div>
             <div className="group-setting-row">
               Pin group in Messages
@@ -654,7 +654,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       }
     >
       <div className="club-top">
-        <button className="group-identity" onClick={() => manage(true)}>
+        <button className="group-identity" data-group={g.id} onClick={() => manage(true)}>
           {badge(g)}
           <span>
             <strong>{g.title}</strong>

@@ -5,9 +5,9 @@ import { createHash } from 'node:crypto';
 import { after } from 'next/server';
 import { notifyDevices } from '@/server/push';
 import { z } from 'zod';
-import { and, eq, lt } from 'drizzle-orm';
+import { and, eq, lt, sql, isNull } from 'drizzle-orm';
 import { db } from '@/db';
-import { conversations, moments, signals, callRecords } from '@/db/schema';
+import { accounts, conversations, moments, signals, callRecords } from '@/db/schema';
 import { account, check, fail, HttpError, lock, requireAccount, self, assertScope, Reconnect } from '@/server/access';
 import { message, actionSchema, postSchema, signalSchema, valid } from '@/server/validation';
 import { change, eligible, search, sync } from '@/server/live';
@@ -89,6 +89,7 @@ export async function POST(req: Request) {
             category: 'Messages',
             from: a.id,
             kind: 'message',
+            messageId: items.at(-1)!.id,
           }),
         );
       return Response.json({
@@ -135,6 +136,7 @@ export async function POST(req: Request) {
             category: 'Messages',
             from: a.id,
             kind: 'message',
+            messageId: items.at(-1)!.id,
           }),
         );
       return Response.json({
@@ -176,6 +178,7 @@ export async function POST(req: Request) {
               category: group ? 'Together' : 'Messages',
               from: a.id,
               kind: group ? 'together' : 'message',
+              messageId: cmd.message.id,
             }),
           );
         return Response.json({ ok: true, at: cmd.message.at });
@@ -184,8 +187,9 @@ export async function POST(req: Request) {
       const args = valid(signalSchema, body.signal);
       if (!['end', 'reject'].includes(args.type)) assertScope(a, 'Calls');
       await eligible(a, args.to);
+      let missed = false;
       if (args.type === 'ring') {
-        await db
+        const [created] = await db
           .insert(callRecords)
           .values({
             id: args.call,
@@ -194,7 +198,9 @@ export async function POST(req: Request) {
             started: now,
             status: 'Ringing',
           })
-          .onConflictDoNothing();
+          .onConflictDoNothing()
+          .returning({ id: callRecords.id });
+        if (!created) return Response.json({ ok: true });
       } else if (args.type === 'accept' || args.type === 'reject') {
         await db
           .update(callRecords)
@@ -209,20 +215,45 @@ export async function POST(req: Request) {
           );
       } else if (args.type === 'end') {
         const [record] = await db.select().from(callRecords).where(eq(callRecords.id, args.call));
-        if (record && !record.ended && [record.caller, record.recipient].includes(a.id))
+        if (
+          !record ||
+          record.ended ||
+          !(
+            (record.caller === a.id && record.recipient === args.to) ||
+            (record.recipient === a.id && record.caller === args.to)
+          )
+        )
+          return Response.json({ ok: true });
+        const [ended] = await db
+          .update(callRecords)
+          .set({ status: sql`case when ${callRecords.answered} is null then 'Missed' else 'Ended' end`, ended: now })
+          .where(and(eq(callRecords.id, args.call), isNull(callRecords.ended)))
+          .returning({ status: callRecords.status });
+        missed = ended?.status === 'Missed' && record.caller === a.id;
+        if (missed) {
+          // A closed client cannot add its own call history entry.
+          const entry = { id: args.call, person: a.id, type: 'missed', at: now, seconds: 0 };
           await db
-            .update(callRecords)
-            .set({ status: record.answered ? 'Ended' : 'Missed', ended: now })
-            .where(eq(callRecords.id, args.call));
+            .update(accounts)
+            .set({
+              desk: sql`jsonb_set(${accounts.desk}, '{calls}', ${JSON.stringify([entry])}::jsonb || coalesce(${accounts.desk}->'calls', '[]'::jsonb))`,
+            })
+            .where(
+              and(
+                eq(accounts.id, args.to),
+                sql`not (${accounts.desk}->'calls' @> ${JSON.stringify([{ id: args.call }])}::jsonb)`,
+              ),
+            );
+        }
       }
       await db.delete(signals).where(lt(signals.at, now - 50000));
       await db.insert(signals).values({ ...args, from: a.id, at: now });
       await refresh(args.to, a.id);
-      if (args.type === 'ring')
+      if (args.type === 'ring' || missed)
         after(() =>
           notifyDevices(args.to, {
             category: 'Calls',
-            kind: 'ring',
+            kind: missed ? 'missed' : 'ring',
             call: args.call,
             from: a.id,
           }),

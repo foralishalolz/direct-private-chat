@@ -1,4 +1,4 @@
-# bitchat 2.60.0 · BkCho
+# bitchat 2.61.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
@@ -96,7 +96,7 @@ A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and 
 - Regular image uploads expire after 24 hours. Saved stickers and custom emoji have a separate lifetime. Pending scheduled images remain until delivery and then receive their own 24-hour window. Regular photos and voice notes use account-specific IndexedDB entries. Save a separate copy before clearing browser data. Vanish and view-once images bypass that cache. Backups and the original legacy project are outside the scheduled cleanup.
 
 - Open Play Together from Profile for six live board games. Pick Chess, Ludo, Four in a Row, Tic Tac Toe, Reversi or Dots & Boxes. Two players can also share one phone. One resumable match for each game per direct contact.
-- A notification center with opt-in Web Push for messages, calls, games and partner updates. Device subscriptions are tied to active sessions; private chat content is not sent to the lock screen. App appearance is under Profile. Individual chat backgrounds are under Chat options.
+- A notification center with opt-in Web Push for messages, calls, games and partner updates. Device subscriptions are tied to active sessions. Under Profile → Settings → Notifications, allow notifications on each device. Select Name and message, Name only or Hide details. This choice applies across devices. Existing subscriptions keep details hidden until changed. View-once, Vanish mode and Invisible Ink always use labels. The system selects the background sound. App appearance is under Profile. Individual chat backgrounds are under Chat options.
 - 3,953 Unicode emoji and variants with skin tone selection. BkCho motion, tap feedback, updated icons and game artwork.
 - Love Space adds Same Wave, a one-minute mutual heartbeat and affection experience called Make Love, and animated miss-you responses. These experiences are limited to matched partners; either person can end a moment.
 - Pets can chase toys and stars, earn daily gifts and grow into new artwork. Timed games show both partners’ high scores. Missed days do not cost pet growth or progress toward the next gift.

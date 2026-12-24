@@ -1,4 +1,6 @@
 import { placementKey, placementOwner, maxPlacementsPerSource } from '@/lib/stickers';
+import { after } from 'next/server';
+import { notifyGroup } from '@/server/push';
 import { pool } from '@/db';
 import { check, fail, requireAccount, assertScope, HttpError } from '@/server/access';
 import { isPack } from '@/lib/stickers';
@@ -180,6 +182,7 @@ export async function POST(req: Request) {
     let gid = '',
       now = Date.now();
     const notify = new Set<string>();
+    let posted: string | undefined;
     try {
       await tx.query('begin');
       if (b.op === 'create') {
@@ -306,7 +309,7 @@ export async function POST(req: Request) {
           )
             throw new HttpError('Choose a video uploaded to this group.', 403);
         }
-        await tx.query('insert into bkcho.chat_posts(gid,author,body,sent,reply,poll) values($1,$2,$3,$4,$5,$6)', [
+        const sent = await tx.query('insert into bkcho.chat_posts(gid,author,body,sent,reply,poll) values($1,$2,$3,$4,$5,$6) returning id', [
           gid,
           a.id,
           b.video ? '[bc-video:' + b.video + ']' : b.body,
@@ -314,6 +317,7 @@ export async function POST(req: Request) {
           b.reply,
           b.options ? { options: b.options, votes: {} } : null,
         ]);
+        posted = sent.rows[0].id;
       } else if ('id' in b) {
         const p = (
           await tx.query<Post>(
@@ -381,6 +385,7 @@ export async function POST(req: Request) {
     } finally {
       tx.release();
     }
+    if (posted) after(() => notifyGroup(gid, posted!, a.id));
     return Response.json({ ok: true, gid });
   } catch (e) {
     return fail(e);
