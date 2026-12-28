@@ -577,6 +577,7 @@ export function useController(instant: number, initial?: Boot) {
   }
   // Independent ordered lanes keep a stalled peer from freezing other conversations.
   const tail = useRef(new Map<string, { peer: string; items: Letter[]; task?: Promise<void> }>());
+  const transfers = useRef(new Map<string, AbortController>());
   const commitWaiters = useRef(new Map<string, (at: number) => void>());
   function confirmMessage(owner: string, item: { id: string; at: number }) {
     outbox.current.remove(owner, item.id);
@@ -626,9 +627,12 @@ export function useController(instant: number, initial?: Boot) {
       sent && op?.op === 'send' && !op.message.kind && !latest.current.live.rooms[sent.peer]?.vanish
         ? op.message
         : undefined;
-    if (sent) for (const id of sent.ids || [sent.id]) sendingIds.current.add(id);
     const peer = (body as { peer?: string }).peer;
     const lane = peer ? owner + ':' + peer : '';
+    // act() has already journaled durable texts. While recovering, keep newer
+    // sends behind the oldest unconfirmed ID without creating more failed tasks.
+    if (plain && durableMessage(plain) && retryPeers.current.has(lane)) return Promise.resolve();
+    if (sent) for (const id of sent.ids || [sent.id]) sendingIds.current.add(id);
     const previous = tail.current.get(lane);
     if (plain && previous && previous.peer === sent?.peer && previous.items.length < 40) {
       previous.items.push(plain);
@@ -649,14 +653,14 @@ export function useController(instant: number, initial?: Boot) {
     // A short fixed window combines rapid keystrokes without delaying a batch
     // that has already waited behind another write. Never restart on input.
     const previousTask = lane ? lanes.current.get(lane) : queue.current;
-    const start = previousTask || (batch ? new Promise<void>((done) => setTimeout(done, 35)) : Promise.resolve());
+    const start = previousTask?.catch(() => {}) || (batch ? new Promise<void>((done) => setTimeout(done, 35)) : Promise.resolve());
     const task = start.then(async () => {
       if (batch && batch === tail.current.get(lane)) tail.current.delete(lane);
       if (batch && sent) sent.ids = batch.items.map((m) => m.id);
       const allIds = sent?.ids || (sent ? [sent.id] : []);
       async function commit(payload: object, ids: string[]) {
         for (let attempt = 0; ; attempt++) {
-          if (sent && (!navigator.onLine || retryPeers.current.has(lane))) throw new Error('Waiting for connection.');
+          if (sent && retryPeers.current.has(lane)) throw new Error('Waiting for connection.');
           if (sent && (removed.current.has(sent.peer) || latest.current.user.blocked?.includes(sent.peer)))
             throw new ApiError('This contact is unavailable.', undefined, 403);
           if (latest.current.user.id !== owner || paused.current || switching.current)
@@ -665,7 +669,8 @@ export function useController(instant: number, initial?: Boot) {
             // A transaction's stream acknowledgement can beat its HTTP response.
             // Once every ID is committed, abort only the redundant HTTP wait.
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 8000);
+            if (batch) transfers.current.set(lane, controller);
+            const timer = setTimeout(() => controller.abort(), batch && !attempt ? 5000 : 8000);
             const committed = new Map<string, number>();
             const ack = new Promise<{ at?: number; times?: number[] }>((resolve) => {
               for (const id of ids)
@@ -687,6 +692,7 @@ export function useController(instant: number, initial?: Boot) {
                 throw new Error('Missing delivery confirmation.');
               return result;
             } finally {
+              if (transfers.current.get(lane) === controller) transfers.current.delete(lane);
               controller.abort();
               clearTimeout(timer);
               for (const id of ids) commitWaiters.current.delete(owner + ':' + id);
@@ -695,7 +701,7 @@ export function useController(instant: number, initial?: Boot) {
             if (
               (!sent && op?.op !== 'place' && !(op?.op === 'react' && op.mode === 'set')) ||
               attempt >= 1 ||
-              (e instanceof Error && e.name === 'AbortError') ||
+              (!batch && e instanceof Error && e.name === 'AbortError') ||
               (e instanceof ApiError && e.status && e.status < 500 && ![408, 425].includes(e.status))
             )
               throw e;
@@ -716,7 +722,7 @@ export function useController(instant: number, initial?: Boot) {
         } catch (e) {
           // A single invalid text must never mark its valid neighbours failed.
           // Keep order and original IDs even if the first attempt was ambiguous.
-          if (items && items.length > 1 && e instanceof ApiError && [400, 409, 413, 422].includes(e.status || 0)) {
+          if (items && items.length > 1 && e instanceof ApiError && e.code !== 'NETWORK_RESPONSE' && [400, 409, 413, 422].includes(e.status || 0)) {
             const cut = Math.ceil(items.length / 2);
             await deliver(ids.slice(0, cut), items.slice(0, cut));
             await deliver(ids.slice(cut), items.slice(cut));
@@ -730,7 +736,7 @@ export function useController(instant: number, initial?: Boot) {
         if (sent && owner === latest.current.user.id) {
           const entries = outbox.current.get(owner).filter((v) => ids.has(v.message.id));
           const temporary =
-            !(e instanceof ApiError) || !e.status || e.status >= 500 || [401, 408, 425, 429].includes(e.status);
+            !(e instanceof ApiError) || e.code === 'NETWORK_RESPONSE' || !e.status || e.status >= 500 || [401, 408, 425, 429].includes(e.status);
           const keep = temporary && entries.length > 0;
           if (keep && !retryPeers.current.has(lane)) {
             retryPeers.current.set(lane, { until: Date.now() + 900 });
@@ -857,7 +863,9 @@ export function useController(instant: number, initial?: Boot) {
         }),
       );
     }
-    if (!navigator.onLine || document.hidden) return;
+    // navigator.onLine is a hint, not proof of reachability. Probe on the
+    // regular recovery timer too, including when the browser misses 'online'.
+    if (document.hidden) return;
     for (const peer of [...new Set(pending.map((v) => v.peer))]) {
       const k = owner + ':' + peer;
       const backoff = retryPeers.current.get(k);
@@ -891,18 +899,23 @@ export function useController(instant: number, initial?: Boot) {
   useEffect(() => {
     if (!user.registered || expired || state.lock) return;
     const resume = () => recoverOutbox(true);
+    const retryNow = (event: Event) => {
+      const peer = (event as CustomEvent<string>).detail;
+      if (peer) transfers.current.get(user.id + ':' + peer)?.abort();
+      recoverOutbox(true);
+    };
     const first = setTimeout(() => recoverOutbox(), 120);
     const timer = setInterval(() => recoverOutbox(), 1500);
     window.addEventListener('online', resume);
     window.addEventListener('pageshow', resume);
-    window.addEventListener('bc:retry-outbox', resume);
+    window.addEventListener('bc:retry-outbox', retryNow);
     document.addEventListener('visibilitychange', resume);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
       window.removeEventListener('online', resume);
       window.removeEventListener('pageshow', resume);
-      window.removeEventListener('bc:retry-outbox', resume);
+      window.removeEventListener('bc:retry-outbox', retryNow);
       document.removeEventListener('visibilitychange', resume);
     };
   }, [user.id, user.registered, expired, state.lock]);

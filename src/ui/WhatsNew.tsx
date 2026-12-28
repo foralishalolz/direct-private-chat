@@ -19,8 +19,8 @@ export default function WhatsNew({ close, back }: { close: () => void; back: () 
       <div className="update-heading">
         <img src="/app-192.png" alt="" />
         <div>
-          <strong>bitchat 2.61.0</strong>
-          <small>Message previews and call alerts</small>
+          <strong>bitchat 2.61.1</strong>
+          <small>Sign-in and message delivery fixes</small>
         </div>
       </div>
       <button

@@ -40,19 +40,20 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
   const { user, auth, toast, noCookie } = useApp(),
     [view, show] = useState(mode),
     [name, setName] = useState(''),
-    [handle, setHandle] = useState(''),
-    [pass, setPass] = useState(''),
     [loading, wait] = useState(false),
     [error, fail] = useState('');
   const login = view === 'login';
-  async function submit() {
+  async function submit(form: HTMLFormElement) {
     if (loading) return;
-    const username = handle.trim().replace(/^@/, '').toLowerCase();
+    // Password managers can populate the DOM without firing React change events.
+    const fields = new FormData(form);
+    const password = String(fields.get('password') ?? '');
+    const username = String(fields.get('username') ?? '').trim().replace(/^@/, '').toLowerCase();
     if (!/^[a-z0-9_][a-z0-9_.]{2,23}$/.test(username)) {
       fail('Choose a username of 3 to 24 letters, digits, periods or underscores.');
       return;
     }
-    if (view === 'register' && pass.length < 10) {
+    if (view === 'register' && password.length < 10) {
       fail('Use 10 or more characters for your password.');
       return;
     }
@@ -68,7 +69,7 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
           bio: user.bio,
         },
         username,
-        password: pass,
+        password,
       });
       close();
       toast(login ? 'Signed in' : 'Account created');
@@ -83,7 +84,7 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
         className="form-block"
         onSubmit={(e) => {
           e.preventDefault();
-          void submit();
+          void submit(e.currentTarget);
         }}
       >
         {!login ? (
@@ -110,10 +111,11 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
               required
               autoCapitalize="none"
               maxLength={25}
+              name="username"
+              autoCorrect="off"
+              spellCheck={false}
               autoComplete="username"
               placeholder="@username"
-              value={handle}
-              onChange={(e) => setHandle(e.target.value)}
             />
           </label>
         }
@@ -123,20 +125,14 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
             <input
               required
               type="password"
+              key={view}
+              name="password"
               autoComplete={login ? 'current-password' : 'new-password'}
               placeholder={login ? 'Password' : 'At least 10 characters'}
               maxLength={128}
-              value={pass}
-              onChange={(e) => setPass(e.target.value)}
             />
           </label>
         }
-        {login && error && (
-          <p className="helper">
-            Use your original username and password for earlier chats. If you registered the same name again, add .new
-            to open the newer account.
-          </p>
-        )}
         {noCookie && <CookieHelp />}
         {error && (
           <p role="alert" className="helper danger">
@@ -157,7 +153,6 @@ export function Identity({ mode = 'register', close }: { mode?: 'register' | 'lo
             className="blue auth-switch"
             onClick={() => {
               show(login ? 'register' : 'login');
-              setPass('');
               fail('');
             }}
           >
@@ -358,7 +353,7 @@ function Settings({ close }: { close: () => void }) {
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      {!page && <p className="helper edition">bitchat 2.61.0</p>}
+      {!page && <p className="helper edition">bitchat 2.61.1</p>}
     </Sheet>
   );
 }

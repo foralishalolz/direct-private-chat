@@ -595,7 +595,7 @@ export const Bubble = memo(
             {receipt &&
               (m.sending ? (
                 now - m.at > 3000 ? (
-                  <button className="retry-letter" onClick={() => window.dispatchEvent(new Event('bc:retry-outbox'))}>
+                  <button className="retry-letter" onClick={() => window.dispatchEvent(new CustomEvent('bc:retry-outbox', { detail: chatId }))}>
                     Queued · Retry now
                   </button>
                 ) : (

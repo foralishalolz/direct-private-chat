@@ -7,9 +7,19 @@ import { randomInt } from 'node:crypto';
 import { changeBoard } from '@/lib/board';
 import type { ArenaAction } from '@/lib/match';
 import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, lt, ne, or, sql, notInArray } from 'drizzle-orm';
-import { db } from '@/db';
+import { db, pool } from '@/db';
 import { accounts, conversations, media, moments, signals } from '@/db/schema';
-import { real, blankRoom, dayMs, emptyLive, type Boot, type Letter, type Live, type Person } from '@/lib/model';
+import {
+  real,
+  blankRoom,
+  dayMs,
+  emptyLive,
+  type Boot,
+  type Letter,
+  type Live,
+  type Person,
+  type Room,
+} from '@/lib/model';
 import { apply, type Action } from '@/lib/room';
 import { HttpError, lock, self, assertScope, type Account } from './access';
 import { seedDesk } from '@/lib/seed';
@@ -78,14 +88,39 @@ export async function search(a: Account, q: string, offset = 0) {
     .limit(50);
   return protectProfiles(a.id, found);
 }
-export async function sync(a: Account): Promise<Live> {
+// Skip the large JSON column on unchanged polls. A PostgreSQL row version covers
+// concurrent edits even within one millisecond. Invalidate for each privacy input,
+// daily quiz rollover and ephemeral expiry, independently of the client clock.
+async function snapshots(a: Account, now: number, known?: string[]) {
+  if (!known) {
+    return db
+      .select({ a: conversations.a, b: conversations.b, room: conversations.room, version: sql<string | null>`null` })
+      .from(conversations)
+      .where(or(eq(conversations.a, a.id), eq(conversations.b, a.id)));
+  }
+  const cleared = Object.fromEntries(Object.entries(a.desk.prefs).map(([id, p]) => [id, p?.cleared || 0]));
+  const { rows } = await pool.query<{ a: string; b: string; version: string | null; room: Room | null }>(
+    `select a,b,version,case when version=any($2::text[]) then null else room end as room
+     from (
+       select c.a,c.b,c.room,
+         case when not (c.room->'letters' @> '[{"ephemeral":true}]'::jsonb)
+         then left(encode(sha256(convert_to(concat_ws('|',$1::text,p.id::text,c.xmin::text,c.changed::text,
+              $3::text,coalesce($4::jsonb->>p.id::text,'0'), coalesce(p.desk->>'typing','true'),
+              coalesce(p.desk->>'receipts','true')),'UTF8')),'hex'),24) end as version
+       from bkcho.conversations c
+       join bkcho.accounts p on p.id=case when c.a=$1::uuid then c.b else c.a end
+       where (c.a=$1::uuid or c.b=$1::uuid) and not(p.blocked ? $1::text)
+     ) selected`,
+    [a.id, known, Math.floor(now / dayMs), JSON.stringify(cleared)],
+  );
+  return rows;
+}
+
+export async function sync(a: Account, known?: string[]): Promise<Live> {
   const now = Date.now();
   const [list, incoming, posts, friendships] = a.password
     ? await Promise.all([
-        db
-          .select()
-          .from(conversations)
-          .where(or(eq(conversations.a, a.id), eq(conversations.b, a.id))),
+        snapshots(a, now, known),
         db
           .select()
           .from(signals)
@@ -103,10 +138,13 @@ export async function sync(a: Account): Promise<Live> {
       ])
     : [[], [], [], []];
   const rooms: Live['rooms'] = {};
+  const versions: Record<string, string> = {};
   for (const c of list) {
     const peer = c.a === a.id ? c.b : c.a,
       room = c.room;
     if (a.blocked.includes(peer)) continue;
+    if (c.version) versions[peer] = c.version;
+    if (!room) continue;
     if (room.bond.affinity && room.bond.affinity.pick[a.id] === undefined) delete room.bond.affinity.pick[peer];
     if (room.bond.quiz && room.bond.quiz.votes[a.id] === undefined) delete room.bond.quiz.votes[peer];
     if (room.bond.preferenceGame && room.bond.preferenceGame.votes[a.id] === undefined)
@@ -121,6 +159,7 @@ export async function sync(a: Account): Promise<Live> {
   const ids = [
     ...new Set([
       ...Object.keys(rooms),
+      ...Object.keys(versions),
       ...friendships.filter((f) => f.accepted).map((f) => f.person.id),
       ...a.blocked,
       ...incoming.map((s) => s.from),
@@ -161,6 +200,7 @@ export async function sync(a: Account): Promise<Live> {
   }
   const available = new Set(people.map((p) => p.id));
   for (const id of Object.keys(rooms)) if (!available.has(id)) delete rooms[id];
+  for (const id of Object.keys(versions)) if (!available.has(id)) delete versions[id];
   const profiles = people.map(
     ({ id, name, pic, bio, username, activeMs, activity, presence, friend, privateAccount }) => ({
       id,
@@ -181,6 +221,7 @@ export async function sync(a: Account): Promise<Live> {
   await protectProfiles(a.id, [...profiles, ...friendships.map((f) => f.person)]);
   return {
     rooms,
+    versions: known ? versions : undefined,
     friendships,
     people: profiles,
     moments: posts.map((p) => p.post),
@@ -295,7 +336,28 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
         .insert(conversations)
         .values({ a: one, b: two, room: blankRoom(), changed: Date.now() })
         .onConflictDoNothing();
-    const [current] = await tx.select().from(conversations).where(where).for('update');
+    // Text bursts only need the last timestamp and the IDs being retried. Lock
+    // the same row as edits and receipts, keeping the rest of its history in Postgres.
+    const textIds =
+      action.op === 'send' && !action.message.kind && stickers.every((m) => !m.kind)
+        ? [action.message.id, ...stickers.map((m) => m.id)]
+        : null;
+    const column = conversations.room;
+    const [current] = await tx
+      .select({
+        room: textIds
+          ? sql<Room>`jsonb_build_object(
+        'bond', ${column}->'bond', 'typing', ${column}->'typing', 'vanish', ${column}->'vanish',
+        'letters', coalesce((select jsonb_agg(item order by pos)
+          from (select item,pos,count(*) over() as last_pos
+            from jsonb_array_elements(${column}->'letters') with ordinality as entries(item,pos)) messages
+          where item->>'id'=any(${sql.param(textIds)}::text[]) or pos=last_pos), '[]'::jsonb)
+      )`
+          : column,
+      })
+      .from(conversations)
+      .where(where)
+      .for('update');
     // A response may be lost after commit. Reuse the original order and timestamps
     // on retry without publishing a second event or claiming media twice.
     if (current && action.op === 'send') {
@@ -552,7 +614,16 @@ export async function change(a: Account, peer: string, action: Action | ArenaAct
       });
       await tx
         .update(conversations)
-        .set({ room: current.room, changed: now + stickers.length })
+        .set({
+          room: textIds
+            ? sql`${column} || jsonb_build_object(
+            'letters', (${column}->'letters') || ${JSON.stringify([delivered, ...stickers])}::jsonb,
+            'typing', ${JSON.stringify(current.room.typing)}::jsonb,
+            'bond', ${JSON.stringify(current.room.bond)}::jsonb
+          )`
+            : current.room,
+          changed: now + stickers.length,
+        })
         .where(where)
         .returning({
           sent: sql`(select count(pg_notify('bitchat_events',v)) from unnest(${sql.param(frames)}::text[]) v)`,

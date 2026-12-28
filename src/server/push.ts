@@ -4,7 +4,7 @@ import { sendNotification } from 'web-push';
 import { pushDetails } from '@/lib/notification';
 import { db, pool } from '@/db';
 import { accounts, callRecords, conversations, sessions, subscriptions } from '@/db/schema';
-import { folderFor, type Desk, type Letter, type AlertKind } from '@/lib/model';
+import { folderFor, type Desk, type Letter, type Room, type AlertKind } from '@/lib/model';
 import type { GameKey } from '@/lib/match';
 import { lock, limit } from './access';
 
@@ -135,7 +135,16 @@ export async function notifyDevices(owner: string, event: Event) {
     const [a, b] = [owner, event.from].sort();
     const [chat] = await db
       .select({
-        room: conversations.room,
+        // Only read the triggering message and routing metadata, never the full thread.
+        room: sql<Room>`jsonb_build_object(
+          'reads', room->'reads', 'cleared',room->'cleared','history',room->'history',
+          'consent',room->'consent','bond',jsonb_build_object('active',room->'bond'->'active'),
+          'established', room->'letters' @> jsonb_build_array(jsonb_build_object('by',${owner}::text)),
+          'letters', coalesce((select jsonb_agg(item) from (
+            select item,pos,count(*) over() as last_pos
+            from jsonb_array_elements(room->'letters') with ordinality as entries(item,pos)) messages
+            where item->>'id'=${event.messageId || ''} or pos=last_pos),'[]'::jsonb)
+        )`,
         friend: sql<boolean>`exists(select from bkcho.edges where person=${owner} and friend=${event.from})`,
       })
       .from(conversations)

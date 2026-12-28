@@ -25,7 +25,14 @@ export const profile = z.object({
 const sid = z.string().regex(/^[a-zA-Z0-9_-]{1,72}$/),
   id = z.uuid();
 const short = z.string().trim().min(1).max(160),
-  text = z.string().trim().min(1).max(5000);
+  // PostgreSQL JSONB cannot store NUL or an unmatched UTF-16 surrogate.
+  // Reject only that text so the sender can isolate it from a valid burst.
+  text = z
+    .string()
+    .trim()
+    .min(1)
+    .max(5000)
+    .refine((v) => !v.includes('\0') && !/[\uD800-\uDFFF]/u.test(v));
 const singleEmoji = new RegExp('^(?:' + emojiRegex().source + ')$');
 export const isEmoji = (s: string) => isExpression(s) || singleEmoji.test(s);
 const stamp = z

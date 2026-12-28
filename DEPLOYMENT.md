@@ -1,4 +1,4 @@
-# Deploying bitchat 2.61.0
+# Deploying bitchat 2.61.1
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
@@ -29,6 +29,12 @@ Copy .env.example to .env for local use. Set DATABASE_URL to a TLS protected Pos
 Before updating an existing 2.35 server, apply supabase/migrations/20261214221500_follow_requests.sql once as the bkcho owner. It adds a private follows table and index. Existing friendship and chat data stay in place. Run npm ci and npm run db:install on a new database. The installer applies the SQL under supabase/migrations, checks the tables and ensures access controls and indexes are in place. Use the SQL installer as the migration source of truth. Do not reset an existing Supabase project. The restore migration runs once when the previous app schemas are present. It preserves original IDs, enforces membership, blocks and clearing cutoffs, and excludes instant messages. Set LEGACY_SUPABASE_URL and LEGACY_SUPABASE_KEY to the matching project URL and publishable API key on the server. Supabase verifies the original credentials. The app checks the returned subject against the imported ID. Never supply a service-role key. Older group history is read-only. Test the migration on a fresh local instance with tests/history.mjs using the loopback mock service specified in that test.
 
 Set APP_ORIGIN to the full HTTPS site origin without a trailing slash. ADMIN_ORIGIN can be the same origin for /admin or a dedicated hostname serving this project. Set a strong unique ADMIN_PASSWORD only on the server. Without it the staff console is unavailable. Keep staff credentials, database URLs, push signing keys and relay secrets outside source control.
+
+## Imported logins and delivery checks
+
+On an HTTP 402 from the legacy Auth gateway, the app can verify a linked, confirmed password account in PostgreSQL. The server role needs access to the existing Auth subject and factor records and the installed pgcrypto extension. The health endpoint checks these permissions without reading any users. The fallback issues only an app session. It never creates Supabase tokens or restores media. Resolve the provider restriction separately for those services. Keep TLS enabled and avoid logging query parameters. Existing rate limits apply.
+
+Run `node tests/imported-signin.mjs` on a disposable local database with the server and test configured for `LEGACY_SUPABASE_URL=http://127.0.0.1:3812` and a dummy key. Run `node tests/long-chat.mjs` to exercise 4,000 previous messages, retries and receipt privacy.
 
 ## Optional services
 

@@ -1,8 +1,10 @@
-# bitchat 2.61.0 · BkCho
+# bitchat 2.61.1 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Sign-in accepts password-manager autofill and distinguishes temporary service failures from incorrect credentials. Long chats skip unchanged history on sync, and Retry now can interrupt a stalled text request.
 
 - Plain is the default chat theme, with matching solid light and dark surfaces across the welcome screen, sign-in and desktop welcome. Earlier Classic theme settings automatically use Plain. Other selected themes are preserved.
 - Default avatars vary within a coordinated violet and plum palette.

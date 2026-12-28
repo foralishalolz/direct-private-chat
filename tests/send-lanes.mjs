@@ -180,9 +180,9 @@ try {
     .filter({ hasText: /Sent|Delivered|Read/ })
     .waitFor({ timeout: 5000 });
   assert(split);
-  const lastThree = await p.locator('.chat .letter').evaluateAll((nodes) =>
-    nodes.slice(-3).map((n) => n.innerText.split('\n')[0]),
-  );
+  const lastThree = await p
+    .locator('.chat .letter')
+    .evaluateAll((nodes) => nodes.slice(-3).map((n) => n.innerText.split('\n')[0]));
   assert.deepEqual(lastThree, ['Valid before', 'Rejected item', 'Valid after']);
   assert.deepEqual(
     (await letters(a, c)).slice(-2).map((m) => m.text),
@@ -194,6 +194,51 @@ try {
   assert.equal((await letters(a, c)).filter((m) => m.text === 'Rejected item').length, 1);
   assert.deepEqual(errors, []);
   console.log('Snapshot confirmation, isolation of rejected text and manual retry passed.');
+
+  // Simulate a connected browser whose OS still reports offline. A deliberate
+  // retry must interrupt an in-flight request even before the normal timeout.
+  await p.evaluate(() => Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }));
+  let held, release;
+  const started = new Promise((resolve) => {
+    held = resolve;
+  });
+  const finish = new Promise((resolve) => {
+    release = resolve;
+  });
+  let tries = 0;
+  await p.route('**/api/sync', async (route) => {
+    const req = route.request();
+    const body = req.method() === 'POST' ? req.postDataJSON() : null;
+    const items = body?.items || [body?.action?.message];
+    if (items.some((m) => m?.text === 'Wake this request') && ++tries === 1) {
+      held();
+      await finish;
+      return route.abort().catch(() => {});
+    }
+    return route.continue();
+  });
+  try {
+    await type('Wake this request');
+    await Promise.race([
+      started,
+      sleep(3500).then(() => {
+        throw Error('Stale offline flag blocked send');
+      }),
+    ]);
+    await type('Next in line');
+    await p.evaluate((peer) => window.dispatchEvent(new CustomEvent('bc:retry-outbox', { detail: peer })), c.id);
+    await p.waitForFunction(() => !Object.keys(localStorage).some((k) => k.startsWith('bc-outbox-v1:')), undefined, {
+      timeout: 3500,
+    });
+    assert.deepEqual(
+      (await letters(a, c)).slice(-2).map((m) => m.text),
+      ['Wake this request', 'Next in line'],
+    );
+    assert.equal(tries, 2);
+    console.log('Manual wake and recovery with stale offline flag passed.');
+  } finally {
+    release();
+  }
 } finally {
   await browser?.close();
   for (const { c } of users) {

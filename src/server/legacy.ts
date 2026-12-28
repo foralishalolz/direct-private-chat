@@ -3,6 +3,33 @@ import { retainAvatar } from './images';
 import { pool } from '@/db';
 import { encode, same, HttpError, type Account } from './access';
 
+const unavailable = () => new HttpError('Sign-in service temporarily unavailable. Please try again shortly.', 503);
+
+// Only for a restricted Auth gateway (HTTP 402). Imported members have an immutable
+// link to their original Auth subject. Keep both the credential and comparison inside
+// PostgreSQL and return a boolean only. Never use this after a credential rejection,
+// a rate limit, a challenge or an account lock.
+async function verifyImported(id: string, link: string, password: string) {
+  if (!password || password.includes('\0') || Buffer.byteLength(password) > 72) return false;
+  try {
+    const { rows } = await pool.query<{ valid: boolean }>(
+      `select (extensions.crypt($3::text, u.encrypted_password) = u.encrypted_password) as valid
+       from bkcho.accounts a join auth.users u on u.id=a.id
+       where a.id=$1 and a.password=$2 and lower(u.email)=lower(substr($2::text,10)||'@chat.local')
+         and u.email_confirmed_at is not null and u.deleted_at is null
+         and u.is_anonymous is false and u.is_sso_user is false
+         and (u.banned_until is null or u.banned_until <= now())
+         and u.encrypted_password like '$2a$%' and length(u.encrypted_password)=60
+         and not exists(select 1 from auth.mfa_factors f where f.user_id=u.id and f.status='verified')`,
+      [id, link, password],
+    );
+    return rows.length === 1 && rows[0].valid === true;
+  } catch {
+    // Don't propagate database parameters to logs or to the client.
+    throw unavailable();
+  }
+}
+
 // Credentials and GoTrue sessions never leave the server. Check the immutable
 // Supabase subject, even when a member later edits their public handle.
 export async function verifyPassword(a: Account | undefined, password: string, restore = true) {
@@ -19,10 +46,17 @@ export async function verifyPassword(a: Account | undefined, password: string, r
     signal: AbortSignal.timeout(10000),
     headers: { apikey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: a.password.slice(9) + '@chat.local', password }),
+  }).catch(() => {
+    throw unavailable();
   });
+  if (response.status === 402) return verifyImported(a.id, a.password, password);
   if (response.status === 429) throw new HttpError('Too many sign-ins. Try again later.', 429);
-  if (response.status >= 500) throw new HttpError('Sign-in temporarily unavailable.', 503);
-  if (!response.ok) return false;
+  if (!response.ok) {
+    const issue = await response.json().catch(() => null);
+    if (response.status === 400 && (!issue?.error_code || issue.error_code === 'invalid_credentials')) return false;
+    if (['email_not_confirmed', 'user_banned', 'invalid_credentials'].includes(issue?.error_code)) return false;
+    throw unavailable();
+  }
   const session = await response.json();
   const valid =
     session.user?.id === a.id &&

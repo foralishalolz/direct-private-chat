@@ -31,23 +31,15 @@ export async function GET(req: Request) {
           valid(z.coerce.number().int().min(0).max(10000), new URL(req.url).searchParams.get('offset') || 0),
         ),
       });
-    // Only validate against this session's already-authorized snapshot. No private response is cached.
-    const live = await sync(a);
-    // Hash only the authorized representation, after privacy, expiry and clearing rules.
-    // Legacy clients get full snapshots. Current clients can reuse unchanged rooms in memory.
-    if (req.headers.has('x-room-versions')) {
-      const known = new Set((req.headers.get('x-room-versions') || '').slice(0, 3600).split(','));
-      const versions: Record<string, string> = {};
-      for (const [id, room] of Object.entries(live.rooms)) {
-        const token = createHash('sha256')
-          .update(a.id + id + JSON.stringify(room))
-          .digest('base64url')
-          .slice(0, 24);
-        versions[id] = token;
-        if (known.has(token)) delete live.rooms[id];
-      }
-      live.versions = versions;
-    }
+    const header = req.headers.get('x-room-versions');
+    const known =
+      header === null
+        ? undefined
+        : header
+            .slice(0, 3600)
+            .split(',')
+            .filter((v) => /^[0-9a-f]{24}$/.test(v));
+    const live = await sync(a, known);
     const snapshot = JSON.stringify({ live, owner: a.id, user: self(a) });
     const etag = '"' + createHash('sha256').update(snapshot).digest('base64url') + '"';
     const headers = {

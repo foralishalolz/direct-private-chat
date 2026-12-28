@@ -1,11 +1,12 @@
 {
   "name": "bitchat",
-  "release": "2.61.0",
+  "release": "2.61.1",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Restored imported sign-in, faster long chats and recovery for stalled sends",
     "Device connection checks, adjustable message previews, incoming and missed call alerts, new sounds and vibration controls",
     "Hold, drag and release emoji and stickers directly; reposition or drag to remove, with artwork-fitting frames",
     "Drag, resize and share stickers anywhere in the chat from React",
