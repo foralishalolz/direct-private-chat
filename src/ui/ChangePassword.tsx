@@ -1,119 +1,224 @@
-import { useState } from 'react';
-import { Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, KeyRound, LoaderCircle, Mail, ShieldCheck } from 'lucide-react';
 import { useApp } from './store';
-import { Sheet, Avatar } from './UI';
+import { Sheet } from './Sheet';
+import { request } from './api';
+import { CodeCard, PasswordInput } from './AccountForm';
 import './profile-cards.css';
-function PasswordField({
-  name,
-  label,
-  value,
-  change,
-}: {
-  name: string;
-  label: string;
-  value: string;
-  change: (v: string) => void;
-}) {
-  const [shown, show] = useState(false);
-  const Icon = shown ? EyeOff : Eye;
+
+type Manage = { back: () => void; close: () => void };
+type Options = { email: string; verified: boolean; saved: boolean; mail: boolean };
+
+function RecoverySettings({ back, close }: Manage) {
+  const [options, set] = useState<Options>();
+  const [issue, fail] = useState('');
+  const [busy, wait] = useState(false);
+  const [backup, save] = useState('');
+  const [confirm, verify] = useState(false);
+  const [retry, again] = useState(0);
+  const [email, edit] = useState('');
+  useEffect(() => {
+    const task = new AbortController();
+    void request<Options>('recovery', { op: 'options' }, task.signal)
+      .then((r) => {
+        set(r);
+        edit(r.email);
+      })
+      .catch(() => {
+        if (!task.signal.aborted) fail('Couldn’t load recovery settings.');
+      });
+    return () => task.abort();
+  }, [retry]);
+  async function submit(op: 'configure' | 'verify' | 'confirm', form?: HTMLFormElement) {
+    if (busy) return;
+    const fields = form ? new FormData(form) : null;
+    wait(true);
+    fail('');
+    try {
+      const next = await request<Options & { code?: string }>('recovery', {
+        op,
+        email,
+        current: fields?.get('current'),
+        code: fields?.get('code'),
+      });
+      if (op === 'confirm') {
+        verify(true);
+        return;
+      }
+      set({ saved: next.saved, mail: next.mail, verified: next.verified, email: next.email });
+      edit(next.email);
+      verify(false);
+      save(next.code || '');
+    } catch (err) {
+      fail((err as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   return (
-    <div className={'key-input ' + (value ? 'has-value' : '')}>
-      <label>
-        <span>{label}</span>
-        <input
-          type={shown ? 'text' : 'password'}
-          name={name}
-          required
-          autoComplete={name === 'current' ? 'current-password' : 'new-password'}
-          minLength={name === 'current' ? 1 : 10}
-          maxLength={128}
-          value={value}
-          onChange={(e) => change(e.target.value)}
-        />
-      </label>
-      {!!value && (
-        <button type="button" aria-label={(shown ? 'Hide ' : 'Show ') + label} onClick={() => show(!shown)}>
-          <Icon size={20} />
-        </button>
+    <Sheet title="Account recovery" className="access-settings" close={close} locked={busy} back={back}>
+      {!options ? (
+        <div className="access-form">
+          {issue ? (
+            <>
+              <div className="field-error" role="alert">
+                {issue}
+              </div>
+              <button
+                className="secondary"
+                onClick={() => {
+                  fail('');
+                  again((v) => v + 1);
+                }}
+              >
+                Retry
+              </button>
+            </>
+          ) : (
+            <LoaderCircle role="status" aria-label="Loading" />
+          )}
+        </div>
+      ) : backup ? (
+        <CodeCard code={backup} done={() => save('')} action="Done" />
+      ) : (
+        <form
+          key={confirm ? 'verify' : 'configure'}
+          className="access-form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit(confirm ? 'verify' : 'configure', e.currentTarget);
+          }}
+        >
+          {confirm ? (
+            <div className="access-group">
+              <label htmlFor="verify-email">Email verification code</label>
+              <div className="access-box">
+                <KeyRound size={19} />
+                <input name="code" id="verify-email" required autoComplete="one-time-code" maxLength={64} />
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="access-group">
+                <label htmlFor="backup-email">
+                  Email
+                  {options.verified && options.email === email ? (
+                    <span className="available">
+                      <Check size={14} />
+                      Verified
+                    </span>
+                  ) : (
+                    <span>Optional</span>
+                  )}
+                </label>
+                <div className="access-box">
+                  <Mail size={19} />
+                  <input
+                    type="email"
+                    name="email"
+                    id="backup-email"
+                    autoComplete="email"
+                    maxLength={254}
+                    value={email}
+                    onChange={(e) => edit(e.target.value)}
+                  />
+                </div>
+              </div>
+              {options.mail && email && options.email === email && !options.verified && (
+                <button type="button" className="auth-switch" disabled={busy} onClick={() => void submit('confirm')}>
+                  Verify email
+                </button>
+              )}
+              <PasswordInput name="current" label="Current password" />
+            </>
+          )}
+          {issue && (
+            <div className="field-error" role="alert">
+              {issue}
+            </div>
+          )}
+          <button className="primary" disabled={busy}>
+            {busy
+              ? 'Saving…'
+              : confirm
+                ? 'Verify'
+                : options.saved
+                  ? 'Save & replace recovery code'
+                  : 'Save & create recovery code'}
+          </button>
+          {confirm && (
+            <button
+              type="button"
+              className="auth-switch"
+              onClick={() => {
+                fail('');
+                verify(false);
+              }}
+            >
+              Cancel
+            </button>
+          )}
+        </form>
       )}
-    </div>
+    </Sheet>
   );
 }
-export function ChangePassword({ back, close }: { back: () => void; close: () => void }) {
-  const { user, auth, toast } = useApp();
-  const [current, old] = useState(''),
-    [next, choose] = useState(''),
-    [confirm, retype] = useState(''),
-    [busy, wait] = useState(false),
-    [issue, fail] = useState('');
-  const problem =
-    next && current === next
-      ? 'Choose a different password.'
-      : confirm && next !== confirm
-        ? 'The new passwords don’t match.'
-        : '';
-  const last = user.passwordChangedAt
-    ? new Date(user.passwordChangedAt).toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : '';
+
+export function ChangePassword({ back, close }: Manage) {
+  const { auth, toast } = useApp();
+  const [busy, wait] = useState(false);
+  const [issue, fail] = useState('');
+  const [recovery, open] = useState(false);
+  if (recovery) return <RecoverySettings close={close} back={() => open(false)} />;
   return (
-    <Sheet title="Change password" close={close} back={back} large className="glass-page change-key">
+    <Sheet title="Password and security" close={close} back={back} locked={busy} className="access-settings">
       <form
-        className="key-form"
-        onChange={() => fail('')}
+        className="access-form"
+        noValidate
+        onInput={() => fail('')}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy || problem) return;
+          if (busy) return;
+          const form = new FormData(e.currentTarget);
+          const current = String(form.get('current') ?? ''),
+            next = String(form.get('next') ?? '');
+          if (!current) return fail('Enter your current password.');
+          if (next.length < 10) return fail('Use at least 10 characters.');
+          if (current === next) return fail('Choose a different password.');
+          if (form.get('confirm') !== next) return fail('Passwords don’t match.');
           wait(true);
-          fail('');
           try {
             await auth({ op: 'password', current, password: next });
             back();
             toast('Password updated');
-          } catch (e) {
-            fail((e as Error).message);
+          } catch (err) {
+            fail((err as Error).message);
           } finally {
             wait(false);
           }
         }}
       >
-        <p>At least 10 characters.</p>
-        <details>
-          <summary>How to create a strong password</summary>
-          <p>Use a unique passphrase made of several unrelated words, or generate one in your password manager.</p>
-        </details>
-        <div className="key-account">
-          <KeyRound size={23} />
-          <div>
-            <b>{user.name}</b>
-            <small>@{user.username}</small>
-          </div>
-          <Avatar person={user} size={46} />
-        </div>
-        <PasswordField label="Current password" name="current" value={current} change={old} />
-        {last && <small>Last changed {last}</small>}
-        <PasswordField label="New password" name="next" value={next} change={choose} />
-        <PasswordField label="Retype new password" name="confirm" value={confirm} change={retype} />
-        {(issue || problem) && (
-          <p className="danger" role="alert">
-            {issue || problem}
-          </p>
-        )}
-        <details>
-          <summary>Forgot your password?</summary>
-          <p>
-            Check your saved passwords for this site. Stay signed in while you look. BitChat requires your current
-            password to change it.
-          </p>
-        </details>
-        <p className="device-hint">
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            fail('');
+            open(true);
+          }}
+        >
           <ShieldCheck size={20} />
-          Changing your password signs you out on all other devices.
-        </p>
-        <button className="silk-primary" disabled={busy || !!problem || !current || !confirm || next.length < 10}>
+          Account recovery
+        </button>
+        <PasswordInput name="current" label="Current password" />
+        <PasswordInput name="next" label="New password" create />
+        <PasswordInput name="confirm" label="Retype new password" autoComplete="new-password" />
+        {issue && (
+          <div className="field-error" role="alert">
+            {issue}
+          </div>
+        )}
+        <button className="primary" disabled={busy}>
           {busy ? 'Updating…' : 'Change password'}
         </button>
       </form>

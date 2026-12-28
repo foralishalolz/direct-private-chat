@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "db:install": "node --import tsx scripts/install-bkcho.ts",
+    "test:auth": "node tests/entry.mjs && node tests/account-flow.mjs && node tests/recovery.mjs && node --import tsx tests/recovery-mail.mjs",
     "test:browser": "node tests/smoke.mjs && node tests/live.mjs && node tests/arcade.mjs && node tests/reconnect.mjs && node tests/push.mjs",
     "test:continuity": "node tests/continuity.mjs",
     "test:follows": "node tests/follows.mjs",
@@ -83,7 +84,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.61.2",
+  "version": "2.62.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

@@ -83,13 +83,25 @@ export async function signOut(staff = false) {
   if (token) await db.delete(sessions).where(eq(sessions.hash, digest(token)));
   jar.set(key(staff), '', { ...(await cookieOptions()), maxAge: 0 });
 }
-export async function signIn(id?: string) {
+export async function signIn(id?: string, credential?: string) {
   const staff = !id,
     jar = await cookies(),
     token = randomBytes(32).toString('hex');
   const lifetime = (staff ? 0.5 : 45) * dayMs;
   await db.delete(sessions).where(lt(sessions.expires, Date.now()));
-  await db.insert(sessions).values({ hash: digest(token), account: id, staff, expires: Date.now() + lifetime });
+  const record = { hash: digest(token), account: id, staff, expires: Date.now() + lifetime };
+  if (id && credential) {
+    // Serialize the last credential check with resets, before issuing the session.
+    await db.transaction(async (tx) => {
+      const [active] = await tx
+        .select({ id: accounts.id })
+        .from(accounts)
+        .where(and(eq(accounts.id, id), eq(accounts.password, credential)))
+        .for('share');
+      if (!active) throw new Reconnect();
+      await tx.insert(sessions).values(record);
+    });
+  } else await db.insert(sessions).values(record);
   jar.set(key(staff), token, { ...(await cookieOptions()), maxAge: lifetime / 1000 });
 }
 // Renew only an existing, valid consumer session, never expired or revoked sessions.
@@ -169,7 +181,7 @@ export async function requireAccount() {
   if (!a) throw new Reconnect();
   return a;
 }
-function network(h: Headers) {
+export function network(h: Headers) {
   return (h.get('x-real-ip') || h.get('x-forwarded-for')?.split(',')[0] || 'Local').trim().slice(0, 64);
 }
 export async function log(event: string, actor: string, id?: string, detail?: string) {
@@ -232,5 +244,6 @@ export async function attempt(staff = false, device = false) {
 }
 export async function opsHost() {
   const origin = process.env.ADMIN_ORIGIN;
+  if (process.env.VERCEL) return (await headers()).get('host') === 'bitchwyat.vercel.app';
   return !origin || new URL(origin).host === (await headers()).get('host');
 }

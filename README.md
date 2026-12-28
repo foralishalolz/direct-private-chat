@@ -1,8 +1,10 @@
-# bitchat 2.61.2 · BkCho
+# bitchat 2.62.0 · BkCho
 
 A mobile-first Next.js, React and PostgreSQL messaging app. See [deployment and testing](DEPLOYMENT.md). Supabase account owners sign in using their original credentials. Matching handles stay separate and newer duplicates gain a .new suffix. Direct conversations show recent messages in the inbox. Scroll up for earlier messages or search by name and message. Use search to find older conversations.
 
 ## What’s new
+
+- Direct /login, /signup and /forgot-password pages, an interactive welcome gallery, dark and pearl themes, and one-time recovery codes. Set up or rotate a code under Settings → Password and security → Account recovery.
 
 - Sign In and Create Account now work while the rest of the app is loading. The welcome page loads separately from the chat interface.
 

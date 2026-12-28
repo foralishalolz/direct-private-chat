@@ -197,9 +197,11 @@ export async function POST(req: Request) {
           .where(and(eq(accounts.id, a.id), eq(accounts.password, a.password!)))
           .returning({ id: accounts.id });
         if (!changed.length) throw new Reconnect();
+        await tx.execute(sql`update bkcho.account_recovery set challenge_hash=null, challenge_until=null,
+          challenge_kind=null, backup_hash=null where account=${a.id}`);
         await tx.delete(sessions).where(eq(sessions.account, a.id));
       });
-      await signIn(a.id);
+      await signIn(a.id,password);
       await log('Changed password', a.username!, a.id);
       const [fresh] = await db.select().from(accounts).where(eq(accounts.id, a.id));
       return Response.json({ ok: true, user: self(fresh) });

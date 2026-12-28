@@ -13,7 +13,7 @@ const password = '✨ a&+' + randomUUID();
 const button = (name) => page.getByRole('button', { name, exact: true }).last();
 const session = async (data) => (await page.request.post('/api/session', { data })).json();
 const fill = async (value) => {
-  await page.getByPlaceholder('@username').fill('@' + username.toUpperCase());
+  await page.locator('#entry-username').fill('@' + username.toUpperCase());
   await page.locator('[name="password"]').fill(value);
 };
 const navigations = [];
@@ -26,14 +26,14 @@ try {
   await page.route('**/*.js*', (route) => route.abort());
   await page.goto('/');
   await button('Sign In').click();
-  await page.getByPlaceholder('@username').waitFor();
+  await page.locator('#entry-username').waitFor();
   await fill(password);
   await button('Create an account').click();
-  await page.getByPlaceholder('Your name').waitFor();
+  await page.locator('#entry-name').waitFor();
   await button('Close').click();
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   await button('Create Account').click();
-  await page.getByPlaceholder('Your name').fill('Entry test');
+  await page.locator('#entry-name').fill('Entry test');
   await fill(password);
   await button('Create Account').click();
   await page.locator('.welcome-inbox').waitFor();
@@ -76,15 +76,15 @@ try {
   });
   await slow.goto('/', { waitUntil: 'commit' });
   await slow.getByRole('button', { name: 'Sign In' }).click({ noWaitAfter: true });
-  await slow.getByPlaceholder('@username').fill(username);
+  await slow.locator('#entry-username').fill(username);
   resume();
   await slow.waitForLoadState('load');
   await slow.waitForFunction(() => document.documentElement.querySelector('.stage')?.style.height);
-  assert.equal(await slow.getByPlaceholder('@username').inputValue(), username);
+  assert.equal(await slow.locator('#entry-username').inputValue(), username);
   await slow.keyboard.press('Escape');
   await slow.getByRole('dialog').waitFor({ state: 'detached' });
   await slow.getByRole('button', { name: 'Create Account' }).click();
-  await slow.getByPlaceholder('Your name').waitFor();
+  await slow.locator('#entry-name').waitFor();
   await slow.close();
   console.log(
     'Welcome actions, native registration and login, rejected credentials, cross-site guards and late loading passed.',

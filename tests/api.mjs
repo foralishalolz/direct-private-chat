@@ -8,7 +8,9 @@ const baseURL = process.env.TEST_URL || 'http://localhost:3000';
 if (!['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname))
   throw Error('Only use a local disposable database.');
 const ctx = () => request.newContext({ baseURL });
-const [a, b, other, staff] = await Promise.all([ctx(), ctx(), ctx(), ctx()]);
+const adminURL = process.env.TEST_ADMIN_URL || baseURL;
+if (!['localhost', '127.0.0.1'].includes(new URL(adminURL).hostname)) throw Error('The test console must run locally.');
+const [a, b, other, staff] = await Promise.all([ctx(), ctx(), ctx(), request.newContext({ baseURL: adminURL })]);
 const password = randomUUID(),
   created = [];
 async function post(c, path, data, status = 200, headers = {}) {
@@ -130,6 +132,18 @@ try {
   assert.deepEqual((await sync(a)).rooms, {});
   await post(a, 'rtc', { peer: two.id }, 404);
   await post(b, 'safety', { op: 'block', subject: one.id, on: false });
+  if (process.env.ADMIN_PASSWORD && adminURL !== baseURL) {
+    const get = (c, path) => c.get(path, { maxRedirects: 0 });
+    const root = await get(staff, '/');
+    assert.equal(root.status(), 307);
+    assert.equal(new URL(root.headers().location).origin, new URL(baseURL).origin);
+    const consolePage = await get(staff, '/admin');
+    assert.equal(consolePage.status(), 200);
+    const offHost = await get(other, '/admin');
+    assert.equal(offHost.status(), 307);
+    assert.equal(offHost.headers().location, new URL('/admin', adminURL).href);
+    await post(other, 'ops', { op: 'login' }, 404);
+  }
   if (process.env.ADMIN_PASSWORD) {
     await post(staff, 'ops', { op: 'login', password: process.env.ADMIN_PASSWORD });
     assert.equal((await staff.get('/api/ops')).status(), 200);

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { account, opsHost } from '@/server/access';
+import { mailAvailable } from '@/server/recovery';
 import { bootstrap } from '@/server/live';
 import SignedIn from '@/ui/SignedIn';
 import '@/ui/welcome.css';
@@ -12,19 +13,15 @@ export default async function Home({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  if (
-    process.env.ADMIN_ORIGIN &&
-    process.env.APP_ORIGIN &&
-    new URL(process.env.ADMIN_ORIGIN).host !== new URL(process.env.APP_ORIGIN).host &&
-    (await opsHost())
-  )
-    redirect('/admin');
+  if ((process.env.VERCEL || process.env.ADMIN_ORIGIN) && (await opsHost()))
+    redirect(process.env.APP_ORIGIN || 'https://bitchwyat.xyz');
   const a = await account(true);
   if (a) return <SignedIn instant={requestTime()} initial={await bootstrap(a)} />;
   const { auth, issue, entered } = await searchParams;
   return (
     <Welcome
-      mode={entered === '1' ? 'login' : auth === 'register' || auth === 'login' ? auth : undefined}
+      mail={mailAvailable()}
+      mode={entered === '1' ? 'login' : auth === 'register' || auth === 'login' || auth === 'forgot' ? auth : undefined}
       issue={entered === '1' ? 'cookies' : typeof issue === 'string' ? issue : undefined}
     />
   );

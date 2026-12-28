@@ -27,10 +27,12 @@ try {
   }
   assert.equal((await page.context().cookies()).filter((c) => c.name === 'bc_device').length, 0);
   await click('Create Account');
-  await page.getByPlaceholder('Your name').fill('Home Test');
-  await page.getByPlaceholder('@username').fill(username);
+  await page.locator('#entry-name').fill('Home Test');
+  await page.locator('#entry-username').fill(username);
   await page.locator('input[type=password]').fill(password);
   await click('Create Account');
+  await page.getByLabel('One-time recovery code').waitFor();
+  await click('Continue');
   await page.locator('.welcome-inbox').waitFor();
   account = true;
   assert.equal(await page.locator('.pinned,.arcade-banner').count(), 0);

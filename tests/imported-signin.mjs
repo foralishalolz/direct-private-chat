@@ -75,7 +75,7 @@ try {
   await page.goto('/');
   const signIn = () => page.getByRole('button', { name: 'Sign In', exact: true }).last().click();
   await signIn();
-  await page.getByPlaceholder('@username').fill('@' + username.toUpperCase());
+  await page.locator('#entry-username').fill('@' + username.toUpperCase());
   await page.locator('input[type=password]').fill('bad');
   await signIn();
   await page.getByRole('alert').filter({ hasText: 'Check your username' }).waitFor();

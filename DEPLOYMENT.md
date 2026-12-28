@@ -1,8 +1,12 @@
-# Deploying bitchat 2.61.2
+# Deploying bitchat 2.62.0
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
-For 2.61.2, run `node tests/entry.mjs` against a production build with a disposable local database to test welcome screen navigation and sign-in with delayed or blocked scripts. No schema change is required.
+Before deploying 2.62.0 apply `supabase/migrations/20261228220000_account_recovery.sql` to the existing private schema. Use `npm run test:auth` against a production build with a disposable local database and no email credentials. Existing accounts opt in under Password and security → Account recovery. A changed password invalidates previous recovery codes. Generate another in account recovery. A reset issues a new single-use code.
+
+Email is optional and private. A saved address can identify an account together with its backup code. To enable email delivery, configure `RESEND_API_KEY` and `RECOVERY_FROM` for a verified sender in the production environment and redeploy. Users must verify the saved address in Account recovery before an email can reset a password. Codes sent by email expire after 15 minutes. Never log verification or backup codes. The email buttons stay hidden without a sender.
+
+Keep APP_ORIGIN set to https://bitchwyat.xyz and ADMIN_ORIGIN to https://bitchwyat.vercel.app. Verify the admin URL and both host redirects after each release.
 
 Build 2.50 copies ONNX Runtime Web from the locked npm dependency. The build downloads the U2Netp model from the rembg release on GitHub and verifies its SHA-256 before serving it at /cutout-v1/u2netp.onnx. An offline build can use a matching file already at that path. Serve the versioned assets on the same origin, with .mjs as JavaScript and .wasm as application/wasm. npm run test:cutouts covers local editing and transparent saves against a disposable database. No external service receives the uploaded photo for background removal.
 

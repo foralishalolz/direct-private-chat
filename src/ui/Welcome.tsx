@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Download, Moon, Sun, UsersRound } from 'lucide-react';
+import { Showcase } from './Showcase';
 import { AccountForm, type AccountMode } from './AccountForm';
 import { request } from './api';
 
@@ -37,14 +38,18 @@ export function useViewport() {
   }, []);
 }
 
-type WelcomeProps = { mode?: AccountMode; issue?: string };
+export type View = AccountMode | 'forgot';
+type WelcomeProps = { mode?: View; issue?: string; mail?: boolean };
+const paths = { login: '/login', register: '/signup', forgot: '/forgot-password' };
 
 function entryError(issue?: string) {
   switch (issue) {
     case undefined:
       return '';
+    case 'reset':
+      return 'Check your code and new password.';
     case 'cookies':
-      return 'Allow cookies for this site, then sign in again.';
+      return 'Allow cookies to sign in.';
     case '400':
       return 'Please check your entry.';
     case '401':
@@ -52,70 +57,176 @@ function entryError(issue?: string) {
     case '409':
       return 'This username is taken.';
     case '429':
-      return 'Too many attempts. Try again in 15 minutes.';
+      return 'Too many attempts. Try again later.';
     default:
-      return 'Could not connect. Please try again shortly.';
+      return 'Could not connect. Try again shortly.';
   }
 }
 
-export function Landing({ mode: initial, issue }: WelcomeProps) {
+type InstallEvent = Event & { prompt: () => Promise<void> };
+function stripAuth(url: URL) {
+  url.pathname = '/';
+  for (const name of ['auth', 'issue', 'entered']) url.searchParams.delete(name);
+  return url;
+}
+
+export function Landing({ mode: initial, issue, mail }: WelcomeProps) {
   const [mode, show] = useState(initial);
   const [error, setError] = useState(entryError(issue));
-  function choose(next?: AccountMode) {
-    show(next);
+  const [light, setLight] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [install, setInstall] = useState<InstallEvent>();
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setReady(true);
+      try {
+        setLight(localStorage.getItem('bc:entry-theme') === 'light');
+      } catch {}
+    });
+    const update = () => {
+      const name = location.pathname;
+      const auth = new URL(location.href).searchParams.get('auth');
+      show(
+        name === '/login' || auth === 'login'
+          ? 'login'
+          : name === '/signup' || auth === 'register'
+            ? 'register'
+            : name === '/forgot-password'
+              ? 'forgot'
+              : undefined,
+      );
+      setError('');
+    };
+    const save = (e: Event) => {
+      e.preventDefault();
+      setInstall(e as InstallEvent);
+    };
+    window.addEventListener('popstate', update);
+    window.addEventListener('beforeinstallprompt', save);
+    if ('serviceWorker' in navigator && window.isSecureContext)
+      void navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(() => {});
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('popstate', update);
+      window.removeEventListener('beforeinstallprompt', save);
+    };
+  }, []);
+  function choose(view?: View) {
+    const target = stripAuth(new URL(location.href));
+    if (view) target.pathname = paths[view];
+    if (!mode && view) history.pushState({ entry: true }, '', target);
+    else if (!view && history.state?.entry) history.back();
+    else history.replaceState(null, '', target);
+    show(view);
     setError('');
-    const url = new URL(location.href);
-    if (url.searchParams.has('auth') || url.searchParams.has('entered')) {
-      url.searchParams.delete('auth');
-      url.searchParams.delete('issue');
-      url.searchParams.delete('entered');
-      history.replaceState(history.state, '', url);
-    }
+  }
+  function enterApp() {
+    const url = stripAuth(new URL(location.href));
+    url.searchParams.set('entered', '1');
+    location.replace(url);
   }
   return (
-    <>
+    <div className="entry-surface full" data-tone={light ? 'pearl' : 'night'} data-open={!!mode}>
+      <div className="aurora" aria-hidden="true">
+        <i />
+        <i />
+      </div>
       <div className="landing full scroll" inert={!!mode}>
-        <div className="home-hero">
-          <BrandMark />
-          <h1>bitchat</h1>
+        <header className="brand-row">
+          <span className="wordmark">
+            <img width="42" height="42" src="/app-192.png" alt="" />
+            bitchat
+          </span>
+          <div className="top-tools">
+            {install && (
+              <button
+                aria-label="Install bitchat"
+                onClick={() => {
+                  void install.prompt().catch(() => {});
+                  setInstall(undefined);
+                }}
+              >
+                <Download />
+              </button>
+            )}
+            {ready && (
+              <button
+                aria-label={'Use ' + (light ? 'dark' : 'light') + ' theme'}
+                onClick={() => {
+                  setLight(!light);
+                  try {
+                    localStorage.setItem('bc:entry-theme', light ? 'dark' : 'light');
+                  } catch {}
+                }}
+              >
+                {light ? <Moon /> : <Sun />}
+              </button>
+            )}
+          </div>
+        </header>
+        <div className="entry-hero">
+          <div className="welcome-copy">
+            <div className="kicker">
+              <UsersRound aria-hidden size={18} /> For couples &amp; friends
+            </div>
+            <h1>
+              Close, even
+              <br />
+              <em>miles apart.</em>
+            </h1>
+            <form
+              className="home-actions"
+              id="account-actions"
+              action="/"
+              method="get"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const button = (e.nativeEvent as SubmitEvent).submitter;
+                choose(button?.getAttribute('value') === 'register' ? 'register' : 'login');
+              }}
+            >
+              <button type="submit" value="login" formAction="/login" className="primary">
+                Sign In <ArrowRight size={21} aria-hidden />
+              </button>
+              <button type="submit" value="register" formAction="/signup" className="secondary">
+                Create Account
+              </button>
+            </form>
+          </div>
+          <Showcase ready={ready} />
         </div>
-        {/* Only navigation belongs to this GET form. Credentials are always posted separately. */}
-        <form
-          id="account-actions"
-          className="home-actions"
-          method="get"
-          action="/"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const button = (event.nativeEvent as SubmitEvent).submitter;
-            choose(button?.getAttribute('value') === 'register' ? 'register' : 'login');
-          }}
-        >
-          <button type="submit" name="auth" value="login" className="primary">
-            Sign In <ArrowRight size={18} aria-hidden="true" />
-          </button>
-          <button type="submit" name="auth" value="register" className="secondary">
-            Create Account
-          </button>
-        </form>
+        <footer className="welcome-footer">
+          <span>© 2026 bitchat</span>
+          <a
+            href="/forgot-password"
+            onClick={(event) => {
+              event.preventDefault();
+              choose('forgot');
+            }}
+          >
+            Account recovery
+            <ArrowRight size={15} aria-hidden />
+          </a>
+        </footer>
       </div>
       {mode && (
         <AccountForm
+          key={mode}
           mode={mode}
           close={() => choose()}
+          navigate={choose}
           initialError={error}
           navigationForm="account-actions"
+          mail={mail}
+          enterApp={enterApp}
           authenticate={async (data) => {
-            await request('enter', data);
-            const url = new URL(location.href);
-            url.searchParams.delete('auth');
-            url.searchParams.delete('issue');
-            url.searchParams.set('entered', '1');
-            location.replace(url);
+            const response = await request<{ code?: string }>('enter', data);
+            if (response.code) return response.code;
+            enterApp();
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 

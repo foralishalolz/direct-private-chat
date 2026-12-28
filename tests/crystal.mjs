@@ -105,10 +105,12 @@ try {
   await solid(web.locator('.desktop-start'));
   const guest = await browser.newPage({ baseURL, viewport: { width: 390, height: 840 } });
   await guest.goto('/');
-  await solid(guest.locator('.landing'));
+  await guest.getByRole('navigation', { name: 'Feature previews' }).waitFor();
+  assert.equal(await guest.locator('.entry-surface').getAttribute('data-tone'), 'night');
   await shot(guest, 'plainLanding');
   await click(guest, 'Sign In');
-  await solid(guest.locator('.identity-sheet .sheet'));
+  await guest.locator('.identity-sheet .sheet').waitFor();
+  assert.equal(await guest.locator('.identity-sheet input[type="password"]').count(), 1);
   await shot(guest, 'plainLogin');
   await guest.close();
   assert.equal(a.boot.desk.dark, true);

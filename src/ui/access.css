@@ -1,0 +1,264 @@
+main.stage .app-canvas .sheet-layer:is(.entry-dialog, .access-settings) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inset: 0;
+  position: absolute;
+  z-index: 160;
+  padding: 12px;
+  background: #05030e94;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px) saturate(1.1);
+}
+main.stage .app-canvas .sheet-layer:is(.entry-dialog, .access-settings) > .sheet {
+  max-height: 100%;
+  height: auto;
+  max-width: 446px;
+  box-shadow:
+    var(--shine),
+    0 34px 90px #03010864;
+  color: var(--ink);
+  border: 0;
+  outline: none;
+  backdrop-filter: blur(var(--frost-sheet));
+  background: var(--film);
+  border-radius: 28px;
+  overflow: hidden;
+}
+main.stage .app-canvas :is(.entry-dialog, .access-settings) .sheet-head {
+  height: 64px;
+  padding-top: 6px;
+  background: none;
+  color: var(--ink);
+}
+main.stage .app-canvas :is(.entry-dialog, .access-settings) .sheet-head h2 {
+  font-size: 19px;
+  font-weight: 710;
+  letter-spacing: -0.04em;
+  color: inherit;
+}
+main.stage .app-canvas :is(.entry-dialog, .access-settings) .sheet-head :is(.sheet-x, .sheet-back) {
+  height: 44px;
+  width: 44px;
+  top: 13px;
+  box-shadow: var(--shine);
+  background: var(--field-bg);
+  color: var(--ink);
+}
+main.stage .app-canvas :is(.entry-dialog, .access-settings) .sheet-head .grabber {
+  height: 4px;
+  width: 38px;
+  opacity: 0.45;
+  background: var(--hint);
+}
+main.stage .app-canvas :is(.entry-dialog, .access-settings) .sheet-body {
+  padding: 6px clamp(18px, 5vw, 28px) 18px;
+  min-height: 0;
+  overflow: auto;
+}
+main.stage .app-canvas :is(.access-form, .code-card) {
+  display: grid;
+  gap: 15px;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  text-align: left;
+  grid-template-columns: minmax(0, 1fr);
+}
+main.stage .app-canvas .access-form .auth-mark {
+  margin: 0 auto 3px;
+  display: block;
+  object-fit: contain;
+}
+main.stage .app-canvas .access-group {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+main.stage .app-canvas :is(.access-group, .code-card) label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 590;
+  letter-spacing: -0.018em;
+  color: var(--secondary-ink);
+  padding: 0 4px;
+}
+main.stage .app-canvas .access-group label span {
+  font-size: 12px;
+  color: var(--hint);
+  font-weight: 500;
+}
+main.stage .app-canvas .access-group label .available {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ok);
+}
+main.stage .app-canvas .access-box {
+  display: flex;
+  align-items: center;
+  border-radius: 17px;
+  background: var(--field-bg);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  padding-left: 15px;
+  gap: 11px;
+  color: var(--secondary-ink);
+  min-width: 0;
+}
+main.stage .app-canvas .access-box button {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  flex: none;
+  background: transparent;
+  box-shadow: none;
+}
+main.stage .app-canvas .access-box:focus-within {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+main.stage .app-canvas .access-box[data-invalid='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--error);
+}
+main.stage .app-canvas :is(.access-form, .form-block) .access-group .access-box input:not([type='range']) {
+  min-width: 0;
+  min-height: 50px;
+  border: 0;
+  flex: 1;
+  padding: 10px 10px 10px 0;
+  margin: 0;
+  color: var(--ink);
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: 470;
+  letter-spacing: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: 0;
+}
+main.stage .app-canvas .access-box input::placeholder {
+  color: var(--hint);
+  opacity: 1;
+}
+main.stage .app-canvas .access-link,
+main.stage .app-canvas .access-form .auth-switch,
+main.stage .app-canvas .access-settings .auth-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--action);
+  font-weight: 590;
+  letter-spacing: -0.02em;
+  font-size: 15px;
+  text-decoration: none;
+}
+main.stage .app-canvas .access-link {
+  justify-self: end;
+  margin-block: -10px;
+  font-size: 14px;
+}
+main.stage .app-canvas .access-form .auth-switch {
+  margin-top: -7px;
+}
+main.stage .app-canvas :is(.entry-dialog, .access-settings) .field-error {
+  color: var(--error);
+  font-size: 14px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0 4px;
+  font-weight: 530;
+  line-height: 1.35;
+}
+.strength {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-weight: 550;
+  font-size: 12px;
+  color: var(--secondary-ink);
+}
+.strength i {
+  flex: 1;
+  height: 4px;
+  background: var(--edge);
+  border-radius: 4px;
+}
+.strength i[data-lit='true'] {
+  background: var(--action);
+}
+.strength[data-rank='1'] i[data-lit='true'] {
+  background: var(--error);
+}
+.strength[data-rank='4'] i[data-lit='true'] {
+  background: var(--ok);
+}
+.strength span {
+  margin-left: 6px;
+}
+main.stage .app-canvas .code-card {
+  justify-items: center;
+  gap: 14px;
+  padding-block: 12px;
+}
+.code-card > svg {
+  color: var(--action);
+}
+.code-card input[readonly] {
+  font:
+    600 clamp(11px, 3vw, 14px) 'IBM Plex Mono',
+    monospace;
+  letter-spacing: -0.045em;
+  text-align: center;
+  background: var(--field-bg);
+  padding: 15px 2px;
+  border-radius: 14px;
+  color: var(--ink);
+  user-select: all;
+  min-height: 50px;
+}
+main.stage .app-canvas .access-form button[aria-busy='true'] svg {
+  animation: entry-spin 0.9s linear infinite;
+}
+@keyframes entry-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 540px) {
+  main.stage .app-canvas .sheet-layer:is(.entry-dialog, .access-settings) {
+    padding: calc(9px + var(--top)) 0 0;
+    align-items: flex-end;
+  }
+  main.stage .app-canvas .sheet-layer:is(.entry-dialog, .access-settings) > .sheet {
+    border-radius: 28px 28px 0 0;
+    max-width: none;
+  }
+  main.stage .app-canvas :is(.entry-dialog, .access-settings) .sheet-body {
+    padding-bottom: calc(12px + var(--safe));
+  }
+}
+@media (max-height: 690px) {
+  main.stage .app-canvas .access-form {
+    gap: 10px;
+  }
+  main.stage .app-canvas .access-form .auth-mark {
+    height: 38px;
+    width: 38px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  main.stage .app-canvas .sheet-layer:is(.entry-dialog, .access-settings) > .sheet {
+    background: var(--bg);
+  }
+}

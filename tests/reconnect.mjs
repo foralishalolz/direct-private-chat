@@ -29,7 +29,7 @@ try {
   await page.context().clearCookies();
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await button('Sign In').click();
-  await page.getByPlaceholder('@username').fill(username);
+  await page.locator('#entry-username').fill(username);
   await page.locator('input[type=password]').fill(password);
   await button('Sign In').click();
   await button('Notifications').waitFor();
