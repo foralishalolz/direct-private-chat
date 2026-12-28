@@ -11,6 +11,7 @@ import { Bin } from '@/ui/icons';
 import { useState } from 'react';
 
 import { LockKeyhole, CheckCheck, Keyboard } from 'lucide-react';
+import { AccountForm, type AccountMode } from './AccountForm';
 import { CookieHelp } from './Session';
 import Notifications from './Notifications';
 import { AlertIcon } from './icons';
@@ -36,131 +37,20 @@ import { Row, Search, Sheet, Switch } from './UI';
 
 import { CreateMoment } from './Moments';
 
-export function Identity({ mode = 'register', close }: { mode?: 'register' | 'login'; close: () => void }) {
-  const { user, auth, toast, noCookie } = useApp(),
-    [view, show] = useState(mode),
-    [name, setName] = useState(''),
-    [loading, wait] = useState(false),
-    [error, fail] = useState('');
-  const login = view === 'login';
-  async function submit(form: HTMLFormElement) {
-    if (loading) return;
-    // Password managers can populate the DOM without firing React change events.
-    const fields = new FormData(form);
-    const password = String(fields.get('password') ?? '');
-    const username = String(fields.get('username') ?? '').trim().replace(/^@/, '').toLowerCase();
-    if (!/^[a-z0-9_][a-z0-9_.]{2,23}$/.test(username)) {
-      fail('Choose a username of 3 to 24 letters, digits, periods or underscores.');
-      return;
-    }
-    if (view === 'register' && password.length < 10) {
-      fail('Use 10 or more characters for your password.');
-      return;
-    }
-    wait(true);
-    fail('');
-    try {
-      await auth({
-        op: view,
-        profile: {
-          name: name.trim(),
-          username: username || user.username,
-          pic: '',
-          bio: user.bio,
-        },
-        username,
-        password,
-      });
-      close();
-      toast(login ? 'Signed in' : 'Account created');
-    } catch (e) {
-      fail((e as Error).message);
-      wait(false);
-    }
-  }
+export function Identity({ mode = 'register', close }: { mode?: AccountMode; close: () => void }) {
+  const { user, auth, toast, noCookie } = useApp();
   return (
-    <Sheet title={login ? 'Sign In' : 'Create Account'} close={close} className="identity-sheet">
-      <form
-        className="form-block"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit(e.currentTarget);
-        }}
-      >
-        {!login ? (
-          <>
-            <label>
-              Name
-              <input
-                required
-                maxLength={40}
-                placeholder="Your name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
-          </>
-        ) : (
-          <img className="auth-mark" src="/app-192.png" alt="bitchat" width="54" height="54" />
-        )}
-        {
-          <label>
-            Username
-            <input
-              type="text"
-              required
-              autoCapitalize="none"
-              maxLength={25}
-              name="username"
-              autoCorrect="off"
-              spellCheck={false}
-              autoComplete="username"
-              placeholder="@username"
-            />
-          </label>
-        }
-        {
-          <label>
-            Password
-            <input
-              required
-              type="password"
-              key={view}
-              name="password"
-              autoComplete={login ? 'current-password' : 'new-password'}
-              placeholder={login ? 'Password' : 'At least 10 characters'}
-              maxLength={128}
-            />
-          </label>
-        }
-        {noCookie && <CookieHelp />}
-        {error && (
-          <p role="alert" className="helper danger">
-            {error}
-          </p>
-        )}
-        {!login && (
-          <p className="helper">
-            Your name and username are searchable. Staff can review chats for moderation. Access is logged.
-          </p>
-        )}
-        <button className="primary" disabled={loading}>
-          {loading ? 'Saving…' : login ? 'Sign In' : 'Create Account'}
-        </button>
-        {
-          <button
-            type="button"
-            className="blue auth-switch"
-            onClick={() => {
-              show(login ? 'register' : 'login');
-              fail('');
-            }}
-          >
-            {login ? 'Create an account' : 'Already a member? Sign in'}
-          </button>
-        }
-      </form>
-    </Sheet>
+    <AccountForm
+      mode={mode}
+      close={close}
+      bio={user.bio}
+      help={noCookie && <CookieHelp />}
+      authenticate={async (data) => {
+        await auth(data);
+        close();
+        toast(data.op === 'login' ? 'Signed in' : 'Account created');
+      }}
+    />
   );
 }
 function Settings({ close }: { close: () => void }) {
@@ -353,7 +243,7 @@ function Settings({ close }: { close: () => void }) {
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      {!page && <p className="helper edition">bitchat 2.61.1</p>}
+      {!page && <p className="helper edition">bitchat 2.61.2</p>}
     </Sheet>
   );
 }

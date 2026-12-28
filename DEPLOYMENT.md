@@ -1,6 +1,8 @@
-# Deploying bitchat 2.61.1
+# Deploying bitchat 2.61.2
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
+
+For 2.61.2, run `node tests/entry.mjs` against a production build with a disposable local database to test welcome screen navigation and sign-in with delayed or blocked scripts. No schema change is required.
 
 Build 2.50 copies ONNX Runtime Web from the locked npm dependency. The build downloads the U2Netp model from the rembg release on GitHub and verifies its SHA-256 before serving it at /cutout-v1/u2netp.onnx. An offline build can use a matching file already at that path. Serve the versioned assets on the same origin, with .mjs as JavaScript and .wasm as application/wasm. npm run test:cutouts covers local editing and transparent saves against a disposable database. No external service receives the uploaded photo for background removal.
 

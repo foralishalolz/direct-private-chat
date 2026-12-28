@@ -21,7 +21,8 @@ import Discover from './Discover';
 import { DeleteAccount } from './Safety';
 import { Avatar } from './UI';
 import { DeviceBridge, SessionScreen } from './Session';
-import { PenLine, ArrowRight } from 'lucide-react';
+import { PenLine } from 'lucide-react';
+import { BrandMark, Landing, useViewport } from './Welcome';
 import './polish.css';
 import './release.css';
 import './home.css';
@@ -170,14 +171,6 @@ function Dock() {
     </div>
   );
 }
-function BrandMark() {
-  return (
-    <div className="brand-halo" aria-hidden="true">
-      <img src="/app-192.png" width="112" height="112" alt="" />
-    </div>
-  );
-}
-
 function DesktopStart() {
   const { find, rooms, people, open, displayName, unread, folder } = useApp();
   const recent = Object.keys(rooms)
@@ -330,53 +323,15 @@ function Navigation({ children }: { children?: ReactNode }) {
     </>
   );
 }
-function useViewport() {
-  useEffect(() => {
-    const vp = window.visualViewport,
-      canvas = document.querySelector<HTMLElement>('.stage');
-    if (!vp || !canvas) return;
-    const sync = () => {
-      if (vp.scale !== 1) return;
-      canvas.style.height = `${vp.height}px`;
-      canvas.style.transform = `translateY(${vp.offsetTop}px)`;
-      canvas.style.setProperty(
-        '--safe',
-        window.innerHeight - vp.height > 120 ? '0px' : 'env(safe-area-inset-bottom,0px)',
-      );
-    };
-    sync();
-    vp.addEventListener('resize', sync);
-    vp.addEventListener('scroll', sync);
-    return () => {
-      vp.removeEventListener('resize', sync);
-      vp.removeEventListener('scroll', sync);
-    };
-  }, []);
-}
-function Home() {
-  const [mode, show] = useState<'login' | 'register'>();
-  return (
-    <div className="landing full scroll">
-      <div className="home-hero">
-        <BrandMark />
-        <h1>bitchat</h1>
-      </div>
-      <div className="home-actions">
-        <button className="primary" onClick={() => show('login')}>
-          Sign In <ArrowRight size={18} aria-hidden="true" />
-        </button>
-        <button className="secondary" onClick={() => show('register')}>
-          Create Account
-        </button>
-      </div>
-      {mode && <Identity mode={mode} close={() => show(undefined)} />}
-    </div>
-  );
-}
 export default function App({ instant, initial }: { instant: number; initial?: Boot }) {
   const c = useController(instant, initial);
   useEffect(() => {
     document.documentElement.classList.toggle('native-apple', appleEmoji());
+    const url = new URL(location.href);
+    if (url.searchParams.has('entered')) {
+      url.searchParams.delete('entered');
+      history.replaceState(history.state, '', url);
+    }
   }, []);
   const [deleting, setDeleting] = useState(false);
   useViewport();
@@ -390,7 +345,7 @@ export default function App({ instant, initial }: { instant: number; initial?: B
               {c.register && <Identity mode="login" close={() => c.setRegister(false)} />}
             </>
           ) : !c.user.registered ? (
-            <Home />
+            <Landing />
           ) : c.lock ? (
             <>
               <BanGate remove={() => setDeleting(true)} lock={c.lock} logout={() => c.auth({ op: 'logout' })} />

@@ -24,10 +24,11 @@ import {
   self,
   type Account,
 } from '@/server/access';
-import { handle, profile, valid } from '@/server/validation';
+import { enter } from '@/server/entry';
+import { profile, valid } from '@/server/validation';
 import { guest, seedDesk } from '@/lib/seed';
 import { verifyPassword } from '@/server/legacy';
-import { dayMs, emptyLive, type Desk } from '@/lib/model';
+import { emptyLive, type Desk } from '@/lib/model';
 import { bootstrap } from '@/server/live';
 import { removeAccount } from '@/server/lifecycle';
 
@@ -49,55 +50,8 @@ export async function POST(req: Request) {
       return Response.json({ owner: (await renew()) || null }, { headers: { 'Cache-Control': 'private, no-store' } });
     const a = await account(true);
     if (body.op === 'start') return a ? await boot(a) : home();
-    if (body.op === 'login') {
-      await attempt();
-      const input = handle.safeParse(body.username);
-      if (!input.success) {
-        await log('Sign-in failed', 'Invalid username');
-        throw new HttpError('Check your username and password.', 401);
-      }
-      const username = input.data,
-        password = valid(z.string().max(128), body.password);
-      const [target] = await db.select().from(accounts).where(eq(accounts.username, username));
-      if (!(await verifyPassword(target, password))) {
-        await log('Sign-in failed', username, target?.id);
-        throw new HttpError('Check your username and password.', 401);
-      }
-      await signOut();
-      if (target.desk.welcomeUntil && !lock(target)) {
-        await db
-          .update(accounts)
-          .set({ desk: sql`${accounts.desk} - 'welcomeUntil'` })
-          .where(eq(accounts.id, target.id));
-        delete target.desk.welcomeUntil;
-      }
-      await signIn(target.id);
-      await log(lock(target) ? 'Sign-in blocked' : 'Signed in', username, target.id);
-      return await boot(target);
-    }
+    if (body.op === 'login' || body.op === 'register') return await boot(await enter(a, body));
     if (!a && body.op === 'logout') return home();
-    if (body.op === 'register') {
-      if (a) throw new HttpError('Already registered.', 409);
-      await attempt(false, true);
-      const data = valid(profile, body.profile),
-        id = crypto.randomUUID();
-      if (data.pic) await verifyPublicImage(id, data.pic);
-      const password = await encode(valid(z.string().min(10).max(128), body.password));
-      const [created] = await db
-        .insert(accounts)
-        .values({
-          ...data,
-          id,
-          password,
-          desk: { ...seedDesk(), welcomeUntil: Date.now() + dayMs },
-          created: Date.now(),
-        })
-        .returning();
-      await signOut();
-      await signIn(id);
-      await log('Registered', data.username, id);
-      return await boot(created);
-    }
     if (!a) throw new Reconnect();
     if (body.op === 'deleteAccount') {
       await removeAccount(a, body);
