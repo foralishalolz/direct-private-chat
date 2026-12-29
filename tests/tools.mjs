@@ -126,7 +126,11 @@ try {
   await first.waitForTimeout(500);
   if (process.env.SCREENSHOTS) await first.screenshot({ path: '../newchat.png' });
   await first.getByText('Hello', { exact: true }).dblclick();
-  await click(first, 'Cancel');
+  await first.locator('.composer textarea').fill('Keep this draft');
+  await click(first, 'Cancel reply');
+  await first.locator('.reply-preview').waitFor({ state: 'detached' });
+  assert.equal(await first.locator('.composer textarea').inputValue(), 'Keep this draft');
+  await first.locator('.composer textarea').fill('');
   await click(first, 'Emoji');
   await first.getByLabel('Search emoji').fill('heart');
   await first.locator('.emoji-keys button').first().click();

@@ -1,4 +1,8 @@
-# Deploying bitchat 2.62.0
+# Deploying bitchat 2.63.0
+
+## Signed-in screens in 2.63.0
+
+This update uses the existing schema. To check it locally, use a disposable database on 127.0.0.1, Chromium, a production build on localhost port 3000 and FFmpeg with libvpx. Run `npm run test:inside` to exercise pairing, clip access, profile export, tab restoration and a long call log. FFmpeg produces a short silent video for the test. The application itself does not need FFmpeg.
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 
