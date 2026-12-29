@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, Download, ShieldCheck } from 'luc
 import './guide.css';
 
 export const metadata: Metadata = {
-  title: 'bitchat 2.62.0 · BkCho release guide',
+  title: 'bitchat 2.63.0 · BkCho release guide',
   robots: { index: false, follow: false },
 };
 const launch = [
@@ -46,10 +46,11 @@ export default function ReleasePage() {
           <img src="/app-192.png" alt="" />
           <p>RELEASE GUIDE</p>
           <h1>
-            bitchat 2.62.0 <span>BkCho</span>
+            bitchat 2.63.0 <span>BkCho</span>
           </h1>
           <p>
-            Hold any supported emoji or sticker in React or the chat keyboard, drag it into the chat and release. Hold an existing sticker to move, resize or remove it.
+            Hold any supported emoji or sticker in React or the chat keyboard, drag it into the chat and release. Hold
+            an existing sticker to move, resize or remove it.
           </p>
           <div className="release-download">
             <a href="https://github.com/foralishalolz/direct-private-chat/archive/refs/heads/main.zip">

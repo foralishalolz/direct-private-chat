@@ -139,3 +139,15 @@ test('independent sticker drops survive updates and another actor cannot remove 
   act({ op: 'place', id, stickerId: 'two', placement: null });
   assert.deepEqual(room.letters[0].placements, { 'alex:one': { ...one, x: 45 } });
 });
+
+test('unsend expires on both local and network copies', () => {
+  for (const network of [true,false]) {
+    const {room,send}=fixture();
+    const id=send({text:'keep'});
+    apply(room,{op:'undo',id},'alex','sam',14*86400000,network);
+    assert.equal(room.letters[0]?.text,'keep');
+    const fresh=send({text:'remove'});
+    apply(room,{op:'undo',id:fresh},'alex','sam',100,network);
+    assert.deepEqual(room.letters.map(m=>m.id),[id]);
+  }
+});

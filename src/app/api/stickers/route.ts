@@ -53,15 +53,29 @@ export async function GET(req: Request) {
         `select ${fields} from bkcho.stickers where owner=$1 and saved and octet_length(bytes)=size order by created desc`,
         [a.id],
       );
-      return Response.json(rows, { headers: { 'Cache-Control': 'private, no-store' } });
+      return Response.json(rows, {
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
     }
     const { size, mime } = await visible(a, id);
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '');
     const start = range ? Number(range[1]) : 0,
       end = range?.[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
-    if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+    if (start > end)
+      return new Response(null, {
+        status: 416,
+        headers: { 'Content-Range': 'bytes */' + size },
+      });
+    // Sticker files are immutable. Recheck authorization before every reuse.
+    const etag = '"sticker-' + id + '"';
+    const cache = {
+      'Cache-Control': 'private, no-cache',
+      ETag: etag,
+      Vary: 'Cookie',
+    };
+    if (!range && req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: cache });
     const headers = new Headers({
-      'Cache-Control': 'private, no-store',
+      ...cache,
       'Accept-Ranges': 'bytes',
       'Content-Type': mime,
       'Content-Length': String(end - start + 1),
@@ -77,7 +91,10 @@ export async function GET(req: Request) {
       [id, start + 1, end - start + 1],
     );
     if (!file) missing();
-    return new Response(new Blob([new Uint8Array(file.chunk)]).stream(), { status: range ? 206 : 200, headers });
+    return new Response(new Blob([new Uint8Array(file.chunk)]).stream(), {
+      status: range ? 206 : 200,
+      headers,
+    });
   } catch (e) {
     return fail(e);
   }
@@ -114,7 +131,12 @@ export async function POST(req: Request) {
       if (!real(remove)) missing();
       // Removing an item should not leave broken pack entries.
       await editPacks(a.id, (packs) =>
-        packs.map((p) => ({ ...p, items: p.items.filter((v) => v.slice(2) !== remove) })).filter((p) => p.items.length),
+        packs
+          .map((p) => ({
+            ...p,
+            items: p.items.filter((v) => v.slice(2) !== remove),
+          }))
+          .filter((p) => p.items.length),
       );
       // Keep any sent originals so that removing a shortcut never breaks a message.
       await pool.query('delete from bkcho.stickers where id=$1 and owner=$2 and not used', [remove, a.id]);

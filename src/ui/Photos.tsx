@@ -25,6 +25,8 @@ export function PhotoGrid({
   caption = '',
   canOnce = false,
   share = false,
+  onCamera,
+  onPrepared,
 }: {
   peer?: string;
   batchDone?: () => void;
@@ -32,6 +34,8 @@ export function PhotoGrid({
   caption?: string;
   canOnce?: boolean;
   share?: boolean;
+  onCamera?: () => void;
+  onPrepared?: (photo: Blob) => void;
 }) {
   const [once, toggle] = useState(false),
     [busy, setBusy] = useState(false);
@@ -82,6 +86,11 @@ export function PhotoGrid({
   async function save(f: Blob, one: boolean, text: string, send: boolean) {
     setBusy(true);
     try {
+      if (onPrepared) {
+        onPrepared(f);
+        edit(undefined);
+        return;
+      }
       const src = await upload(f, peer, one, share, true);
       await choose(src, one, text, send);
       edit(undefined);
@@ -172,7 +181,7 @@ export function PhotoGrid({
             <ImagePlus size={19} />
             {busy ? 'Uploading…' : 'Photo Library'}
           </button>
-          <button disabled={busy} className="secondary" onClick={() => camera.current?.click()}>
+          <button disabled={busy} className="secondary" onClick={onCamera ?? (() => camera.current?.click())}>
             <Camera size={20} />
             Camera
           </button>

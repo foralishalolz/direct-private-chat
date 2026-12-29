@@ -1,3 +1,4 @@
+import { Sticker } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import emojiRegex from 'emoji-regex';
 import art from '@/lib/emoji-art.json';
@@ -168,7 +169,21 @@ function CustomArt({ value, label }: { value: string; label: string }) {
   const [failed, fail] = useState(false),
     ref = useRef<HTMLVideoElement>(null);
   const { desk } = useApp();
+  const [retry, setRetry] = useState(0);
   const url = stickerUrl(value);
+  useEffect(() => {
+    if (!failed) return;
+    const again = () => {
+      setRetry((n) => n + 1);
+      fail(false);
+    };
+    const timer = retry < 2 ? setTimeout(again, 500 * 2 ** retry + Math.random() * 300) : undefined;
+    window.addEventListener('online', again);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [failed, retry]);
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
@@ -191,11 +206,11 @@ function CustomArt({ value, label }: { value: string; label: string }) {
       reduce.removeEventListener('change', play);
       video.pause();
     };
-  }, [desk.motion, value]);
+  }, [desk.motion, value, failed]);
   if (failed)
     return (
-      <span className="lost-stamp" title="Sticker unavailable">
-        ◇
+      <span className="lost-stamp" role="img" aria-label={retry < 2 ? 'Loading sticker' : 'Sticker unavailable'}>
+        <Sticker size="0.7em" />
       </span>
     );
   if (value.startsWith('v:'))

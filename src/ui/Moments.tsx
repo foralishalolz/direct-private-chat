@@ -1,11 +1,22 @@
 import { Bookmark, Camera, Heart, Plus, X } from './symbols';
 import dynamic from 'next/dynamic';
 import { upload } from './api';
+import { clipCover } from './clip';
 import { RichEmoji, Gem } from './GlassEmoji';
 import { hasPhoto } from '@/lib/model';
 import { Bin } from '@/ui/icons';
 import { Report } from './Safety';
-import { Flag } from 'lucide-react';
+import {
+  SlidersHorizontal,
+  Flag,
+  Clapperboard,
+  PanelsTopLeft,
+  Video,
+  MapPin,
+  Type,
+  Users,
+  RefreshCw,
+} from 'lucide-react';
 import { real } from '@/lib/model';
 import { useEffectEvent, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Ellipsis, Image as ImageIcon, MessageCircle, Star, Volume2, VolumeX } from 'lucide-react';
@@ -15,6 +26,7 @@ import { Icon } from './icons';
 import { Avatar, Circle, Confirm, Empty, Row, SendButton, Sheet, Switch, useEscape } from './UI';
 import { PhotoGrid } from './Photos';
 import './social.css';
+const PhotoLab = dynamic(() => import('./PhotoLab'));
 
 const Instant = dynamic(() => import('./Instant'));
 
@@ -68,7 +80,9 @@ export function StoryViewer() {
   const post = all.find((s) => s.id === story),
     [paused, pause] = useState(false),
     [text, input] = useState(''),
-    [beat, set] = useState(false);
+    [beat, set] = useState(false),
+    [sound, audible] = useState(false),
+    [length, setLength] = useState(0);
   const started = useRef({ t: 0, x: 0, y: 0 }),
     reply = useRef<HTMLInputElement>(null),
     bar = useRef<HTMLElement>(null),
@@ -141,14 +155,27 @@ export function StoryViewer() {
         className="story-frame"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
-          started.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+          started.current = {
+            x: e.clientX,
+            y: e.clientY,
+            t: performance.now(),
+          };
           pause(true);
         }}
         onPointerUp={up}
         onPointerCancel={() => pause(false)}
       >
         {post.video ? (
-          <video playsInline muted autoPlay loop src={post.video} poster={post.pic} ref={video} />
+          <video
+            playsInline
+            muted={!sound}
+            autoPlay
+            loop
+            onLoadedMetadata={(e) => setLength(e.currentTarget.duration)}
+            src={post.video}
+            poster={post.pic}
+            ref={video}
+          />
         ) : (
           <img src={post.pic} alt={post.text} />
         )}
@@ -173,6 +200,7 @@ export function StoryViewer() {
                 className={i === index ? 'current' : ''}
                 style={{
                   width: i < index ? '100%' : '0%',
+                  animationDuration: s.video && length ? length + 's' : undefined,
                   animationPlayState: paused || text ? 'paused' : 'running',
                 }}
                 onAnimationEnd={() => {
@@ -186,6 +214,11 @@ export function StoryViewer() {
           <Avatar person={p} size={38} />
           <b>{me ? 'Your story' : p.username}</b>
           <small>{ago(post.at, now)}</small>
+          {post.video && (
+            <button aria-label={sound ? 'Mute story' : 'Unmute story'} onClick={() => audible(!sound)}>
+              {sound ? <Volume2 /> : <VolumeX />}
+            </button>
+          )}
           <button aria-label="Close story" onClick={close}>
             <X size={29} />
           </button>
@@ -309,31 +342,59 @@ function Comments({ p, close }: { p: Moment; close: () => void }) {
 }
 function Clip({ p }: { p: Moment }) {
   const el = useRef<HTMLVideoElement>(null),
-    [mute, muted] = useState(true);
+    [mute, muted] = useState(true),
+    [broken, fail] = useState(false);
+  const { story, viewPost } = useApp();
   useEffect(() => {
     const v = el.current!;
+    let visible = false;
+    const play = () => {
+      if (visible && !document.hidden && !story && (!viewPost || v.closest('.post-viewer')))
+        void v.play().catch(() => {});
+      else v.pause();
+    };
+    document.addEventListener('visibilitychange', play);
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) void v.play().catch(() => {});
-        else v.pause();
+        visible = entry.intersectionRatio >= 0.6;
+        play();
       },
       { threshold: 0.6 },
     );
     observer.observe(v);
-    return () => observer.disconnect();
-  }, []);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', play);
+      v.pause();
+    };
+  }, [story, viewPost]);
   return (
     <>
-      <video ref={el} src={p.video} poster={p.pic} muted={mute} loop playsInline />
+      <video
+        ref={el}
+        onError={() => fail(true)}
+        preload="metadata"
+        src={p.video}
+        poster={p.pic}
+        muted={mute}
+        loop
+        playsInline
+      />
       <button
         className="clip-mute"
-        aria-label="Toggle sound"
+        aria-label={broken ? 'Retry video' : 'Toggle sound'}
         onClick={(e) => {
           e.stopPropagation();
+          if (broken) {
+            fail(false);
+            el.current?.load();
+            void el.current?.play().catch(() => fail(true));
+            return;
+          }
           muted(!mute);
         }}
       >
-        {mute ? <VolumeX size={17} /> : <Volume2 size={17} />}
+        {broken ? <RefreshCw size={17} /> : mute ? <VolumeX size={17} /> : <Volume2 size={17} />}
       </button>
     </>
   );
@@ -399,7 +460,11 @@ function Card({ p }: { p: Moment }) {
         </button>
         <button className="post-name" onClick={profile}>
           <b>{name}</b>
-          <small>{p.place || ago(p.at, now)}</small>
+          <small>
+            {p.place || ago(p.at, now)}
+            {p.duo && ' · Duo'}
+            {!!p.retakes && ' · ' + p.retakes + (p.retakes === 1 ? ' retake' : ' retakes')}
+          </small>
         </button>
         <button title="Post options" className="more-post" onClick={() => setMenu(true)}>
           <Ellipsis size={23} />
@@ -413,7 +478,7 @@ function Card({ p }: { p: Moment }) {
           setMenu(true);
         }}
       >
-        {p.video ? <Clip p={p} /> : <img src={p.pic} alt={p.text || 'Moment'} />}
+        {p.video ? <Clip p={p} /> : <img loading="lazy" decoding="async" src={p.pic} alt={p.text || 'Moment'} />}
         {burst !== 0 && (
           <span className="heart-burst" key={burst} onAnimationEnd={() => show(0)}>
             <Icon name="heart" size={106} />
@@ -552,7 +617,12 @@ export function PostViewer() {
   );
 }
 export function CreateMoment({ close, startCamera = false }: { close: () => void; startCamera?: boolean }) {
+  const [editing, editPhoto] = useState<File>();
   const [camera, shoot] = useState(startCamera),
+    [single, one] = useState(false),
+    [clip, setClip] = useState<{ file: File; url: string }>(),
+    [meta, details] = useState<{ duo: boolean; retakes: number }>(),
+    file = useRef<HTMLInputElement>(null),
     [capture, setCapture] = useState<Blob>();
   const [audience, setAudience] = useState<'friends' | 'mutual' | 'public' | 'close'>('friends');
   const { publish, user, error, toast, desk } = useApp(),
@@ -564,7 +634,25 @@ export function CreateMoment({ close, startCamera = false }: { close: () => void
   useEffect(() => {
     if (capture && pic.startsWith('blob:')) return () => URL.revokeObjectURL(pic);
   }, [capture, pic]);
+  useEffect(() => {
+    if (clip) return () => URL.revokeObjectURL(clip.url);
+  }, [clip]);
+  async function selectVideo(v: File) {
+    wait(true);
+    try {
+      const cover = await clipCover(v);
+      setClip({ file: v, url: URL.createObjectURL(v) });
+      setCapture(cover);
+      choose(URL.createObjectURL(cover));
+    } catch (e) {
+      error(e);
+    } finally {
+      wait(false);
+    }
+  }
   function resetPhoto() {
+    setClip(undefined);
+    details(undefined);
     setCapture(undefined);
     choose('');
   }
@@ -574,7 +662,10 @@ export function CreateMoment({ close, startCamera = false }: { close: () => void
     try {
       // Leave Duo photos on-device until the audience and Share are confirmed.
       const src = capture ? await upload(capture, undefined, false, true, true) : pic;
+      const video = clip ? await upload(clip.file, undefined, false, true, true) : undefined;
       await publish({
+        video,
+        ...meta,
         id: uid(),
         pic: src,
         text: text.trim(),
@@ -594,12 +685,31 @@ export function CreateMoment({ close, startCamera = false }: { close: () => void
       wait(false);
     }
   }
+  function preparePhoto(blob: Blob) {
+    setCapture(blob);
+    choose(URL.createObjectURL(blob));
+  }
+  if (editing)
+    return (
+      <PhotoLab
+        source={editing}
+        cancel={() => editPhoto(undefined)}
+        done={async (file) => {
+          preparePhoto(file);
+          editPhoto(undefined);
+        }}
+        canOnce={false}
+        initialOnce={false}
+        initialCaption=""
+      />
+    );
   if (camera)
     return (
       <Instant
-        moment={(file) => {
-          setCapture(file);
-          choose(URL.createObjectURL(file));
+        single={single}
+        moment={(file, info) => {
+          details(info);
+          preparePhoto(file);
           setAudience('friends');
           shoot(false);
         }}
@@ -607,18 +717,52 @@ export function CreateMoment({ close, startCamera = false }: { close: () => void
       />
     );
   return (
-    <Sheet title="New Moment" close={close} locked={busy} back={pic && !busy ? resetPhoto : undefined}>
+    <Sheet
+      className="moment-compose"
+      title="New Moment"
+      close={close}
+      locked={busy}
+      back={pic && !busy ? resetPhoto : undefined}
+    >
       {pic ? (
         <div className="form-block">
-          <img src={pic} className="vault-cover" alt="Selected photo" />
-          <textarea
-            placeholder="Write a caption"
-            rows={2}
-            maxLength={1000}
-            value={text}
-            onChange={(e) => set(e.target.value)}
-          />
-          <input placeholder="Add location" maxLength={55} value={place} onChange={(e) => where(e.target.value)} />
+          {clip ? (
+            <video src={clip.url} poster={pic} controls playsInline className="vault-cover" />
+          ) : (
+            <div className="moment-photo">
+              <img src={pic} className="vault-cover" alt="Selected photo" />
+              {capture && (
+                <button
+                  type="button"
+                  className="edit-moment"
+                  onClick={() => editPhoto(new File([capture], 'moment.jpg', { type: capture.type }))}
+                >
+                  <SlidersHorizontal size={17} />
+                  Edit photo
+                </button>
+              )}
+            </div>
+          )}
+          <label className="moment-copy">
+            <span>
+              <Type size={16} />
+              Caption
+            </span>
+            <textarea
+              aria-label="Write a caption"
+              rows={2}
+              maxLength={1000}
+              value={text}
+              onChange={(e) => set(e.target.value)}
+            />
+          </label>
+          <label className="moment-copy">
+            <span>
+              <MapPin size={16} />
+              Location
+            </span>
+            <input aria-label="Add location" maxLength={55} value={place} onChange={(e) => where(e.target.value)} />
+          </label>
           <div className="grouped">
             <Row
               end={
@@ -640,18 +784,50 @@ export function CreateMoment({ close, startCamera = false }: { close: () => void
             </Row>
             <Row end={<Switch label="Share to story" on={story} toggle={() => include(!story)} />}>Share to story</Row>
           </div>
-          <p className="helper">Moments disappear after 24 hours unless you add them to Highlights.</p>
+
           <button className="primary" disabled={busy} onClick={save}>
             {busy ? 'Sharing…' : 'Share Moment'}
           </button>
         </div>
       ) : (
         <>
-          <button className="moment-duo" onClick={() => shoot(true)}>
-            <Camera size={20} />
-            Duo camera
-          </button>
-          <PhotoGrid share choose={choose} />
+          <div className="moment-sources" inert={busy}>
+            <button
+              className="moment-duo"
+              onClick={() => {
+                one(false);
+                shoot(true);
+              }}
+            >
+              <PanelsTopLeft size={23} />
+              Duo camera
+            </button>
+            <button className="pick-clip" onClick={() => file.current?.click()}>
+              <Video size={23} />
+              {busy ? 'Loading…' : 'Video'}
+            </button>
+            <input
+              ref={file}
+              type="file"
+              hidden
+              aria-label="Choose video"
+              accept="video/mp4,video/webm,video/quicktime"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) void selectVideo(f);
+              }}
+            />
+            <PhotoGrid
+              onPrepared={preparePhoto}
+              share
+              choose={choose}
+              onCamera={() => {
+                one(true);
+                shoot(true);
+              }}
+            />
+          </div>
         </>
       )}
     </Sheet>
@@ -660,11 +836,14 @@ export function CreateMoment({ close, startCamera = false }: { close: () => void
 export default function Moments() {
   const { posts, now, find, people, user, friendships } = useApp(),
     [add, create] = useState(false),
+    [clips, setClips] = useState(false),
     [camera, shoot] = useState(false);
   const friends = new Set(friendships.filter((f) => f.accepted).map((f) => f.person.id));
   const feed = posts.filter(
     (p) =>
-      now - p.at < dayMs && (p.audience !== 'public' || p.by === user.id || people[p.by]?.friend || friends.has(p.by)),
+      (!clips || !!p.video) &&
+      now - p.at < dayMs &&
+      (p.audience !== 'public' || p.by === user.id || people[p.by]?.friend || friends.has(p.by)),
   );
   return (
     <div className="moments-page full">
@@ -682,6 +861,16 @@ export default function Moments() {
           </Circle>
         </div>
         <StoryRail create={() => create(true)} />
+        <div className="moment-tabs">
+          <button aria-pressed={!clips} onClick={() => setClips(false)}>
+            <Users size={18} />
+            Friends
+          </button>
+          <button aria-pressed={clips} onClick={() => setClips(true)}>
+            <Clapperboard size={18} />
+            Clips
+          </button>
+        </div>
         {feed.map((p) => (
           <Card p={p} key={p.id} />
         ))}
@@ -690,7 +879,7 @@ export default function Moments() {
             <span className="collection-emblem">
               <ImageIcon />
             </span>
-            <h3>No new moments</h3>
+            <h3>{clips ? 'No new clips' : 'No new moments'}</h3>
             <button className="primary" onClick={() => create(true)}>
               <Plus size={18} />
               Share a moment

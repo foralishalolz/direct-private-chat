@@ -629,8 +629,11 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
               </span>
             </div>
             <button
-              aria-label="Cancel"
-              onClick={() => {
+              type="button"
+              aria-label={edit ? 'Cancel edit' : 'Cancel reply'}
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
                 if (edit) setDraft(r.vanish ? '' : savedDraft.read().text);
                 else if (!r.vanish && !attachment?.once) savedDraft.write(draft);
                 setEdit('');

@@ -2,7 +2,33 @@ import { Heart, Smile } from './symbols';
 import { track } from './range';
 import { Bin } from '@/ui/icons';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { ArrowUpRight, PaintBucket, SlidersHorizontal, ChevronDown, ChevronUp, Layers, Brush, Check, Circle, CircleDashed, Eraser, Eye, EyeOff, FlipHorizontal, Highlighter, Minus, Pencil, PenLine, Rainbow, Redo2, Star, Sparkles, Square, Sun, Undo2 } from 'lucide-react';
+import {
+  ArrowUpRight,
+  PaintBucket,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  Brush,
+  Check,
+  Circle,
+  CircleDashed,
+  Eraser,
+  Eye,
+  EyeOff,
+  FlipHorizontal,
+  Highlighter,
+  Minus,
+  Pencil,
+  PenLine,
+  Rainbow,
+  Redo2,
+  Star,
+  Sparkles,
+  Square,
+  Sun,
+  Undo2,
+} from 'lucide-react';
 import { brushNames, firstName, real, uid, type Stroke } from '@/lib/model';
 import { useApp } from './store';
 import { isSticker } from '@/lib/stickers';
@@ -44,10 +70,17 @@ const icons = [
   Ellipsis,
   Sparkle,
   Equal,
-] as const satisfies readonly (typeof PenLine)[] & { length: typeof brushNames.length };
+] as const satisfies readonly (typeof PenLine)[] & {
+  length: typeof brushNames.length;
+};
 const colors = ['#19191d', '#ffffff', '#ff3360', '#ff8f00', '#ffe31c', '#23cb62', '#00c4e8', '#007aff', '#ad4dfc'];
 const stamps = ['❤️', '✨', '💋', '🥹', '😂', '🫶', '🔥', '🌸', '🦋', '🍒'];
-type Props = { id: string; active: boolean; close: () => void; join: () => void };
+type Props = {
+  id: string;
+  active: boolean;
+  close: () => void;
+  join: () => void;
+};
 function Keys({ close }: { close: () => void }) {
   useEscape(close);
   return <span data-layer />;
@@ -77,7 +110,7 @@ export function Drawing({ id, active, close, join }: Props) {
   const [opacity, fade] = useState(1),
     [filled, fill] = useState(false),
     [paper, surface] = useState(false),
-    [compact, fold] = useState(false),
+    [compact, fold] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 600px)').matches),
     [settings, adjust] = useState(false);
   const painted = useRef<string[]>([]);
   const [picker, openPicker] = useState(false);

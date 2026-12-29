@@ -149,7 +149,7 @@ try {
   assert.ok(await p.locator('.identity-glass').evaluate((n) => n.clientWidth > 450));
   await shot(p, 'Desktop');
   await click(p, 'Edit Profile');
-  await p.locator('.profile-extensions button').filter({ hasText: 'Music and banners' }).click();
+  await p.locator('.profile-extensions button').filter({ hasText: 'Banners' }).click();
   await click(p, 'Image banner');
   const raw = Buffer.alloc(480 * 720 * 3);
   for (let y = 0; y < 720; y++)
@@ -198,12 +198,12 @@ try {
   await p.getByLabel('Music link').fill('https://example.com/song');
   await p.getByLabel('Song title').fill('Original title');
   await p.getByLabel('Artist', { exact: true }).fill('Artist');
-  await click(p, 'Save banner');
+  await click(p, 'Save music');
   await p.locator('.card-edit').nth(1).waitFor();
   await click(p, 'Edit Original title');
   await p.getByLabel('Song title').fill('New title');
   await p.getByLabel('Artist', { exact: true }).fill('New artist');
-  await click(p, 'Save banner');
+  await click(p, 'Save music');
   await p.locator('.card-edit').getByText('New title', { exact: true }).waitFor();
   assert.equal((await get(a.c)).user.profileBanners[1].title, 'New title');
   // Phone contact profile from the chat's identity, with friendship action.

@@ -35,7 +35,10 @@ function avatarHue(id: string) {
   for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   // Keep the entire palette within the brand's blue-violet and plum range.
   const seed = hash >>> 0;
-  return { '--h': 250 + (seed % 46), '--avatar-light': 54 + ((seed >>> 12) % 8) } as CSSProperties;
+  return {
+    '--h': 250 + (seed % 46),
+    '--avatar-light': 54 + ((seed >>> 12) % 8),
+  } as CSSProperties;
 }
 export function Avatar({
   person,
@@ -50,6 +53,7 @@ export function Avatar({
 }) {
   const { people } = useApp();
   const [broken, fail] = useState('');
+  const [missing, mark] = useState<string[]>([]);
   const initials = (p: Person) =>
     p.name
       .trim()
@@ -63,17 +67,31 @@ export function Avatar({
       {person.members ? (
         <span className="cluster">
           {person.members.map((id) =>
-            hasPhoto(people[id]?.pic) ? (
-              <img key={id} src={people[id]?.pic} draggable={false} alt="" />
+            hasPhoto(people[id]?.pic) && !missing.includes(people[id].pic) ? (
+              <img
+                key={id}
+                src={people[id]?.pic}
+                onError={() => mark((v) => [...v, people[id].pic])}
+                loading="lazy"
+                draggable={false}
+                alt=""
+              />
             ) : (
               <i key={id} style={avatarHue(id)}>
-                {people[id] ? initials(people[id]) : ''}
+                {people[id] ? initials(people[id]) : '•'}
               </i>
             ),
           )}
         </span>
       ) : hasPhoto(person.pic) && broken !== person.pic ? (
-        <img src={person.pic} onError={() => fail(person.pic)} draggable={false} alt="" />
+        <img
+          src={person.pic}
+          loading={size <= 54 ? 'lazy' : 'eager'}
+          decoding="async"
+          onError={() => fail(person.pic)}
+          draggable={false}
+          alt=""
+        />
       ) : (
         <span aria-hidden className="initials" style={avatarHue(person.id || person.username || person.name)}>
           {initials(person)}

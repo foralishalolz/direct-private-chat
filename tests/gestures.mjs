@@ -104,13 +104,23 @@ try {
   await until(async () => (await room(a, b)).letters.find((m) => m.id === id)?.reactions?.[b.id] === '❤️');
   assert.equal((await room(a, b)).reads[b.id] || 0, initialRead);
   await bubble.click({ delay: 520 });
-  await click(preview, 'Place sticker');
-  await click(pc, 'Shuffle');
-  await click(pc, 'Post sticker');
+  const heart = button(preview, 'React ❤️');
+  const origin = await heart.boundingBox();
+  await pc.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2);
+  await pc.mouse.down();
+  await pc.locator('.sticker-drag-art').waitFor();
+  const target = await bubble.boundingBox();
+  await pc.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
+  await pc.mouse.up();
   await bubble.locator('.sticker-on').waitFor();
-  await until(async () => !!(await room(a, b)).letters.find((m) => m.id === id)?.placements?.[b.id]);
+  await until(async () =>
+    Object.keys((await room(a, b)).letters.find((m) => m.id === id)?.placements || {}).some((k) =>
+      k.startsWith(b.id + ':'),
+    ),
+  );
   assert.equal((await room(a, b)).reads[b.id] || 0, initialRead);
-  await bubble.dblclick();
+  // Double click the text, clear of the new draggable heart.
+  await bubble.dblclick({ position: { x: 12, y: 16 } });
   await preview.getByLabel('Quick reply', { exact: true }).fill('Desktop reply');
   await click(preview, 'Send quick reply');
   await until(async () => (await room(a, b)).letters.some((m) => m.reply === id && m.text === 'Desktop reply'));

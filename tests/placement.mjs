@@ -174,8 +174,13 @@ try {
       (id) => document.querySelector('#letter-' + id + ' .message-art > img')?.naturalWidth > 0,
       id,
     );
-    const i = await image.boundingBox(),
-      frame = await image.locator('..').boundingBox();
+    // Read both rectangles in one frame during the incoming message animation.
+    const [i, frame] = await image.evaluate((el) =>
+      [el, el.parentElement].map((node) => {
+        const { width, height } = node.getBoundingClientRect();
+        return { width, height };
+      }),
+    );
     assert(Math.abs(i.width / i.height - width / height) < 0.06, JSON.stringify({ i, width, height }));
     assert(Math.abs(i.width - frame.width) < 2 && Math.abs(i.height - frame.height) < 2, JSON.stringify({ i, frame }));
   }

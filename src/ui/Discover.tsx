@@ -2,6 +2,7 @@ import { Heart, Share, UserRoundPlus, X } from './symbols';
 import { ProfileHero, VisibleHighlights } from './ProfileHero';
 import { hasPhoto } from '@/lib/model';
 
+import { QRCodeSVG } from 'qrcode.react';
 import { FriendButton, FriendsPanel } from './Friends';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, Copy, Link2, SearchIcon, UsersRound } from 'lucide-react';
@@ -43,6 +44,7 @@ export function ProfileLink({ close, back }: { close: () => void; back?: () => v
             bitchat
           </span>
         </div>
+        <QRCodeSVG className="connect-qr" value={url} size={138} marginSize={4} title="Profile QR code" />
         <div className="copy-box">
           <Link2 size={18} />
           <input value={url} readOnly ref={link} onFocus={(e) => e.target.select()} aria-label="Profile link" />

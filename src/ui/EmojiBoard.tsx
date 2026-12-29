@@ -216,6 +216,10 @@ export function EmojiBoard({
     const toned = new Map(entries.map((entry) => [entry[0], glyph(entry)]));
     toned.set('👋', hand);
     const terms = query.split(/\s+/);
+    const matches = (text: string) => {
+      const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+      return terms.every((term) => words.some((w) => w.startsWith(term)));
+    };
     return [
       ...new Set([
         ...(query === 'animated' ? [...animatedGlyphs.map((v) => toned.get(v) || v), ...animated] : []),
@@ -225,22 +229,14 @@ export function EmojiBoard({
           .map((v) => toned.get(v) || v),
         ...entries.flatMap(([emoji, , variants]) => (emoji === query || variants?.includes(query) ? [query] : [])),
         ...expressions
-          .filter(
-            (v) =>
-              v.glyph === query ||
-              terms.every((part) =>
-                (v.name + ' ' + v.tags + (v.kind === 'duet' ? ' couples' : '')).toLowerCase().includes(part),
-              ),
-          )
+          .filter((v) => v.glyph === query || matches(v.name + ' ' + v.tags + (v.kind === 'duet' ? ' couples' : '')))
           .map((v) => v.glyph),
         ...Object.entries(keywords)
-          .filter(([k]) => k.includes(query))
+          .filter(([k]) => matches(k))
           .flatMap(([, v]) => v.split(' '))
           .map((v) => toned.get(v) || v),
         ...Object.entries(library || {}).flatMap(([name, entries]) =>
-          entries
-            .filter(([, title]) => name.toLowerCase().includes(query) || terms.every((part) => title.includes(part)))
-            .map(glyph),
+          entries.filter(([, title]) => name.toLowerCase() === query || matches(title)).map(glyph),
         ),
       ]),
     ];

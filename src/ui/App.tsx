@@ -36,6 +36,27 @@ import './workspace.css';
 import './violet.css';
 import './orchid.css';
 import './liquid.css';
+import './aurora.css';
+import { Phone as CallMark, MessageCircle, UserRound, Images } from 'lucide-react';
+const Connect = dynamic(() => import('./Connect'), { ssr: false });
+const marks = {
+  Messages: MessageCircle,
+  Phone: CallMark,
+  Moments: Images,
+  Profile: UserRound,
+};
+function TabMark({ name, active }: { name: (typeof tabs)[number]; active: boolean }) {
+  const Mark = marks[name];
+  return (
+    <Mark
+      size={23}
+      strokeWidth={active ? 2 : 1.85}
+      fill={active ? 'currentColor' : 'none'}
+      className={'tab-mark mark-' + name}
+      aria-hidden
+    />
+  );
+}
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
 function Reminder() {
@@ -73,7 +94,12 @@ function Reminder() {
 function Dock() {
   const { tab, tabTo, user, unreadTotal: direct, groupUnread, buzz } = useApp();
   const unreadTotal = direct + groupUnread;
-  const gesture = useRef<{ pointer: number; x: number; y: number; moved: boolean } | null>(null);
+  const gesture = useRef<{
+    pointer: number;
+    x: number;
+    y: number;
+    moved: boolean;
+  } | null>(null);
   const ignoreClick = useRef(false);
   const [hoverTab, previewTab] = useState<number>();
   // Measure the buttons, so dragging works on the bottom dock and the desktop rail.
@@ -96,7 +122,12 @@ function Dock() {
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return;
           ignoreClick.current = false;
-          gesture.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+          gesture.current = {
+            pointer: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            moved: false,
+          };
         }}
         onPointerMove={(e) => {
           const g = gesture.current;
@@ -133,7 +164,12 @@ function Dock() {
           if (e.target === e.currentTarget) cancelSlide();
         }}
       >
-        <i className="dock-puck" style={{ transform: `translateX(${(hoverTab ?? tabs.indexOf(tab)) * 100}%)` }} />
+        <i
+          className="dock-puck"
+          style={{
+            transform: `translateX(${(hoverTab ?? tabs.indexOf(tab)) * 100}%)`,
+          }}
+        />
         {tabs.map((name) => (
           <button
             key={name}
@@ -158,13 +194,13 @@ function Dock() {
               {name === 'Profile' && hasPhoto(user.pic) ? (
                 <Avatar person={user} size={24} />
               ) : (
-                <Icon name={name} size={name === 'Phone' ? 24 : name === 'Messages' ? 28 : 27} />
+                <TabMark name={name} active={tab === name} />
               )}
               {name === 'Messages' && unreadTotal > 0 && (
                 <b className="badge">{unreadTotal > 99 ? '99+' : unreadTotal}</b>
               )}
             </span>
-            {name}
+            {name === 'Phone' ? 'Calls' : name}
           </button>
         ))}
       </nav>
@@ -359,6 +395,7 @@ export default function App({ instant, initial }: { instant: number; initial?: B
                   <Chat key={c.chatId} couple={(initial, close) => <Couple initial={initial} close={close} />} />
                 )}
               </Navigation>
+              {c.pairWith && <Connect />}
               {c.games && <Arcade />}
               {c.photo && <Lightbox key={c.photo.url} />}
               {c.viewPost && <PostViewer />}

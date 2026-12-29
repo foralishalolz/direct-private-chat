@@ -1,6 +1,7 @@
 import { Plus } from './symbols';
 import { Bin } from './icons';
-import { useState, Fragment } from 'react';
+import { RecentList } from './RecentList';
+import { useState } from 'react';
 import { Info, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Star } from 'lucide-react';
 import { clock, dayLabel, duration, firstName, real, stamp } from '@/lib/model';
 import { useApp } from './store';
@@ -152,36 +153,42 @@ function Recents() {
         <h3>{missed ? 'Missed' : list.length ? dayLabel(list[0].at, now) : 'Recents'}</h3>
         {!!desk.calls.length && <button onClick={() => select(!missed)}>{missed ? 'Show all' : 'Missed'}</button>}
       </div>
-      {list.map((c, i) => (
-        <Fragment key={c.id}>
-          {!missed && i > 0 && dayLabel(list[i - 1].at, now) !== dayLabel(c.at, now) && (
-            <h3 className="call-day">{dayLabel(c.at, now)}</h3>
-          )}
-          <div className="recent-item">
-            <button onClick={() => startCall(c.person)}>
-              <Avatar person={people[c.person]} size={47} />
-              <div>
-                <b className={c.type === 'missed' ? 'danger' : ''}>{displayName(c.person)}</b>
-                <small>
-                  {c.type === 'missed' ? (
-                    <PhoneMissed size={14} />
-                  ) : c.type === 'incoming' ? (
-                    <PhoneIncoming size={14} />
-                  ) : (
-                    <PhoneOutgoing size={14} />
-                  )}
-                  {c.type === 'missed' ? 'Missed' : c.type === 'incoming' ? 'Incoming' : 'Outgoing'}
-                  {c.seconds > 0 ? ' · ' + duration(c.seconds) : ''}
-                </small>
+      {!!list.length && (
+        <RecentList
+          rows={list.map((c, i) => ({
+            key: c.id,
+            heading:
+              !missed && i > 0 && dayLabel(list[i - 1].at, now) !== dayLabel(c.at, now)
+                ? dayLabel(c.at, now)
+                : undefined,
+            render: () => (
+              <div className="recent-item">
+                <button onClick={() => startCall(c.person)}>
+                  <Avatar person={people[c.person]} size={47} />
+                  <div>
+                    <b className={c.type === 'missed' ? 'danger' : ''}>{displayName(c.person)}</b>
+                    <small>
+                      {c.type === 'missed' ? (
+                        <PhoneMissed size={14} />
+                      ) : c.type === 'incoming' ? (
+                        <PhoneIncoming size={14} />
+                      ) : (
+                        <PhoneOutgoing size={14} />
+                      )}
+                      {c.type === 'missed' ? 'Missed' : c.type === 'incoming' ? 'Incoming' : 'Outgoing'}
+                      {c.seconds > 0 ? ' · ' + duration(c.seconds) : ''}
+                    </small>
+                  </div>
+                  <time>{missed ? stamp(c.at, now) : clock(c.at)}</time>
+                </button>
+                <button aria-label={'Details for ' + people[c.person].name} onClick={() => details(c.person)}>
+                  <Info size={21} />
+                </button>
               </div>
-              <time>{missed ? stamp(c.at, now) : clock(c.at)}</time>
-            </button>
-            <button aria-label={'Details for ' + people[c.person].name} onClick={() => details(c.person)}>
-              <Info size={21} />
-            </button>
-          </div>
-        </Fragment>
-      ))}
+            ),
+          }))}
+        />
+      )}
       {!list.length && (
         <div className="collection-empty">
           <span className="collection-emblem">{missed ? <PhoneMissed /> : <PhoneCall />}</span>

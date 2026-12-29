@@ -144,7 +144,13 @@ try {
   assert.equal(await large.locator('.liquid-gem').count(), 3);
   await large.locator('.liquid-gem').first().click();
   assert.equal(await p.locator('.gem-burst').count(), 0);
-  assert.equal(await large.locator('.liquid-gem').first().evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
+  assert.equal(
+    await large
+      .locator('.liquid-gem')
+      .first()
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+    0,
+  );
   await open();
   await choose(p, 'Stickers');
   await shot(p, 'Pack');
@@ -173,8 +179,8 @@ try {
   assert.deepEqual(await (await b.c.get(asset(flower.id))).body(), png);
   assert.equal((await c.c.get(asset(flower.id))).status(), 404);
   await menu();
-  assert.equal(await p.getByText('Decorate',{exact:true}).count(),0);
-  await btn(p,'React').waitFor();
+  assert.equal(await p.getByText('Decorate', { exact: true }).count(), 0);
+  await btn(p, 'React').waitFor();
   await p.getByRole('button', { name: /Remove reaction/ }).click();
   await later(async () => !(await letters())[1].reactions[a.id]);
   assert.equal((await b.c.get(asset(flower.id))).status(), 404);
@@ -223,6 +229,8 @@ try {
   await later(async () => (await get(b.c, 'stickers')).some((x) => x.kind === 'emoji'));
   await click(p, 'Add');
   await click(p, 'Live Draw');
+  await p.locator('.ink-tools').waitFor();
+  if (await p.locator('.ink-tools.folded').count()) await click(p, 'Show tools');
   await p.locator('.ink-brushes [aria-label="Emoji"]').click();
   await click(p, 'Choose drawing stamp');
   await choose(p, 'Emoji');

@@ -91,14 +91,14 @@ try {
   await p.getByPlaceholder('Search settings').fill('password');
   await click(p, 'Password and security');
   await p.locator('[name=current]').fill('temporary-test');
-  await click(p, 'Show Current password');
+  await click(p, 'Show current password');
   assert.equal(await p.locator('[name=current]').getAttribute('type'), 'text');
-  await click(p, 'Hide Current password');
+  await click(p, 'Hide current password');
   await shot(p, 'Password');
   await p.reload();
   await click(p, 'Profile');
   await click(p, 'Edit Profile');
-  await p.locator('.profile-extensions').getByText('Music and banners', { exact: true }).click();
+  await p.locator('.profile-extensions').getByText('Banners', { exact: true }).click();
   await click(p, 'Image banner');
   await p.getByLabel('Upload banner image').setInputFiles({ name: 'example.png', mimeType: 'image/png', buffer: png });
   await p.locator('canvas.profile-cover').waitFor();
@@ -120,7 +120,7 @@ try {
   wav.writeUInt32LE(wav.length - 44, 40);
   await p.getByLabel('Upload music').setInputFiles({ name: 'Starlight.wav', mimeType: 'audio/wav', buffer: wav });
   await p.locator('.card-form audio').waitFor();
-  await click(p, 'Save banner');
+  await click(p, 'Save music');
   await p.locator('.card-edit audio').waitFor({ state: 'attached' });
   await click(p, 'Play Starlight');
   await p.locator('.card-edit').getByRole('button', { name: 'Pause Starlight', exact: true }).waitFor();
@@ -129,7 +129,7 @@ try {
   await click(p, 'Trim saved clip');
   await p.getByLabel('Clip length', { exact: true }).waitFor();
   await p.getByLabel('Clip length', { exact: true }).fill('1.1');
-  await click(p, 'Save banner');
+  await click(p, 'Save music');
   await p.locator('.card-edit').getByRole('button', { name: 'Play Starlight', exact: true }).waitFor();
   await click(p, 'Fill in the blank');
   await p.getByLabel('Your answer').fill('Night walks');
@@ -185,6 +185,8 @@ try {
     'Passed banner uploads, music ranges, prompts, profiles, owner checks, privacy changes and alternate audiences.',
   );
   await p.reload();
+  await p.locator('.profile.full').waitFor();
+  await click(p, 'Messages');
   r = await page(b, 370);
   await openChat(p);
   await openChat(r);
@@ -256,7 +258,7 @@ try {
   await click(p, 'Stickers');
   await art.click({ position: { x: 60, y: 95 } });
   await click(p, 'Text');
-  await p.getByPlaceholder('Add text to photo').fill('For you');
+  await p.getByLabel('Photo text').fill('For you');
   await shot(p, 'Doodle');
   await click(p, 'Send photo');
   await r.locator('.picture-cache img').last().waitFor();
@@ -276,6 +278,8 @@ try {
   await click(dialog(r), 'Close');
   await click(p, 'Add');
   await click(p, 'Live Draw');
+  await p.locator('.ink-tools').waitFor();
+  if (await p.locator('.ink-tools.folded').count()) await click(p, 'Show tools');
   assert.equal(await p.locator('.ink-brushes button[aria-label]').count(), 26);
   for (const name of [
     'Watercolor',

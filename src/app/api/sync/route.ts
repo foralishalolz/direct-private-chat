@@ -1,6 +1,6 @@
 import { acknowledge } from '@/server/receipts';
 import { feed } from '@/server/social';
-import { verifyPublicImage } from '@/server/images';
+import { verifyClip, verifyPublicImage } from '@/server/images';
 import { createHash } from 'node:crypto';
 import { after } from 'next/server';
 import { notifyDevices } from '@/server/push';
@@ -218,13 +218,22 @@ export async function POST(req: Request) {
           return Response.json({ ok: true });
         const [ended] = await db
           .update(callRecords)
-          .set({ status: sql`case when ${callRecords.answered} is null then 'Missed' else 'Ended' end`, ended: now })
+          .set({
+            status: sql`case when ${callRecords.answered} is null then 'Missed' else 'Ended' end`,
+            ended: now,
+          })
           .where(and(eq(callRecords.id, args.call), isNull(callRecords.ended)))
           .returning({ status: callRecords.status });
         missed = ended?.status === 'Missed' && record.caller === a.id;
         if (missed) {
           // A closed client cannot add its own call history entry.
-          const entry = { id: args.call, person: a.id, type: 'missed', at: now, seconds: 0 };
+          const entry = {
+            id: args.call,
+            person: a.id,
+            type: 'missed',
+            at: now,
+            seconds: 0,
+          };
           await db
             .update(accounts)
             .set({
@@ -256,6 +265,7 @@ export async function POST(req: Request) {
       if (p.audience === 'public' && (!p.story || a.desk.privateAccount))
         throw new HttpError('Public stories require a public account.');
       await verifyPublicImage(a.id, p.pic);
+      if (p.video) await verifyClip(a.id, p.video);
       await db.delete(moments).where(and(lt(moments.created, now - dayMs), eq(moments.highlighted, false)));
       await db.insert(moments).values({
         id: p.id,

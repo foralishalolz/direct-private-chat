@@ -30,7 +30,8 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
         from bkcho.media m join bkcho.accounts a on a.id=m.owner
         where m.id=$1 and m.mime not like 'partial:%'
           and (not m.once or not $5::boolean)
-          and ((m.mime not like 'image/%' and m.mime not like 'instant:%') or m.created>$4 or (a.pic=$3 and m.share and not m.once))
+          and ((m.mime not like 'image/%' and m.mime not like 'instant:%') or m.created>$4 or (a.pic=$3 and m.share and not m.once)
+          or (m.share and not m.once and exists (select 1 from bkcho.moments h where h.owner=m.owner and h.post->>'pic'=$3 and (h.highlighted or h.created>$4))))
           and (m.owner=$2::uuid or (
             m.mime like 'group:video/%' and not(a.blocked ? $2::text) and not a.banned and exists(
               select 1 from bkcho.chat_posts t join bkcho.chat_members gm on gm.gid=t.gid and gm.person=$2::uuid and gm.role!='invited'
@@ -61,7 +62,10 @@ export async function GET(req: Request, context: { params: Promise<{ id: string 
     if (a.id !== m.owner) {
       if (m.profile) {
         if ((await visibleProfiles(a.id, [m.owner])).get(m.owner)?.pic !== url) throw new HttpError('Not found.', 404);
-      } else if (m.share && !(await feed(a)).some((v) => v.post.pic === url))
+      } else if (
+        m.share &&
+        !(await feed(a)).some((v) => v.id === m.owner && (v.post.pic === url || v.post.video === url))
+      )
         throw new HttpError('Moment expired.', 404);
     }
     if (m.profile && m.mime.startsWith('image/')) await retainAvatar(m.owner, url).catch(() => {});

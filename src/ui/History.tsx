@@ -228,7 +228,9 @@ export function Results({
   close?: () => void;
 }) {
   const { rooms, displayName, folder, open, focusOn, desk, now } = useApp(),
-    [old, set] = useState<Hit[]>([]),
+    [hits, finish] = useState<{ key: string; rows: Hit[]; failed?: boolean }>(),
+    key = JSON.stringify([query, peer]),
+    old = hits?.key === key ? hits.rows : [],
     [group, pick] = useState<Hit>();
   useEffect(() => {
     const c = new AbortController(),
@@ -239,14 +241,18 @@ export function Results({
             undefined,
             c.signal,
           )
-            .then(set)
-            .catch(() => {});
+            .then((rows) => {
+              if (!c.signal.aborted) finish({ key, rows });
+            })
+            .catch(() => {
+              if (!c.signal.aborted) finish({ key, rows: [], failed: true });
+            });
       }, 180);
     return () => {
       clearTimeout(t);
       c.abort();
     };
-  }, [query, peer, desk.history]);
+  }, [query, peer, desk.history, key]);
   if (!query.trim()) return null;
   const hit = (s: string) => s.toLowerCase().includes(query.trim().toLowerCase());
   const active = Object.entries(rooms).flatMap(([id, r]) =>
@@ -298,7 +304,15 @@ export function Results({
           </span>
         </button>
       ))}
-      {peer && !items.length && <p className="helper">No matching messages</p>}
+      {peer && !items.length && (
+        <p role="status" className="helper">
+          {desk.history && hits?.key !== key
+            ? 'Searching…'
+            : hits?.key === key && hits.failed
+              ? 'Search unavailable'
+              : 'No matching messages'}
+        </p>
+      )}
       {group && <Group group={group} around={group.id} close={() => pick(undefined)} />}
     </div>
   );

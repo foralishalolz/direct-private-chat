@@ -169,7 +169,7 @@ try {
   await click(first, 'Pop');
   await click(first, 'Rotate');
   await click(first, 'Text');
-  await first.getByPlaceholder('Add text to photo').fill('Photo check');
+  await first.getByLabel('Photo text').fill('Photo check');
   await click(first, 'Use photo');
   await click(first, 'Send');
   assert.equal(await first.locator('.delivery-sheet').count(), 0);

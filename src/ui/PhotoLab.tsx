@@ -1,7 +1,19 @@
 import { Smile } from './symbols';
 import { track } from './range';
 import { useState, useRef, useEffect, useLayoutEffect, type PointerEvent } from 'react';
-import { RotateCw, Crop, FlipHorizontal, ArrowUp, PenLine, Undo2, Redo2, Type, SlidersHorizontal, WandSparkles, Eraser } from 'lucide-react';
+import {
+  RotateCw,
+  Crop,
+  FlipHorizontal,
+  ArrowUp,
+  PenLine,
+  Undo2,
+  Redo2,
+  Type,
+  SlidersHorizontal,
+  WandSparkles,
+  Eraser,
+} from 'lucide-react';
 import { Sheet } from './UI';
 import { paint } from './ink';
 import { type Stroke, uid } from '@/lib/model';
@@ -100,6 +112,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
     [square, crop] = useState(false),
     [light, adjust] = useState(100);
   const [filter, pick] = useState<keyof typeof filters>('Original');
+  const [typeStyle, style] = useState('Modern');
   const [text, label] = useState(''),
     [pos, place] = useState([0.5, 0.84]),
     [textSize, font] = useState(24),
@@ -187,7 +200,11 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
     if (current.current) paint(ctx, current.current, w, h);
     if (text) {
       ctx.save();
-      ctx.font = 'bold ' + (textSize * w) / 400 + 'px sans-serif';
+      ctx.font =
+        (typeStyle === 'Classic' ? 'italic bold ' : 'bold ') +
+        (textSize * w) / 400 +
+        'px ' +
+        (typeStyle === 'Classic' ? 'Georgia, serif' : typeStyle === 'Mono' ? 'monospace' : 'sans-serif');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = ink;
@@ -211,7 +228,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
   useLayoutEffect(() => {
     mark(overlay.current!);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [undo, ink, text, pos, textSize]);
+  }, [undo, ink, text, pos, textSize, typeStyle]);
   function point(e: PointerEvent<HTMLCanvasElement>) {
     const r = e.currentTarget.getBoundingClientRect();
     return [
@@ -312,16 +329,6 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
       wait('');
     }
   }
-  const hint =
-    tab === 'Draw'
-      ? 'Draw on the image'
-      : tab === 'Stickers'
-        ? 'Tap or drag to place a sticker'
-        : tab === 'Text'
-          ? 'Drag on the image to position text'
-          : hd
-            ? 'HD · Up to 2880 px'
-            : 'Standard · Up to 1600 px';
   return (
     <Sheet large className="photo-lab" title="Edit photo" close={cancel} locked={!!busy}>
       <div className="lab-modes">
@@ -367,7 +374,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
         {busy && <span role="status">{busy}</span>}
       </div>
       <div className="lab-options">
-        <small role={issue ? 'alert' : undefined}>{issue || hint}</small>
+        {issue && <small role="alert">{issue}</small>}
         {tab === 'Adjust' && (
           <>
             <div className="lab-actions rail">
@@ -412,11 +419,18 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
           <>
             <input
               type="text"
-              placeholder="Add text to photo"
+              aria-label="Photo text"
               maxLength={60}
               value={text}
               onChange={(e) => label(e.target.value)}
             />
+            <div className="type-choices">
+              {['Modern', 'Classic', 'Mono'].map((name) => (
+                <button key={name} aria-pressed={name === typeStyle} onClick={() => style(name)}>
+                  {name}
+                </button>
+              ))}
+            </div>
             <label>
               Text size
               <input

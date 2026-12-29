@@ -90,17 +90,22 @@ export default function Instant({
   send,
   moment,
   selfie = false,
-}: { close: () => void; selfie?: boolean } & (
+  single = false,
+}: { close: () => void; selfie?: boolean; single?: boolean } & (
   | {
       peer: string;
       send: (url: string, type: Shot['kind']) => void;
       moment?: never;
     }
-  | { peer?: never; send?: never; moment: (file: Blob) => void }
+  | {
+      peer?: never;
+      send?: never;
+      moment: (file: Blob, meta: { duo: boolean; retakes: number }) => void;
+    }
 )) {
   const { people, buzz } = useApp();
   const destination = moment ? 'New Moment' : firstName(people[peer]) + ' · View once';
-  const [mode, choose] = useState<Mode>(selfie ? 'photo' : 'duo'),
+  const [mode, choose] = useState<Mode>(selfie || single ? 'photo' : 'duo'),
     [front, flip] = useState(selfie),
     [sound, mic] = useState(false);
   const [ready, enable] = useState(false),
@@ -343,7 +348,7 @@ export default function Instant({
   async function deliver(shot: Shot) {
     if (!alive.current || lock.current || cancelled.current) return;
     if (moment) {
-      moment(shot.file);
+      moment(shot.file, { duo, retakes: Math.min(999, retakes) });
       return;
     }
     lock.current = true;

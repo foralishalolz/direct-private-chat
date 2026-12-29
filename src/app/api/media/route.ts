@@ -66,8 +66,20 @@ export async function POST(req: Request) {
     if (mime === 'text/plain' && (bytes.length > 20000 || bytes.toString().length > 5000))
       throw new HttpError('Message too long.');
     if (!bytes.length || bytes.length > maxSize) throw new HttpError('Choose a file smaller than 20 MB.');
-    if (query.has('share') && (peer || query.has('once') || !mime.startsWith('image/')))
-      throw new HttpError('Invalid public image.');
+    if (query.has('share')) {
+      if (peer || group || query.has('once') || (!mime.startsWith('image/') && !mime.startsWith('video/')))
+        throw new HttpError('Invalid shared media.');
+      if (mime.startsWith('video/')) {
+        assertScope(a, 'Moments');
+        if (
+          !(query.has('total') && query.get('upload')) &&
+          !(mime === 'video/webm'
+            ? bytes.subarray(0, 4).toString('hex') === '1a45dfa3'
+            : bytes.toString('ascii', 4, 8) === 'ftyp')
+        )
+          throw new HttpError('Invalid video.');
+      }
+    }
     if (query.has('total')) {
       const total = Number(query.get('total')),
         offset = Number(query.get('offset')),

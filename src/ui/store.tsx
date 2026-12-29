@@ -88,7 +88,7 @@ export function useController(instant: number, initial?: Boot) {
     queue = useRef(Promise.resolve()),
     lanes = useRef(new Map<string, Promise<void>>()),
     savingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [tab, tabTo] = useState<Tab>('Messages'),
+  const [tab, setTab] = useState<Tab>('Messages'),
     [chatId, setChatId] = useState(''),
     active = useRef('');
   const [split, setSplit] = useState(true);
@@ -122,6 +122,26 @@ export function useController(instant: number, initial?: Boot) {
   const inviteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { desk, user, live } = state;
 
+  const [pairWith, setPairWith] = useState('');
+  const tabKey = 'bc:view:' + user.id;
+  function tabTo(next: Tab) {
+    setTab(next);
+    try {
+      if (user.registered) sessionStorage.setItem(tabKey, next);
+    } catch {}
+  }
+  useEffect(() => {
+    if (!user.registered) return;
+    try {
+      const saved = sessionStorage.getItem(tabKey);
+      const view = tabs.find((t) => t === saved);
+      if (!view || view === 'Messages' || location.search) return;
+      const frame = requestAnimationFrame(() => {
+        if (!active.current) setTab(view);
+      });
+      return () => cancelAnimationFrame(frame);
+    } catch {}
+  }, [tabKey, user.registered]);
   const resume = useRef(''),
     switching = useRef(false),
     mutedInvite = useRef({ id: '', until: 0 });
@@ -369,9 +389,17 @@ export function useController(instant: number, initial?: Boot) {
     for (const s of signals) {
       if (s.type !== 'ring' || seenSignals.current.has(s.id)) continue;
       seenSignals.current.add(s.id);
-      if (Date.now() - s.at > 36000 || signals.some((e) => e.call === s.call && (e.type === 'end'||e.type==='reject')))continue;
-      if(inCall.current){
-        if(inCall.current.sid!==s.call)void request('sync',{op:'signal',signal:{to:s.from,call:s.call,type:'reject',data:''}}).catch(()=>{});
+      if (
+        Date.now() - s.at > 36000 ||
+        signals.some((e) => e.call === s.call && (e.type === 'end' || e.type === 'reject'))
+      )
+        continue;
+      if (inCall.current) {
+        if (inCall.current.sid !== s.call)
+          void request('sync', {
+            op: 'signal',
+            signal: { to: s.from, call: s.call, type: 'reject', data: '' },
+          }).catch(() => {});
         continue;
       }
       changeCall({ id: s.from, sid: s.call, incoming: true });
@@ -653,7 +681,8 @@ export function useController(instant: number, initial?: Boot) {
     // A short fixed window combines rapid keystrokes without delaying a batch
     // that has already waited behind another write. Never restart on input.
     const previousTask = lane ? lanes.current.get(lane) : queue.current;
-    const start = previousTask?.catch(() => {}) || (batch ? new Promise<void>((done) => setTimeout(done, 35)) : Promise.resolve());
+    const start =
+      previousTask?.catch(() => {}) || (batch ? new Promise<void>((done) => setTimeout(done, 35)) : Promise.resolve());
     const task = start.then(async () => {
       if (batch && batch === tail.current.get(lane)) tail.current.delete(lane);
       if (batch && sent) sent.ids = batch.items.map((m) => m.id);
@@ -718,11 +747,24 @@ export function useController(instant: number, initial?: Boot) {
         try {
           const response = await commit(payload, ids);
           if (sent && response.at)
-            acknowledgeSend(owner, sent.peer, ids.map((id, i) => ({ id, at: response.times?.[i] ?? response.at! })));
+            acknowledgeSend(
+              owner,
+              sent.peer,
+              ids.map((id, i) => ({
+                id,
+                at: response.times?.[i] ?? response.at!,
+              })),
+            );
         } catch (e) {
           // A single invalid text must never mark its valid neighbours failed.
           // Keep order and original IDs even if the first attempt was ambiguous.
-          if (items && items.length > 1 && e instanceof ApiError && e.code !== 'NETWORK_RESPONSE' && [400, 409, 413, 422].includes(e.status || 0)) {
+          if (
+            items &&
+            items.length > 1 &&
+            e instanceof ApiError &&
+            e.code !== 'NETWORK_RESPONSE' &&
+            [400, 409, 413, 422].includes(e.status || 0)
+          ) {
             const cut = Math.ceil(items.length / 2);
             await deliver(ids.slice(0, cut), items.slice(0, cut));
             await deliver(ids.slice(cut), items.slice(cut));
@@ -736,7 +778,11 @@ export function useController(instant: number, initial?: Boot) {
         if (sent && owner === latest.current.user.id) {
           const entries = outbox.current.get(owner).filter((v) => ids.has(v.message.id));
           const temporary =
-            !(e instanceof ApiError) || e.code === 'NETWORK_RESPONSE' || !e.status || e.status >= 500 || [401, 408, 425, 429].includes(e.status);
+            !(e instanceof ApiError) ||
+            e.code === 'NETWORK_RESPONSE' ||
+            !e.status ||
+            e.status >= 500 ||
+            [401, 408, 425, 429].includes(e.status);
           const keep = temporary && entries.length > 0;
           if (keep && !retryPeers.current.has(lane)) {
             retryPeers.current.set(lane, { until: Date.now() + 900 });
@@ -1052,11 +1098,12 @@ export function useController(instant: number, initial?: Boot) {
       const target = latest.current.live.rooms[id]?.letters.find((m) => m.id === key);
       if (!target || target.sending || target.failed) return toast('Message unavailable.');
       // Resolve a second tap to an explicit removal before the request is queued.
-      if (action.op === 'react') action = {
-        ...action,
-        mode: 'set',
-        text: target.reactions?.[actor] === action.text ? '' : action.text,
-      };
+      if (action.op === 'react')
+        action = {
+          ...action,
+          mode: 'set',
+          text: target.reactions?.[actor] === action.text ? '' : action.text,
+        };
     }
     if (action.op === 'vanish' && action.on) clearComposerDrafts(latest.current.user.id, id);
     if (action.op === 'undo') {
@@ -1360,6 +1407,7 @@ export function useController(instant: number, initial?: Boot) {
       for (const v of outbox.current.get(latest.current.user.id)) outbox.current.remove(v.owner, v.message.id);
     if (result.desk || result.lock) {
       clearInkState();
+      setPairWith('');
       setOpenSpace('');
       setBanner(null);
       find(null);
@@ -1828,7 +1876,16 @@ export function useController(instant: number, initial?: Boot) {
     };
   }, [user.id, user.registered, hold]);
   useEffect(() => {
-    const name = new URL(location.href).searchParams.get('user');
+    const params = new URL(location.href).searchParams;
+    const pair = params.get('pair');
+    const name = params.get('user');
+    if (pair && real(pair)) {
+      const timer = setTimeout(() => {
+        setPairWith(pair);
+        history.replaceState(history.state, '', location.pathname);
+      }, 0);
+      return () => clearTimeout(timer);
+    }
     if (!name) return;
     const t = setTimeout(() => {
       find({ title: 'Find People', mode: 'both', query: name.slice(0, 30) });
@@ -1963,6 +2020,8 @@ export function useController(instant: number, initial?: Boot) {
     friendRequests,
     showDiscovery,
     notices,
+    pairWith,
+    setPairWith,
     openSpace,
     setOpenSpace,
     focusMessage,

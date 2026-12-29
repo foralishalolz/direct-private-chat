@@ -1,3 +1,4 @@
+import { canUndo } from '@/lib/room';
 import { messageStatus } from './message-status';
 import { Camera, Heart } from './symbols';
 import { PackMessage } from './Packs';
@@ -595,7 +596,10 @@ export const Bubble = memo(
             {receipt &&
               (m.sending ? (
                 now - m.at > 3000 ? (
-                  <button className="retry-letter" onClick={() => window.dispatchEvent(new CustomEvent('bc:retry-outbox', { detail: chatId }))}>
+                  <button
+                    className="retry-letter"
+                    onClick={() => window.dispatchEvent(new CustomEvent('bc:retry-outbox', { detail: chatId }))}
+                  >
                     Queued · Retry now
                   </button>
                 ) : (
@@ -643,7 +647,7 @@ export function Tapbacks({
   edit: () => void;
   undo: () => void;
 }) {
-  const { user, act, chatId, toast, buzz } = useApp();
+  const { user, act, chatId, toast, buzz, now } = useApp();
   const mine = m.by === user.id;
   const [saving, wait] = useState(false);
   const pressedHere = useRef(false);
@@ -802,7 +806,7 @@ export function Tapbacks({
             Report
           </Row>
         )}
-        {mine && (
+        {mine && canUndo(m, now) && (
           <Row danger onClick={undo} end={<Undo2 size={19} />}>
             Undo Send
           </Row>

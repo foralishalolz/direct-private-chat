@@ -28,7 +28,7 @@ export async function GET() {
         ok: true,
         pushConfigured: !!pushConfig(),
         importedSignInReady,
-        release: '2.62.0',
+        release: '2.63.0',
         revision: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12),
       },
       { headers: { 'Cache-Control': 'no-store' } },

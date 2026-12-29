@@ -1,10 +1,10 @@
-import { Archive, Bookmark, Camera, Menu, Plus, UserRoundPlus } from './symbols';
+import { Archive, Bookmark, Camera, Plus, UserRoundPlus } from './symbols';
 import { ChangePassword } from './ChangePassword';
 import { BannerPrivacy, bannerLabels } from './Banners';
 import { ProfileEditor, type ProfileShortcut } from './ProfileEditor';
 import { ProfileHero } from './ProfileHero';
 import { MessageDefaults, Audience, Activity, Summary, audienceName } from './Preferences';
-import { History, Image as ImageIcon, Type } from 'lucide-react';
+import { Download, History, Image as ImageIcon, Type, Pencil, Share, Settings2, Heart, Gamepad2 } from 'lucide-react';
 import { clearPictures } from './cache';
 import { FriendList } from './Friends';
 import { Bin } from '@/ui/icons';
@@ -55,16 +55,41 @@ export function Identity({ mode = 'register', close }: { mode?: AccountMode; clo
 }
 function Settings({ close }: { close: () => void }) {
   const { desk, update, user, auth, error, toast } = useApp();
+  const [exporting, busy] = useState(false);
+  async function download() {
+    if (exporting) return;
+    busy(true);
+    try {
+      const result = await fetch('/api/export', { cache: 'no-store' });
+      if (!result.ok || !result.headers.get('Content-Type')?.includes('application/json'))
+        throw Error('Export unavailable');
+      const url = URL.createObjectURL(await result.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'bitchat-profile.json';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (e) {
+      error(e);
+    } finally {
+      busy(false);
+    }
+  }
   const [extra, change] = useState(''),
     [page, openPage] = useState<'privacy' | 'device' | ''>(''),
     [q, search] = useState('');
-  const back = () => change('');
+  const back = () => {
+    search('');
+    change('');
+  };
   if (extra === 'photoPrivacy' || extra === 'circle')
     return <Audience back={back} close={close} circle={extra === 'circle'} />;
   if (extra === 'defaults') return <MessageDefaults back={back} close={close} />;
   if (extra === 'activity' || extra === 'archive')
     return <Activity back={back} close={close} archive={extra === 'archive'} />;
-  if (extra === 'alerts') return <Notifications close={close} back={back} initialSettings />;
+  if (extra === 'alerts') return <Notifications close={back} back={back} initialSettings />;
   if (extra === 'delete') return <DeleteAccount close={close} back={back} />;
   if (extra === 'block') return <Blocked close={close} back={back} />;
   if (extra === 'password') return <ChangePassword close={close} back={back} />;
@@ -91,6 +116,7 @@ function Settings({ close }: { close: () => void }) {
     [
       'Account access',
       [
+        ['Export profile data', Download, 'export'],
         ['Log out', LogOut, 'logout'],
         ['Delete account', Bin, 'delete'],
       ],
@@ -160,7 +186,14 @@ function Settings({ close }: { close: () => void }) {
       title={page === 'privacy' ? 'Privacy' : page === 'device' ? 'Device and media' : 'Settings'}
       large
       close={close}
-      back={page ? () => openPage('') : close}
+      back={
+        page
+          ? () => {
+              search('');
+              openPage('');
+            }
+          : close
+      }
       className="glass-page activity-settings"
     >
       {!page && <Search value={q} onChange={search} placeholder="Search settings" />}
@@ -224,18 +257,20 @@ function Settings({ close }: { close: () => void }) {
                     </span>
                   }
                   onClick={() =>
-                    field === 'photos'
-                      ? void clearPictures(user.id)
-                          .then(() => toast('Local media cleared'))
-                          .catch(error)
-                      : field === 'privacy' || field === 'device'
-                        ? openPage(field)
-                        : field === 'logout'
-                          ? void auth({ op: 'logout' }).then(close).catch(error)
-                          : change(field)
+                    field === 'export'
+                      ? void download()
+                      : field === 'photos'
+                        ? void clearPictures(user.id)
+                            .then(() => toast('Local media cleared'))
+                            .catch(error)
+                        : field === 'privacy' || field === 'device'
+                          ? openPage(field)
+                          : field === 'logout'
+                            ? void auth({ op: 'logout' }).then(close).catch(error)
+                            : change(field)
                   }
                 >
-                  {label}
+                  {field === 'export' && exporting ? 'Exporting…' : label}
                 </Row>
               );
             })}
@@ -243,7 +278,7 @@ function Settings({ close }: { close: () => void }) {
         </section>
       ))}
       {!groups.length && <p className="helper">No settings found</p>}
-      {!page && <p className="helper edition">bitchat 2.62.0</p>}
+      {!page && <p className="helper edition">bitchat 2.63.0</p>}
     </Sheet>
   );
 }
@@ -253,6 +288,7 @@ type ProfilePanel =
   ProfileShortcut | 'settings' | 'edit' | 'share' | 'friends' | 'register' | 'create' | 'highlight' | '';
 
 export default function Profile() {
+  const { setPairWith, showGames } = useApp();
   const { user, posts, desk, now, showPost, showPhoto, postChange, friendships, friendRequests, find } = useApp();
   const [section, setSection] = useState<(typeof collections)[number]>('Moments');
   const [modal, set] = useState<ProfilePanel>('');
@@ -271,10 +307,30 @@ export default function Profile() {
     section === 'Moments' ? 'New Moment' : section === 'Highlights' && candidates.length ? 'Add Highlight' : '';
   const tabs = { Moments: Grid3X3, Highlights: Star, Saved: Bookmark };
   const steps = [
-    { field: 'picture', icon: Camera, label: 'Profile photo', done: hasPhoto(user.pic) },
-    { field: 'bio', icon: MessageCircle, label: 'Bio', done: !!user.bio?.trim() },
-    { field: 'name', icon: CircleUserRound, label: 'Name', done: !!user.name?.trim() },
-    { field: 'username', icon: AtSign, label: 'Username', done: !!user.username },
+    {
+      field: 'picture',
+      icon: Camera,
+      label: 'Profile photo',
+      done: hasPhoto(user.pic),
+    },
+    {
+      field: 'bio',
+      icon: MessageCircle,
+      label: 'Bio',
+      done: !!user.bio?.trim(),
+    },
+    {
+      field: 'name',
+      icon: CircleUserRound,
+      label: 'Name',
+      done: !!user.name?.trim(),
+    },
+    {
+      field: 'username',
+      icon: AtSign,
+      label: 'Username',
+      done: !!user.username,
+    },
   ] as const;
   const complete = steps.filter((step) => step.done).length;
   const shortcut = steps.find((step) => step.field === modal)?.field;
@@ -292,7 +348,7 @@ export default function Profile() {
             <span>{user.username || 'Profile'}</span>
           </h1>
           <button aria-label="Settings" onClick={() => set('settings')}>
-            <Menu size={25} />
+            <Settings2 size={23} />
           </button>
         </header>
         <ProfileHero
@@ -337,8 +393,14 @@ export default function Profile() {
         )}
 
         <div className="profile-actions">
-          <button onClick={() => set('edit')}>Edit Profile</button>
-          <button onClick={() => set('share')}>Share profile</button>
+          <button onClick={() => set('edit')}>
+            <Pencil size={16} />
+            Edit Profile
+          </button>
+          <button onClick={() => set('share')}>
+            <Share size={16} />
+            Share profile
+          </button>
           <button aria-label="Find people" onClick={() => find({ title: 'Find People', mode: 'both' })}>
             <UserRoundPlus size={20} />
           </button>
@@ -348,6 +410,16 @@ export default function Profile() {
             Create Account or Sign In
           </button>
         )}
+        <div className="social-shortcuts">
+          <button onClick={() => setPairWith('choose')}>
+            <Heart size={19} />
+            Love Space
+          </button>
+          <button onClick={() => showGames({})}>
+            <Gamepad2 size={21} />
+            Games
+          </button>
+        </div>
         <div className="collection-nav">
           <div role="group" aria-label="Profile collections">
             {collections.map((name) => {
@@ -374,6 +446,9 @@ export default function Profile() {
         <div key={section} className="collection-body">
           {!items.length ? (
             <div className="empty-gallery">
+              <span className="empty-mark">
+                {section === 'Saved' ? <Bookmark /> : section === 'Highlights' ? <Star /> : <Camera />}
+              </span>
               <h3>
                 {section === 'Saved'
                   ? 'No saved moments'
@@ -383,13 +458,6 @@ export default function Profile() {
                       ? 'Share a new moment'
                       : 'Create your first moment'}
               </h3>
-              <p>
-                {section === 'Saved'
-                  ? 'Moments you bookmark appear here.'
-                  : section === 'Highlights'
-                    ? 'Keep a favorite moment on your profile.'
-                    : 'Moments stay up for 24 hours.'}
-              </p>
               {action && <button onClick={add}>{section === 'Moments' ? 'Create' : action}</button>}
               {!action && section === 'Highlights' && <button onClick={() => set('create')}>New Moment</button>}
             </div>

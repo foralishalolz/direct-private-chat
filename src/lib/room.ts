@@ -11,7 +11,12 @@ export type Action =
   | { op: 'typing'; stop?: boolean; order?: number }
   | { op: 'read' | 'leave' | 'beat' | 'miss' | 'clearInk' | 'clear' }
   | { op: 'edit'; id: string; text: string }
-  | { op: 'place'; id: string; stickerId?: string; placement: import('./stickers').Placement | null }
+  | {
+      op: 'place';
+      id: string;
+      stickerId?: string;
+      placement: import('./stickers').Placement | null;
+    }
   | { op: 'react'; id: string; text: string; mode?: 'set' }
   | { op: 'open' | 'undo' | 'removeStroke' | 'decline'; id: string }
   | { op: 'couple' | 'vanish'; on: boolean }
@@ -40,6 +45,10 @@ export function winner(board: string[]) {
 }
 
 // Same deterministic mutations for optimistic updates, local conversations and locked database rows.
+export function canUndo(m: Letter, now: number) {
+  return m.kind === 'request' || m.kind === 'match' || now - m.at <= 15 * 60_000;
+}
+
 export function apply(room: Room, action: Action, by: string, peer: string, now: number, network = false) {
   const b = room.bond,
     today = Math.floor(now / dayMs);
@@ -104,6 +113,7 @@ export function apply(room: Room, action: Action, by: string, peer: string, now:
       }
       return;
     case 'undo':
+      if (!m || !canUndo(m, now)) return;
       if (m?.kind === 'affection' && m.by === by && b.touch?.id === m.id) delete b.touch;
       if (m?.by === by && m.kind === 'match' && m.url) {
         const match = Object.values(room.matches || {}).find((v) => v?.id === m.id);

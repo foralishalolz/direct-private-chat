@@ -1,11 +1,12 @@
 {
   "name": "bitchat",
-  "release": "2.62.0",
+  "release": "2.63.0",
   "edition": "BkCho",
   "runtime": "Next.js",
   "schema": "bkcho",
   "guide": "/release",
   "highlights": [
+    "Friend pairing by QR, video Moments, refreshed tabs, recent calls and profile music",
     "A new welcome page, sign-in shortcuts and one-time account recovery codes",
     "Sign In and Create Account work even before app scripts load",
     "Restored imported sign-in, faster long chats and recovery for stalled sends",

@@ -22,7 +22,14 @@ function viewBounds(el: HTMLElement) {
   const r = el.getBoundingClientRect();
   const header = el.parentElement?.querySelector<HTMLElement>(':scope > .chat-header, :scope > .peek-heading');
   const top = Math.max(r.top, header?.getBoundingClientRect().bottom || r.top);
-  return { left: r.left, right: r.right, top, bottom: r.bottom, width: r.width, height: Math.max(0, r.bottom - top) };
+  return {
+    left: r.left,
+    right: r.right,
+    top,
+    bottom: r.bottom,
+    width: r.width,
+    height: Math.max(0, r.bottom - top),
+  };
 }
 export function visualPlacements(messages: Source[]) {
   const map = new Map<string, Placements>();
@@ -37,14 +44,18 @@ export function visualPlacements(messages: Source[]) {
   return map;
 }
 const Stamps = memo(function Stamps({ items, owner }: { items: Placements; owner: string }) {
-  return Object.entries(items).map(([key, { value, x, y, size }]) => {
+  return Object.entries(items).map(([key, { value, x, y, scope, size }]) => {
     const [source, account, stickerId] = key.split(':');
     const own = account === owner;
     return (
       <span
         className={'sticker-on' + (own ? ' movable-sticker' : '')}
         key={key}
-        style={{ left: x + '%', top: y + '%', fontSize: size }}
+        style={{
+          left: scope === 'chat' ? 'clamp(.5em, ' + x + '%, 100% - .5em)' : x + '%',
+          top: scope === 'chat' ? 'clamp(.5em, ' + y + '%, 100% - .5em)' : y + '%',
+          fontSize: size,
+        }}
         data-sticker-source={own ? source : undefined}
         data-sticker-id={own ? stickerId || 'legacy' : undefined}
         data-sticker-value={own ? value : undefined}
@@ -147,7 +158,13 @@ type Drag = {
   moved: boolean;
   pinched?: boolean;
 };
-type Ghost = { value: string; existing: boolean; stage: HTMLElement; trash: Point; context: string };
+type Ghost = {
+  value: string;
+  existing: boolean;
+  stage: HTMLElement;
+  trash: Point;
+  context: string;
+};
 
 // Install one gesture surface per conversation. A picker tap is unmodified.
 // After a hold, hide the picker visually (without unmounting the touch target),
@@ -349,7 +366,12 @@ export function SharedChatStickers({
               target: target.dataset.stickerAnchor,
               ...relative(g.x, g.y, targetRect),
             }
-          : { value: g.value, size: g.size, scope: 'chat', ...relative(g.x, g.y, b) };
+          : {
+              value: g.value,
+              size: g.size,
+              scope: 'chat',
+              ...relative(g.x, g.y, b),
+            };
       // Each new drop has its own durable ID. Moving/removing keeps that ID,
       // including legacy stickers with no ID.
       const key = g.existing ? g.stickerId : crypto.randomUUID();

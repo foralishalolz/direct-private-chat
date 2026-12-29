@@ -111,6 +111,10 @@ try {
   await p.reload();
   await peek(p);
   assert.equal(await quick.inputValue(), 'Still typing');
+  await click(p, 'Cancel reply');
+  assert.equal(await quick.inputValue(), 'Still typing');
+  assert.equal(await p.locator('.quick-quote').count(), 0);
+  await p.locator('.peek-letter').first().dblclick();
   await p.locator('.peek-composer .lucide-send').waitFor();
   await shot(p, 'quick-plane');
   await click(p, 'Send quick reply');

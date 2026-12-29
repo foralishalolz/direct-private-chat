@@ -151,11 +151,7 @@ try {
   await p.waitForTimeout(330);
   await snap(p, 'thread');
   const classic = p.locator('.chat.crystal.scene-16');
-  assert(
-    (await classic.locator('.wallpaper').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(
-      'violet-silk.webp',
-    ),
-  );
+  assert.equal(await classic.locator('.wallpaper').evaluate((el) => getComputedStyle(el).backgroundImage), 'none');
   assert.equal(await classic.locator('.cluster-time').count(), 0);
   await classic.locator('.msg-bubble time.sr-only').first().waitFor({ state: 'attached' });
   await click(p, 'Back');
@@ -169,10 +165,9 @@ try {
   await visitor.locator('.msg-bubble').first().waitFor();
   await visitor.waitForTimeout(330);
   await snap(visitor, 'thread-dark');
-  assert(
-    (await visitor.locator('.chat .wallpaper').evaluate((el) => getComputedStyle(el).backgroundImage)).includes(
-      'violet-silk.webp',
-    ),
+  assert.equal(
+    await visitor.locator('.chat .wallpaper').evaluate((el) => getComputedStyle(el).backgroundImage),
+    'none',
   );
   await click(visitor, 'Contact Info');
   await visitor.locator('.visitor-highlights img').waitFor();

@@ -400,21 +400,22 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
               publish();
             }}
           >
-            <div className="quick-quote">
-              <Reply size={14} />
-              <span>{reply ? preview(reply) : 'Message without a quote'}</span>
-              <button
-                type="button"
-                aria-label="Cancel reply"
-                onClick={() => {
-                  quote(undefined);
-                  write('');
-                  savedDraft.write('');
-                }}
-              >
-                <X size={15} />
-              </button>
-            </div>
+            {reply && (
+              <div className="quick-quote">
+                <Reply size={14} />
+                <span>{preview(reply)}</span>
+                <button
+                  type="button"
+                  aria-label="Cancel reply"
+                  onClick={() => {
+                    quote(undefined);
+                    savedDraft.write(draft);
+                  }}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
             <div>
               <input
                 ref={field}

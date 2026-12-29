@@ -1,3 +1,28 @@
+import {
+  Sparkles,
+  Orbit,
+  Cherry,
+  CupSoda,
+  Cat,
+  Volleyball,
+  Gamepad2,
+  BookOpen,
+  Headphones,
+  Flower,
+  Moon,
+  Flower2,
+  Heart,
+  PawPrint,
+  Waves,
+  Coffee,
+  Clapperboard,
+  Rocket,
+  Pizza,
+  Music,
+  House,
+  Rainbow,
+  Gem as GemIcon,
+} from 'lucide-react';
 import { PlacedStickers, SharedChatStickers, visualPlacements } from './Placement';
 import { placementKey, type Placement } from '@/lib/stickers';
 import { composerDraft, clearComposerDrafts } from './composer-drafts';
@@ -23,12 +48,68 @@ import { useApp } from './store';
 import { Sheet, Avatar, Switch, Empty } from './UI';
 import { clock, dayLabel, stamp } from '@/lib/model';
 import { groupIcons, reactions, type GroupDetail, type Group, type Post } from '@/lib/groups';
+const marks = [
+  MessageCircle,
+  Sparkles,
+  Orbit,
+  Cherry,
+  CupSoda,
+  Cat,
+  Volleyball,
+  Gamepad2,
+  BookOpen,
+  Headphones,
+  Flower,
+  Moon,
+  Flower2,
+  Heart,
+  PawPrint,
+  Waves,
+  Coffee,
+  Clapperboard,
+  Rocket,
+  Pizza,
+  Music,
+  House,
+  Rainbow,
+  GemIcon,
+];
+const labels = [
+  'Conversation',
+  'Sparkles',
+  'Orbit',
+  'Cherries',
+  'Bubble tea',
+  'Cat',
+  'Ball',
+  'Games',
+  'Books',
+  'Headphones',
+  'Blossom',
+  'Moon',
+  'Flower',
+  'Heart',
+  'Paw',
+  'Waves',
+  'Coffee',
+  'Movies',
+  'Rocket',
+  'Pizza',
+  'Music',
+  'Home',
+  'Rainbow',
+  'Gem',
+];
+function GroupMark({ value }: { value: string }) {
+  const Symbol = marks[groupIcons.findIndex((icon) => icon === value)] || marks[0];
+  return <Symbol size={22} aria-hidden />;
+}
 
 type Command = { op: string; [key: string]: unknown };
 function badge(g: Group) {
   return (
     <span className="club-icon">
-      <Gem glyph={g.icon} />
+      <GroupMark value={g.icon} />
     </span>
   );
 }
@@ -186,7 +267,7 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
       <div className="club-settings">
         <div className="group-hero">
           <span className="club-icon">
-            <Gem glyph={icon} />
+            <GroupMark value={icon} />
           </span>
           <strong>{title || 'New group'}</strong>
           {g && (
@@ -199,9 +280,9 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
           <>
             <h4>Group icon</h4>
             <div className="club-icons rail">
-              {groupIcons.map((v) => (
-                <button key={v} aria-pressed={icon === v} onClick={() => choose(v)}>
-                  <Gem glyph={v} />
+              {groupIcons.map((v, i) => (
+                <button key={v} aria-label={labels[i]} aria-pressed={icon === v} onClick={() => choose(v)}>
+                  <GroupMark value={v} />
                 </button>
               ))}
             </div>

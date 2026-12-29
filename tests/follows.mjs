@@ -116,7 +116,19 @@ try {
   await click(p, 'Continue to Moment');
   assert.equal(await p.getByLabel('Audience', { exact: true }).inputValue(), 'friends');
   assert((await p.locator('.vault-cover').getAttribute('src')).startsWith('blob:'));
-  await p.getByPlaceholder('Write a caption').fill('Two sides');
+  const edits = [];
+  const monitor = (req) => {
+    if (req.method() === 'POST' && new URL(req.url()).pathname === '/api/media') edits.push(req.url());
+  };
+  p.on('request', monitor);
+  await click(p, 'Edit photo');
+  await click(p, 'Text');
+  await p.getByLabel('Photo text').fill('Duo');
+  await click(p, 'Classic');
+  await click(p, 'Use photo');
+  await p.getByLabel('Write a caption').fill('Two sides');
+  p.off('request', monitor);
+  assert.deepEqual(edits, []);
   await click(p, 'Share Moment');
   await p.locator('.moments-page').getByText('Two sides', { exact: false }).first().waitFor();
   await shot(p, 'DuoMoment');

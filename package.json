@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "db:install": "node --import tsx scripts/install-bkcho.ts",
+    "test:inside": "node tests/inside.mjs",
     "test:auth": "node tests/entry.mjs && node tests/account-flow.mjs && node tests/recovery.mjs && node --import tsx tests/recovery-mail.mjs",
     "test:browser": "node tests/smoke.mjs && node tests/live.mjs && node tests/arcade.mjs && node tests/reconnect.mjs && node tests/push.mjs",
     "test:continuity": "node tests/continuity.mjs",
@@ -58,6 +59,7 @@
     "next": "16.4.6",
     "onnxruntime-web": "1.22.0",
     "pg": "8.20.0",
+    "qrcode.react": "4.2.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "sharp": "0.35.6",
@@ -84,7 +86,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
-  "version": "2.62.0",
+  "version": "2.63.0",
   "engines": {
     "node": "^22.13.0 || 24.x"
   },

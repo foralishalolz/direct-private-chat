@@ -9,6 +9,12 @@ import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from 'react';
 import {
+  Gamepad2,
+  Heart,
+  SquarePen,
+  SlidersHorizontal,
+  Bell,
+  UserRoundPlus,
   ArchiveRestore,
   Check,
   CircleSlash,
@@ -86,13 +92,18 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
     >
       <span className="pin-photo">
         <Avatar person={p} size={84} ring={post ? (desk.seen.includes(post.id) ? 'seen' : 'story') : ''} />
-        {news > 0 && <i className="unread-dot" />}
+        {news > 0 && (
+          <i className="unread-dot" aria-label={news + ' unread'}>
+            {news > 99 ? '99+' : news}
+          </i>
+        )}
         {r.bond.active && (
           <span className="love-mark">
             <Icon name="heart" size={15} />
           </span>
         )}
-        {((!!last && last.by === p.id && desk.previews !== false && news > 0 && last.at > (r.reads[user.id] || 0)) || typing) && (
+        {((!!last && last.by === p.id && desk.previews !== false && news > 0 && last.at > (r.reads[user.id] || 0)) ||
+          typing) && (
           <span key={typing ? 'typing' : last?.id} className={'peek ' + (typing ? 'dots' : '')}>
             <span>{typing ? <Dots /> : <RichEmoji text={preview(last).slice(0, 70)} />}</span>
           </span>
@@ -102,6 +113,11 @@ function Pinned({ p, more }: { p: Person; more: () => void }) {
         {displayName(p.id)}
         {desk.prefs[p.id]?.muted && <AlertIcon muted size={12} />}
       </span>
+      {last && (
+        <time className="pin-time" suppressHydrationWarning>
+          {stamp(last.at, now)}
+        </time>
+      )}
     </button>
   );
 }
@@ -256,10 +272,10 @@ function Conversation({
               <Dots />
             ) : (
               <>
-                {m.kind === 'audio' && <Icon name="wave" size={16} />}
-                {m.kind === 'photo' && <ImageIcon size={16} />}
+                {desk.previews !== false && m.kind === 'audio' && <Icon name="wave" size={16} />}
+                {desk.previews !== false && m.kind === 'photo' && <ImageIcon size={16} />}
                 {p.members && m.by !== user.id && people[m.by] ? firstName(people[m.by]) + ': ' : ''}
-                <RichEmoji text={preview(m)} />
+                <RichEmoji text={desk.previews === false ? 'Message' : preview(m)} />
               </>
             )}
           </span>
@@ -285,7 +301,7 @@ export default function Inbox() {
   const [notifications, setNotifications] = useState(false);
   const { setBanner, hasAlerts, alertCount, folder, displayName, unread, markRead, showDiscovery, friendRequests } =
     useApp();
-  const { desk, rooms, people, open, pref, erase, find, buzz, user, setRegister } = useApp();
+  const { desk, rooms, people, open, pref, erase, find, buzz, user, setRegister, setPairWith, showGames } = useApp();
 
   const [share, link] = useState(false);
   const [filter, setFilter] = useState<Folder>('Messages'),
@@ -433,7 +449,7 @@ export default function Inbox() {
           <div className="toolbar">
             <div ref={menu} className="filter-wrapper">
               <Circle label="Filter messages" aria-expanded={showFilters} onClick={() => toggleFilters(!showFilters)}>
-                <Icon name="filter" size={24} />
+                <SlidersHorizontal size={20} />
               </Circle>
               {showFilters && (
                 <div className="filter-menu glass pop" role="menu">
@@ -464,13 +480,19 @@ export default function Inbox() {
                 </div>
               )}
             </div>
-            <span className="wordmark">
+            <span className="inbox-brand">
               <span className="chat-logo">
                 <img src="/app-192.png" alt="" />
               </span>
               bitchat
             </span>
             <span className="flex1" />
+            <Circle label="Love Space" className="space-fast" onClick={() => setPairWith('choose')}>
+              <Heart size={21} />
+            </Circle>
+            <Circle label="Games" onClick={() => showGames({})}>
+              <Gamepad2 size={22} />
+            </Circle>
             <Circle
               label="Notifications"
               className="top-notifications"
@@ -479,22 +501,31 @@ export default function Inbox() {
                 setNotifications(true);
               }}
             >
-              <AlertIcon size={22} />
+              <Bell size={21} />
               {hasAlerts && <i>{alertCount > 99 ? '99+' : alertCount}</i>}
             </Circle>
           </div>
           <div className="message-headline">
             <h1>{filter}</h1>
-            {showDiscovery && filter === 'Messages' && !query && (
+            {filter === 'Messages' && !query && (
               <button
                 className="find-cta"
                 aria-label="Find People"
                 onClick={() => find({ title: 'Find People', mode: 'both' })}
               >
-                <Icon name="addPerson" size={19} />
+                <UserRoundPlus size={18} />
                 <span>Find People</span>
                 {friendRequests > 0 && <i>{friendRequests}</i>}
               </button>
+            )}
+            {filter === 'Messages' && !query && (
+              <Circle
+                label="New Message"
+                className="quick-pen"
+                onClick={() => find({ title: 'New Message', mode: 'message' })}
+              >
+                <SquarePen size={19} />
+              </Circle>
             )}
           </div>
           <Search value={q} onChange={search} mic placeholder="Search chats and people" />
@@ -553,7 +584,7 @@ export default function Inbox() {
               </button>
             ) : network.term !== term ? (
               <small>Searching…</small>
-            ) : !results.length ? (
+            ) : !results.length && ids.length ? (
               <small>No people found</small>
             ) : null}
             {hasMore && (
@@ -578,7 +609,7 @@ export default function Inbox() {
           showAll={scope === 'Groups'}
         />
         {(scope !== 'Groups' || query) && !!pins.length && (
-          <div className="pinned-grid">
+          <div className="pinned-grid rail" aria-label="Pinned conversations">
             {pins.map((id) => (
               <Pinned key={id} p={people[id]} more={() => more(id)} />
             ))}
@@ -616,6 +647,7 @@ export default function Inbox() {
               </div>
             ) : (
               !ids.length &&
+              (!term || filter !== 'Messages' || (network.term === term && fault !== term)) &&
               !results.length && (
                 <Empty
                   icon={query ? <Icon name="search" size={44} /> : <InboxIcon size={47} />}

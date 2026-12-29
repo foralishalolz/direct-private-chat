@@ -1,7 +1,7 @@
 import { Camera, Plus, Smile, X } from './symbols';
 import { Banners, BannerList } from './Banners';
 import { useState } from 'react';
-import { Check, ChevronRight, Link2, AtSign, Flag, Trash2 } from 'lucide-react';
+import { Check, Music2, ChevronRight, Link2, AtSign, Flag, Trash2 } from 'lucide-react';
 import { hasPhoto, type Person } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Sheet } from './UI';
@@ -13,6 +13,7 @@ const fields = {
   username: ['Username', 24, ''],
   pronouns: ['Pronouns', 35, ''],
   bio: ['Bio', 140, ''],
+  music: ['Music', 0, ''],
   banner: ['Banner', 70, ''],
   links: ['Links', 280, ''],
   picture: ['Profile photo', 0, ''],
@@ -66,6 +67,7 @@ export function ProfileEditor({ close, initial }: { close: () => void; initial?:
     username: user.username,
     pronouns: d.pronouns,
     bio: user.bio,
+    music: '',
     banner: d.banner,
     links: d.links.length ? String(d.links.length) : 'Add link',
     picture: '',
@@ -154,6 +156,7 @@ export function ProfileEditor({ close, initial }: { close: () => void; initial?:
     else if (initial) close();
     else edit();
   };
+  if (field === 'music') return <Banners music back={back} close={close} />;
   if (field === 'banner') return <Banners back={back} close={close} />;
   if (field === 'picture')
     return (
@@ -327,9 +330,17 @@ export function ProfileEditor({ close, initial }: { close: () => void; initial?:
           <span>{values.links}</span>
           <ChevronRight />
         </button>
+        <button
+          onClick={() => edit('music')}
+          disabled={(user.profileBanners?.length ?? 0) >= 8 && !user.profileBanners?.some((c) => c.kind === 'music')}
+        >
+          <Music2 size={21} />
+          <b>Music</b>
+          <ChevronRight size={18} />
+        </button>
         <button onClick={() => edit('banner')}>
           <Flag />
-          <b>Music and banners</b>
+          <b>Banners</b>
           <span>{user.profileBanners?.length || (d.banner ? 1 : '')}</span>
           <ChevronRight />
         </button>

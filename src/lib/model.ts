@@ -297,6 +297,8 @@ export type Preference = {
   cleared?: number;
 };
 export type Moment = {
+  retakes?: number;
+  duo?: boolean;
   audience?: 'friends' | 'mutual' | 'public' | 'close';
   id: string;
   by: string;

@@ -210,7 +210,12 @@ export const actionSchema = z.union([
     op: z.enum(['read', 'leave', 'beat', 'miss', 'clearInk', 'clear']),
   }),
   z.object({ op: z.literal('edit'), id, text }),
-  z.object({ op: z.literal('place'), id, stickerId: id.optional(), placement: placement.nullable() }),
+  z.object({
+    op: z.literal('place'),
+    id,
+    stickerId: id.optional(),
+    placement: placement.nullable(),
+  }),
   z.object({
     op: z.literal('react'),
     mode: z.literal('set').optional(),
@@ -242,6 +247,9 @@ export const actionSchema = z.union([
   }),
 ]);
 export const postSchema = z.object({
+  video: source.refine((v) => v.startsWith('/api/media/')).optional(),
+  retakes: z.number().int().min(0).max(999).optional(),
+  duo: z.boolean().optional(),
   audience: z.enum(['friends', 'mutual', 'public', 'close']).optional(),
   id,
   pic: source.refine((v) => v.startsWith('/api/media/')),

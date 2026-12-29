@@ -1,7 +1,25 @@
 import { Heart, X } from './symbols';
 import { track } from './range';
 import { useState, useEffect, useRef } from 'react';
-import { Check, ChevronRight, ChevronUp, CirclePlus, Globe, Image as ImageIcon, Music2, AtSign, TextCursorInput, Pencil, LockKeyhole, Users, EyeOff, Upload, Play, Pause, RotateCcw } from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  ChevronUp,
+  CirclePlus,
+  Globe,
+  Image as ImageIcon,
+  Music2,
+  AtSign,
+  TextCursorInput,
+  Pencil,
+  LockKeyhole,
+  Users,
+  EyeOff,
+  Upload,
+  Play,
+  Pause,
+  RotateCcw,
+} from 'lucide-react';
 import { bannerModes, uid, type Person, type ProfileBanner, type BannerMode } from '@/lib/model';
 import { useApp } from './store';
 import { Sheet } from './UI';
@@ -124,7 +142,13 @@ function Song({ card, owner }: { card: ProfileBanner; owner: string }) {
             if (!v) return;
             if (v.paused) {
               window.dispatchEvent(new CustomEvent('bc:profile-song', { detail: v }));
-              void v.play().catch(() => fail(true));
+              if (failed) {
+                fail(false);
+                v.load();
+              }
+              void v.play().catch((e: Error) => {
+                if (e.name !== 'AbortError') fail(true);
+              });
             } else v.pause();
           }}
         >
@@ -145,19 +169,26 @@ function Song({ card, owner }: { card: ProfileBanner; owner: string }) {
       <audio
         ref={audio}
         src={bannerUrl(owner, card.asset!)}
-        preload="none"
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        preload="metadata"
+        onDurationChange={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onPlay={() => setPlaying(true)}
+        onPlaying={() => {
+          fail(false);
+          setPlaying(true);
+        }}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
-        onError={() => fail(true)}
+        onError={() => {
+          setPlaying(false);
+          fail(true);
+        }}
       />
       <div className="song-progress">
         <input
           aria-label={'Seek ' + card.title}
           type="range"
           min={0}
+          disabled={!duration || failed}
           max={duration || 1}
           step={0.1}
           value={Math.min(time, duration || 1)}
@@ -168,10 +199,10 @@ function Song({ card, owner }: { card: ProfileBanner; owner: string }) {
           }}
         />
         <small>
-          {Math.floor(time)}s / {Math.floor(duration)}s
+          {failed ? 'Unavailable' : duration ? Math.floor(time) + 's / ' + Math.ceil(duration) + 's' : 'Loading…'}
         </small>
       </div>
-      {failed && <small className="danger">Unable to play this clip.</small>}
+      {failed && <small className="danger">Playback failed. Tap play to retry.</small>}
       {card.url && (
         <a href={card.url} target="_blank" rel="noopener noreferrer">
           Open full song <ChevronRight size={14} />
@@ -650,13 +681,13 @@ function BannerForm({
           </>
         )}
         <div className="banner-tint-palette">
-          <b>Banner color</b>
+          <b>{kind === 'music' ? 'Player color' : 'Banner color'}</b>
           <div>
             {tints.map((v) => (
               <button
                 type="button"
                 key={v}
-                aria-label={'Banner color ' + v}
+                aria-label={(kind === 'music' ? 'Player color ' : 'Banner color ') + v}
                 aria-pressed={tint === v}
                 data-tint={v}
                 onClick={() => setTint(v)}
@@ -672,13 +703,13 @@ function BannerForm({
           </p>
         )}
         <button className="silk-primary" disabled={busy}>
-          {busy ? 'Please wait…' : 'Save banner'}
+          {busy ? 'Please wait…' : kind === 'music' ? 'Save music' : 'Save banner'}
         </button>
       </form>
     </Sheet>
   );
 }
-export function Banners({ back, close }: Page) {
+export function Banners({ back, close, music = false }: Page & { music?: boolean }) {
   const { user, auth, toast } = useApp();
   const [legacy] = useState(() => uid());
   const cards =
@@ -693,7 +724,15 @@ export function Banners({ back, close }: Page) {
           },
         ]
       : []);
-  const [edit, set] = useState<ProfileBanner>(),
+  const [edit, set] = useState<ProfileBanner | undefined>(() =>
+      music
+        ? cards.find((c) => c.kind === 'music') || {
+            kind: 'music',
+            title: '',
+            id: uid(),
+          }
+        : undefined,
+    ),
     [privacy, policy] = useState(false),
     [busy, wait] = useState(false),
     [issue, fail] = useState(''),
@@ -705,8 +744,9 @@ export function Banners({ back, close }: Page) {
     try {
       await auth({ op: 'profileBanners', cards: next });
       confirm('');
-      set(undefined);
-      toast('Banners updated');
+      if (music) back();
+      else set(undefined);
+      toast(music ? 'Music updated' : 'Banners updated');
     } catch (e) {
       if (edit) throw e;
       fail((e as Error).message);
@@ -724,7 +764,7 @@ export function Banners({ back, close }: Page) {
             cards.some((c) => c.id === card.id) ? cards.map((c) => (c.id === card.id ? card : c)) : [...cards, card],
           )
         }
-        back={() => set(undefined)}
+        back={() => (music ? back() : set(undefined))}
         close={close}
       />
     );
