@@ -525,7 +525,7 @@ export default function PhotoLab({ source, cancel, done, canOnce, initialOnce, i
           <input
             type="text"
             maxLength={5000}
-            placeholder="Add a caption…"
+            aria-label="Add a caption…"
             value={caption}
             onChange={(e) => write(e.target.value)}
           />

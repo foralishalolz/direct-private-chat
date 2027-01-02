@@ -115,7 +115,7 @@ export const Gem = memo(function Gem({ glyph, layer = false }: { glyph: string; 
 export function EmojiKey() {
   return (
     <span className="emoji-key-icon" aria-hidden>
-      <Gem glyph="😊" />
+      <Sticker size={22} strokeWidth={1.85} />
     </span>
   );
 }

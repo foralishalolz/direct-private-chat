@@ -2,7 +2,7 @@
 import { X } from './symbols';
 import { appleEmoji } from './GlassEmoji';
 import { useEffectEvent, useEffect, useRef, useState, type ReactNode } from 'react';
-import { hasPhoto, type Boot } from '@/lib/model';
+import { type Boot } from '@/lib/model';
 import { tabs, useApp, useController, Workspace } from './store';
 import { Icon } from './icons';
 import dynamic from 'next/dynamic';
@@ -21,8 +21,8 @@ import Discover from './Discover';
 import { DeleteAccount } from './Safety';
 import { Avatar } from './UI';
 import { DeviceBridge, SessionScreen } from './Session';
-import { PenLine } from 'lucide-react';
-import { BrandMark, Landing, useViewport } from './Welcome';
+import { PenLine, Aperture, Phone as PhoneMark, UsersRound, MessagesSquare } from 'lucide-react';
+import { Landing, useViewport } from './Welcome';
 import './polish.css';
 import './release.css';
 import './home.css';
@@ -37,25 +37,19 @@ import './violet.css';
 import './orchid.css';
 import './liquid.css';
 import './aurora.css';
-import { Phone as CallMark, MessageCircle, UserRound, Images } from 'lucide-react';
+import Communities from './Communities';
+import './lilac.css';
 const Connect = dynamic(() => import('./Connect'), { ssr: false });
-const marks = {
-  Messages: MessageCircle,
-  Phone: CallMark,
-  Moments: Images,
-  Profile: UserRound,
-};
-function TabMark({ name, active }: { name: (typeof tabs)[number]; active: boolean }) {
-  const Mark = marks[name];
-  return (
-    <Mark
-      size={23}
-      strokeWidth={active ? 2 : 1.85}
-      fill={active ? 'currentColor' : 'none'}
-      className={'tab-mark mark-' + name}
-      aria-hidden
-    />
-  );
+const labels = { Moments: 'Moments', Phone: 'Calls', COM: 'COM', Messages: 'Chats', Profile: 'You' };
+const tabMarks = {
+  Moments: Aperture,
+  Phone: PhoneMark,
+  COM: UsersRound,
+  Messages: MessagesSquare,
+} as const;
+function TabMark({ name, active }: { name: Exclude<(typeof tabs)[number], 'Profile'>; active: boolean }) {
+  const Mark = tabMarks[name];
+  return <Mark size={25} strokeWidth={active ? 2.4 : 1.8} className={'tab-mark mark-' + name} aria-hidden />;
 }
 
 const Arcade = dynamic(() => import('./boards/Arcade'), { ssr: false });
@@ -174,7 +168,7 @@ function Dock() {
           <button
             key={name}
             data-hovered={hoverTab === tabs.indexOf(name) || undefined}
-            aria-label={name}
+            aria-label={labels[name]}
             aria-description={name === 'Messages' && unreadTotal > 0 ? unreadTotal + ' unread' : undefined}
             aria-current={tab === name ? 'page' : undefined}
             onClick={() => {
@@ -191,16 +185,13 @@ function Dock() {
             }}
           >
             <span>
-              {name === 'Profile' && hasPhoto(user.pic) ? (
-                <Avatar person={user} size={24} />
-              ) : (
-                <TabMark name={name} active={tab === name} />
-              )}
+              {name === 'Profile' ? <Avatar person={user} size={26} /> : <TabMark name={name} active={tab === name} />}
+              {name === 'COM' && groupUnread > 0 && <b className="badge">{Math.min(groupUnread, 99)}</b>}
               {name === 'Messages' && unreadTotal > 0 && (
                 <b className="badge">{unreadTotal > 99 ? '99+' : unreadTotal}</b>
               )}
             </span>
-            {name === 'Phone' ? 'Calls' : name}
+            {labels[name]}
           </button>
         ))}
       </nav>
@@ -216,10 +207,8 @@ function DesktopStart() {
   return (
     <div className="desktop-start full">
       <div className="desktop-welcome">
-        <BrandMark />
-        <h2>bitchat</h2>
         <div className="welcome-controls">
-          <button className="primary" onClick={() => find({ title: 'New Message', mode: 'message' })}>
+          <button className="primary" onClick={() => find({ title: 'New chat', mode: 'message' })}>
             <Icon name="compose" size={18} /> New message
           </button>
           <button className="secondary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
@@ -322,7 +311,17 @@ function Navigation({ children }: { children?: ReactNode }) {
         }
       >
         <div className="page-tab full" key={tab}>
-          {tab === 'Messages' ? <Inbox /> : tab === 'Moments' ? <Moments /> : tab === 'Phone' ? <Phone /> : <Profile />}
+          {tab === 'Messages' ? (
+            <Inbox />
+          ) : tab === 'Moments' ? (
+            <Moments />
+          ) : tab === 'Phone' ? (
+            <Phone />
+          ) : tab === 'COM' ? (
+            <Communities />
+          ) : (
+            <Profile />
+          )}
         </div>
         <Dock />
       </div>

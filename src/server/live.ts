@@ -48,6 +48,8 @@ export async function bootstrap(a: Account): Promise<Boot> {
 }
 
 const publicFields = {
+  friendCount: sql<number>`(select count(*)::int from bkcho.edges e join bkcho.accounts f on f.id=e.friend
+   where e.person="accounts".id and not f.banned and not(f.blocked ? "accounts".id::text or "accounts".blocked ? f.id::text))`,
   id: accounts.id,
   name: accounts.name,
   pic: sql<string>`''`,
@@ -202,12 +204,13 @@ export async function sync(a: Account, known?: string[]): Promise<Live> {
   for (const id of Object.keys(rooms)) if (!available.has(id)) delete rooms[id];
   for (const id of Object.keys(versions)) if (!available.has(id)) delete versions[id];
   const profiles = people.map(
-    ({ id, name, pic, bio, username, activeMs, activity, presence, friend, privateAccount }) => ({
+    ({ id, name, pic, bio, username, activeMs, activity, presence, friend, friendCount, privateAccount }) => ({
       id,
       name,
       pic,
       bio,
       username,
+      friendCount,
       friend,
       privateAccount,
       ...(presence && friend ? { activeMs, activity } : {}),

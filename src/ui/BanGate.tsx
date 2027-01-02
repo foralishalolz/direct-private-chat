@@ -81,7 +81,6 @@ export default function BanGate({
               required
               minLength={10}
               maxLength={1500}
-              placeholder="Explain what happened"
               rows={4}
               value={text}
               onChange={(e) => set(e.target.value)}

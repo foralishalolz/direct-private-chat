@@ -1,6 +1,18 @@
 import { Bookmark, Heart } from './symbols';
 import { useEffect, useState } from 'react';
-import { Check, ChevronRight, ArchiveRestore, Users, UserRoundCheck, EyeOff, UserRoundMinus, Globe, MessageCircle, Phone, Image as Photo } from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  ArchiveRestore,
+  Users,
+  UserRoundCheck,
+  EyeOff,
+  UserRoundMinus,
+  Globe,
+  MessageCircle,
+  Phone,
+  Image as Photo,
+} from 'lucide-react';
 import { match, bubbleEffects, screenEffects, fonts, typefaces, type Person, type PhotoPolicy } from '@/lib/model';
 import { request } from './api';
 import { useApp } from './store';
@@ -9,12 +21,12 @@ import { cssName, ScreenEffect, InvisibleInk } from './Effects';
 import { EmojiText } from './Bubbles';
 
 const policies = {
-  everyone: ['Everyone', Globe, 'Anyone signed in, except blocked accounts.'],
-  contacts: ['My contacts', Users, 'People whose friend requests you’ve accepted, or who accepted yours.'],
-  except: ['My contacts except…', UserRoundMinus, 'Hide your photo from the contacts you select.'],
-  partner: ['My partner', Heart, 'Only your active Love Space partner. Without a match, only you can see it.'],
-  chosen: ['Only share with…', UserRoundCheck, 'Choose specific accounts, even if you aren’t friends.'],
-  none: ['Nobody', EyeOff, 'Hide your profile photo from all other users.'],
+  everyone: ['Everyone', Globe],
+  contacts: ['My contacts', Users],
+  except: ['My contacts except…', UserRoundMinus],
+  partner: ['My partner', Heart],
+  chosen: ['Only share with…', UserRoundCheck],
+  none: ['Nobody', EyeOff],
 } as const;
 export const audienceName = (mode?: PhotoPolicy['mode']) => policies[mode || 'everyone'][0];
 type Page = { close: () => void; back: () => void };
@@ -100,13 +112,6 @@ export function Audience({ close, back, circle = false }: Page & { circle?: bool
     >
       {!circle && (
         <>
-          <div className="audience-hero">
-            <Avatar person={user} size={60} />
-            <div>
-              <h3>Who can see my profile photo?</h3>
-              <small>Applies to chats, search, calls and profiles.</small>
-            </div>
-          </div>
           <div className="grouped choices">
             {(Object.keys(policies) as PhotoPolicy['mode'][]).map((key) => {
               const [title, I] = policies[key];
@@ -132,22 +137,13 @@ export function Audience({ close, back, circle = false }: Page & { circle?: bool
           </div>
         </>
       )}
-      <p className="setting-caption">
-        {circle
-          ? 'Select friends for your private Moments and stories. Choose Close Friends when posting.'
-          : policies[mode][2]}
-      </p>
       {choosing && (
         <>
           <div className="audience-selection">
             <b>{circle ? 'Friends' : mode === 'except' ? 'Exclude contacts' : 'Share with'}</b>
             <small>{ids.length} selected</small>
           </div>
-          <Search
-            value={q}
-            onChange={search}
-            placeholder={onlyFriends ? 'Search contacts' : 'Search name or @username'}
-          />
+          <Search value={q} onChange={search} label={onlyFriends ? 'Search contacts' : 'Search name or @username'} />
           <div className="grouped choices">
             {people.map((p) => (
               <button
@@ -167,11 +163,7 @@ export function Audience({ close, back, circle = false }: Page & { circle?: bool
               </button>
             ))}
           </div>
-          {!people.length && (
-            <p className="helper">
-              {loading ? 'Loading…' : q ? 'No matches' : onlyFriends ? 'No friends yet' : 'Search people'}
-            </p>
-          )}
+          {!people.length && <p>No results</p>}
         </>
       )}
       {error && (
@@ -344,7 +336,7 @@ export function Activity({ close, back, archive = false }: Page & { archive?: bo
                   ))}
                 </div>
               ) : (
-                <p className="setting-caption">No visible Moments here.</p>
+                <p className="setting-caption">No moments</p>
               )}
             </section>
           ))}

@@ -90,7 +90,7 @@ function ChoosePet() {
           if (!name.trim()) return;
           buzz(25);
           act(id, { op: 'adopt', species: creatures[selected].species, name: name.trim() });
-          toast('Welcome home, ' + name.trim() + '!');
+          toast(name.trim());
         }}
       >
         <label>
@@ -108,10 +108,7 @@ function ChoosePet() {
           Adopt Together
         </button>
       </form>
-      <p className="helper">
-        You and {firstName(people[id])} share one pet. Little visits help it grow. Taking a day off never costs
-        progress.
-      </p>
+
     </div>
   );
 }
@@ -262,7 +259,7 @@ function Home({ pet }: { pet: Pet }) {
           </b>
         )}
       </div>
-      <span className="toy-caption">Tap the ground to toss a toy, or stroke {pet.name} for a cuddle.</span>
+
       <div className="pet-about">
         <button onClick={() => show('rename')}>
           {pet.name}
@@ -307,7 +304,7 @@ function Home({ pet }: { pet: Pet }) {
       </div>
       <div className="team-care">
         <h3>Care together</h3>
-        <p>When you both do the same activity today, your pet earns a team bonus.</p>
+
         {[user, p].map((who) => (
           <div key={who.id}>
             <Avatar person={who} size={32} />

@@ -5,7 +5,7 @@ import { PackMessage } from './Packs';
 import { Picture } from './Picture';
 import { ChatVideo } from './Video';
 import { activeTouch } from '@/lib/connection';
-import { titles, isGame, matchStatus } from '@/lib/match';
+import { titles, isGame } from '@/lib/match';
 import { Gem, Stamp, RichEmoji } from './GlassEmoji';
 import type { Placements } from '@/lib/stickers';
 import { customStamp } from '@/lib/stickers';
@@ -213,7 +213,7 @@ function OpenOnce({ m, selfie }: { m: Letter; selfie: () => void }) {
   );
 }
 function Content({ m, space, selfie }: { m: Letter; space: (page?: string) => void; selfie: () => void }) {
-  const { chatId, room, act, user, posts, people, showPost, showPhoto, toast, showGames, now, send, buzz } = useApp();
+  const { chatId, room, act, user, posts, people, showPost, showPhoto, toast, now, send, buzz } = useApp();
   const bond = room(chatId).bond;
   if (m.kind === 'pack' && m.bundle) return <PackMessage m={m} />;
   if (m.kind === 'sticker' && m.sticker)
@@ -261,24 +261,7 @@ function Content({ m, space, selfie }: { m: Letter; space: (page?: string) => vo
     );
   }
   if (m.kind === 'match' && isGame(m.url)) {
-    const game = m.url,
-      match = room(chatId).matches?.[game];
-    return (
-      <button className="arcade-invite" onClick={() => showGames({ peer: chatId, game })}>
-        <img src={'/media/' + game + '.webp'} alt="" />
-        <span>
-          <b>{titles[game]}</b>
-          <Icon name="right" size={14} />
-        </span>
-        <small>
-          {match && match.id === m.id
-            ? match.status === 'waiting' && m.by !== user.id
-              ? 'Tap to accept'
-              : matchStatus(match, user.id, firstName(people[chatId]))
-            : 'Play again'}
-        </small>
-      </button>
-    );
+    return <span>{titles[m.url]}</span>;
   }
   if (m.kind === 'affection') {
     const t = activeTouch(bond, now),
@@ -348,11 +331,6 @@ function Content({ m, space, selfie }: { m: Letter; space: (page?: string) => vo
       <div className="request-card">
         <Heart size={31} fill="currentColor" />
         <b>Couple request</b>
-        <small>
-          {incoming
-            ? firstName(people[chatId]) + ' wants to share a Love Space with you.'
-            : 'Waiting for ' + firstName(people[chatId])}
-        </small>
         {incoming ? (
           <div>
             <button onClick={() => act(chatId, { op: 'decline', id: m.id })}>Decline</button>
@@ -366,14 +344,15 @@ function Content({ m, space, selfie }: { m: Letter; space: (page?: string) => vo
       </div>
     );
   }
-  if (m.kind === 'game' || m.kind === 'invite' || m.kind === 'pulse')
+  if (m.kind === 'game') return <span>{m.text}</span>;
+  if (m.kind === 'invite' || m.kind === 'pulse')
     return bond.active ? (
       <button
         className="bond-message"
-        onClick={() => space(m.kind === 'invite' ? 'Watch Together' : m.kind === 'game' ? m.url : undefined)}
+        onClick={() => space(m.kind === 'invite' ? 'Watch Together' : undefined)}
       >
         <span>
-          <Gem glyph={m.kind === 'invite' ? '🎬' : m.kind === 'game' ? '🎲' : '💓'} />
+          <Gem glyph={m.kind === 'invite' ? '🎬' : '💓'} />
         </span>
         {m.text}
         <ChevronRight size={18} />

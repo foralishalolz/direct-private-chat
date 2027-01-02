@@ -22,14 +22,9 @@ try {
   await p.goto('/');
   await button('Use light theme').tap();
   assert.equal(await p.locator('.entry-surface').getAttribute('data-tone'), 'pearl');
-  for (const n of ['Instants', 'Calls', 'Love Space', 'Games', 'Moments']) {
-    await click(n);
-    await p
-      .locator('#feature-image img')
-      .first()
-      .evaluate((img) => img.decode());
-    assert.equal(await button(n).getAttribute('aria-pressed'), 'true');
-  }
+  assert.equal(await p.locator('#feature-image, .welcome-inbox, [placeholder]').count(), 0);
+  assert.equal(await button('Games').count(), 0);
+  assert.equal(await button('Love Space').count(), 0);
   await click('Sign In');
   await p.waitForURL('**/login');
   await p.goBack();
@@ -51,10 +46,10 @@ try {
   const code = await p.getByLabel('One-time recovery code').inputValue();
   assert(code.length === 39);
   await click('Continue');
-  await p.locator('.welcome-inbox').waitFor();
-  await click('Profile');
+  await p.locator('.inbox-heading').waitFor();
+  await click('You');
   await click('Settings');
-  await p.getByPlaceholder('Search settings').fill('password');
+  await p.getByLabel('Search settings', { exact: true }).last().fill('password');
   await click('Password and security');
   await click('Account recovery');
   await input('current').waitFor();
@@ -81,7 +76,7 @@ try {
     data: { op: 'deleteAccount', password: replacement, confirmation: 'DELETE' },
   });
   assert(cleanup.ok());
-  console.log('Theme, feature gallery, history, signup, visibility, availability, rotation and reset passed.');
+  console.log('Theme, entry, history, signup, visibility, availability, rotation and reset passed.');
 } finally {
   await browser.close();
   await pool.query('delete from bkcho.accounts where username=$1', [username]);

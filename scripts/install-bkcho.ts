@@ -23,6 +23,7 @@ async function install() {
     throw Error('Use a direct or session-mode PostgreSQL connection.');
   const script = await readFile(resolve('supabase/migrations/20261213064503_bkcho_232_isolated_schema.sql'), 'utf8');
   const status=(await readFile(resolve('supabase/migrations/20261215120000_app_status.sql'),'utf8')).split('-- Grant access')[0];
+  const highlights = await readFile(resolve('supabase/migrations/20270102000100_keep_highlights.sql'), 'utf8');
   const recovery = await readFile(resolve('supabase/migrations/20261228220000_account_recovery.sql'), 'utf8');
   const groups = await readFile(resolve('supabase/migrations/20261215141500_group_chats.sql'), 'utf8');
   const explicit = await readFile(resolve('supabase/migrations/20261215141600_explicit_friendships.sql'), 'utf8');
@@ -48,6 +49,7 @@ async function install() {
       await tx.execute(sql.raw(groups));
       await tx.execute(sql.raw(explicit));
       await tx.execute(sql.raw(recovery));
+      await tx.execute(sql.raw(highlights));
       console.log('Checked existing BkCho tables, access controls and indexes.');
       return;
     }
@@ -67,6 +69,7 @@ async function install() {
     await tx.execute(sql.raw(groups));
     await tx.execute(sql.raw(explicit));
     await tx.execute(sql.raw(recovery));
+    await tx.execute(sql.raw(highlights));
     const result = await tx.execute(sql`select table_name from information_schema.tables where table_schema='bkcho'`);
     if (!tables.every((k) => result.rows.some((r) => r.table_name === k)))
       throw Error('Installation incomplete. Rolled back.');

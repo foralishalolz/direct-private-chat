@@ -2,7 +2,20 @@ import { playAlert } from './notification-audio';
 import { X } from './symbols';
 import { track } from './range';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
-import { AlarmClock, Check, ChevronDown, Headphones, MicOff, Pause, Captions, Video, Ellipsis, Speaker, Users, Volume2, VolumeX } from 'lucide-react';
+import {
+  AlarmClock,
+  Check,
+  ChevronDown,
+  Headphones,
+  MicOff,
+  Pause,
+  Captions,
+  Ellipsis,
+  Speaker,
+  Users,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { hasPhoto, duration, firstName, real, uid } from '@/lib/model';
 import { Avatar, Row, Sheet } from './UI';
 import { useApp, type CallState } from './store';
@@ -116,12 +129,17 @@ export default function Call({ call }: { call: CallState }) {
     end();
     toast('Reply sent');
   }
-  const audible = desk.notices?.Calls !== false && !desk.prefs[call.id]?.muted &&
+  const audible =
+    desk.notices?.Calls !== false &&
+    !desk.prefs[call.id]?.muted &&
     (!desk.prefs[call.id]?.folder || desk.prefs[call.id]?.folder === 'Messages');
   useEffect(() => {
     if (!incoming || !audible || desk.ringtone === false) return;
     let stop: (() => void) | undefined, timer: ReturnType<typeof setInterval> | undefined;
-    const play = () => { stop?.(); stop = playAlert('ring'); };
+    const play = () => {
+      stop?.();
+      stop = playAlert('ring');
+    };
     const refresh = () => {
       clearInterval(timer);
       stop?.();
@@ -149,7 +167,7 @@ export default function Call({ call }: { call: CallState }) {
         signal: { to: p.id, call: call.sid, type: 'reject', data: '' },
       }).catch(() => {});
     update((d) => {
-      d.calls = d.calls.filter(item => item.id !== call.sid);
+      d.calls = d.calls.filter((item) => item.id !== call.sid);
       d.calls.unshift({
         id: call.sid,
         person: call.id,
@@ -192,7 +210,9 @@ export default function Call({ call }: { call: CallState }) {
       .catch(() => {});
   }
   const finishCall = useEffectEvent(end);
-  const ring = useEffectEvent(() => { if (audible && !document.hidden && desk.vibration !== false) buzz(130); });
+  const ring = useEffectEvent(() => {
+    if (audible && !document.hidden && desk.vibration !== false) buzz(130);
+  });
   const removeLine = useEffectEvent(() => changeCall({ ...call, additional: undefined }));
   useEffect(() => {
     if (status === 'Connected' && !started.current) started.current = Date.now();
@@ -225,9 +245,7 @@ export default function Call({ call }: { call: CallState }) {
       case 'Speaker':
         audioMenu();
         break;
-      case 'Video':
-        void share.camera();
-        break;
+
       case 'Mute':
         mute(!muted);
         break;
@@ -253,7 +271,6 @@ export default function Call({ call }: { call: CallState }) {
   }
   const actions = [
     { label: 'Speaker', icon: volume ? <Volume2 fill="currentColor" /> : <VolumeX />, on: !!output || audio },
-    { label: 'Video', icon: <Video fill="currentColor" />, disabled: !share.ready || share.busy || !!share.session },
     { label: 'Mute', icon: <MicOff />, on: muted },
     { label: 'More', icon: <Ellipsis strokeWidth={3.5} /> },
     { label: 'End', icon: <Icon name="Phone" /> },
@@ -405,7 +422,6 @@ export default function Call({ call }: { call: CallState }) {
                   <button
                     key={a.label}
                     aria-label={a.label === 'End' ? 'End Call' : a.label}
-                    disabled={a.disabled}
                     className={a.label === 'End' ? 'hangup' : ''}
                     aria-pressed={a.on}
                     onClick={() => {
@@ -441,7 +457,7 @@ export default function Call({ call }: { call: CallState }) {
                 }}
               >
                 <input
-                  placeholder="Custom message"
+                  aria-label="Custom message"
                   value={reply}
                   maxLength={600}
                   onChange={(e) => write(e.target.value)}

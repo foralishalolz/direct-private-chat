@@ -35,7 +35,7 @@ import type { ArenaTarget, ArenaAction } from '@/lib/match';
 import { receiveInk, clearInkState } from './stream';
 import { TextOutbox, durableMessage, preserveSendOrder } from './outbox';
 
-export const tabs = ['Messages', 'Moments', 'Phone', 'Profile'] as const;
+export const tabs = ['Moments', 'Phone', 'COM', 'Messages', 'Profile'] as const;
 export type Tab = (typeof tabs)[number];
 export type Finder = {
   title: string;

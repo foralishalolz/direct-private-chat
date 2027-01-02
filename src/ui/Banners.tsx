@@ -59,17 +59,10 @@ export const bannerLabels = {
   none: 'Only me',
 };
 export function BannerPrivacy({ back, close }: Page) {
-  const { user, auth, desk, toast } = useApp();
+  const { user, auth, toast } = useApp();
   const [value, choose] = useState<BannerMode>(user.bannerMode || 'account'),
     [saving, wait] = useState(false),
     [issue, fail] = useState('');
-  const descriptions = {
-    account: desk.privateAccount ? 'Private account · Your friends.' : 'Public account · Everyone on BitChat.',
-    everyone: 'Everyone signed in, even if your account is private.',
-    contacts: 'Only your BitChat friends.',
-    partner: 'Only your current Love Space partner.',
-    none: 'Keep your banners hidden from others.',
-  };
   return (
     <Sheet title="Profile banner privacy" className="glass-page" back={back} close={close} large>
       <div className="grouped card-policy">
@@ -80,16 +73,12 @@ export function BannerPrivacy({ back, close }: Page) {
               <I size={21} />
               <span>
                 <b>{bannerLabels[mode]}</b>
-                <small>{descriptions[mode]}</small>
               </span>
               {mode === value && <Check size={22} />}
             </button>
           );
         })}
       </div>
-      <p className="setting-caption">
-        Links added separately under Edit profile stay public. Blocked accounts can’t open your banners.
-      </p>
       {!!issue && (
         <p role="alert" className="danger">
           {issue}
@@ -414,10 +403,10 @@ function BannerForm({
       wait(false);
     }
   }
-  const field = (label: string, v: string, change: (s: string) => void, max = 90, ph = '') => (
+  const field = (label: string, v: string, change: (s: string) => void, max = 90) => (
     <label className="glass-field">
       {label}
-      <input placeholder={ph} value={v} autoComplete="off" maxLength={max} onChange={(e) => change(e.target.value)} />
+      <input aria-label={label} value={v} autoComplete="off" maxLength={max} onChange={(e) => change(e.target.value)} />
     </label>
   );
   return (
@@ -520,11 +509,7 @@ function BannerForm({
         {kind === 'image' && (
           <>
             {field('Image description', title, set)}
-            {field('Caption', subtitle, sub, 140, 'Optional')}
-            <small>
-              Drag to reposition, or adjust using the sliders. Only you can open the stored original. Older banners can
-              be reframed within their saved crop.
-            </small>
+            {field('Caption', subtitle, sub, 140)}
           </>
         )}
         {kind === 'music' && (
@@ -629,13 +614,13 @@ function BannerForm({
                     </button>
                   </>
                 )}
-                {field('Music link', url, link, 512, 'https://…')}
+                {field('Music link', url, link, 512)}
               </>
             )}
             <small>Audio clips · Up to 30 seconds</small>
             {field('Song title', title, set)}
             {field('Artist', subtitle, sub, 140)}
-            {!!audio && field('Full song link (optional)', url, link, 512, 'https://…')}
+            {!!audio && field('Full song link (optional)', url, link, 512)}
           </>
         )}
         {kind === 'social' && (
@@ -657,14 +642,8 @@ function BannerForm({
               </select>
             </label>
             {platform === 'Other' && field('Platform name', title, set)}
-            {field(
-              platform === 'Other' ? 'Profile link' : 'Username or link',
-              url,
-              link,
-              512,
-              platform === 'Other' ? 'https://…' : '@username',
-            )}
-            {field('Display text', subtitle, sub, 140, 'Optional')}
+            {field(platform === 'Other' ? 'Profile link' : 'Username or link', url, link, 512)}
+            {field('Display text', subtitle, sub, 140)}
           </>
         )}
         {kind === 'prompt' && (

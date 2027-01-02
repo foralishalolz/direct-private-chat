@@ -125,19 +125,6 @@ function Preferences() {
                 : available.repair
                   ? 'Reconnect'
                   : 'Off';
-  const explanation = noCookie
-    ? 'Allow site data to connect this device.'
-    : !supported
-      ? 'Use a browser that supports Web Push. On iPhone, use Safari → Share → Add to Home Screen, then open the app from its icon.'
-      : !user.registered
-        ? 'Sign in to receive messages and calls on this device.'
-        : blocked
-          ? 'Open browser site settings → Notifications → Allow. Also check that your phone allows notifications from this browser.'
-          : available && !available.key
-            ? 'Push delivery is unavailable. In-app alerts still work.'
-            : enabled
-              ? 'Messages and calls can reach this device when the app is closed.'
-              : 'Turn on alerts for messages and calls, then choose Allow when prompted.';
   return (
     <div className="notice-prefs">
       <div className="grouped device-notices">
@@ -173,7 +160,7 @@ function Preferences() {
           </Row>
         )}
       </div>
-      <p className="helper">{explanation}</p>
+
       {detail && (
         <p role="status" className="helper danger">
           {detail}
@@ -208,13 +195,6 @@ function Preferences() {
               </button>
             ))}
           </div>
-          <p className="helper">
-            {choice === 'full'
-              ? 'All devices can show names and message text. View-once and disappearing content stay hidden.'
-              : choice === 'sender'
-                ? 'Show who contacted you and hide message text on all devices.'
-                : 'Show only the type of alert on all devices.'}
-          </p>
         </>
       )}
       <h4>Sounds & vibration</h4>
@@ -264,9 +244,7 @@ function Preferences() {
           </Row>
         ))}
       </div>
-      <p className="helper">
-        Tap a sound icon to listen. When the app is closed, your phone controls the notification tone and vibration.
-      </p>
+
       <h4>In the app</h4>
       <div className="grouped">
         {(
@@ -316,13 +294,10 @@ function Preferences() {
               />
             }
           >
-            {v === 'Together' ? 'Love Space' : v}
+            {v === 'Together' ? 'Partner' : v}
           </Row>
         ))}
       </div>
-      <p className="helper">
-        Muted and archived chats stay quiet. These preferences apply to your in-app alerts and push notifications.
-      </p>
     </div>
   );
 }
@@ -335,20 +310,8 @@ export default function Notifications({
   back?: () => void;
   initialSettings?: boolean;
 }) {
-  const {
-    desk,
-    notices,
-    open,
-    update,
-    now,
-    people,
-    displayName,
-    showGames,
-    find,
-    friendRequests,
-    newNotice,
-    groupAlerts,
-  } = useApp();
+  const { desk, notices, open, update, now, people, displayName, find, friendRequests, newNotice, groupAlerts } =
+    useApp();
   const [prefs, settings] = useState(initialSettings);
   const [filter, select] = useState<'All' | 'Unread' | 'Calls'>('All');
   const visible = notices.filter(
@@ -387,7 +350,6 @@ export default function Notifications({
         </span>
         <span>
           <strong>Push notifications</strong>
-          <small>Messages, calls, previews & sounds</small>
         </span>
         <Icon name="right" size={14} />
       </button>
@@ -474,7 +436,7 @@ export default function Notifications({
                     d.seenAlerts = [...(d.seenAlerts || []), n.key].slice(-300);
                   });
                   close();
-                  if (n.game) showGames({ game: n.game, peer: n.peer });
+                  if (n.game) find({ title: 'Find People', mode: 'both', profileId: n.peer });
                   else open(n.peer);
                 }}
               >
@@ -511,7 +473,7 @@ export default function Notifications({
         })}
       </div>
       {!visible.length && !pending && (
-        <Empty text={filter === 'Calls' ? 'No missed calls' : 'You’re all caught up'} icon={<AlertIcon size={44} />} />
+        <Empty text={filter === 'Calls' ? 'No missed calls' : 'No notifications'} icon={<AlertIcon size={44} />} />
       )}
     </Sheet>
   );

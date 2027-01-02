@@ -23,6 +23,7 @@ export const groupIcons = [
   '🏡',
   '🌈',
   '💎',
+  '👥',
 ] as const;
 export const reactions = ['❤️', '😂', '👍', '🔥', '😢', '👀'] as const;
 export type Role = 'owner' | 'admin' | 'member' | 'invited';

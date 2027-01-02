@@ -157,7 +157,7 @@ export function PhotoGrid({
             </button>
           </div>
           <input
-            placeholder="Add a caption"
+            aria-label="Add a caption"
             maxLength={5000}
             value={batchText}
             disabled={busy}

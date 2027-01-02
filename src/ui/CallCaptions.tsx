@@ -308,7 +308,6 @@ export function Transcript({ cc, name }: { cc: ReturnType<typeof useCallCaptions
               >
                 <input
                   aria-label="Type a caption"
-                  placeholder="Type a caption"
                   maxLength={500}
                   value={text}
                   onChange={(e) => type(e.target.value)}

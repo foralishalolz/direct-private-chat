@@ -160,11 +160,7 @@ export function ThemePicker({ back, close }: { back: () => void; close: () => vo
                 <span>Share with {people[id].name}</span>
                 <Switch label="Share theme" on={sharing} toggle={() => setSharing(!sharing)} />
               </div>
-              <p className="helper">
-                {sharing
-                  ? 'Either partner can change the shared look. A personal theme takes priority.'
-                  : 'Only your view changes.'}
-              </p>
+
               {!sharing && bond.appearance && (
                 <button
                   className="blue"

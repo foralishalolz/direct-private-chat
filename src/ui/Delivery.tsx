@@ -183,8 +183,7 @@ export function Delivery({
             </button>
           </div>
           <p className="helper">
-            {Intl.DateTimeFormat().resolvedOptions().timeZone} · Delivery runs every minute. Manage scheduled messages
-            under Send later in Chat options.
+            {Intl.DateTimeFormat().resolvedOptions().timeZone}
           </p>
           <button disabled={!canSchedule || busy} type="submit" className="primary">
             <CalendarClock size={18} />

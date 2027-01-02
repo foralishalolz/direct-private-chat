@@ -143,20 +143,10 @@ export function Notebook({ initial, peer, close }: { initial: Kind; peer?: strin
             ))}
           </select>
         )}
-        <p className="helper">
-          {
-            {
-              note: 'Private until shared.',
-              live: 'Shared with both of you.',
-              later: 'Scheduled in your local time.',
-              capsule:
-                'A surprise for ' + (people[recipient]?.name || 'a friend') + '. Sealed until the time you choose.',
-            }[kind]
-          }
-        </p>
+
         <textarea
           value={body}
-          placeholder={timed ? 'Write a message…' : 'Add a quick note, list or plan…'}
+          aria-label={timed ? 'Write a message…' : 'Add a quick note, list or plan…'}
           maxLength={4900}
           onChange={(e) => write(e.target.value)}
         />

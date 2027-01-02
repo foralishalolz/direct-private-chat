@@ -12,8 +12,7 @@ export function SessionScreen() {
       <div className="session-symbol">
         <LockKeyhole size={35} />
       </div>
-      <h2>Welcome back</h2>
-      <p>Sign in to reopen your private conversations.</p>
+
       <button className="primary" onClick={() => setRegister(true)}>
         Sign In
       </button>
@@ -26,7 +25,7 @@ export function SessionScreen() {
 export function CookieHelp() {
   return (
     <p className="helper storage-help">
-      Open bitchat in a separate tab and allow site data to save your account.{' '}
+
       <a className="blue" href="/" target="_blank" rel="noopener">
         Open app <ExternalLink size={13} />
       </a>
@@ -121,7 +120,7 @@ export function DeviceBridge() {
     find(null);
     showPost('');
     showStory('');
-    if (game && isGame(game)) showGames({ peer, game });
+    if (game && isGame(game) && room(peer).bond.active) find({ title:'Find People',mode:'both',profileId:peer });
     else {
       showGames(null);
       open(peer);

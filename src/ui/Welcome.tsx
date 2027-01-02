@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowRight, Download, Moon, Sun, UsersRound } from 'lucide-react';
-import { Showcase } from './Showcase';
+import { ArrowRight, Download, Moon, Sun } from 'lucide-react';
+
 import { AccountForm, type AccountMode } from './AccountForm';
 import { request } from './api';
 
@@ -133,10 +133,6 @@ export function Landing({ mode: initial, issue, mail }: WelcomeProps) {
       </div>
       <div className="landing full scroll" inert={!!mode}>
         <header className="brand-row">
-          <span className="wordmark">
-            <img width="42" height="42" src="/app-192.png" alt="" />
-            bitchat
-          </span>
           <div className="top-tools">
             {install && (
               <button
@@ -166,14 +162,8 @@ export function Landing({ mode: initial, issue, mail }: WelcomeProps) {
         </header>
         <div className="entry-hero">
           <div className="welcome-copy">
-            <div className="kicker">
-              <UsersRound aria-hidden size={18} /> For couples &amp; friends
-            </div>
-            <h1>
-              Close, even
-              <br />
-              <em>miles apart.</em>
-            </h1>
+            <BrandMark />
+            <h1>bitchat</h1>
             <form
               className="home-actions"
               id="account-actions"
@@ -193,10 +183,8 @@ export function Landing({ mode: initial, issue, mail }: WelcomeProps) {
               </button>
             </form>
           </div>
-          <Showcase ready={ready} />
         </div>
         <footer className="welcome-footer">
-          <span>© 2026 bitchat</span>
           <a
             href="/forgot-password"
             onClick={(event) => {

@@ -142,7 +142,7 @@ export default function Together({ close }: { close: () => void }) {
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="Paste Instagram Reel link"
+            aria-label="Paste Instagram Reel link"
             type="url"
             required
           />
@@ -255,9 +255,7 @@ export default function Together({ close }: { close: () => void }) {
             </button>
           </div>
         )
-      ) : (
-        <p className="helper">Public Reels open in Instagram’s player. You each control your own playback.</p>
-      )}
+      ) : null}
       <div className="emotion-row">
         {['❤️', '🔥', '😂', '🥹', '🍿'].map((icon) => (
           <button

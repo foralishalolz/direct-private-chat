@@ -2,14 +2,24 @@ import { Plus } from './symbols';
 import { Bin } from './icons';
 import { RecentList } from './RecentList';
 import { useState } from 'react';
-import { Info, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Star } from 'lucide-react';
+import {
+  CalendarClock,
+  Heart,
+  Ellipsis,
+  Phone as Handset,
+  Info,
+  PhoneCall,
+  PhoneIncoming,
+  PhoneMissed,
+  PhoneOutgoing,
+  Star,
+} from 'lucide-react';
 import { clock, dayLabel, duration, firstName, real, stamp } from '@/lib/model';
 import { useApp } from './store';
-import { Avatar, Circle, Empty, PersonRow, Row, Search, Segments, Sheet, useCallContacts } from './UI';
+import { Avatar, Circle, Empty, PersonRow, Row, Search, Sheet, useCallContacts } from './UI';
 import { Icon } from './icons';
 import './phone.css';
 
-const options = ['Recents', 'Friends'] as const;
 function CallDetail({ id, close }: { id: string; close: () => void }) {
   const { desk, people, open, update, now, startCall, displayName } = useApp(),
     p = people[id],
@@ -92,14 +102,14 @@ function CallDetail({ id, close }: { id: string; close: () => void }) {
     </Sheet>
   );
 }
-function Recents() {
+function Recents({ favourites }: { favourites: boolean }) {
   const { people, desk, find, startCall, update, toast, now, blockedIds, displayName, folder } = useApp(),
     [info, details] = useState(''),
     [missed, select] = useState(false);
   const contacts = useCallContacts('');
   const known = new Set(contacts.map((p) => p.id));
   const favorites = desk.favorites.filter((id) => known.has(id));
-  const visible = favorites.length ? favorites : contacts.slice(0, 8).map((p) => p.id);
+  const visible = favorites;
   const list = desk.calls.filter(
     (c) =>
       people[c.person] &&
@@ -124,10 +134,10 @@ function Recents() {
     });
   return (
     <>
-      {visible.length ? (
+      {favourites ? (
         <>
           <div className="phone-label">
-            <h3>{favorites.length ? 'Favorites' : 'Quick call'}</h3>
+            <h3>Favourites</h3>
             <button aria-label="Add favorite" onClick={pick}>
               <Plus size={21} strokeWidth={2.4} />
             </button>
@@ -150,7 +160,7 @@ function Recents() {
         </>
       ) : null}
       <div className="phone-label">
-        <h3>{missed ? 'Missed' : list.length ? dayLabel(list[0].at, now) : 'Recents'}</h3>
+        <h3>{missed ? 'Missed' : 'Recent'}</h3>
         {!!desk.calls.length && <button onClick={() => select(!missed)}>{missed ? 'Show all' : 'Missed'}</button>}
       </div>
       {!!list.length && (
@@ -167,6 +177,7 @@ function Recents() {
                   <Avatar person={people[c.person]} size={47} />
                   <div>
                     <b className={c.type === 'missed' ? 'danger' : ''}>{displayName(c.person)}</b>
+                    {people[c.person].username && <span className="recent-handle">@{people[c.person].username}</span>}
                     <small>
                       {c.type === 'missed' ? (
                         <PhoneMissed size={14} />
@@ -215,7 +226,7 @@ function Friends() {
   const list = useCallContacts(q);
   return (
     <div className="phone-users">
-      <Search value={q} onChange={set} placeholder="Search friends" />
+      <Search value={q} onChange={set} label="Search friends" />
       {list.map((p) => (
         <PersonRow key={p.id} p={p} select={() => open(p.id)} call={() => startCall(p.id)} />
       ))}
@@ -224,23 +235,128 @@ function Friends() {
   );
 }
 export default function Phone() {
-  const [section, select] = useState<(typeof options)[number]>('Recents');
-  const { find } = useApp();
+  const [section, select] = useState<'recent' | 'friends' | 'favourites'>('recent');
+  const [peer, schedule] = useState('');
+  const [when, setWhen] = useState('');
+  const { find, desk, update, people, now } = useApp();
+  const call = () => find({ title: 'New call', mode: 'call' });
+  const time = new Date(when).getTime();
+  const reminders = (desk.reminders || []).filter((v) => people[v.id] && v.at > now);
   return (
     <div className="scroll full padded-page phone-page">
-      <div className="title-line">
-        <h1>Calls</h1>
-        <Circle label="Search people" onClick={() => find({ title: 'Friends', mode: 'both', callContacts: true })}>
-          <Icon name="search" size={23} />
+      <div className="toolbar">
+        <Circle
+          label="Call contacts"
+          aria-pressed={section === 'friends'}
+          onClick={() => select(section === 'friends' ? 'recent' : 'friends')}
+        >
+          <Ellipsis size={24} />
         </Circle>
-        <Circle label="New call" onClick={() => find({ title: 'New Call', mode: 'call' })}>
-          <PhoneCall size={20} fill="currentColor" />
+        <span className="flex1" />
+        <Circle label="New call" onClick={call}>
+          <Handset size={21} />
+          <Plus size={13} className="phone-plus" />
         </Circle>
       </div>
-      <Segments options={options} value={section} onChange={select} />
+      <h1>Calls</h1>
+      <div className="phone-shortcuts">
+        <button onClick={call}>
+          <i>
+            <PhoneCall />
+          </i>
+          Call
+        </button>
+        <button
+          onClick={() =>
+            find({
+              title: 'Schedule call',
+              mode: 'select',
+              callContacts: true,
+              select: (id) => {
+                schedule(id);
+                setWhen('');
+              },
+            })
+          }
+        >
+          <i>
+            <CalendarClock />
+          </i>
+          Schedule
+        </button>
+        <button
+          aria-pressed={section === 'favourites'}
+          onClick={() => select(section === 'favourites' ? 'recent' : 'favourites')}
+        >
+          <i>
+            <Heart />
+          </i>
+          Favourites
+        </button>
+      </div>
+      {!!reminders.length && (
+        <div className="lilac-list">
+          {reminders.map((v) => (
+            <button
+              key={v.id}
+              onClick={() => {
+                schedule(v.id);
+                const date = new Date(v.at);
+                setWhen(new Date(v.at - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+              }}
+            >
+              <CalendarClock />
+              {people[v.id].name} ·{' '}
+              {new Date(v.at).toLocaleString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              })}
+            </button>
+          ))}
+        </div>
+      )}
       <div key={section} className="phone-section">
-        {section === 'Recents' ? <Recents /> : <Friends />}
+        {section === 'friends' ? <Friends /> : <Recents favourites={section === 'favourites'} />}
       </div>
+      {peer && people[peer] && (
+        <Sheet title="Call reminder" close={() => schedule('')}>
+          <div className="form-block">
+            <h3>@{people[peer].username}</h3>
+            <label>
+              Date and time
+              <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+            </label>
+            <button
+              className="primary"
+              disabled={!(time > now)}
+              onClick={() => {
+                if (time <= Date.now()) return;
+                update((d) => {
+                  d.reminders = [...(d.reminders || []).filter((v) => v.id !== peer), { id: peer, at: time }];
+                });
+                schedule('');
+              }}
+            >
+              Save reminder
+            </button>
+            {reminders.some((v) => v.id === peer) && (
+              <button
+                className="danger secondary"
+                onClick={() => {
+                  update((d) => {
+                    d.reminders = d.reminders?.filter((v) => v.id !== peer);
+                  });
+                  schedule('');
+                }}
+              >
+                Remove reminder
+              </button>
+            )}
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }

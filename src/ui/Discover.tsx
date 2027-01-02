@@ -307,7 +307,7 @@ export default function Discover() {
     <Sheet title={showDiscovery ? 'Find People' : 'People'} className="discover-layer" large close={close}>
       <div className="discover-top">
         <Search
-          placeholder="Search name or @username"
+          label="Search name or @username"
           value={q}
           onChange={(v) => {
             input(v);
@@ -396,7 +396,7 @@ export default function Discover() {
       ) : (
         <div className="pending-list">
           <FriendsPanel pending inspect={(p) => choose(p, 'contact')} />
-          {!!pending.length && <h4>Love Space requests</h4>}
+          {!!pending.length && <h4>Couple requests</h4>}
           {!pending.length && !friendships.some((f) => !f.accepted) && (
             <Empty icon={<UsersRound size={43} />} text="No pending requests" />
           )}

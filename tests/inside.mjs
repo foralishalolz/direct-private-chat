@@ -56,11 +56,14 @@ try {
   const p = await page(a),
     q = await page(b);
   await p.goto('/?pair=' + b.id);
-  await click(p, 'Send Love Space Request');
+  await p.getByRole('button', { name: 'Pair up', exact: true }).waitFor();
+  assert.equal(await p.getByRole('button', { name: /^(Play|Love Space)$/ }).count(), 0);
+  await click(p, 'Pair up');
   await eventually(async () => (await live(b.c)).rooms[a.id]?.letters.some((l) => l.kind === 'request'));
   assert(!(await live(b.c)).rooms[a.id].bond.active);
   await q.goto('/');
-  await click(q, 'Love Space');
+  await click(q, 'You');
+  await click(q, 'Partner');
   await click(q, 'Invite partner');
   await q.locator('svg.connect-qr').waitFor();
   await q.getByRole('dialog').last().getByRole('button', { name: 'Back', exact: true }).click();
@@ -68,6 +71,8 @@ try {
   await q.locator('.pair-list button').first().click();
   await click(q, 'Accept Couple Request');
   await eventually(async () => (await live(a.c)).rooms[b.id]?.bond.active);
+  await q.goto('/?pair=' + a.id);
+  for (const name of ['Play', 'Love Space']) await q.getByRole('button', { name, exact: true }).waitFor();
   console.log('Friend QR, invite link, short code and explicit two-way pairing passed.');
   await p.goto('/');
   await click(p, 'Moments');
@@ -131,7 +136,45 @@ try {
   await click(q, 'Moments');
   await click(q, 'Clips');
   await q.waitForFunction(() => document.querySelector('.post-card video')?.videoWidth === 160);
+  const otherId = randomUUID();
+  await post(a.c, 'sync', {
+    op: 'publish',
+    post: { id: otherId, pic: moment.pic, story: true, audience: 'friends', text: 'Another frame', place: '' },
+  });
+  await q.reload();
+  await q.locator('.story-tile').nth(1).getByRole('button').click();
+  const caption = q.locator('.story-caption');
+  await caption.getByText('Clip check').waitFor();
+  await q.locator('.story-frame').dispatchEvent('wheel', { deltaY: 120 });
+  await caption.getByText('Another frame').waitFor();
+  await click(q, 'Close story');
+  await post(a.c, 'sync', { op: 'moment', id: otherId, change: 'delete' });
+  await p.locator('.story-tile').first().getByRole('button').first().click();
+  await click(p.locator('.story-view'), 'Add to Highlights');
+  await eventually(async () => (await live(b.c)).moments.some((m) => m.id === moment.id && m.highlighted));
+  await click(p, 'Close story');
+  await click(p, 'You');
+  await p.locator('.profile-counts button').filter({ hasText: 'Highlight' }).getByText('1', { exact: true }).waitFor();
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    const old = Date.now() - 3 * 86400000;
+    await db.query("update bkcho.moments set created=$2,post=jsonb_set(post,'{at}',to_jsonb($2::bigint)) where id=$1", [
+      moment.id,
+      old,
+    ]);
+    const aged = await db.query('update bkcho.media set created=$2 where id=$1', [moment.pic.split('/').pop(), old]);
+    assert.equal(aged.rowCount, 1);
+    await db.query('select bkcho.prune_images()');
+    assert((await live(b.c)).moments.some((m) => m.id === moment.id && m.highlighted));
+    assert.equal((await b.c.get(moment.pic)).status(), 200);
+    assert.equal((await c.c.get(moment.pic)).status(), 404);
+    assert.equal((await b.c.get(moment.video)).status(), 200);
+    console.log('Three-day-old highlight, media cleanup and original audience passed.');
+  } finally {
+    await db.end();
+  }
   await post(a.c, 'sync', { op: 'moment', id: moment.id, change: 'delete' });
+  assert.equal((await b.c.get(moment.pic)).status(), 404);
   assert.equal((await b.c.get(moment.video)).status(), 404);
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   try {
@@ -151,7 +194,7 @@ try {
   }
   const calls = await page(a);
   await calls.goto('/');
-  await click(calls, 'Phone');
+  await click(calls, 'Calls');
   const rows = calls.locator('.recent-window .recent-item');
   await rows.first().waitFor();
   assert((await rows.count()) < 30);
@@ -163,7 +206,7 @@ try {
   await last.waitFor();
   assert((await rows.count()) < 30);
   assert.equal(await last.locator('.avatar .initials').innerText(), 'S');
-  await click(calls, 'Profile');
+  await click(calls, 'You');
   await click(calls, 'Settings');
   const dl = calls.waitForEvent('download');
   await click(calls, 'Export profile data');

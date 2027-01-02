@@ -54,7 +54,7 @@ function People({
       <div className="arcade-subheading">
         <h3>Challenge a friend</h3>
       </div>
-      <Search placeholder="Search name or @username" value={q} onChange={search} />
+      <Search label="Search name or @username" value={q} onChange={search} />
       <div className="person-list">
         {list.map((p) => {
           const active = room(p.id).matches?.[game];

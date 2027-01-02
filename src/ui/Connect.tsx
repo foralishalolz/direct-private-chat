@@ -9,8 +9,7 @@ import { useApp } from './store';
 // Lookup only. A friend must still send and the recipient must accept a request.
 const code = (id: string) => id.replaceAll('-', '').slice(0, 10).toUpperCase();
 export default function Connect() {
-  const { pairWith, setPairWith, friendships, blockedIds, user, room, rooms, people, find, open, setOpenSpace, toast } =
-    useApp();
+  const { pairWith, setPairWith, friendships, blockedIds, user, room, rooms, people, find, toast } = useApp();
   const [qr, show] = useState(false),
     [query, search] = useState(''),
     [copied, copy] = useState(false);
@@ -42,7 +41,7 @@ export default function Connect() {
     return (
       <Sheet title="Invite partner" close={close} back={() => show(false)}>
         <div className="invite-card">
-          <QRCodeSVG className="connect-qr" value={url} size={196} marginSize={4} title="Love Space QR code" />
+          <QRCodeSVG className="connect-qr" value={url} size={196} marginSize={4} title="Partner QR code" />
           <h3>@{user.username}</h3>
           <button
             className="secondary code-copy"
@@ -62,7 +61,7 @@ export default function Connect() {
             className="primary"
             onClick={async () => {
               try {
-                if (navigator.share) await navigator.share({ title: 'Love Space', url });
+                if (navigator.share) await navigator.share({ title: 'Partner', url });
                 else {
                   await navigator.clipboard.writeText(url);
                   toast('Link copied');
@@ -79,7 +78,7 @@ export default function Connect() {
     );
   if (real(pairWith))
     return (
-      <Sheet title="Love Space" back={back} close={close}>
+      <Sheet title="Partner" back={back} close={close}>
         {selected ? (
           <>
             <div className="pair-focus">
@@ -101,7 +100,7 @@ export default function Connect() {
       </Sheet>
     );
   return (
-    <Sheet title="Love Space" close={close} className="connect-panel">
+    <Sheet title="Partner" close={close} className="connect-panel">
       <button className="invite-link" onClick={() => show(true)}>
         <Heart size={24} />
         <b>Invite partner</b>
@@ -133,10 +132,7 @@ export default function Connect() {
               )
             }
             onClick={() => {
-              if (!room(id).bond.active) return setPairWith(id);
-              close();
-              setOpenSpace(id);
-              open(id);
+              setPairWith(id);
             }}
           >
             {people[id].name}

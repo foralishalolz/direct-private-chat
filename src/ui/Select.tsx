@@ -53,7 +53,7 @@ export function Selection({ messages, close }: { messages: Letter[]; close: () =
   if (forward)
     return (
       <Sheet title="Forward to" close={close} back={() => pick(false)}>
-        <Search value={q} onChange={search} placeholder="Name or username" />
+        <Search value={q} onChange={search} label="Name or username" />
         {list.map((p) => (
           <PersonRow key={p.id} p={p} select={() => void share(p.id)} />
         ))}

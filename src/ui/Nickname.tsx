@@ -36,7 +36,6 @@ export function NicknameEditor({ peer, close, back }: { peer: string; close: () 
             aria-label="Nickname"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={person.name}
             maxLength={40}
             autoComplete="off"
           />
@@ -46,7 +45,7 @@ export function NicknameEditor({ peer, close, back }: { peer: string; close: () 
             </button>
           )}
         </div>
-        <p className="helper">Only you see this nickname in your conversations.</p>
+
         <button className="primary" type="submit" disabled={value === original}>
           Save
         </button>

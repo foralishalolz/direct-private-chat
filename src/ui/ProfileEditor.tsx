@@ -178,7 +178,7 @@ export function ProfileEditor({ close, initial }: { close: () => void; initial?:
       </Sheet>
     );
   if (field) {
-    const [title, max, hint] = fields[field];
+    const [title, max] = fields[field];
     return (
       <Sheet
         key={field}
@@ -233,7 +233,7 @@ export function ProfileEditor({ close, initial }: { close: () => void; initial?:
                     <input
                       autoFocus={!i}
                       autoCapitalize="none"
-                      placeholder="https://"
+                      aria-label={'Link ' + (i + 1)}
                       maxLength={max}
                       inputMode="url"
                       value={link}
@@ -284,7 +284,7 @@ export function ProfileEditor({ close, initial }: { close: () => void; initial?:
               </span>
             </label>
           )}
-          {hint && <p>{hint}</p>}
+
           {issue && (
             <p role="alert" className="danger">
               {issue}

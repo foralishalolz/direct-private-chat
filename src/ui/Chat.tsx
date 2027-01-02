@@ -119,7 +119,6 @@ function ChatHeader({ info, live }: { info: () => void; live: ReactNode }) {
             enterKeyHint="search"
             ref={field}
             type="search"
-            placeholder={searching ? 'Search messages' : 'Search'}
             aria-label="Search conversation"
             value={query}
             onChange={(e) => change(e.target.value)}
@@ -696,7 +695,6 @@ export default function Chat({ couple }: { couple: (initial: string, close: () =
                 rows={1}
                 className={'face-' + cssName(font)}
                 readOnly={attachment?.voice != null}
-                placeholder={attachment?.voice != null ? 'Voice note' : attachment ? 'Add a caption' : 'Message'}
                 aria-label="bitchat"
                 onFocus={() => emoji(false)}
                 maxLength={5000}

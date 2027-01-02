@@ -17,6 +17,7 @@ export type ProfileBanner = {
   crop?: { zoom: number; x: number; y: number };
 };
 export type Person = {
+  friendCount?: number;
   profileBanners?: ProfileBanner[];
   details?: Details;
   activeMs?: number;

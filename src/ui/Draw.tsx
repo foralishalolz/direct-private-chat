@@ -499,7 +499,7 @@ export function Drawing({ id, active, close, join }: Props) {
               </label>
             )}
             <div className="tool-meta">
-              <strong>{tool === 'Emoji' ? (placedArt(stamp) ? 'Tap to stamp' : 'Emoji trail') : tool}</strong>
+              <strong>{tool === 'Emoji' ? (placedArt(stamp) ? 'Stamp' : 'Emoji trail') : tool}</strong>
               <input
                 type="range"
                 style={track(size, 1, 32)}

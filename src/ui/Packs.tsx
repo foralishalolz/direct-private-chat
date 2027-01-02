@@ -111,7 +111,6 @@ export function Collections({
         <div className="pack-maker-input">
           <input
             aria-label="Pack name"
-            placeholder="Name your pack"
             value={name}
             maxLength={40}
             onChange={(e) => rename(e.target.value)}

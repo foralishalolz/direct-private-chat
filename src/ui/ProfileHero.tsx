@@ -44,7 +44,7 @@ export function ProfileHero({
               aria-label={own && !hasPhoto(person.pic) ? 'Add profile photo' : 'View profile photo'}
               onClick={photo}
             >
-              <Avatar person={person} size={86} ring={story ? 'story' : ''} />
+              <Avatar person={person} size={own ? 108 : 92} ring={story ? 'story' : ''} />
               {own && !hasPhoto(person.pic) && (
                 <span className="identity-camera">
                   <Plus size={18} strokeWidth={2.6} />
@@ -54,12 +54,12 @@ export function ProfileHero({
           </div>
           <div className="identity-name">
             <h2>{person.name}</h2>
-            {((!own && person.username) || person.details?.pronouns) && (
+            {(person.username || person.details?.pronouns) && (
               <p>
-                {!own && person.username && '@' + person.username}
+                {person.username && '@' + person.username}
                 {person.details?.pronouns && (
                   <span>
-                    {!own && person.username && ' · '}
+                    {person.username && ' · '}
                     {person.details.pronouns}
                   </span>
                 )}
@@ -70,7 +70,7 @@ export function ProfileHero({
                 <LockKeyhole size={12} /> Private account
               </small>
             )}
-            {stats}
+            {stats ?? (!person.members && <VisitorStats person={person} />)}
           </div>
         </div>
         {person.bio && (
@@ -82,6 +82,23 @@ export function ProfileHero({
         <ProfileExtras person={person} hideCover={cover?.id} hidePronouns />
       </div>
     </section>
+  );
+}
+
+function VisitorStats({ person }: { person: Person }) {
+  const { posts } = useApp();
+  const count = posts.filter((post) => post.by === person.id && post.highlighted).length;
+  return (
+    <div className="profile-counts">
+      {person.friendCount !== undefined && (
+        <span>
+          <b>{person.friendCount}</b>Friends
+        </span>
+      )}
+      <span>
+        <b>{count}</b>Highlights
+      </span>
+    </div>
   );
 }
 

@@ -46,7 +46,7 @@ export function ChatVideo({ src, cache = true }: { src: string; cache?: boolean 
             <Play fill="currentColor" size={26} />
           </span>
           <strong>Video</strong>
-          <small>Tap to play</small>
+
         </button>
       ) : failed ? (
         <button
@@ -175,7 +175,6 @@ export function VideoPicker({
         <>
           <input
             aria-label="Video caption"
-            placeholder="Add a caption"
             maxLength={group ? 3000 : 5000}
             value={caption}
             disabled={busy}

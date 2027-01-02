@@ -7,7 +7,17 @@ import { dayMs, hasPhoto } from '@/lib/model';
 import { FriendButton } from './Friends';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useState } from 'react';
-import { ArchiveRestore, Check, ChevronRight, CircleDashed, Palette, Pin, Tag, BookOpen, ListChecks } from 'lucide-react';
+import {
+  ArchiveRestore,
+  Check,
+  ChevronRight,
+  CircleDashed,
+  Palette,
+  Pin,
+  Tag,
+  BookOpen,
+  ListChecks,
+} from 'lucide-react';
 import { useApp } from './store';
 import { themes } from '@/lib/model';
 import { Confirm, PersonRow, Row, Sheet, Switch } from './UI';
@@ -38,7 +48,7 @@ export function Contact({
     erase,
     open,
     startCall,
-    showGames,
+
     showPhoto,
     now,
     posts,
@@ -103,18 +113,6 @@ export function Contact({
             <Icon name="Phone" size={22} />
             Call
           </button>
-          {!p.members && (
-            <button
-              className="glass"
-              onClick={() => {
-                close();
-                showGames({ peer: id });
-              }}
-            >
-              <Icon name="playpad" size={24} />
-              Play together
-            </button>
-          )}
           {!p.members && (
             <>
               <button className="glass" onClick={() => notebook('note')}>

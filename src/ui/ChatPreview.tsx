@@ -420,7 +420,6 @@ export function ChatPreview({ peer, close, children }: { peer: string; close: ()
               <input
                 ref={field}
                 aria-label="Quick reply"
-                placeholder="Message"
                 value={draft}
                 maxLength={5000}
                 onChange={(e) => {

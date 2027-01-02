@@ -556,7 +556,7 @@ export function Sharing({
               Share screen
             </button>
           ) : null}
-          <p>{available ? 'Select tab audio to share sound.' : 'This device can receive screen shares.'}</p>
+
           <label htmlFor="video-input">Video link</label>
           <div>
             <Link2 size={18} />
@@ -566,7 +566,7 @@ export function Sharing({
               maxLength={2048}
               value={url}
               onChange={(e) => write(e.target.value)}
-              placeholder="YouTube, Vimeo, Reel or MP4/WebM"
+              aria-label="YouTube, Vimeo, Reel or MP4/WebM"
               autoComplete="off"
             />
           </div>

@@ -36,7 +36,7 @@ try {
   await page.locator('#entry-name').fill('Entry test');
   await fill(password);
   await button('Create Account').click();
-  await page.locator('.welcome-inbox').waitFor();
+  await page.locator('.inbox-heading').waitFor();
   created = true;
   const id = (await session({ op: 'check' })).owner;
   assert(id);

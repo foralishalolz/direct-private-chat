@@ -1,8 +1,10 @@
-# Deploying bitchat 2.63.0
+# Deploying bitchat 2.64.0
 
-## Signed-in screens in 2.63.0
+Apply `supabase/migrations/20270102000100_keep_highlights.sql` as the owner of bkcho before publishing. It protects highlighted photos from the minute job and retains the installed expiry rules for other uploads. Existing memberships power COM. No account or routing change is required.
 
-This update uses the existing schema. To check it locally, use a disposable database on 127.0.0.1, Chromium, a production build on localhost port 3000 and FFmpeg with libvpx. Run `npm run test:inside` to exercise pairing, clip access, profile export, tab restoration and a long call log. FFmpeg produces a short silent video for the test. The application itself does not need FFmpeg.
+## Signed-in screens in 2.64.0
+
+This update uses the existing schema. To check it locally, use a disposable database on 127.0.0.1, Chromium, a production build on localhost port 3000 and FFmpeg with libvpx. Run `npm run test:inside` to exercise pairing, clip access, profile export, tab restoration and a long call log. FFmpeg produces a short silent video for the test. The application itself does not need FFmpeg. Run `node tests/instants-and-drafts.mjs` on that disposable deployment for live draft acknowledgement, expanded preview, private restore and camera checks.
 
 The release runs at the repository root on Node 22.13+ or 24.x. Use the Next.js framework preset with no static output override. Production functions run in Tokyo near the database. Keep Vercel preview deployments isolated from the production database.
 

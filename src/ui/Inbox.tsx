@@ -9,10 +9,9 @@ import Notifications from './Notifications';
 import { Bin, AlertIcon } from '@/ui/icons';
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from 'react';
 import {
-  Gamepad2,
-  Heart,
-  SquarePen,
-  SlidersHorizontal,
+  Ellipsis,
+  Plus,
+  Search as Magnifier,
   Bell,
   UserRoundPlus,
   ArchiveRestore,
@@ -24,7 +23,6 @@ import {
   PinOff,
   Mail,
   MailOpen,
-  UsersRound,
 } from 'lucide-react';
 import { match, type Folder, type Person, preview, stamp, firstName } from '@/lib/model';
 import { useApp } from './store';
@@ -250,7 +248,7 @@ function Conversation({
         }}
       >
         <span className="read-state" />
-        <Avatar person={p} size={52} />
+        <Avatar person={p} size={56} />
         <span className="convo-text">
           <span className="convo-top">
             <strong>{displayName(id)}</strong>
@@ -301,14 +299,16 @@ export default function Inbox() {
   const [notifications, setNotifications] = useState(false);
   const { setBanner, hasAlerts, alertCount, folder, displayName, unread, markRead, showDiscovery, friendRequests } =
     useApp();
-  const { desk, rooms, people, open, pref, erase, find, buzz, user, setRegister, setPairWith, showGames } = useApp();
+  const { desk, rooms, people, open, pref, erase, find, buzz, user, setRegister, groupUnread, unreadTotal, groups } =
+    useApp();
 
   const [share, link] = useState(false);
   const [filter, setFilter] = useState<Folder>('Messages'),
     [showFilters, toggleFilters] = useState(false),
+    [searching, setSearching] = useState(false),
     [q, setQ] = useState(''),
     [reveal, setReveal] = useState('');
-  const [scope, setScope] = useState<'All' | 'Unread' | 'Groups'>('All');
+  const [scope, setScope] = useState<'All' | 'Unread' | 'Favourites' | 'Groups'>('All');
   const [selected, select] = useState(''),
     [confirm, setConfirm] = useState('');
   const { directory, remember, friendships } = useApp();
@@ -385,6 +385,7 @@ export default function Inbox() {
       people[id] &&
       (rooms[id].letters.length || rooms[id].consent || rooms[id].bond.active || rooms[id].drawing.length) &&
       folder(id) === filter &&
+      (scope !== 'Favourites' || desk.favorites.includes(id)) &&
       (scope !== 'Unread' || unread(id) > 0) &&
       (!query ||
         displayName(id).toLowerCase().includes(query) ||
@@ -449,7 +450,7 @@ export default function Inbox() {
           <div className="toolbar">
             <div ref={menu} className="filter-wrapper">
               <Circle label="Filter messages" aria-expanded={showFilters} onClick={() => toggleFilters(!showFilters)}>
-                <SlidersHorizontal size={20} />
+                <Ellipsis size={24} />
               </Circle>
               {showFilters && (
                 <div className="filter-menu glass pop" role="menu">
@@ -480,18 +481,24 @@ export default function Inbox() {
                 </div>
               )}
             </div>
-            <span className="inbox-brand">
-              <span className="chat-logo">
-                <img src="/app-192.png" alt="" />
-              </span>
-              bitchat
-            </span>
             <span className="flex1" />
-            <Circle label="Love Space" className="space-fast" onClick={() => setPairWith('choose')}>
-              <Heart size={21} />
+            <Circle
+              label="Search chats"
+              aria-expanded={searching}
+              onClick={() => {
+                search('');
+                setSearching(!searching);
+              }}
+            >
+              <Magnifier size={20} />
             </Circle>
-            <Circle label="Games" onClick={() => showGames({})}>
-              <Gamepad2 size={22} />
+            <Circle
+              label="Find People"
+              className="friend-action"
+              onClick={() => find({ title: 'Find People', mode: 'both' })}
+            >
+              <UserRoundPlus size={21} />
+              {friendRequests > 0 && <i>{friendRequests}</i>}
             </Circle>
             <Circle
               label="Notifications"
@@ -504,38 +511,29 @@ export default function Inbox() {
               <Bell size={21} />
               {hasAlerts && <i>{alertCount > 99 ? '99+' : alertCount}</i>}
             </Circle>
+            <Circle
+              label="New chat"
+              className="lilac-primary"
+              onClick={() => find({ title: 'New chat', mode: 'message' })}
+            >
+              <Plus size={26} />
+            </Circle>
           </div>
           <div className="message-headline">
-            <h1>{filter}</h1>
-            {filter === 'Messages' && !query && (
-              <button
-                className="find-cta"
-                aria-label="Find People"
-                onClick={() => find({ title: 'Find People', mode: 'both' })}
-              >
-                <UserRoundPlus size={18} />
-                <span>Find People</span>
-                {friendRequests > 0 && <i>{friendRequests}</i>}
-              </button>
-            )}
-            {filter === 'Messages' && !query && (
-              <Circle
-                label="New Message"
-                className="quick-pen"
-                onClick={() => find({ title: 'New Message', mode: 'message' })}
-              >
-                <SquarePen size={19} />
-              </Circle>
-            )}
+            <h1>{filter === 'Messages' ? 'Chats' : filter}</h1>
           </div>
-          <Search value={q} onChange={search} mic placeholder="Search chats and people" />
+          {searching && <Search value={q} onChange={search} mic label="Search chats and people" />}
           {filter === 'Messages' && !query && (
             <div className="inbox-views" aria-label="Conversation filters">
-              {(['All', 'Unread', 'Groups'] as const).map((v) => (
+              {(['All', 'Unread', 'Favourites', 'Groups'] as const).map((v) => (
                 <button key={v} aria-pressed={scope === v} onClick={() => setScope(v)}>
-                  {v === 'Groups' && <UsersRound size={15} />} {v}
+                  {v}
+                  {v === 'Unread' && unreadTotal + groupUnread > 0 ? ' ' + (unreadTotal + groupUnread) : ''}
                 </button>
               ))}
+              <button aria-label="New group" onClick={() => window.dispatchEvent(new Event('bc:new-group'))}>
+                <Plus size={17} />
+              </button>
             </div>
           )}
         </div>
@@ -604,7 +602,7 @@ export default function Inbox() {
 
         <GroupChats
           query={query}
-          hidden={filter !== 'Messages'}
+          hidden={filter !== 'Messages' || scope === 'Favourites'}
           onlyUnread={!query && scope === 'Unread'}
           showAll={scope === 'Groups'}
         />
@@ -630,22 +628,30 @@ export default function Inbox() {
                 remove={() => remove(id)}
               />
             ))}
-            {showDiscovery && !ids.length && !results.length && !query && !desk.history && filter === 'Messages' ? (
-              <div className="welcome-inbox">
-                <span className="hello-mark">
-                  <Icon name="Messages" size={36} />
-                  <Icon name="heart" size={18} />
-                </span>
-                <h2>Say hello, {firstName(user)}</h2>
-
+            {showDiscovery &&
+            !ids.length &&
+            !results.length &&
+            !query &&
+            !desk.history &&
+            filter === 'Messages' &&
+            scope === 'All' &&
+            !groups.length ? (
+              <div className="com-create">
+                <Icon name="Messages" size={52} />
                 <button className="primary" onClick={() => find({ title: 'Find People', mode: 'both' })}>
-                  Find Someone
+                  <UserRoundPlus size={19} />
+                  Find friends
                 </button>
                 <button className="blue" onClick={() => (user.registered ? link(true) : setRegister(true))}>
-                  {user.registered ? 'Share My Profile' : 'Create Account'}
+                  Share profile
                 </button>
               </div>
             ) : (
+              !(
+                filter === 'Messages' &&
+                !query &&
+                groups.some((g) => scope === 'All' || (scope === 'Unread' && (g.unread > 0 || g.role === 'invited')))
+              ) &&
               !ids.length &&
               (!term || filter !== 'Messages' || (network.term === term && fault !== term)) &&
               !results.length && (
@@ -655,9 +661,11 @@ export default function Inbox() {
                     query
                       ? 'No results'
                       : scope === 'Unread'
-                        ? 'All caught up'
+                        ? 'No unread chats'
                         : filter === 'Messages'
-                          ? 'No direct messages'
+                          ? scope === 'Favourites'
+                            ? 'No favourites'
+                            : 'No chats'
                           : 'No conversations here'
                   }
                 />

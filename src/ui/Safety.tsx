@@ -1,7 +1,7 @@
 import { Heart, X } from './symbols';
 import { Bin } from '@/ui/icons';
 import { useState } from 'react';
-import { Ban, Check, Flag, HeartCrack, HeartHandshake, ShieldAlert } from 'lucide-react';
+import { Ban, Check, Gamepad2, Flag, HeartCrack, HeartHandshake, ShieldAlert } from 'lucide-react';
 import { firstName, real } from '@/lib/model';
 import { useApp } from './store';
 import { Avatar, Confirm, Empty, Row, Sheet } from './UI';
@@ -18,7 +18,7 @@ export function MatchRows({
   space?: () => void;
   jump?: boolean;
 }) {
-  const { setOpenSpace, room, people, act, send, open, user, buzz, toast, allowed } = useApp();
+  const { showGames, setOpenSpace, room, people, act, send, open, user, buzz, toast, allowed } = useApp();
   const [disconnect, confirm] = useState(false),
     r = room(id),
     p = people[id],
@@ -26,7 +26,7 @@ export function MatchRows({
   if (!p || p.members) return null;
   function answer() {
     if (real(id) && !allowed('Couple requests')) return;
-    if (!pending) send(id, { kind: 'request', text: 'Love Space Request' });
+    if (!pending) send(id, { kind: 'request', text: 'Couple request' });
     else if (pending.by !== user.id) {
       act(id, { op: 'couple', on: true });
       buzz(25);
@@ -51,6 +51,15 @@ export function MatchRows({
             }
           >
             Love Space
+          </Row>
+          <Row
+            icon={<Gamepad2 />}
+            onClick={() => {
+              close();
+              showGames({ peer: id });
+            }}
+          >
+            Play
           </Row>
           <Row icon={<HeartCrack />} danger onClick={() => confirm(true)}>
             Unmatch
@@ -79,7 +88,7 @@ export function MatchRows({
         )
       ) : (
         <Row icon={<Heart />} onClick={answer}>
-          Send Love Space Request
+          Pair up
         </Row>
       )}
       {disconnect && (
@@ -147,11 +156,11 @@ export function Report({
           className="text-field"
           value={note}
           onChange={(e) => write(e.target.value)}
-          placeholder="Add context for the review team (optional)"
+          aria-label="Add context for the review team (optional)"
           rows={3}
           maxLength={1500}
         />
-        <p className="helper">Your report goes to the moderation team, not the person you report.</p>
+
         <button className="primary" disabled={!category || busy} onClick={submit}>
           {busy ? 'Submitting…' : 'Submit Report'}
         </button>
@@ -248,23 +257,29 @@ export function DeleteAccount({ close, back }: { close: () => void; back?: () =>
           including shared pets and games. This can’t be undone.
         </p>
         {user.registered && (
+          <label>
+            Confirm password
+            <input
+              required
+              value={password}
+              onChange={(e) => set(e.target.value)}
+              aria-label="Confirm password"
+              type="password"
+              autoComplete="current-password"
+            />
+          </label>
+        )}
+        <label>
+          Confirmation · DELETE
           <input
             required
-            value={password}
-            onChange={(e) => set(e.target.value)}
-            placeholder="Confirm password"
-            type="password"
-            autoComplete="current-password"
+            value={confirmation}
+            onChange={(e) => type(e.target.value)}
+            autoCapitalize="characters"
+            autoComplete="off"
+            aria-label="Confirmation"
           />
-        )}
-        <input
-          required
-          value={confirmation}
-          onChange={(e) => type(e.target.value)}
-          autoCapitalize="characters"
-          autoComplete="off"
-          placeholder="Type DELETE to confirm"
-        />
+        </label>
         {error && <p className="danger">{error}</p>}
         <button className="primary red" disabled={!can}>
           {busy ? 'Deleting…' : 'Delete Permanently'}

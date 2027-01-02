@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { Sheet } from './Sheet';
 export { Sheet, useEscape } from './Sheet';
-import { Check, CircleX, Phone } from 'lucide-react';
+import { Check, CircleX, Phone, UsersRound, UserRoundPlus } from 'lucide-react';
 import { match, real, type Person } from '@/lib/model';
 import { useApp } from './store';
 import { request } from './api';
@@ -154,7 +154,7 @@ export function HoldSend({
       label={label}
       className="chat-send"
       disabled={disabled}
-      title={options ? 'Tap to send · Hold for options' : label}
+      title={label}
       aria-haspopup={options ? 'dialog' : undefined}
       onPointerDown={(e) => {
         if (e.button !== 0 || !e.isPrimary) return;
@@ -289,12 +289,11 @@ export function Confirm({
     </Sheet>
   );
 }
-export function Empty({ icon, text, detail }: { icon: ReactNode; text: string; detail?: string }) {
+export function Empty({ icon, text }: { icon: ReactNode; text: string; detail?: string }) {
   return (
     <div className="empty-state">
       {icon}
       <h3>{text}</h3>
-      {detail && <p>{detail}</p>}
     </div>
   );
 }
@@ -310,13 +309,13 @@ type VoiceInput = {
 export function Search({
   value,
   onChange,
-  placeholder = 'Search',
+  label = 'Search',
   mic = false,
   focus = false,
 }: {
   value: string;
   onChange: (s: string) => void;
-  placeholder?: string;
+  label?: string;
   mic?: boolean;
   focus?: boolean;
 }) {
@@ -356,14 +355,14 @@ export function Search({
     <div className={'search-input ' + (listening ? 'listening' : '')} onClick={() => input.current?.focus()}>
       <Icon name="search" size={21} />
       <input
-        aria-label={placeholder}
+        aria-label={listening ? 'Listening' : label}
         autoComplete="off"
         autoCorrect="off"
         type="text"
         enterKeyHint="search"
         ref={input}
         autoFocus={focus}
-        placeholder={listening ? 'Listening…' : placeholder}
+
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -446,6 +445,7 @@ export function PersonRow({
         <Avatar person={p} />
         <span>
           <b>{people[p.id] ? displayName(p.id) : p.name}</b>
+          {!p.members && p.username && <small>@{p.username}</small>}
           {p.members && <small>{p.members.length + 1} members</small>}
         </span>
         {end}
@@ -485,7 +485,7 @@ export function useCallContacts(q: string) {
     .sort((a, b) => seen(b.id) - seen(a.id) || a.name.localeCompare(b.name));
 }
 export function PeopleSheet() {
-  const { finder, find, startCall, open, user, setRegister } = useApp();
+  const { finder, find, startCall, open, user, setRegister, rooms } = useApp();
   const [q, setQ] = useState('');
   const local = finder?.callContacts || finder?.mode === 'call';
   const contacts = useCallContacts(local ? q : '');
@@ -494,6 +494,19 @@ export function PeopleSheet() {
     (p) => (!p.members || finder?.allowGroups) && (finder?.section !== 'Friends' || p.friend),
   );
   if (!finder) return null;
+  const composing = finder.mode === 'message' && !finder.select;
+  const frequent =
+    composing && !q
+      ? list
+          .filter((p) => rooms[p.id]?.letters.length)
+          .sort((a, b) => rooms[b.id].letters.length - rooms[a.id].letters.length)
+          .slice(0, 5)
+      : [];
+  const sorted = composing
+    ? list.filter((p) => !frequent.includes(p)).sort((a, b) => a.name.localeCompare(b.name))
+    : list;
+  const initial = (name: string) => Array.from(name.trim())[0]?.toLocaleUpperCase() || '#';
+  const letters = composing && !q && sorted.length > 10 ? [...new Set(sorted.map((p) => initial(p.name)))] : [];
   const select = (id: string) => {
     find(null);
     if (real(id) && !user.registered) {
@@ -505,33 +518,108 @@ export function PeopleSheet() {
     else open(id);
   };
   return (
-    <Sheet title={finder.title} large close={() => find(null)} className="people-sheet">
-      <Search placeholder="Search name or username" value={q} onChange={setQ} />
+    <Sheet title={composing ? 'New chat' : finder.title} large close={() => find(null)} className="people-sheet">
+      <Search label="Search name or username" value={q} onChange={setQ} />
+      {composing && !q && (
+        <>
+          <div className="lilac-list new-conversation">
+            <button
+              onClick={() => {
+                find(null);
+                window.dispatchEvent(new Event('bc:new-group'));
+              }}
+            >
+              <UsersRound />
+              New group
+            </button>
+            <button
+              onClick={() => {
+                find(null);
+                window.dispatchEvent(new CustomEvent('bc:new-group', { detail: 'community' }));
+              }}
+            >
+              <svg
+                viewBox="0 0 28 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <circle cx="14" cy="6" r="3.7" />
+                <circle cx="4.3" cy="8.8" r="2.65" />
+                <circle cx="23.7" cy="8.8" r="2.65" />
+                <path d="M6 21a8 7 0 0 1 16 0ZM6 14a5 5 0 0 0-5 5h2m19-5a5 5 0 0 1 5 5h-2" />
+              </svg>
+              New community
+            </button>
+            <button onClick={() => find({ title: 'Find People', mode: 'both' })}>
+              <UserRoundPlus />
+              Find friends
+            </button>
+          </div>
+          {!!frequent.length && (
+            <>
+              <h4>Frequently contacted</h4>
+              <div className="person-list">
+                {frequent.map((p) => (
+                  <PersonRow key={p.id} p={p} select={() => select(p.id)} />
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {letters.length > 1 && (
+        <nav className="contact-index" aria-label="Jump to letter">
+          {letters.map((letter) => (
+            <button
+              key={letter}
+              onClick={(e) => {
+                const headings = e.currentTarget.closest('.sheet-body')?.querySelectorAll<HTMLElement>('[data-letter]');
+                Array.from(headings || [])
+                  .find((n) => n.dataset.letter === letter)
+                  ?.scrollIntoView({ block: 'start' });
+              }}
+            >
+              {letter}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="person-list">
-        {list.map((p) => (
-          <PersonRow
-            key={p.id}
-            p={p}
-            select={() => select(p.id)}
-            call={
-              finder.mode === 'both'
-                ? () => {
-                    find(null);
-                    if (finder.voice) finder.voice(p.id);
-                    else startCall(p.id);
-                  }
-                : undefined
-            }
-            end={
-              finder.mode === 'call' ? (
-                <Phone size={18} className="blue" fill="currentColor" />
-              ) : finder.mode === 'select' ? (
-                <Icon name="share" className="blue" size={22} />
-              ) : null
-            }
-          />
+        {sorted.map((p, index) => (
+          <div key={p.id}>
+            {composing && !q && (!index || initial(p.name) !== initial(sorted[index - 1].name)) && (
+              <h4 data-letter={initial(p.name)}>{initial(p.name)}</h4>
+            )}
+            <PersonRow
+              key={p.id}
+              p={p}
+              select={() => select(p.id)}
+              call={
+                finder.mode === 'both'
+                  ? () => {
+                      find(null);
+                      if (finder.voice) finder.voice(p.id);
+                      else startCall(p.id);
+                    }
+                  : undefined
+              }
+              end={
+                finder.mode === 'call' ? (
+                  <Phone size={18} className="blue" fill="currentColor" />
+                ) : finder.mode === 'select' ? (
+                  <Icon name="share" className="blue" size={22} />
+                ) : null
+              }
+            />
+          </div>
         ))}
-        {!list.length && <Empty text="No people found" icon={<Icon name="search" size={44} />} />}
+        {!list.length && (!composing || !!q) && (
+          <Empty text="No people found" icon={<Icon name="search" size={44} />} />
+        )}
       </div>
     </Sheet>
   );

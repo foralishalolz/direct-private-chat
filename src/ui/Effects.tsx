@@ -439,7 +439,6 @@ export function EffectPicker({
             autoFocus
             className="text-field"
             aria-label="Message"
-            placeholder="bitchat"
             value={text}
             onChange={(e) => edit(e.target.value)}
           />

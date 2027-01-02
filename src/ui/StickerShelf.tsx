@@ -220,7 +220,7 @@ export function StickerShelf({
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
             Remove backgrounds
           </label>
-          {auto && <small>Still photos only. Videos, animations and images without a clear subject are skipped.</small>}
+
           <footer>
             <button onClick={() => review(undefined)}>Cancel</button>
             <button onClick={() => void batch(incoming)}>Import {mini ? 'emoji' : 'stickers'}</button>
@@ -254,7 +254,6 @@ export function StickerShelf({
             <strong>New {noun}</strong>
             <input
               aria-label="Name"
-              placeholder="Name"
               value={name}
               maxLength={40}
               onChange={(e) => rename(e.target.value)}
@@ -349,7 +348,6 @@ export function StickerShelf({
               <Search size={15} />
               <input
                 aria-label={'Search ' + noun + 's'}
-                placeholder="Search stickers"
                 value={query}
                 onChange={(e) => {
                   search(e.target.value);

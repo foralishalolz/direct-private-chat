@@ -75,7 +75,7 @@ function Heartbeat() {
         <i />
         <Icon name="heart" size={101} />
       </button>
-      <b>{holding ? 'Sending your heartbeat…' : 'Hold to sync'}</b>
+      <b>{holding ? 'Syncing' : 'Heartbeat'}</b>
     </div>
   );
 }
@@ -103,7 +103,7 @@ function Goals() {
           set('');
         }}
       >
-        <input placeholder="Add a goal together" maxLength={150} value={value} onChange={(e) => set(e.target.value)} />
+        <input aria-label="Add a goal together" maxLength={150} value={value} onChange={(e) => set(e.target.value)} />
         <button disabled={!value.trim()} aria-label="Add goal">
           <Plus />
         </button>
@@ -158,7 +158,7 @@ function Memories() {
           value={title}
           maxLength={80}
           onChange={(e) => set(e.target.value)}
-          placeholder="Name this memory"
+          aria-label="Name this memory"
         />
         <button disabled={!title.trim()} className="primary">
           Add Memory
@@ -220,7 +220,7 @@ function Question() {
             rows={4}
             value={value}
             onChange={(e) => set(e.target.value)}
-            placeholder="Your answer"
+            aria-label="Your answer"
           />
           <button disabled={!value.trim()} className="primary">
             Share Answer · +10 XP
@@ -288,7 +288,7 @@ function SpaceHome({ go, close }: { go: Go; close: () => void }) {
   const { chatId: id, room, people, user, act, buzz, send, now, toast } = useApp(),
     b = room(id).bond,
     p = people[id];
-  const { showGames } = useApp();
+
   const [unmatch, confirm] = useState(false);
   const day = Math.floor(now / dayMs),
     days = Math.max(1, 1 + Math.floor((now - (b.togetherSince || now)) / dayMs));
@@ -347,21 +347,6 @@ function SpaceHome({ go, close }: { go: Go; close: () => void }) {
         </button>
       </div>
       <CloserLink go={go} />
-      <button
-        className="arcade-banner"
-        onClick={() => {
-          close();
-          showGames({ peer: id });
-        }}
-      >
-        <div>
-          <strong>Live games</strong>
-          <span>Chess, Ludo & more</span>
-        </div>
-        <i>
-          <Icon name="right" size={18} />
-        </i>
-      </button>
       <PlayTogether go={go} />
       <button className="watch-banner" onClick={() => go('Watch Together')}>
         <div>

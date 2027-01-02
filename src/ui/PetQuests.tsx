@@ -101,9 +101,7 @@ function StarHunt({ pet, close }: { pet: Pet; close: () => void }) {
             {status === 'intro' ? 'Start Round' : 'Play Again'}
           </button>
         )}
-        <p className="helper">
-          Beat today’s best to grow {pet.name} and earn a coin for each new star. You can each earn up to 12 per day.
-        </p>
+
       </div>
     </Sheet>
   );

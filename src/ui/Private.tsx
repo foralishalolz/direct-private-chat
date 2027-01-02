@@ -106,9 +106,7 @@ export function Private({ peer, close }: { peer: string; close: () => void }) {
       <div className="notebook private-chat">
         <LockKeyhole size={32} />
         <strong>{people[peer]?.name}</strong>
-        <p className="helper">
-          Both people must enter the same secret phrase. Messages are live-only with no history.
-        </p>
+
         {problem && <p role="alert">{problem}</p>}
         {!key ? (
           <form
@@ -126,16 +124,16 @@ export function Private({ peer, close }: { peer: string; close: () => void }) {
               }
             }}
           >
-            <input
+            <label>Shared passphrase · 12+<input
               autoComplete="off"
               type="password"
               minLength={12}
               maxLength={200}
               required
-              placeholder="Shared passphrase · 12+ characters"
+              aria-label="Shared passphrase"
               value={pass}
               onChange={(e) => type(e.target.value)}
-            />
+            /></label>
             <button className="primary" disabled={waiting}>
               Unlock
             </button>
@@ -175,7 +173,7 @@ export function Private({ peer, close }: { peer: string; close: () => void }) {
               <input
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="Private message"
+                aria-label="Private message"
                 maxLength={700}
                 value={body}
                 onChange={(e) => write(e.target.value)}

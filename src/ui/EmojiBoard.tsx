@@ -332,7 +332,6 @@ export function EmojiBoard({
             <label>
               <Search size={15} />
               <input
-                placeholder="Search emoji"
                 aria-label="Search emoji"
                 value={value}
                 onChange={(e) => {

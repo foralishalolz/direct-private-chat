@@ -1,7 +1,7 @@
 import { X } from './symbols';
 import { Gem, RichEmoji } from './GlassEmoji';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Radio, Pause, Play } from 'lucide-react';
+import { Radio, Pause, Play, ChevronDown, ChevronUp } from 'lucide-react';
 import type { DraftFrame, Consent } from '@/lib/model';
 import { useApp } from './store';
 import { LiveDraftLink, liveSparks } from './live-drafts';
@@ -16,7 +16,9 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
   const [confirm, ask] = useState(false),
     [preview, display] = useState(''),
     [linkStatus, status] = useState({ connected: false, pending: false }),
-    [paused, pauseSharing] = useState(false);
+    [paused, pauseSharing] = useState(false),
+    [expanded, expand] = useState(false),
+    [editing, setEditing] = useState(false);
   const pendingKey = 'bitchat:stop:' + user.id + ':' + peer;
   const [pendingEnd, stop] = useState(() => {
     try {
@@ -55,6 +57,8 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
     current?.close();
     status({ connected: false, pending: false });
     display('');
+    expand(false);
+    setEditing(false);
     show(undefined);
   }
   function memory() {
@@ -164,7 +168,10 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
       data.private ? '' : data.text,
       (wire) => request('live', { op: 'draft', owner: user.id, peer, sid, ...wire }, AbortSignal.timeout(3200)),
       (value) => {
-        if (link.current === next && !document.hidden) display(value);
+        if (link.current === next && !document.hidden) {
+          display(value);
+          if (!value) expand(false);
+        }
       },
       (value) => {
         if (link.current === next) status(value);
@@ -311,10 +318,23 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
     return () => clearTimeout(t);
   }, [spark]);
   const bottom = useRef<HTMLDivElement>(null);
+  const followTail = useRef(true);
+  // Only actual changes to the remote draft activate the typing affordance.
+  // Stop showing a blinking caret when the other person stops editing.
+  useEffect(() => {
+    if (!preview) return;
+    const start = setTimeout(() => setEditing(true), 0);
+    const idle = setTimeout(() => setEditing(false), 1800);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(idle);
+    };
+  }, [preview]);
   useEffect(() => {
     const box = bottom.current;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [preview]);
+    if (box && followTail.current) box.scrollTop = box.scrollHeight;
+    if (!preview) followTail.current = true;
+  }, [preview, expanded]);
   const button = (
     <button
       className="live-switch glass"
@@ -330,11 +350,40 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
   );
   const bubble =
     active && connected ? (
-      <div className={'live-inline' + (preview ? ' writing' : '')} aria-hidden={!preview}>
+      <div
+        className={'live-inline' + (preview ? ' writing' : '')}
+        data-editing={editing}
+        data-expanded={expanded}
+        aria-hidden={!preview}
+      >
         <div className="live-draft-label">
-          <span className="live-draft-dot" /> {label}
+          <span className="live-draft-dot" />
+          <span className="live-peer-name">{label}</span>
+          <small>{editing ? 'Writing' : 'Draft'}</small>
+          {preview.length > 100 && (
+            <button
+              className="live-expand"
+              aria-label={expanded ? 'Collapse live draft' : 'Expand live draft'}
+              aria-expanded={expanded}
+              onClick={() => {
+                followTail.current = false;
+                expand(!expanded);
+              }}
+            >
+              {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+          )}
         </div>
-        <div ref={bottom} className="live-preview">
+        <div
+          ref={bottom}
+          className="live-preview"
+          onScroll={(event) => {
+            const node = event.currentTarget;
+            followTail.current = node.scrollHeight - node.clientHeight - node.scrollTop < 20;
+          }}
+          tabIndex={preview ? 0 : undefined}
+          aria-label="Live draft"
+        >
           {preview && <RichEmoji text={preview} />}
         </div>
       </div>
@@ -377,6 +426,9 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
           </span>
           <div className="live-state-copy" role="status">
             <b>{description}</b>
+            {active && draft && !ending && !paused && !disabled && connected && !privateDraft && (
+              <small className="live-ack">{linkStatus.pending ? 'Syncing draft' : 'Draft shared'}</small>
+            )}
           </div>
           {active && !ending && (
             <div className="live-controls">
@@ -426,10 +478,6 @@ export function useLiveMode(peer: string, draft: string, occupied: boolean, disa
         </header>
         {!active && state !== 'waiting' && (
           <>
-            <p>
-              You’ll both see edits as you type. Your own text stays in this tab after a refresh and starts private.
-              Vanish drafts aren’t saved.
-            </p>
             <button
               className="primary"
               disabled={busy}

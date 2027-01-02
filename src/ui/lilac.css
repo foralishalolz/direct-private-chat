@@ -1,0 +1,1171 @@
+/* Lilac sits above the legacy page styles. Keep wallpaper and message-level themes independent. */
+main.stage.liquid .app-canvas {
+  --space-base: #f5f3fa;
+  --space-card: #fff;
+  --space-blur: #ffffffeb;
+  --space-outline: #3923541a;
+  --sky: radial-gradient(90% 190px at 77% -90px, #c79fff44, transparent);
+  --flare: linear-gradient(130deg, #8947ec, #7831cb 68%, #922dae);
+  --ring: linear-gradient(130deg, #996bff 6%, #f563b8 46%, #fbac81 67%, #965aff 88%);
+  --lilac: #7331c2;
+  --lavender: #ece2ff;
+  --chrome: #ffffffcc;
+  --cap: #ffffff;
+  --line: #36205122;
+  --dim-text: #676073;
+  --touch: inset 0 1px #ffffff61, inset 0 0 0 1px #61467b21, 0 2px 6px #24144208;
+  --rim: var(--touch);
+  --action: var(--lilac);
+  --sub: var(--dim-text);
+  --field: var(--chrome);
+  --panel: var(--space-card);
+  --bg: var(--space-base);
+  --text: #17121e;
+  --border: var(--line);
+  --brand: var(--flare);
+  --tap-color: #b764f920;
+  --hairline: 1px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter Variable', system-ui, sans-serif;
+  font-synthesis: none;
+}
+main.stage.liquid.dark .app-canvas {
+  --space-base: #0a090e;
+  --space-card: #19181f;
+  --space-blur: #211e2aef;
+  --space-outline: #e1cfff20;
+  --sky: radial-gradient(90% 215px at 77% -88px, #793ebd42, transparent);
+  --lilac: #c5a0ff;
+  --lavender: #34224f;
+  --cap: #100e17;
+  --chrome: #292631d9;
+  --line: #d3bdf423;
+  --dim-text: #aaa5b4;
+  --text: #faf8ff;
+  --touch: inset 0 1px #ffffff1a, inset 0 0 0 1px #efdcff1b, 0 2px 6px #00000010;
+}
+@media (min-resolution: 2dppx) {
+  main.stage.liquid .app-canvas {
+    --hairline: 0.5px;
+  }
+}
+main.stage.liquid .app-canvas .root-stack {
+  --gutter: clamp(14px, 4.4vw, 22px);
+  --bg: var(--space-base);
+  --glass: var(--chrome);
+  --action: var(--lilac);
+  --bloom: var(--sky), var(--space-base);
+  --space-end: calc(max(12px, var(--safe)) + 95px);
+}
+main.stage.liquid .app-canvas .root-stack .page-tab:before {
+  animation: none;
+  transform: none;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab :is(.padded-page, .inbox-scroll, .com-page > .scroll) {
+  padding-bottom: var(--space-end);
+  scroll-padding-bottom: var(--space-end);
+  overscroll-behavior: contain;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab :is(.inbox-heading, .com-page > .scroll, .padded-page) {
+  padding-top: calc(14px + var(--top));
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .inbox-heading {
+  padding-inline: var(--gutter);
+  padding-bottom: 4px;
+  background: transparent;
+  position: relative;
+  z-index: 5;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .toolbar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 45px;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .toolbar .flex1 {
+  order: 0;
+  flex: 1;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .toolbar button.circle.glass {
+  background: var(--chrome);
+  box-shadow: var(--touch);
+  width: 44px;
+  height: 44px;
+  border: 0;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .toolbar .filter-menu {
+  left: 0;
+  right: auto;
+  z-index: 12;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .toolbar button.lilac-primary.circle.glass {
+  background: linear-gradient(132deg, #dd84ff, #aa70f8 62%, #9350f7);
+  color: #19092b;
+  box-shadow:
+    inset 0 1px 1px #fff9,
+    0 4px 17px #9249eb38;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .toolbar .friend-action i {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  background: var(--flare);
+  color: white;
+  min-width: 18px;
+  font-size: 11px;
+  border-radius: 20px;
+  font-style: normal;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .inbox .message-headline {
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+}
+main.stage.liquid
+  .app-canvas
+  .root-stack
+  .page-tab
+  :is(.message-headline, .phone-page, .com-page > .scroll, .moments-page > .scroll)
+  h1 {
+  letter-spacing: -0.046em;
+  font-size: clamp(32px, 9vw, 37px);
+  font-weight: 755;
+  line-height: 1.14;
+  padding: 0;
+  margin: 18px 0 18px;
+  color: var(--text);
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .inbox .inbox-views {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 calc(-1 * var(--gutter)) 9px;
+  padding: 1px var(--gutter);
+  width: auto;
+  border: none;
+  box-shadow: none;
+  background: none;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .inbox .inbox-views button {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-width: 36px;
+  min-height: 36px;
+  height: auto;
+  padding: 7px 13px;
+  font-weight: 575;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  border: 0;
+  border-radius: 99px;
+  color: var(--dim-text);
+  background: var(--space-card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .inbox .inbox-views button:last-child {
+  padding: 0;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .inbox .inbox-views button[aria-pressed='true'] {
+  background: var(--lavender);
+  color: var(--lilac);
+  box-shadow: inset 0 0 0 1px #ab76fb44;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .inbox-heading .search-input {
+  margin: 0 0 12px;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .conversations {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .conversations .conversation {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .conversations .convo-inner {
+  padding: 11px var(--gutter);
+  margin: 0;
+  min-height: 81px;
+  height: auto;
+  gap: 13px;
+  border-radius: 0;
+  box-shadow: none;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .conversations .convo-inner:after {
+  content: '';
+  position: absolute;
+  left: calc(var(--gutter) + 69px);
+  right: 0;
+  bottom: 0;
+  height: var(--hairline);
+  background: var(--line);
+  border: 0;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .conversation .convo-top strong {
+  font-size: 17px;
+  font-weight: 625;
+  letter-spacing: -0.026em;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .conversations .convo-inner .convo-text .convo-preview {
+  color: var(--dim-text);
+  font-size: 15px;
+  line-height: 1.32;
+  font-weight: 420;
+  letter-spacing: -0.014em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .conversation .convo-top time {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--dim-text);
+}
+main.stage.liquid .app-canvas .root-stack .inbox .conversation .convo-inner:has(.thread-unread) time {
+  color: var(--lilac);
+  font-weight: 600;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .convo-inner .read-state {
+  display: none;
+}
+main.stage.liquid .app-canvas .root-stack :is(.thread-unread, .dock .badge, .club-row > button > b) {
+  background: var(--flare);
+  color: white;
+  font-size: 11px;
+  min-width: 19px;
+  line-height: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+}
+main.stage.liquid .app-canvas .root-stack .dock.glass button > span > svg.tab-mark {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.82;
+}
+main.stage.liquid .app-canvas .root-stack .dock.glass button[aria-current] .tab-mark {
+  color: var(--lilac);
+}
+main.stage.liquid .app-canvas .root-stack .dock.glass button .avatar {
+  box-shadow:
+    0 0 0 1.5px var(--space-base),
+    0 0 0 3px var(--line);
+}
+main.stage.liquid .app-canvas .root-stack .dock.glass button[aria-current] .avatar {
+  box-shadow:
+    0 0 0 1.5px var(--space-base),
+    0 0 0 3px var(--lilac);
+}
+@media (max-width: 899.98px) {
+  main.stage.liquid .app-canvas .root-stack .dock-wrap {
+    padding: 16px clamp(10px, 4vw, 20px) max(var(--safe), 12px);
+    background: none;
+  }
+  main.stage.liquid .app-canvas .root-stack .dock-wrap:before {
+    background: linear-gradient(transparent, var(--space-base) 100%);
+    pointer-events: none;
+  }
+  main.stage.liquid .app-canvas .root-stack .dock-wrap .dock.glass {
+    padding: 5px;
+    display: flex;
+    gap: 0;
+    height: 68px;
+    width: 100%;
+    max-width: 540px;
+    margin: auto;
+    border-radius: 44px;
+    background: linear-gradient(130deg, #e8cbff0d, #e8cbff04), var(--space-blur);
+    backdrop-filter: blur(21px) saturate(145%);
+    -webkit-backdrop-filter: blur(21px);
+    box-shadow:
+      var(--touch),
+      0 9px 29px #1608251a;
+  }
+  main.stage.liquid .app-canvas .root-stack .dock-wrap .dock.glass .dock-puck {
+    display: block;
+    width: calc((100% - 10px) / 5);
+    left: 5px;
+    top: 5px;
+    height: calc(100% - 10px);
+    background: var(--cap);
+    box-shadow: 0 2px 7px #18073013;
+  }
+  main.stage.liquid .app-canvas .root-stack .dock.glass button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0;
+    gap: 3px;
+    color: var(--text);
+    font-weight: 540;
+    font-size: clamp(10px, 2.85vw, 12px);
+    background: none;
+    box-shadow: none;
+  }
+  main.stage.liquid .app-canvas .root-stack .dock.glass button[aria-current] {
+    color: var(--lilac);
+    font-weight: 650;
+  }
+}
+main.stage.liquid .app-canvas .root-stack .com-page > .scroll {
+  padding-inline: var(--gutter);
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .com-create {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16vh 0 38px;
+  color: var(--lilac);
+}
+main.stage.liquid .app-canvas .root-stack .com-create .primary {
+  max-width: min(85%, 320px);
+  height: 50px;
+  gap: 8px;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .club-row {
+  padding: 0;
+  margin-block: 0;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .club-row > button {
+  min-height: 78px;
+  gap: 12px;
+  padding: 10px 0;
+  background: linear-gradient(var(--line), var(--line)) right bottom/calc(100% - 66px) var(--hairline) no-repeat;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .inbox .club-row {
+  margin-inline: var(--gutter);
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .club-row > button .club-icon,
+main.stage.liquid .app-canvas .club-editor .group-hero .club-icon {
+  background: linear-gradient(135deg, #cfa5fc, #9152dc 57%, #8a39a7);
+  color: white;
+  border-radius: 19px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  box-shadow: inset 0 1px 1px #ffffff78;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .club-row > button .club-icon svg {
+  width: 27px;
+  height: 27px;
+}
+main.stage.liquid .app-canvas .club-editor .club-settings > label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0 7px;
+}
+main.stage.liquid .app-canvas .club-editor .club-settings :is(input, textarea) {
+  min-width: 0;
+  font-size: 16px;
+  box-shadow: none;
+  background: var(--chrome);
+  border-radius: 17px;
+  padding: 12px 14px;
+}
+main.stage.liquid .app-canvas .club-editor .club-settings .club-icons button[aria-pressed='true'] {
+  background: var(--lavender);
+  color: var(--lilac);
+  box-shadow: inset 0 0 0 2px var(--lilac);
+}
+main.stage.liquid
+  .app-canvas
+  .club-thread.group-redesign
+  :is(.group-tabs button[aria-pressed='true'], .club-item.own .club-bubble) {
+  background: var(--flare);
+  color: white;
+}
+main.stage.liquid .app-canvas .club-thread.group-redesign .club-top {
+  border-radius: 21px;
+  background: var(--space-card);
+  box-shadow: none;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .phone-shortcuts {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 8px;
+  margin: 8px auto 26px;
+}
+.phone-shortcuts button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 74px;
+  font-size: 13px;
+  color: var(--dim-text);
+  font-weight: 510;
+}
+.phone-shortcuts i {
+  background: var(--space-card);
+  color: var(--text);
+  height: 56px;
+  width: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.phone-shortcuts svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
+}
+.phone-shortcuts [aria-pressed='true'] i {
+  background: var(--lavender);
+  color: var(--lilac);
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .phone-page .phone-label h3 {
+  font-size: 22px;
+  letter-spacing: -0.034em;
+  color: var(--text);
+  text-transform: none;
+}
+main.stage.liquid .app-canvas .root-stack .phone-page .recent-window .recent-item {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  height: 72px;
+  padding: 0;
+}
+main.stage.liquid .app-canvas .root-stack .phone-page .recent-item .recent-handle {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sub);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+main.stage.liquid .app-canvas .root-stack .phone-page .recent-window .recent-item b {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 560;
+}
+main.stage.liquid .app-canvas .root-stack .phone-page .recent-item time {
+  font-size: 13px;
+}
+@media (min-width: 900px) {
+  main.stage.liquid .app-canvas .root-stack .com-page > .scroll {
+    padding-inline: max(32px, calc((100% - 780px) / 2));
+  }
+  main.stage.liquid .app-canvas .root-stack .page-tab .inbox .inbox-heading .toolbar {
+    gap: 6px;
+  }
+  main.stage.liquid .app-canvas .root-stack .page-tab .inbox .inbox-views button {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  main.stage.liquid .app-canvas .root-stack .page-tab .inbox .convo-inner::after {
+    left: calc(var(--gutter) + 59px);
+  }
+  main.stage.liquid .app-canvas .root-stack .dock-wrap {
+    overflow-y: auto;
+  }
+}
+
+/* A profile is the single entry point for personal settings. */
+main.stage.liquid .app-canvas .root-stack .profile .you-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  width: 100%;
+  height: 46px;
+  margin: 0 0 -24px;
+}
+.you-tools > button,
+.you-tools > div {
+  border-radius: 26px;
+  box-shadow: var(--touch);
+  background: var(--chrome);
+  backdrop-filter: blur(14px);
+  display: flex;
+  pointer-events: auto;
+}
+.you-tools button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+}
+main.stage.liquid .app-canvas .root-stack .profile .identity-glass {
+  background: none;
+  box-shadow: none;
+  margin: 0 0 16px;
+  border: 0;
+}
+main.stage.liquid .app-canvas .root-stack .profile .identity-glass .identity-body {
+  padding: 6px 0;
+}
+main.stage.liquid .app-canvas :is(.profile, .profile-visitor) .identity-glass .identity-line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+main.stage.liquid .app-canvas :is(.profile, .profile-visitor) .identity-glass .identity-name {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+main.stage.liquid .app-canvas :is(.profile, .profile-visitor) .identity-glass .identity-name h2 {
+  font-size: 27px;
+  line-height: 1.17;
+  letter-spacing: -0.043em;
+  font-weight: 710;
+  display: block;
+  text-align: center;
+  word-break: break-word;
+  white-space: normal;
+}
+main.stage.liquid .app-canvas :is(.profile, .profile-visitor) .identity-glass .identity-name p {
+  display: block;
+  color: var(--dim-text);
+  font-size: 14px;
+  margin: 4px 0;
+  text-align: center;
+}
+main.stage.liquid .app-canvas :is(.profile, .profile-visitor) .identity-glass .identity-bio {
+  text-align: center;
+  overflow-wrap: anywhere;
+  margin: 10px auto 0;
+}
+main.stage.liquid .app-canvas :is(.profile, .profile-visitor) .identity-avatar .avatar {
+  outline: 2px solid var(--lilac);
+  outline-offset: 3px;
+  box-shadow: 0 6px 30px #ae52df24;
+}
+main.stage.liquid .app-canvas :is(.profile, .profile-visitor) .identity-body .profile-counts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto 0;
+  gap: 0;
+  padding: 0;
+}
+main.stage.liquid .app-canvas :is(.profile, .profile-visitor) .identity-body .profile-counts > :is(button, span) {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 44px;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 520;
+  width: 114px;
+  color: var(--sub);
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+main.stage.liquid .app-canvas .identity-body .profile-counts > :nth-child(2) {
+  border-left: 1px solid var(--line);
+}
+main.stage.liquid .app-canvas :is(.profile, .profile-visitor) .identity-body .profile-counts b {
+  font-size: 19px;
+  line-height: 23px;
+  color: var(--text);
+}
+main.stage.liquid .app-canvas .lilac-list,
+main.stage.liquid
+  .app-canvas
+  .sheet-layer:is(.activity-settings, .profile-editor, .people-sheet)
+  :is(.grouped, .profile-fields, .profile-extensions, .person-list) {
+  background: var(--space-card);
+  overflow: hidden;
+  box-shadow: none;
+  border-radius: 22px;
+  border: 0;
+  padding: 0;
+  margin: 0 0 18px;
+}
+main.stage.liquid .app-canvas .lilac-list button {
+  justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+  min-height: 54px;
+  padding: 10px 16px;
+  color: var(--text);
+  font-weight: 485;
+  font-size: 16px;
+  letter-spacing: -0.017em;
+}
+main.stage.liquid .app-canvas .lilac-list button + button {
+  background: linear-gradient(var(--line), var(--line)) right top/calc(100% - 55px) var(--hairline) no-repeat;
+}
+main.stage.liquid .app-canvas .lilac-list button svg:first-child {
+  color: var(--lilac);
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.85;
+}
+main.stage.liquid .app-canvas .lilac-list button svg:nth-child(2) {
+  margin-left: auto;
+  color: var(--sub);
+  width: 17px;
+}
+main.stage.liquid
+  .app-canvas
+  .sheet-layer:is(.profile-editor, .activity-settings, .people-sheet, .club-editor, .profile-visitor, .discover-layer)
+  .sheet {
+  background: var(--space-base);
+  border-radius: 28px 28px 0 0;
+  box-shadow:
+    0 -1px 0 var(--line),
+    0 -12px 52px #08041533;
+}
+main.stage.liquid .app-canvas .sheet-layer .sheet .sheet-head {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  min-height: 64px;
+  padding-top: 8px;
+}
+main.stage.liquid .app-canvas .sheet-layer .sheet .sheet-head :is(.sheet-back, .sheet-x) {
+  background: var(--chrome);
+  color: var(--text);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  box-shadow: var(--touch);
+}
+main.stage.liquid .app-canvas .sheet-layer .sheet .sheet-head .grabber {
+  background: var(--dim-text);
+  opacity: 0.5;
+  width: 38px;
+  height: 4px;
+}
+main.stage.liquid
+  .app-canvas
+  .sheet-layer:is(.profile-editor, .activity-settings, .people-sheet)
+  .sheet-body
+  :is(.glass-field, .profile-extensions button, .row, .person-row) {
+  border: 0;
+  background: var(--space-card);
+  margin: 0;
+  box-shadow: none;
+  border-radius: 0;
+  min-height: 52px;
+  padding-inline: 15px;
+}
+main.stage.liquid
+  .app-canvas
+  .sheet-layer:is(.profile-editor, .activity-settings, .people-sheet)
+  .sheet-body
+  :is(.glass-field, .profile-extensions button, .row, .person-row):not(:last-child) {
+  background:
+    linear-gradient(var(--line), var(--line)) right bottom/calc(100% - 50px) var(--hairline) no-repeat,
+    var(--space-card);
+}
+main.stage.liquid .app-canvas .sheet-layer .sheet .search-input {
+  background: var(--chrome);
+  border: 0;
+  box-shadow: var(--touch);
+  height: 44px;
+  border-radius: 28px;
+  margin-bottom: 13px;
+}
+main.stage.liquid .app-canvas .sheet-layer .sheet .search-input input {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  font-size: 16px;
+}
+main.stage.liquid .app-canvas .sheet-layer.people-sheet .person-list h4 {
+  text-transform: none;
+  font-size: 15px;
+  color: var(--sub);
+  padding: 10px 16px 7px;
+  margin: 0;
+}
+main.stage.liquid .app-canvas .sheet-layer.people-sheet .person-list .person-row {
+  min-height: 62px;
+}
+main.stage.liquid .app-canvas .sheet-layer.people-sheet .person-row .person-pick small {
+  font-size: 13px;
+  color: var(--dim-text);
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+main.stage.liquid .app-canvas .sheet-layer .sheet-body .person-list .person-row .avatar {
+  --dim: 42px !important;
+}
+main.stage.liquid .app-canvas .root-stack .profile .collection-nav {
+  border-bottom: var(--hairline) solid var(--line);
+}
+main.stage.liquid .app-canvas .root-stack .profile .collection-body .empty-gallery {
+  padding: 15px 0 0;
+  min-height: 0;
+  margin: 0;
+}
+main.stage.liquid .app-canvas .root-stack .profile .collection-body .empty-gallery > .collection-emblem {
+  display: none;
+}
+@media (min-width: 900px) {
+  main.stage.liquid
+    .app-canvas
+    .sheet-layer:is(.profile-editor, .activity-settings, .people-sheet, .club-editor, .profile-visitor, .discover-layer)
+    .sheet {
+    max-width: 540px;
+    border-radius: 28px;
+  }
+}
+main.stage.liquid .app-canvas .phone-plus {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  stroke-width: 2.4;
+}
+main.stage.liquid .app-canvas .root-stack .moments-page .story-rail {
+  display: flex;
+  gap: 11px;
+  scroll-snap-type: x mandatory;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  padding: 8px var(--gutter) 17px;
+  margin-inline: calc(-1 * var(--gutter));
+  width: auto;
+  scroll-padding: var(--gutter);
+}
+main.stage.liquid .app-canvas .root-stack .story-tile {
+  scroll-snap-align: start;
+  min-width: 80px;
+}
+main.stage.liquid .app-canvas .root-stack .story-tile .add-story {
+  background: var(--flare);
+  color: white;
+  width: 25px;
+  height: 25px;
+  box-shadow: 0 0 0 2px var(--space-base);
+}
+main.stage.liquid .app-canvas .root-stack .story-tile button > span:not(.avatar) {
+  font-size: 12px;
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+main.stage.liquid .app-canvas .root-stack .moments-page .moment-tabs {
+  margin: 4px 0 14px;
+  background: var(--space-card);
+  box-shadow: none;
+}
+main.stage.liquid .app-canvas .root-stack .moments-page .moment-tabs button[aria-pressed='true'] {
+  background: var(--lavender);
+  color: var(--lilac);
+  box-shadow: none;
+}
+main.stage.liquid .app-canvas .root-stack .moments-page .scroll:has(.moment-stream) {
+  scroll-snap-type: y proximity;
+  scroll-padding-top: calc(10px + var(--top));
+}
+main.stage.liquid .app-canvas .root-stack .moments-page .moment-stream .post-card {
+  scroll-snap-align: start;
+  background: var(--space-card);
+  color: var(--text);
+  padding: 0 0 10px;
+  margin: 0 auto 18px;
+  overflow: hidden;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 var(--hairline) var(--line);
+  border: 0;
+  max-width: 530px;
+  position: relative;
+}
+main.stage.liquid .app-canvas .root-stack .moment-stream .post-card .post-head {
+  padding: 11px 13px;
+  gap: 9px;
+}
+main.stage.liquid .app-canvas .open-story {
+  margin-left: auto;
+  color: var(--lilac);
+  width: 40px;
+  height: 40px;
+}
+main.stage.liquid .app-canvas .root-stack .moment-stream .post-card .post-body {
+  width: 100%;
+  aspect-ratio: 4/5;
+  height: auto;
+  max-height: 62dvh;
+  border-radius: 0;
+  background: #08070c;
+}
+main.stage.liquid .app-canvas .root-stack .moment-stream .post-body > :is(img, video) {
+  object-fit: contain;
+  height: 100%;
+  width: 100%;
+}
+main.stage.liquid .app-canvas .story-view .story-frame {
+  touch-action: none;
+}
+main.stage.liquid .app-canvas .story-view .story-actions button {
+  color: #fff;
+}
+main.stage.liquid .app-canvas .story-view .story-actions button.liked {
+  color: #ff6299;
+}
+main.stage.liquid .app-canvas .story-view .story-frame img {
+  max-height: 100%;
+  object-fit: contain;
+}
+main.stage.liquid .app-canvas .calling .voice-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 10px;
+}
+main.stage.liquid .app-canvas .calling .voice-controls button {
+  width: calc(33% - 10px);
+}
+main.stage.liquid .app-canvas .calling .voice-controls .hangup {
+  order: 2;
+}
+main.stage.liquid .app-canvas .chat-header.compact:not(.thread-search-active) .chat-person {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-rows: 22px 17px;
+  align-items: center;
+  justify-items: start;
+  max-width: 100%;
+  width: auto;
+  gap: 0 9px;
+  flex-direction: row;
+  background: var(--chrome);
+  border-radius: 26px;
+  padding: 4px 14px 4px 5px;
+  box-shadow: var(--touch);
+}
+main.stage.liquid .app-canvas .chat-header.compact .chat-person .header-pic {
+  grid-row: 1/3;
+  position: relative;
+  inset: auto;
+  transform: none;
+  margin: 0;
+}
+main.stage.liquid .app-canvas .chat-header.compact .chat-person .header-pic .avatar {
+  --dim: 38px !important;
+}
+main.stage.liquid .app-canvas .chat-header.compact .chat-person :is(.name-chip, .activity-text) {
+  background: none;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  position: static;
+  padding: 0;
+  margin: 0;
+  max-width: 100%;
+  transform: none;
+}
+main.stage.liquid .app-canvas .chat-header.compact .chat-person .name-chip {
+  display: flex;
+  gap: 4px;
+  color: var(--text);
+  font-size: 15px;
+}
+main.stage.liquid .app-canvas .chat-header.compact .chat-person .activity-text {
+  display: block;
+  font-size: 12px;
+  color: var(--sub);
+}
+main.stage.liquid .app-canvas .composer .compose-input {
+  box-shadow: var(--touch);
+  border: 0;
+}
+main.stage.liquid .app-canvas .composer button:is(.audio-icon, .send-btn) {
+  background: var(--flare);
+  color: #fff;
+}
+main.stage.liquid .app-canvas :is(.toolbar, .you-tools, .lilac-list, .phone-shortcuts, .story-rail) button {
+  transition:
+    transform 0.18s cubic-bezier(0.25, 0.8, 0.3, 1),
+    opacity 0.13s;
+}
+main.stage.liquid .app-canvas :is(.toolbar, .you-tools, .lilac-list, .phone-shortcuts, .story-rail) button:active {
+  transform: scale(0.957);
+  opacity: 0.78;
+}
+main.stage.liquid .app-canvas :focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  main.stage.liquid .app-canvas .root-stack .page-tab * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+main.stage.liquid .app-canvas .club-thread.group-redesign .sheet .sheet-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+main.stage.liquid .app-canvas .club-thread.group-redesign .sheet .sheet-head .club-top {
+  top: 50%;
+  transform: translateY(-50%);
+  left: 62px;
+  right: 94px;
+  width: auto;
+  background: none;
+}
+main.stage.liquid .app-canvas .club-thread.group-redesign .sheet .group-tabs {
+  margin: 2px 12px 10px;
+  width: auto;
+  border-radius: 23px;
+  background: var(--space-card);
+  box-shadow: none;
+}
+main.stage.liquid .app-canvas .club-thread.group-redesign .sheet .group-tabs button {
+  border-radius: 19px;
+  min-width: 0;
+  padding-inline: 1px;
+  font-size: 11px;
+}
+main.stage.liquid .app-canvas .club-editor .club-pick .member-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+main.stage.liquid .app-canvas .club-editor .club-pick .member-label small {
+  display: block;
+  color: var(--dim-text);
+  font-size: 13px;
+  font-weight: 450;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+main.stage.liquid .app-canvas .root-stack .page-tab .club-row > button {
+  box-shadow: none;
+  border-radius: 0;
+  margin-bottom: 0;
+}
+main.stage.liquid .app-canvas .root-stack .inbox .conversation .convo-text:after {
+  display: none;
+}
+@media (max-width: 899.98px) {
+  main.stage.liquid .app-canvas .root-stack .page-tab .moments-page .scroll.padded-page {
+    padding-inline: var(--gutter) !important;
+  }
+}
+
+main.stage.liquid .app-canvas .chat-header.compact {
+  min-height: 0;
+  height: calc(74px + var(--top));
+  padding-top: calc(10px + var(--top));
+  border: 0;
+  box-shadow: none;
+  outline: 0;
+  align-items: center;
+}
+main.stage.liquid .app-canvas .chat-header.compact:not(.thread-search-active) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+}
+main.stage.liquid .app-canvas .chat-header.compact:not(.thread-search-active) .identity {
+  position: static;
+  inset: auto;
+  transform: none;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  justify-content: center;
+  align-items: start;
+}
+main.stage.liquid .app-canvas .chat-header.compact:not(.thread-search-active) .thread-lookup {
+  flex: 0 0 42px;
+  width: 42px;
+  min-width: 0;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  gap: 0;
+  transition: none;
+}
+main.stage.liquid .app-canvas .chat-header.compact:not(.thread-search-active) .thread-lookup input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+main.stage.liquid .app-canvas .chat-header.compact:not(.thread-search-active) .chat-person {
+  min-width: 0;
+  justify-self: start;
+}
+main.stage.liquid .app-canvas .chat-header.compact .chat-person :is(.name-chip b, .activity-text) {
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+main.stage.liquid .app-canvas .composer button:is(.audio-icon, .send-btn) {
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 360px) {
+  main.stage.liquid .app-canvas .chat-header.compact:not(.thread-search-active) {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  main.stage.liquid .app-canvas .chat-header.compact:not(.thread-search-active) :is(.header-leading, .header-actions) {
+    gap: 3px;
+  }
+  main.stage.liquid .app-canvas .chat-header.compact .nav-back b {
+    display: none;
+  }
+  main.stage.liquid .app-canvas .chat-header.compact:not(.thread-search-active) .chat-person {
+    padding-right: 8px;
+    column-gap: 4px;
+  }
+}
+
+main.stage.liquid .app-canvas .composer .compose-input button:is(.audio-icon, .send-btn),
+main.stage.liquid .app-canvas .peek-composer .send-btn {
+  background: var(--brand);
+  border-radius: 50%;
+  color: white;
+}
+main.stage.liquid .app-canvas .root-stack .phone-page .toolbar .circle:has(.phone-plus) {
+  position: relative;
+}
+main.stage.liquid .app-canvas .root-stack .phone-page .toolbar .phone-plus {
+  position: absolute;
+  top: 8px;
+  right: 7px;
+  stroke-width: 2.4;
+  background: var(--space-card);
+  border-radius: 50%;
+}
+main.stage.liquid .app-canvas .story-view {
+  overscroll-behavior: contain;
+}
+main.stage.liquid .app-canvas .story-view .story-nav b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+main.stage.liquid .app-canvas .root-stack .story-tile button > span:not(.avatar) {
+  text-overflow: ellipsis;
+}
+main.stage.liquid .app-canvas .people-sheet .new-conversation button svg {
+  height: 23px;
+  width: 23px;
+  flex-shrink: 0;
+}
+main.stage.liquid .app-canvas .profile .padded-page .profile-counts {
+  scroll-margin-top: 24px;
+}
+main.stage.liquid .app-canvas .root-stack .profile .collection-empty {
+  padding-block: 12px 30px;
+  gap: 12px;
+}
+main.stage.liquid .app-canvas .root-stack .profile .collection-empty button {
+  margin-block: 0;
+}
+
+main.stage.liquid .app-canvas .people-sheet .sheet-body:has(.contact-index) {
+  padding-right: 36px;
+}
+main.stage.liquid .app-canvas .people-sheet .contact-index {
+  position: absolute;
+  inset: 20% 3px 13%;
+  width: 29px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+main.stage.liquid .app-canvas .people-sheet .contact-index button {
+  color: var(--lilac);
+  font-size: 12px;
+  font-weight: 650;
+  min-height: 18px;
+  flex: none;
+  width: 29px;
+  padding: 0;
+  pointer-events: auto;
+}
+main.stage.liquid .app-canvas .people-sheet h4[data-letter] {
+  scroll-margin: 8px;
+}
+
+/* Live-only improvements: normal conversation layout and composer stay independent. */
+.stage .app-canvas .live-inline .live-peer-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.stage .app-canvas .live-inline .live-draft-label .live-expand {
+  color: var(--action);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-block: -7px;
+  flex: none;
+}
+.stage .app-canvas .live-inline[data-expanded='true'] .live-preview {
+  max-height: min(34dvh, 360px);
+}
+.stage .app-canvas .live-inline[data-editing='false'] .live-preview::after {
+  display: none;
+}
+.stage .app-canvas .live-inline[data-editing='false'] .live-draft-dot {
+  opacity: .55;
+  box-shadow: none;
+}
+.stage .app-canvas .live-mode .live-ack {
+  font-size: 10px;
+  letter-spacing: 0;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

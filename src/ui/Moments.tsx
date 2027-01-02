@@ -11,6 +11,7 @@ import {
   Flag,
   Clapperboard,
   PanelsTopLeft,
+  CircleDashed,
   Video,
   MapPin,
   Type,
@@ -31,8 +32,15 @@ const PhotoLab = dynamic(() => import('./PhotoLab'));
 const Instant = dynamic(() => import('./Instant'));
 
 function useStories() {
-  const { now, posts, user, people, desk } = useApp();
-  const active = posts.filter((p) => p.story && people[p.by] && now - p.at < dayMs);
+  const { now, posts, user, people, desk, friendships } = useApp();
+  const friends = new Set(friendships.filter((f) => f.accepted).map((f) => f.person.id));
+  const active = posts.filter(
+    (p) =>
+      p.story &&
+      people[p.by] &&
+      now - p.at < dayMs &&
+      (p.audience !== 'public' || p.by === user.id || people[p.by].friend || friends.has(p.by)),
+  );
   const owners = Array.from(new Set(active.map((s) => s.by))).sort((a, b) =>
     a === user.id ? -1 : b === user.id ? 1 : 0,
   );
@@ -52,8 +60,8 @@ function StoryRail({ create }: { create: () => void }) {
     <div className="story-rail rail">
       <div className="story-tile">
         <button onClick={() => (mine ? showStory(segments(user.id)[0].id) : create())}>
-          <Avatar person={user} size={66} ring={!mine ? '' : seen(user.id) ? 'seen' : 'story'} />
-          <span>Your story</span>
+          <Avatar person={user} size={70} ring={!mine ? '' : seen(user.id) ? 'seen' : 'story'} />
+          <span>Your moment</span>
         </button>
         <button aria-label="Add story" className="add-story" onClick={create}>
           <Plus size={17} strokeWidth={3.2} />
@@ -66,8 +74,8 @@ function StoryRail({ create }: { create: () => void }) {
             <button
               onClick={() => showStory((segments(o).find((v) => !desk.seen.includes(v.id)) || segments(o)[0]).id)}
             >
-              <Avatar person={people[o]} size={66} ring={seen(o) ? 'seen' : 'story'} />
-              <span>{firstName(people[o])}</span>
+              <Avatar person={people[o]} size={70} ring={seen(o) ? 'seen' : 'story'} />
+              <span>{people[o].username || firstName(people[o])}</span>
             </button>
           </div>
         ))}
@@ -82,7 +90,15 @@ export function StoryViewer() {
     [text, input] = useState(''),
     [beat, set] = useState(false),
     [sound, audible] = useState(false),
-    [length, setLength] = useState(0);
+    [length, setLength] = useState(0),
+    [hidden, setHidden] = useState(false);
+  const scrollAt = useRef(-Infinity);
+  useEffect(() => {
+    const visibility = () => setHidden(document.hidden);
+    visibility();
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, []);
   const started = useRef({ t: 0, x: 0, y: 0 }),
     reply = useRef<HTMLInputElement>(null),
     bar = useRef<HTMLElement>(null),
@@ -100,6 +116,8 @@ export function StoryViewer() {
       }
       return;
     }
+    setLength(0);
+    pause(false);
     showStory(all[i]?.id || '');
   }
   const present = !!post;
@@ -118,17 +136,17 @@ export function StoryViewer() {
     track();
     const arrows = (e: KeyboardEvent) => {
       if (document.activeElement !== reply.current) {
-        if (e.key === 'ArrowRight') browse(1);
-        else if (e.key === 'ArrowLeft') browse(-1);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') browse(1);
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') browse(-1);
       }
     };
     document.addEventListener('keydown', arrows);
     return () => document.removeEventListener('keydown', arrows);
   }, [story, present]);
   useEffect(() => {
-    if (paused) video.current?.pause();
+    if (paused || hidden || text) video.current?.pause();
     else void video.current?.play().catch(() => {});
-  }, [paused, story]);
+  }, [paused, story, hidden, text]);
   if (!post) return null;
   const p = people[post.by],
     group = segments(p.id),
@@ -139,6 +157,7 @@ export function StoryViewer() {
     const r = e.currentTarget.getBoundingClientRect();
     pause(false);
     const v = started.current;
+    if (e.clientY - v.y < -60 && Math.abs(e.clientX - v.x) < 60) return next();
     if (e.clientY - v.y > 65) {
       close();
       return;
@@ -153,6 +172,14 @@ export function StoryViewer() {
     <div data-layer className="story-view full" key={story}>
       <div
         className="story-frame"
+        onWheel={(event) => {
+          if (event.ctrlKey || paused || text) return;
+          const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+          const t = performance.now();
+          if (Math.abs(delta) < (event.deltaMode ? 1 : 12) || t - scrollAt.current < 480) return;
+          scrollAt.current = t;
+          next(delta > 0 ? 1 : -1);
+        }}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           started.current = {
@@ -201,7 +228,7 @@ export function StoryViewer() {
                 style={{
                   width: i < index ? '100%' : '0%',
                   animationDuration: s.video && length ? length + 's' : undefined,
-                  animationPlayState: paused || text ? 'paused' : 'running',
+                  animationPlayState: paused || hidden || text ? 'paused' : 'running',
                 }}
                 onAnimationEnd={() => {
                   if (i === index) next();
@@ -212,7 +239,7 @@ export function StoryViewer() {
         </div>
         <div>
           <Avatar person={p} size={38} />
-          <b>{me ? 'Your story' : p.username}</b>
+          <b>{me ? 'Your moment' : p.username ? '@' + p.username : p.name}</b>
           <small>{ago(post.at, now)}</small>
           {post.video && (
             <button aria-label={sound ? 'Mute story' : 'Unmute story'} onClick={() => audible(!sound)}>
@@ -245,7 +272,7 @@ export function StoryViewer() {
         >
           <input
             ref={reply}
-            placeholder="Send message"
+            aria-label="Send message"
             value={text}
             onChange={(e) => input(e.target.value)}
             onFocus={() => pause(true)}
@@ -327,7 +354,7 @@ function Comments({ p, close }: { p: Moment; close: () => void }) {
           >
             <Avatar person={user} size={37} />
             <input
-              placeholder="Add a comment"
+              aria-label="Add a comment"
               ref={input}
               maxLength={500}
               value={v}
@@ -448,7 +475,7 @@ function Card({ p }: { p: Moment }) {
     else find({ title: 'Find People', profileId: p.by });
   }
   return (
-    <article className="post-card">
+    <article className="post-card" data-story={ring || undefined}>
       <div className="post-head">
         <button
           aria-label={owner.name}
@@ -466,6 +493,11 @@ function Card({ p }: { p: Moment }) {
             {!!p.retakes && ' · ' + p.retakes + (p.retakes === 1 ? ' retake' : ' retakes')}
           </small>
         </button>
+        {ring && (
+          <button className="open-story" aria-label={'View story by ' + owner.name} onClick={() => showStory(p.id)}>
+            <CircleDashed size={20} />
+          </button>
+        )}
         <button title="Post options" className="more-post" onClick={() => setMenu(true)}>
           <Ellipsis size={23} />
         </button>
@@ -848,18 +880,19 @@ export default function Moments() {
   return (
     <div className="moments-page full">
       <div className="scroll full padded-page">
-        <div className="title-line">
-          <h1>Moments</h1>
+        <div className="toolbar">
           <Circle label="Search people" onClick={() => find({ title: 'Find People', mode: 'both' })}>
             <Icon name="search" size={22} />
           </Circle>
+          <span className="flex1" />
           <Circle label="Duo camera" onClick={() => shoot(true)}>
             <Camera size={21} />
           </Circle>
-          <Circle label="New Moment" onClick={() => create(true)}>
+          <Circle className="lilac-primary" label="New Moment" onClick={() => create(true)}>
             <Plus size={24} strokeWidth={2.5} />
           </Circle>
         </div>
+        <h1>Moments</h1>
         <StoryRail create={() => create(true)} />
         <div className="moment-tabs">
           <button aria-pressed={!clips} onClick={() => setClips(false)}>
@@ -871,18 +904,20 @@ export default function Moments() {
             Clips
           </button>
         </div>
-        {feed.map((p) => (
-          <Card p={p} key={p.id} />
-        ))}
+        <div className="moment-stream">
+          {feed.map((p) => (
+            <Card p={p} key={p.id} />
+          ))}
+        </div>
         {!feed.length && (
           <div className="collection-empty">
             <span className="collection-emblem">
               <ImageIcon />
             </span>
-            <h3>{clips ? 'No new clips' : 'No new moments'}</h3>
+            {clips && <h3>No clips</h3>}
             <button className="primary" onClick={() => create(true)}>
               <Plus size={18} />
-              Share a moment
+              Add moment
             </button>
           </div>
         )}

@@ -73,6 +73,7 @@ const marks = [
   House,
   Rainbow,
   GemIcon,
+  UsersRound,
 ];
 const labels = [
   'Conversation',
@@ -99,6 +100,7 @@ const labels = [
   'Home',
   'Rainbow',
   'Gem',
+  'Community',
 ];
 function GroupMark({ value }: { value: string }) {
   const Symbol = marks[groupIcons.findIndex((icon) => icon === value)] || marks[0];
@@ -118,15 +120,18 @@ export default function Groups({
   hidden,
   onlyUnread = false,
   showAll = false,
+  community = false,
 }: {
   query: string;
   hidden?: boolean;
   onlyUnread?: boolean;
   showAll?: boolean;
+  community?: boolean;
 }) {
   const { groups, error, toast, now, desk, chatId, user } = useApp();
   const [selected, open] = useState(''),
     [creating, create] = useState(false),
+    [newCommunity, setCommunity] = useState(false),
     [list, show] = useState(false);
   const previousChat = useRef(chatId);
   useEffect(() => {
@@ -144,13 +149,22 @@ export default function Groups({
       else show(true);
     };
     window.addEventListener('bc:open-group', view);
-    return () => window.removeEventListener('bc:open-group', view);
+    const start = (event: Event) => {
+      setCommunity((event as CustomEvent<string>).detail === 'community');
+      create(true);
+    };
+    window.addEventListener('bc:new-group', start);
+    return () => {
+      window.removeEventListener('bc:open-group', view);
+      window.removeEventListener('bc:new-group', start);
+    };
   }, []);
   async function submit(b: Command) {
     try {
       const { gid } = await request<{ gid: string }>('groups', b);
       if (b.op === 'create' || b.op === 'accept') {
         create(false);
+        setCommunity(false);
         open(gid);
         show(false);
       }
@@ -206,7 +220,7 @@ export default function Groups({
   );
   return (
     <>
-      {!hidden && showAll && !query && (
+      {!hidden && !community && showAll && !query && (
         <div className="club-bar">
           <button onClick={() => show(true)}>
             <UsersRound size={19} />
@@ -220,9 +234,20 @@ export default function Groups({
         </div>
       )}
       {!hidden && (query || showAll || onlyUnread ? filtered : filtered.slice(0, 3)).map(row)}
-      {!hidden && showAll && !filtered.length && (
-        <Empty icon={<UsersRound size={28} />} text="No groups yet" detail="Start a private group with friends." />
-      )}
+      {!hidden &&
+        showAll &&
+        !filtered.length &&
+        (query ? (
+          <Empty icon={<UsersRound size={28} />} text="No results" />
+        ) : (
+          <div className="com-create">
+            <UsersRound aria-hidden size={72} strokeWidth={1.35} />
+            <button className="primary" onClick={() => create(true)}>
+              <Plus size={20} />
+              New group
+            </button>
+          </div>
+        ))}
       {list && !selected && !creating && (
         <Sheet className="club-list" title="Groups" close={() => show(false)} large>
           <button className="primary" onClick={() => create(true)}>
@@ -230,18 +255,25 @@ export default function Groups({
             New group
           </button>
           {sorted.map(row)}
-          {!groups.length && (
-            <Empty icon={<UsersRound />} text="No groups yet" detail="Invite friends to start a group." />
-          )}
+          {!groups.length && <Empty icon={<UsersRound />} text="No groups" />}
         </Sheet>
       )}
-      {creating && <Editor close={() => create(false)} submit={submit} />}
+      {creating && (
+        <Editor
+          community={newCommunity}
+          close={() => {
+            setCommunity(false);
+            create(false);
+          }}
+          submit={submit}
+        />
+      )}
       {selected && <Thread key={selected} id={selected} close={() => open('')} submit={submit} />}
     </>
   );
 }
 type Props = { close: () => void; submit: (b: Command) => Promise<boolean> };
-function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
+function Editor({ close, submit, detail, community }: { detail?: GroupDetail; community?: boolean } & Props) {
   const [memberQuery, findMember] = useState('');
   const { friendships, user, people: profiles, desk, pref } = useApp();
   const [rosterQuery, filterRoster] = useState('');
@@ -250,7 +282,7 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
     admin = owner || !g || g.role === 'admin';
   const [title, name] = useState(g?.title || ''),
     [description, about] = useState(g?.description || ''),
-    [icon, choose] = useState<string>(g?.icon || groupIcons[0]),
+    [icon, choose] = useState<string>(g?.icon || (community ? '👥' : groupIcons[0])),
     [announcements, restrict] = useState(!!g?.announcements),
     [people, pick] = useState<string[]>([]),
     [busy, wait] = useState(false);
@@ -263,13 +295,19 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
     wait(false);
   }
   return (
-    <Sheet className="club-editor" title={g ? 'Group info' : 'New group'} large back={close} close={close}>
+    <Sheet
+      className="club-editor"
+      title={g ? 'Group info' : community ? 'New community' : 'New group'}
+      large
+      back={g ? close : undefined}
+      close={close}
+    >
       <div className="club-settings">
         <div className="group-hero">
           <span className="club-icon">
             <GroupMark value={icon} />
           </span>
-          <strong>{title || 'New group'}</strong>
+          {title && <strong>{title}</strong>}
           {g && (
             <small>
               {g.count} {g.count === 1 ? 'member' : 'members'} · {g.role}
@@ -286,19 +324,16 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
                 </button>
               ))}
             </div>
+            <label htmlFor="group-name">{community ? 'Community name' : 'Group name'}</label>
             <input
-              placeholder="Group name"
-              aria-label="Group name"
+              id="group-name"
+
               value={title}
               maxLength={60}
               onChange={(e) => name(e.target.value)}
             />
-            <textarea
-              placeholder="Description (optional)"
-              value={description}
-              maxLength={240}
-              onChange={(e) => about(e.target.value)}
-            />
+            <label htmlFor="com-desc">Description</label>
+            <textarea id="com-desc" value={description} maxLength={240} onChange={(e) => about(e.target.value)} />
             <div>
               Only admins can post
               <Switch label="Only admins can post" on={announcements} toggle={() => restrict(!announcements)} />
@@ -335,12 +370,7 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
               />
             </div>
             <h4>Members · {g.count}</h4>
-            <input
-              aria-label="Find group member"
-              placeholder="Find a member"
-              value={rosterQuery}
-              onChange={(e) => filterRoster(e.target.value)}
-            />
+            <input aria-label="Find group member" value={rosterQuery} onChange={(e) => filterRoster(e.target.value)} />
             {detail.members
               .filter((m) => m.name.toLowerCase().includes(rosterQuery.toLowerCase()))
               .map((m) => (
@@ -409,13 +439,15 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
               <input
                 type="search"
                 value={memberQuery}
-                placeholder="Search friends"
+                aria-label="Search friends"
                 onChange={(e) => findMember(e.target.value)}
               />
             )}
-            <p>Members can read earlier group messages once they join.</p>
+
             {candidates
-              .filter((f) => f.person.name.toLowerCase().includes(memberQuery.toLowerCase().trim()))
+              .filter((f) =>
+                `${f.person.name} @${f.person.username}`.toLowerCase().includes(memberQuery.toLowerCase().trim()),
+              )
               .map(({ person: p }) => (
                 <button
                   key={p.id}
@@ -429,11 +461,14 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
                   }
                 >
                   <Avatar person={p} size={36} />
-                  {p.name}
+                  <span className="member-label">
+                    {p.name}
+                    <small>@{p.username}</small>
+                  </span>
                   {people.includes(p.id) ? <Check /> : <Plus />}
                 </button>
               ))}
-            {!candidates.length && <p>{g ? 'All available friends are already invited.' : 'No friends to add.'}</p>}
+            {!candidates.length && <p>{g ? 'All invited' : 'No friends'}</p>}
             {!g && (
               <button
                 className="primary"
@@ -452,7 +487,7 @@ function Editor({ close, submit, detail }: { detail?: GroupDetail } & Props) {
                   )
                 }
               >
-                Create group
+                {community ? 'Create community' : 'Create group'}
               </button>
             )}
           </>
@@ -718,35 +753,37 @@ function Thread({ id, close, submit }: Props & { id: string }) {
       className="club-thread group-redesign"
       back={close}
       tools={
-        <div className="group-header-tools">
-          <button
-            aria-label="Search group"
-            onClick={() => {
-              find(!searching);
-              search('');
-            }}
-          >
-            <Search size={19} />
-          </button>
-          <button aria-label="Group info" onClick={() => manage(true)}>
-            <Settings2 size={18} />
-          </button>
-        </div>
+        <>
+          <div className="club-top">
+            <button className="group-identity" data-group={g.id} onClick={() => manage(true)}>
+              {badge(g)}
+              <span>
+                <strong>{g.title}</strong>
+                <small>
+                  {g.count} {g.count === 1 ? 'member' : 'members'}
+                  {g.announcements ? ' · Announcements' : ''}
+                </small>
+              </span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+          <div className="group-header-tools">
+            <button
+              aria-label="Search group"
+              onClick={() => {
+                find(!searching);
+                search('');
+              }}
+            >
+              <Search size={19} />
+            </button>
+            <button aria-label="Group info" onClick={() => manage(true)}>
+              <Settings2 size={18} />
+            </button>
+          </div>
+        </>
       }
     >
-      <div className="club-top">
-        <button className="group-identity" data-group={g.id} onClick={() => manage(true)}>
-          {badge(g)}
-          <span>
-            <strong>{g.title}</strong>
-            <small>
-              {g.count} {g.count === 1 ? 'member' : 'members'}
-              {g.announcements ? ' · Announcements' : ''}
-            </small>
-          </span>
-          <ChevronRight size={14} />
-        </button>
-      </div>
       <div className="group-tabs" aria-label="Group content">
         {(
           [
@@ -776,7 +813,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
         ))}
       </div>
       {searching && (
-        <input autoFocus placeholder="Search group messages" value={q} onChange={(e) => search(e.target.value)} />
+        <input autoFocus aria-label="Search group messages" value={q} onChange={(e) => search(e.target.value)} />
       )}
       {collection === 'chat' && pins.length > 0 && (
         <details className="club-pins">
@@ -1127,7 +1164,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
                 <input
                   key={i}
                   value={v}
-                  placeholder={'Option ' + (i + 1)}
+                  aria-label={'Option ' + (i + 1)}
                   maxLength={90}
                   onChange={(e) => options(poll.map((o, k) => (k === i ? e.target.value : o)))}
                 />
@@ -1160,7 +1197,7 @@ function Thread({ id, close, submit }: Props & { id: string }) {
               <input
                 ref={input}
                 onFocus={() => showEmoji(false)}
-                placeholder={poll ? 'Ask a question' : 'Group message'}
+                aria-label={poll ? 'Ask a question' : 'Group message'}
                 value={text}
                 maxLength={3000}
                 disabled={busy}

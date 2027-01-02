@@ -219,15 +219,11 @@ const { chromium } = require('playwright'),
     await a.p.locator('.call-transcript').waitFor({ state: 'detached' });
     await a.p.waitForFunction(() => !window.speech);
     console.log('Passed volume, hold, friends, caption consent, live updates, manual captions and mute');
-    await click(a.p, 'Video');
-    await click(b.p, 'Join with camera');
-    for (const { p } of users)
-      await p.waitForFunction(() => document.querySelector('[aria-label="Call video"]')?.readyState >= 2);
-    await shot('Video');
-    await click(b.p, 'Stop video');
-    for (const { p } of users)
-      await p.waitForFunction(() => !window.pc.getSenders().some((s) => s.track?.kind === 'video'));
-    console.log('Passed two-way webcam and stop video');
+    for (const { p } of users) {
+      assert.equal(await p.getByRole('button', { name: /^(video|video call|keypad)$/i }).count(), 0);
+      assert(!await p.evaluate(() => window.pc.getSenders().some((s) => s.track?.kind === 'video')));
+    }
+    console.log('Voice-only controls and audio tracks passed');
     await a.p.setViewportSize({ width: 780, height: 360 });
     await shot('Landscape');
     await a.p.setViewportSize({ width: 1250, height: 800 });
